@@ -13,7 +13,7 @@ const center = (page: Page) => page.getByRole('dialog', { name: 'Benachrichtigun
 /** Löscht einen Vertrag über das Menü der Zeile; das erzeugt einen Erfolgs-Toast. */
 async function loeschen(page: Page, name: string) {
   await page.getByRole('button', { name: `Aktionen für ${name}` }).click();
-  await page.getByRole('menuitem', { name: 'Löschen …' }).click();
+  await page.getByRole('menuitem', { name: 'Löschen' }).click();
   await page
     .getByRole('dialog', { name: `„${name}“ löschen?` })
     .getByRole('button', { name: 'Ja, löschen' })
@@ -99,7 +99,7 @@ test.describe('Benachrichtigungen', () => {
     await loeschen(page, 'Kfz-Versicherung');
     await loeschen(page, 'Rundfunkbeitrag');
     await page.getByRole('button', { name: 'Aktionen für Sprachschule' }).click();
-    await page.getByRole('menuitem', { name: 'Löschen …' }).click();
+    await page.getByRole('menuitem', { name: 'Löschen' }).click();
     await page.getByRole('button', { name: 'Ja, löschen' }).click();
     await expect(toasts(page).getByRole('alert')).toBeVisible();
     await loeschen(page, 'Internet');

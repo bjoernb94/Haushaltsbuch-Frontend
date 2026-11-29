@@ -458,6 +458,14 @@ test.describe('Seite Verträge', () => {
     });
   });
 
+  test('„Kündigung“ über dem Chip nur für Screenreader', async ({ page }) => {
+    await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
+    await page.goto('/vertraege');
+    const titel = page.locator('app-vertrag-zeile').first().getByText('Kündigung', { exact: true });
+    await expect(titel).toHaveClass(/sr-only/);
+    expect((await titel.boundingBox())!.width).toBeLessThanOrEqual(1);
+  });
+
   test.describe('Kontextmenü', () => {
     test.beforeEach(async ({ page }) => {
       await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
@@ -469,8 +477,13 @@ test.describe('Seite Verträge', () => {
       await mehr.click();
       await expect(mehr).toHaveAttribute('aria-expanded', 'true');
       const eintraege = menue(page, KFZ).getByRole('menuitem');
-      await expect(eintraege).toHaveText(['Details anzeigen', 'Bearbeiten …', 'Löschen …']);
+      await expect(eintraege).toHaveText(['Details anzeigen', 'Bearbeiten', 'Löschen']);
       await expect(eintraege.first()).toBeFocused();
+      // Kompakt wie der Baustein Menü: so breit wie der längste Eintrag, Einträge 36 px.
+      const box = (await menue(page, KFZ).boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(160);
+      expect(box.width).toBeLessThan(220);
+      expect((await eintraege.first().boundingBox())!.height).toBe(36);
 
       await page.keyboard.press('ArrowDown');
       await expect(eintraege.nth(1)).toBeFocused();
@@ -533,7 +546,7 @@ test.describe('Seite Verträge', () => {
       await expect(page.getByRole('menuitem').first()).toBeFocused();
       await page.keyboard.press('n');
       await expect(page).toHaveURL(/\/vertraege$/);
-      await page.getByRole('menuitem', { name: 'Löschen …' }).click();
+      await page.getByRole('menuitem', { name: 'Löschen' }).click();
       await expect(page.getByRole('dialog', { name: `„${KFZ}“ löschen?` })).toBeVisible();
       await page.keyboard.press('n');
       await expect(page).toHaveURL(/\/vertraege$/);

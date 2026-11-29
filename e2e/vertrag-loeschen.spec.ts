@@ -15,7 +15,7 @@ const mehr = (page: Page, name: string) =>
 /** Über das Menü der Zeile. */
 async function loeschenFragen(page: Page, name: string) {
   await mehr(page, name).click();
-  await page.getByRole('menuitem', { name: 'Löschen …' }).click();
+  await page.getByRole('menuitem', { name: 'Löschen' }).click();
 }
 
 async function loeschenBestaetigen(page: Page, name = KFZ) {

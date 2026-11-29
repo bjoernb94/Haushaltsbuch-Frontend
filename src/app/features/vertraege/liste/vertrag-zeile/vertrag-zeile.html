@@ -27,7 +27,7 @@
     <span class="klein">{{ laufzeit() }}</span>
   </div>
   <div class="kuendigung">
-    <span class="kuendigung-titel">Kündigung</span>
+    <span class="sr-only">Kündigung</span>
     <app-chip [ton]="kuendigung().ton">{{ kuendigung().text }}</app-chip>
     @if (kuendigung().zusatz; as zusatz) {
       <span class="zusatz">{{ zusatz }}</span>
@@ -88,16 +88,16 @@
         {{ offen() ? 'Details schließen' : 'Details anzeigen' }}
       </button>
       <button type="button" class="eintrag" role="menuitem" (click)="waehlen('bearbeiten')">
-        Bearbeiten …
+        Bearbeiten
       </button>
       @if (wiederaufnehmbar()) {
         <button type="button" class="eintrag" role="menuitem" (click)="waehlen('wiederaufnehmen')">
-          Wieder aufnehmen …
+          Wieder aufnehmen
         </button>
       }
       <div class="trenner" role="separator"></div>
       <button type="button" class="eintrag gefahr" role="menuitem" (click)="waehlen('loeschen')">
-        Löschen …
+        Löschen
       </button>
     </div>
   }

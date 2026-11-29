@@ -13,7 +13,7 @@ const details = (page: Page, name: string) => page.getByRole('complementary', { 
 /** Aus der Liste über das Menü der Zeile. */
 async function bearbeiten(page: Page, name = KFZ) {
   await page.getByRole('button', { name: `Aktionen für ${name}` }).click();
-  await page.getByRole('menuitem', { name: 'Bearbeiten …' }).click();
+  await page.getByRole('menuitem', { name: 'Bearbeiten' }).click();
   const formular = sheet(page).getByRole('form', { name: `${name} bearbeiten` });
   await expect(formular).toBeVisible();
   return formular;
