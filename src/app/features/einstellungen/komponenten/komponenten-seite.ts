@@ -3,35 +3,27 @@ import {
   Component,
   computed,
   DestroyRef,
-  effect,
   inject,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Komponente, KomponentenAntwort } from '../../../core/api/api';
 import { AuthService } from '../../../core/auth/auth.service';
+import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { problemCode } from '../../../core/fehler/problem';
 import { KOMPONENTEN } from '../../../core/komponenten/komponente';
-import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { zurueckZuEinstellungen } from '../unterseite';
 import { KomponentenService } from './komponenten.service';
 
-/** Was über der Liste steht; Fehler und Hinweise verschwinden bei der nächsten Änderung. */
-type Meldung = 'leer' | 'fehler' | 'konflikt';
-
-const MELDUNGEN: Record<Meldung, string> = {
-  leer: 'Bitte wähle mindestens eine Komponente aus.',
-  fehler: 'Deine Komponenten konnten nicht gespeichert werden. Bitte versuche es später erneut.',
-  konflikt:
-    'Deine Komponenten wurden inzwischen an anderer Stelle geändert. Wir haben den aktuellen Stand geladen.',
-};
+type Eintrag = (typeof KOMPONENTEN)[number];
 
 /**
- * Komponenten ein- und ausschalten. Lädt die Auswahl beim Öffnen selbst (ADR 0018) und speichert sie
- * mit ihrer {@code version}; danach lädt {@code AuthService} die Komponenten neu, damit Hauptmenü und
- * Startseite sofort passen. Ob mindestens eine aktiv sein muss, entscheidet das Backend (VALIDIERUNG);
- * die Prüfung hier dient nur der Bedienung.
+ * Komponenten ein- und ausschalten; jeder Schalter speichert sofort. Lädt die Auswahl beim Öffnen selbst
+ * (ADR 0018) und schickt jede Änderung mit ihrer {@code version}; danach lädt {@code AuthService} die
+ * Komponenten neu, damit Hauptmenü und Startseite sofort passen. Rückmeldung als Toast, nur der 409-Hinweis
+ * steht auf der Seite. Ob mindestens eine aktiv bleibt, entscheidet das Backend (VALIDIERUNG); die Sperre
+ * der letzten dient nur der Bedienung.
  */
 @Component({
   selector: 'app-komponenten-seite',
@@ -43,34 +35,24 @@ const MELDUNGEN: Record<Meldung, string> = {
 export class KomponentenSeite {
   private readonly service = inject(KomponentenService);
   private readonly auth = inject(AuthService);
-  private readonly ungespeichert = inject(UngespeicherteEingaben);
+  private readonly benachrichtigungen = inject(Benachrichtigungen);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly komponenten = KOMPONENTEN;
 
   protected readonly zustand = signal<'laedt' | 'fehler' | 'da'>('laedt');
-  /** Der gespeicherte Stand, gegen den Änderungen zählen. */
+  /** Der gespeicherte Stand samt {@code version}. */
   private readonly gespeichert = signal<KomponentenAntwort | null>(null);
+  /** Was die Schalter zeigen: der gespeicherte Stand, während einer Anfrage schon mit der Änderung. */
   protected readonly auswahl = signal<ReadonlySet<Komponente>>(new Set());
-  protected readonly sendet = signal(false);
-  protected readonly meldung = signal<Meldung | null>(null);
-  protected readonly erfolg = signal(false);
+  /** Die Komponente, deren Änderung gerade gespeichert wird; solange nimmt kein Schalter Eingaben an. */
+  protected readonly speichert = signal<Komponente | null>(null);
+  protected readonly konflikt = signal(false);
 
   protected readonly anzahl = computed(() => this.auswahl().size);
-  protected readonly geaendert = computed(() => {
-    const gespeichert = new Set(this.gespeichert()?.komponenten ?? []);
-    const auswahl = this.auswahl();
-    return auswahl.size !== gespeichert.size || [...auswahl].some((k) => !gespeichert.has(k));
-  });
-  protected readonly meldungText = computed(() => {
-    const meldung = this.meldung();
-    return meldung && MELDUNGEN[meldung];
-  });
 
   constructor() {
     zurueckZuEinstellungen('Komponenten');
-    effect(() => this.ungespeichert.melden(this.geaendert()));
-    this.destroyRef.onDestroy(() => this.ungespeichert.melden(false));
     this.laden();
   }
 
@@ -88,69 +70,71 @@ export class KomponentenSeite {
       });
   }
 
-  protected umschalten(komponente: Komponente): void {
+  /** Die letzte eingeschaltete Komponente lässt sich nicht ausschalten. */
+  protected letzte(komponente: Komponente): boolean {
+    return this.anzahl() === 1 && this.auswahl().has(komponente);
+  }
+
+  protected umschalten(event: Event, eintrag: Eintrag): void {
+    const gespeichert = this.gespeichert();
+    if (!gespeichert || this.speichert() || this.letzte(eintrag.wert)) {
+      // aria-disabled statt disabled, damit der Fokus bleibt; der Klick darf den Schalter nicht umlegen.
+      event.preventDefault();
+      return;
+    }
     const auswahl = new Set(this.auswahl());
-    if (!auswahl.delete(komponente)) {
-      auswahl.add(komponente);
+    const an = !auswahl.delete(eintrag.wert);
+    if (an) {
+      auswahl.add(eintrag.wert);
     }
     this.auswahl.set(auswahl);
-    this.meldung.set(null);
-    this.erfolg.set(false);
-  }
-
-  protected verwerfen(): void {
-    this.auswahl.set(new Set(this.gespeichert()?.komponenten));
-    this.meldung.set(null);
-    this.erfolg.set(false);
-  }
-
-  protected speichern(event: Event): void {
-    event.preventDefault();
-    const gespeichert = this.gespeichert();
-    if (!gespeichert || this.sendet() || !this.geaendert()) {
-      return;
-    }
-    this.erfolg.set(false);
-    if (this.anzahl() === 0) {
-      this.meldung.set('leer');
-      return;
-    }
-    this.meldung.set(null);
-    this.sendet.set(true);
+    this.speichert.set(eintrag.wert);
+    this.konflikt.set(false);
     // In der Reihenfolge der Liste, damit die Anfrage nicht von der Klickfolge abhängt.
-    const komponenten = KOMPONENTEN.map((k) => k.wert).filter((k) => this.auswahl().has(k));
-    this.service
-      .aendern({ komponenten, version: gespeichert.version })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (antwort) => {
-          this.sendet.set(false);
-          this.uebernehmen(antwort);
-          this.erfolg.set(true);
-          this.auth.komponentenLaden().subscribe();
-        },
-        error: (error: unknown) => this.fehlerBehandeln(error),
-      });
+    const komponenten = KOMPONENTEN.map((k) => k.wert).filter((k) => auswahl.has(k));
+    // Nicht abbrechen, wenn man die Seite verlässt: Die Änderung gilt trotzdem, der Toast meldet sie.
+    this.service.aendern({ komponenten, version: gespeichert.version }).subscribe({
+      next: (antwort) => {
+        this.speichert.set(null);
+        this.uebernehmen(antwort);
+        this.benachrichtigungen.melden(
+          an
+            ? {
+                art: 'erfolg',
+                titel: `${eintrag.kurz} eingeschaltet.`,
+                text: 'Der Bereich steht jetzt im Hauptmenü und auf der Startseite.',
+              }
+            : {
+                art: 'erfolg',
+                titel: `${eintrag.kurz} ausgeschaltet.`,
+                text: 'Deine Daten bleiben erhalten.',
+              },
+        );
+        this.auth.komponentenLaden().subscribe();
+      },
+      error: (error: unknown) => this.fehlerBehandeln(error, eintrag, an),
+    });
   }
 
-  private fehlerBehandeln(error: unknown): void {
-    this.sendet.set(false);
-    switch (problemCode(error)) {
-      case 'KONFLIKT':
-        // Der neue Stand ersetzt die eigene Auswahl; Hauptmenü und Startseite ziehen nach.
-        this.meldung.set('konflikt');
-        this.service
-          .laden()
-          .pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe({ next: (antwort) => this.uebernehmen(antwort), error: () => undefined });
-        this.auth.komponentenLaden().subscribe();
-        break;
-      case 'VALIDIERUNG':
-        this.meldung.set('leer');
-        break;
-      default:
-        this.meldung.set('fehler');
+  private fehlerBehandeln(error: unknown, eintrag: Eintrag, an: boolean): void {
+    // Der Schalter springt zurück auf den gespeicherten Stand.
+    this.speichert.set(null);
+    this.auswahl.set(new Set(this.gespeichert()?.komponenten));
+    if (problemCode(error) === 'KONFLIKT') {
+      // Der neue Stand ersetzt die eigene Auswahl; Hauptmenü und Startseite ziehen nach.
+      this.konflikt.set(true);
+      this.service
+        .laden()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: (antwort) => this.uebernehmen(antwort), error: () => undefined });
+      this.auth.komponentenLaden().subscribe();
+      return;
     }
+    this.benachrichtigungen.melden({
+      art: 'fehler',
+      titel: `${eintrag.kurz} konnte nicht ${an ? 'eingeschaltet' : 'ausgeschaltet'} werden.`,
+      text: 'Bitte versuche es später erneut.',
+    });
   }
 
   private uebernehmen(antwort: KomponentenAntwort): void {

@@ -3,8 +3,7 @@
 @use '../../../shared/zustaende/zustaende';
 @use '../seite';
 
-@include formular.schalter;
-@include formular.knoepfe;
+@include formular.schalterzeile;
 @include zustaende.laedt;
 
 .titel {
@@ -20,94 +19,35 @@
   }
 }
 
-form {
-  display: flex;
-  flex-direction: column;
-  gap: $abstand-6;
+h2 {
+  padding-bottom: $abstand-2;
 }
 
-fieldset {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  display: flex;
-  flex-direction: column;
-  gap: $abstand-2;
-}
-
-// Wie die Überschriften der Abschnitte in den Einstellungen.
-legend {
-  padding: 0 0 $abstand-2 $abstand-4;
-  font-size: $schrift-hinweis;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--app-text-gedaempft);
-}
-
-.liste.ungueltig {
-  border-color: var(--app-fehler);
-}
-
-.zeile {
-  // Mindesthöhe einer Zeile mit zwei Textzeilen (Layoutmaß).
-  min-height: 64px;
-  box-sizing: border-box;
+.liste .schalterzeile {
   padding: $abstand-3 $abstand-4;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: $abstand-4;
-  cursor: pointer;
 
-  &:hover {
+  &:hover:not(.gesperrt) {
     background: var(--app-zeile-hover);
+  }
+
+  &.gesperrt {
+    cursor: default;
   }
 }
 
-.angaben {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: $abstand-halb;
+// Gesperrt (letzte Komponente) oder gerade gespeichert: 60 % Deckkraft wie im Baustein „Schalter“.
+.schalter[aria-disabled='true'] {
+  cursor: default;
 }
 
-.titel-komponente {
-  font-size: $schrift-eingabe;
-  font-weight: 700;
+.schalter.gedimmt {
+  opacity: 0.6;
 }
 
-.text {
+.hinweis {
+  margin: 0;
+  padding: 0 $abstand-4;
   font-size: $schrift-beschriftung;
   line-height: 1.45;
   color: var(--app-text-gedaempft);
-}
-
-.aktionen {
-  justify-content: flex-end;
-
-  .knopf {
-    flex: 0 0 auto;
-    padding: 0 $abstand-6;
-  }
-
-  // Bis 640 px untereinander, „Speichern“ oben.
-  @media (max-width: 640px) {
-    flex-direction: column-reverse;
-
-    .knopf {
-      width: 100%;
-    }
-  }
-}
-
-.knopf-verwerfen {
-  border-color: var(--app-rand);
-  background: var(--app-flaeche);
-  color: var(--app-text);
-
-  &:hover:not(:disabled) {
-    border-color: var(--app-text-gedaempft);
-  }
 }

@@ -139,10 +139,16 @@ nicht dazu und führen mit „Zurück“ bzw. ab 901 px mit dem Pfad „Einstell
 
 Bis 900 px zeigt der Kopf „‹ Einstellungen“ statt „Zurück“ (`text` der Seitenaktion).
 
-Die Seite Komponenten lädt die Auswahl beim Öffnen selbst, samt `version`, und speichert sie per `PUT`.
-Danach lädt `AuthService` die Komponenten neu, damit Hauptmenü und Startseite sofort passen. Ohne Auswahl
-schickt sie nichts ab; maßgeblich ist aber `VALIDIERUNG` aus dem Backend. Bei 409 `KONFLIKT` lädt sie den
-aktuellen Stand und weist darauf hin. Geänderte Schalter zählen als ungespeicherte Eingaben.
+Die Seite Komponenten lädt die Auswahl beim Öffnen selbst, samt `version`. Jeder Schalter speichert sofort
+per `PUT`, ohne Speichern-Knopf; die Seite ist deshalb kein Formular mit ungespeicherten Eingaben. Die
+Rückmeldung kommt als Toast mit dem kurzen Namen (`kurz` in `core/komponenten`): „Versorgungsverträge
+eingeschaltet.“ bzw. „… ausgeschaltet.“, bei einem Fehler „… konnte nicht ein-/ausgeschaltet werden.“, und der
+Schalter springt zurück. Solange ein `PUT` läuft, nimmt kein Schalter Eingaben an (`aria-disabled`, damit der
+Fokus bleibt; gedimmt nur der geklickte), sonst erzeugten schnelle Klicks mit derselben `version` selbst einen 409. Die letzte eingeschaltete Komponente ist gesperrt, darunter „Mindestens eine Komponente bleibt
+eingeschaltet.“; maßgeblich ist aber `VALIDIERUNG` aus dem Backend. Danach lädt `AuthService` die Komponenten
+neu, damit Hauptmenü und Startseite sofort passen; wer die Seite vorher verlässt, bricht den `PUT` nicht ab. Bei
+409 `KONFLIKT` lädt sie den aktuellen Stand und weist in einer Hinweis-Box „Info“ darauf hin, bis zur nächsten
+Änderung.
 
 ## Tests und CI
 
