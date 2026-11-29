@@ -22,6 +22,16 @@ npm run api:typen      # regenerate core/api/api.generated.ts from ../Haushaltsb
 npm run design:pruefen -- <dir>  # check a downloaded canvas or design system (<dir>/project/…) against the tokens
 ```
 
+Workflow scripts (`scripts/`, `--help` on each); use them instead of the individual steps:
+
+```bash
+npm run ticket:starten -- <typ> [<issue>] <kurzname>  # branch from fresh main (no upstream), show issue, comments, referenced issues
+npm run ticket:starten -- --zeigen <issue>            # only show the issue with comments and the state of referenced issues/PRs
+npm run pruefen [-- --schnell] [-- --design <dir>]    # all CI checks incl. WebKit and image, summary table, logs in ausgaben/pruefen
+npm run screenshots -- <szenario|/pfad> …             # desktop 1280 + 393 px on a fresh server :4301; scenarios in e2e-screenshots/szenarien.ts
+npm run pr:anlegen -- [-x <stichwort>]… [-n <text>] <datei>  # push, PR with label by prefix, milestone from issue, Closes #n, checklist
+```
+
 Playwright reuses a dev server already running on :4200. If that server predates moved/renamed files it may
 serve a stale bundle; restart it, or run Playwright against a fresh `ng serve --port <other>`.
 
