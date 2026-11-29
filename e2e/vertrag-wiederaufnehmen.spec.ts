@@ -70,12 +70,12 @@ test.describe('Vertrag wieder aufnehmen', () => {
   test('aus dem Kontextmenü mit neuem Betrag; nur wo es geht', async ({ page }) => {
     await page.getByRole('button', { name: 'Aktionen für Kfz-Versicherung' }).click();
     await expect(page.getByRole('menuitem', { name: 'Details anzeigen' })).toBeFocused();
-    await expect(page.getByRole('menuitem', { name: 'Wieder aufnehmen …' })).toHaveCount(0);
+    await expect(page.getByRole('menuitem', { name: 'Wieder aufnehmen' })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toHaveCount(0);
 
     await page.getByRole('button', { name: `Aktionen für ${ABO}` }).click();
-    await page.getByRole('menuitem', { name: 'Wieder aufnehmen …' }).click();
+    await page.getByRole('menuitem', { name: 'Wieder aufnehmen' }).click();
     const box = dialog(page, ABO);
     await expect(box.getByText('Gekündigt zum 31.12.2026.', { exact: false })).toBeVisible();
     await expect(box.getByLabel('Neuer Betrag in € (optional)')).toHaveAttribute(

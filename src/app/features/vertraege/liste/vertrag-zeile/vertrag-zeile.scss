@@ -130,19 +130,21 @@
   top: calc(50% + 22px);
   right: 12px;
   z-index: 31;
-  min-width: 220px;
+  // Kompakt wie der Baustein Menü (Kontextmenü): so breit wie der längste Eintrag (Layoutmaß).
+  width: max-content;
+  min-width: 160px;
   box-sizing: border-box;
-  padding: $abstand-2;
+  padding: $abstand-1;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--app-trenner);
-  border-radius: $radius-feld;
+  border-radius: $radius-karte;
   background: var(--app-flaeche);
   box-shadow: 0 12px 32px var(--app-schatten-menue);
 }
 
 .eintrag {
-  min-height: 32px;
+  min-height: 36px; // Eintragshöhe des Kontextmenüs (Layoutmaß)
   padding: 0 $abstand-3;
   border: 0;
   border-radius: $radius-mittel;
@@ -157,8 +159,12 @@
   &:hover,
   &:focus-visible {
     outline: none;
-    background: var(--app-gruen);
-    color: var(--app-flaeche);
+    background: var(--app-seitenleiste-hover);
+  }
+
+  // Per Tastatur zusätzlich ein Ring innen.
+  &:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--app-gruen-fokus-rand);
   }
 
   &.gefahr {
@@ -166,8 +172,8 @@
 
     &:hover,
     &:focus-visible {
-      background: var(--app-fehler);
-      color: var(--app-flaeche);
+      background: var(--app-fehler-grund);
+      color: var(--app-fehler-text);
     }
   }
 }
@@ -244,11 +250,6 @@
   flex-direction: column;
   align-items: flex-start;
   gap: $abstand-1;
-}
-
-.kuendigung-titel {
-  font-size: $schrift-klein;
-  color: var(--app-text-gedaempft);
 }
 
 .zusatz {

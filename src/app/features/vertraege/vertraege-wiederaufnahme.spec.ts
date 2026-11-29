@@ -285,18 +285,18 @@ describe('Vertrag wieder aufnehmen', () => {
       expect(zeile('musik').classList).not.toContain('beendet');
     });
 
-    it('„Wieder aufnehmen …“ im Kontextmenü nur, wenn das Backend es anbietet', async () => {
+    it('„Wieder aufnehmen“ im Kontextmenü nur, wenn das Backend es anbietet', async () => {
       const { zeile, stabil, url, dialog } = await seite('/vertraege');
       const menue = async (id: string) => {
         zeile(id).querySelector<HTMLButtonElement>('.mehr')!.click();
         await stabil();
         return zeile(id).querySelector('[role="menu"]')!;
       };
-      expect(schaltflaeche(await menue('musik'), 'Wieder aufnehmen …')).toBeUndefined();
+      expect(schaltflaeche(await menue('musik'), 'Wieder aufnehmen')).toBeUndefined();
       zeile('musik').querySelector<HTMLButtonElement>('.mehr')!.click();
       await stabil();
 
-      schaltflaeche(await menue('stream'), 'Wieder aufnehmen …')!.click();
+      schaltflaeche(await menue('stream'), 'Wieder aufnehmen')!.click();
       await stabil();
       expect(url()).toBe('/vertraege/stream/wiederaufnehmen');
       expect(dialog()?.open).toBe(true);

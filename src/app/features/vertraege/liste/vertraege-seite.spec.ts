@@ -930,8 +930,8 @@ describe('VertraegeSeite', () => {
       expect(mehr.getAttribute('aria-controls')).toBe(menue(element)?.id);
       expect(eintraegeImMenue(element).map(text)).toEqual([
         'Details anzeigen',
-        'Bearbeiten …',
-        'Löschen …',
+        'Bearbeiten',
+        'Löschen',
       ]);
       expect(document.activeElement).toBe(eintraegeImMenue(element)[0]);
     });
@@ -968,14 +968,14 @@ describe('VertraegeSeite', () => {
       expect(url()).toBe('/vertraege/kfz');
     });
 
-    it('„Bearbeiten …“ öffnet das Sheet', async () => {
+    it('„Bearbeiten“ öffnet das Sheet', async () => {
       const { element, stabil, url } = await offen();
       eintraegeImMenue(element)[1].click();
       await stabil();
       expect(url()).toBe('/vertraege/kfz/bearbeiten');
     });
 
-    it('„Löschen …“ fragt nach', async () => {
+    it('„Löschen“ fragt nach', async () => {
       const { element, stabil } = await offen();
       eintraegeImMenue(element)[2].click();
       await stabil();
@@ -1206,7 +1206,7 @@ describe('VertraegeSeite', () => {
       const back = vi.spyOn(TestBed.inject(Location), 'back');
       knopf(element, 'Aktionen für Kfz-Versicherung').click();
       await stabil();
-      schaltflaeche(element.querySelector('[role="menu"]')!, 'Bearbeiten …').click();
+      schaltflaeche(element.querySelector('[role="menu"]')!, 'Bearbeiten').click();
       await stabil();
       await sichern();
       expect(back).toHaveBeenCalledOnce();
@@ -1272,7 +1272,7 @@ describe('VertraegeSeite', () => {
       const s = await seite(url);
       knopf(s.element, `Aktionen für ${name}`).click();
       await s.stabil();
-      schaltflaeche(s.element.querySelector('[role="menu"]')!, 'Löschen …').click();
+      schaltflaeche(s.element.querySelector('[role="menu"]')!, 'Löschen').click();
       await s.stabil();
       return s;
     }

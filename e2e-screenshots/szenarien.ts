@@ -23,6 +23,16 @@ export const SZENARIEN: Record<string, Szenario> = {
   login: { beschreibung: 'Login ohne Sitzung', pfad: '/login', backend: {} },
   start: { beschreibung: 'Startseite mit Kacheln', pfad: '/start' },
   vertraege: { beschreibung: 'Vertragsliste', pfad: '/vertraege', ganzeSeite: true },
+  'vertraege-menue': {
+    beschreibung: 'Kontextmenü einer Zeile offen (nur Desktop; bis 900 px die Liste)',
+    pfad: '/vertraege',
+    schritte: async (page) => {
+      if ((page.viewportSize()?.width ?? 0) > 900) {
+        await page.getByRole('button', { name: 'Aktionen für Kfz-Versicherung' }).click();
+        await page.keyboard.press('ArrowDown');
+      }
+    },
+  },
   'vertrag-details': { beschreibung: 'Details eines Vertrags', pfad: '/vertraege/kfz' },
   'vertrag-neu': { beschreibung: 'Formular „Neuer Vertrag“', pfad: '/vertraege/neu' },
   'vertrag-geloescht': {
