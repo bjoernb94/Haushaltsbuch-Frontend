@@ -205,6 +205,29 @@ kommt per Pull Request nach `main`, sobald die CI grün ist.
 - Im Pull Request das Issue mit `Closes #<nummer>` verknüpfen, damit es beim Merge geschlossen wird.
 - Branches nach dem Merge löschen.
 
+### Skripte für den Ablauf
+
+Wiederkehrende Schritte eines Tickets liegen als Skripte in `scripts/`; jedes erklärt sich mit `--help`.
+
+- **`npm run ticket:starten -- <typ> [<issue>] <kurzname>`:** holt `main`, legt den Branch
+  `<typ>/<issue>-<kurzname>` ohne Upstream an (mit `origin/main` als Upstream ginge `git push` nach `main`)
+  und zeigt das Issue mit Kommentaren sowie den Stand aller darin genannten Issues und PRs, auch im
+  Backend. `--zeigen <issue>` zeigt nur, ohne Branch.
+- **`npm run pruefen`:** alle Prüfungen der CI nacheinander (Lint, Format, Unit-Tests, Build, E2E,
+  WebKit, Image und Image-Prüfung), auch nach einem Fehlschlag weiter, am Ende eine Übersicht; die
+  Ausgaben liegen in `ausgaben/pruefen/`. `--schnell` lässt WebKit und Image aus, `--design <Ordner>`
+  prüft zusätzlich einen geladenen Canvas-Stand.
+- **`npm run screenshots -- <Szenario|/pfad> …`:** Bilder für Desktop (1280 × 800) und Handy (393 px)
+  mit simuliertem Backend, gegen einen frischen Dev-Server auf :4301 (`playwright.screenshots.config.ts`,
+  nicht Teil der CI). Die Zustände (Seite, Backend, Schritte wie „Toast auslösen“) stehen in
+  `e2e-screenshots/szenarien.ts`; ein Pfad ohne Szenario läuft angemeldet mit den Beispielverträgen.
+  Das Skript wartet, bis Ein- und Ausblendungen fertig sind. `--liste` zeigt die Szenarien, `-o` den Ordner
+  (Standard `ausgaben/screenshots/`).
+- **`npm run pr:anlegen -- [-x <stichwort>]… <datei>`:** pusht den Branch und legt den PR an: Label nach
+  Präfix, Milestone aus dem Issue (sonst `-m`), `Closes #<n>`, die Checkliste der Vorlage mit den per `-x`
+  abgehakten Punkten. Die Datei enthält den Text für „Worum geht es?“; `--trocken` zeigt nur, was
+  entstünde.
+
 ## IntelliJ Run Configurations
 
 Gemeinsame Run Configurations liegen in `.run/`, u.&nbsp;a. „Run Frontend“, „Unit-Tests“,

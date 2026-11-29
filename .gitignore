@@ -48,3 +48,6 @@ Thumbs.db
 /test-results/
 /playwright-report/
 /blob-report/
+
+# Logs von npm run pruefen und Bilder von npm run screenshots
+/ausgaben/

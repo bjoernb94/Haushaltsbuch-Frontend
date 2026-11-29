@@ -55,7 +55,12 @@ npm run e2e:webkit     # E2E-Tests in Desktop und Mobile Safari, im Playwright-I
 npm run image:pruefen  # gebautes Container-Image starten und prüfen (Podman)
 npm run api:typen      # API-Typen aus der OpenAPI-Beschreibung des Backends erzeugen
 npm run design:pruefen -- <Ordner>  # geladenen Canvas oder Design System gegen die Tokens prüfen
+npm run pruefen        # alle Prüfungen der CI nacheinander, mit Übersicht (--schnell ohne WebKit und Image)
+npm run screenshots -- <Szenario|/pfad>  # Screenshots für Desktop und Handy (--liste zeigt die Szenarien)
 ```
+
+Für den Ablauf eines Tickets gibt es außerdem `npm run ticket:starten` und `npm run pr:anlegen`
+([`docs/entwicklung.md`](docs/entwicklung.md#skripte-für-den-ablauf)).
 
 Tests, CI und API-Typen beschreibt [`docs/entwicklung.md`](docs/entwicklung.md#tests-und-ci).
 

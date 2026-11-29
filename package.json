@@ -18,7 +18,11 @@
     "audit": "npm audit",
     "image": "podman build --build-arg VERSION=$npm_package_version --build-arg COMMIT=$(git rev-parse --short HEAD 2>/dev/null) --build-arg BUILD_ZEIT=$(date -u +%Y-%m-%dT%H:%M:%SZ) -t haushaltsbuch-frontend:latest -f Containerfile .",
     "image:pruefen": "e2e-image/pruefen.sh",
-    "e2e:webkit": "e2e/webkit.sh"
+    "e2e:webkit": "e2e/webkit.sh",
+    "pruefen": "scripts/alles-pruefen.sh",
+    "screenshots": "scripts/screenshots.sh",
+    "ticket:starten": "scripts/ticket-starten.sh",
+    "pr:anlegen": "scripts/pr-anlegen.sh"
   },
   "private": true,
   "license": "AGPL-3.0-or-later",
