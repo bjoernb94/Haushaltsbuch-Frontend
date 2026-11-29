@@ -67,7 +67,8 @@ serve a stale bundle; restart it, or run Playwright against a fresh `ng serve --
   Pages report title, path and main action via `seitenaktionenMelden()` (`shared/seitenaktionen`) and keep their own
   `h1` with class `nur-mobil`. Up to 900 px every page has a sticky, translucent header without logo and title, with
   "Zurück", "+" (main action), bell and user menu (raised above the tab bar while the menu is open); the shell adds
-  the tab bar and hides its footer. A page reporting `eigeneLeiste` (new contract: Abbrechen | Sichern) gets neither
+  the tab bar (more than five entries: four plus "Mehr" opening a bottom sheet with the rest, fixed order;
+  `HAUPTMENUE_BEREICHE` token so tests can provide more) and hides its footer. A page reporting `eigeneLeiste` (new contract: Abbrechen | Sichern) gets neither
   header nor tab bar up to 900 px.
 - API types come from the backend's OpenAPI description: `core/api/api.generated.ts` (checked in, never edit by
   hand), named aliases in `core/api/api.ts`. After an API change in the backend, run `npm run api:typen` and commit

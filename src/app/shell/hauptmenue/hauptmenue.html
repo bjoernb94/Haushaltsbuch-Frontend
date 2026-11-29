@@ -9,15 +9,28 @@
       <span class="abschnitt">Komponenten</span>
     }
     @for (bereich of bereiche(); track bereich.pfad) {
-      @if (bereich.inaktiv; as inaktiv) {
-        <div class="naveintrag inaktiv">
-          <ng-container
-            *ngTemplateOutlet="navInhalt; context: { $implicit: bereich, status: inaktiv }"
-          ></ng-container>
-        </div>
-      } @else {
-        <ng-container *ngTemplateOutlet="navLink; context: { $implicit: bereich }"></ng-container>
-      }
+      <ng-container
+        *ngTemplateOutlet="bereichEintrag; context: { $implicit: bereich }"
+      ></ng-container>
+    }
+    <!-- Nur bis 900 px und nur bei mehr als fünf Einträgen; ab 901 px zeigt die Seitenleiste alles. -->
+    @if (imBlatt().length) {
+      <button
+        #mehrKnopf
+        type="button"
+        class="naveintrag navlink mehr"
+        aria-controls="hauptmenue-mehr"
+        [attr.aria-expanded]="mehrOffen()"
+        [attr.aria-current]="mehrAktuell() ? 'page' : null"
+        (click)="mehrUmschalten()"
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="5" cy="12" r="1.8"></circle>
+          <circle cx="12" cy="12" r="1.8"></circle>
+          <circle cx="19" cy="12" r="1.8"></circle>
+        </svg>
+        <span class="navtext">Mehr</span>
+      </button>
     }
   </div>
   <div class="unten">
@@ -39,9 +52,56 @@
   <p class="copyright">© Björn Bochmann</p>
 </nav>
 
-<ng-template #navLink let-eintrag>
+<!-- Außerhalb der Leiste: Ihr backdrop-filter wäre sonst der Bezugsrahmen für position: fixed. -->
+@if (mehrOffen()) {
+  <button
+    #hintergrund
+    type="button"
+    class="mehr-hintergrund"
+    tabindex="-1"
+    aria-label="Menü schließen"
+    (click)="mehrSchliessen()"
+  ></button>
+  <div
+    #blatt
+    id="hauptmenue-mehr"
+    class="mehr-blatt"
+    role="dialog"
+    aria-label="Weitere Bereiche"
+    tabindex="-1"
+    (keydown.escape)="mehrSchliessen()"
+    (focusout)="fokusVerlassen($event)"
+  >
+    <div class="griff" aria-hidden="true"></div>
+    @for (bereich of imBlatt(); track bereich.pfad) {
+      <ng-container
+        *ngTemplateOutlet="bereichEintrag; context: { $implicit: bereich }"
+      ></ng-container>
+    }
+  </div>
+}
+
+<ng-template #bereichEintrag let-bereich>
+  @if (bereich.inaktiv; as inaktiv) {
+    <div class="naveintrag inaktiv" [class.ueberzaehlig]="bereich.ueberzaehlig">
+      <ng-container
+        *ngTemplateOutlet="navInhalt; context: { $implicit: bereich, status: inaktiv }"
+      ></ng-container>
+    </div>
+  } @else {
+    <ng-container
+      *ngTemplateOutlet="
+        navLink;
+        context: { $implicit: bereich, ueberzaehlig: bereich.ueberzaehlig }
+      "
+    ></ng-container>
+  }
+</ng-template>
+
+<ng-template #navLink let-eintrag let-ueberzaehlig="ueberzaehlig">
   <a
     class="naveintrag navlink"
+    [class.ueberzaehlig]="ueberzaehlig"
     [routerLink]="eintrag.pfad"
     routerLinkActive
     ariaCurrentWhenActive="page"

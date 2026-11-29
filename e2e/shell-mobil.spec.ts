@@ -69,6 +69,17 @@ test.describe('bis 900 px', { tag: '@mobil' }, () => {
     }
   });
 
+  test('Tab-Leiste: Übersicht und vier Komponenten passen, kein „Mehr“', async ({ page }) => {
+    await backendSimulieren(page, { angemeldet: true, komponenten: ['VERTRAGSUEBERSICHT'] });
+    await page.goto('/vertraege');
+    const leiste = hauptmenue(page);
+    await expect(leiste.getByRole('link', { name: 'Verträge' })).toBeVisible();
+    // Alle fünf sichtbar, gedimmte eingeschlossen.
+    await expect(leiste.locator('.naveintrag:visible')).toHaveCount(5);
+    await expect(leiste).toContainText(/Übersicht.*Finanzen.*Verträge.*Versorgung.*Portfolio/s);
+    await expect(leiste.getByRole('button', { name: 'Mehr' })).toHaveCount(0);
+  });
+
   test('Verträge: „+“ im Kopf statt „Neuer Vertrag“ im Inhalt, kein „Zur Übersicht“', async ({
     page,
   }) => {

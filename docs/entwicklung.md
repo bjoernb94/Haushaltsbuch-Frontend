@@ -102,6 +102,10 @@ Das Design im Canvas „Haushaltsbuch“ ist maßgeblich (ADR 0020, siehe [Konve
   den Einstellungen, die Umgebung zeigt der Streifen.
 - **Bis 900 px:** Jede Seite hat eine mitlaufende, durchscheinende Kopfzeile ohne Logo und Titel. Die Shell
   ergänzt die Tab-Leiste und blendet ihre Fußzeile aus; die Einstellungen erreicht man über das Nutzermenü.
+  Mehr als fünf Einträge (mit Übersicht, in fester Reihenfolge): Die Tab-Leiste zeigt vier und „Mehr“, der
+  Rest öffnet sich als Blatt von unten (Fokus hinein, Esc, Klick daneben und Navigation schließen, Fokus zurück
+  auf „Mehr“). Liegt die aktuelle Seite im Blatt, ist „Mehr“ markiert. Heute gibt es genau fünf; die Liste
+  kommt über das Token `HAUPTMENUE_BEREICHE`, damit Unit-Tests „Mehr“ prüfen können.
 - **Seitenaktionen:** Seiten melden Titel, Pfad, „Zurück“ und Hauptaktion mit `seitenaktionenMelden()`
   (`shared/seitenaktionen`). Ihre eigene `h1` trägt die Klasse `nur-mobil`, so gibt es je Breite genau eine.
   „Zurück“ und „+“ stehen nur bis 900 px in der Kopfzeile, Titel, Pfad und Hauptaktion ab 901 px. Meldet

@@ -136,6 +136,20 @@
   font-weight: 500;
 }
 
+// „Mehr“ und sein Blatt gibt es nur bis 900 px; ab 901 px zeigt die Seitenleiste alle Einträge.
+.mehr,
+.mehr-hintergrund,
+.mehr-blatt {
+  display: none;
+}
+
+.mehr {
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
 @media (max-width: 900px) {
   :host {
     flex: none;
@@ -216,5 +230,91 @@
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
+  }
+
+  .ueberzaehlig {
+    display: none;
+  }
+
+  .mehr {
+    display: flex;
+  }
+
+  .mehr-hintergrund {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 41;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--app-abdunkeln);
+    cursor: default;
+  }
+
+  // Wie das Blatt des Nutzermenüs: von unten, über der Tab-Leiste.
+  .mehr-blatt {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 42;
+    box-sizing: border-box;
+    padding: $abstand-3 $abstand-4 calc(#{$abstand-4} + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: $abstand-1;
+    border-radius: $radius-gross $radius-gross 0 0;
+    background: var(--app-flaeche);
+    box-shadow: 0 -8px 32px var(--app-schatten-blatt);
+    color: var(--app-text);
+
+    &:focus {
+      outline: none;
+    }
+
+    // Auch die in der Leiste ausgeblendeten (.ueberzaehlig).
+    .naveintrag {
+      display: flex;
+      flex: none;
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: $abstand-3;
+      min-height: 48px; // Trefferfläche wie die Einträge des Nutzermenüs
+      padding: 0 $abstand-3;
+      font-size: $schrift-eingabe;
+      text-align: left;
+    }
+
+    .navlink[aria-current='page'] {
+      background: var(--app-seitenleiste-aktiv);
+    }
+
+    .lang {
+      display: inline;
+    }
+
+    .kurz {
+      display: none;
+    }
+
+    .status {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      overflow: visible;
+      clip: auto;
+      white-space: normal;
+    }
+  }
+
+  .griff {
+    align-self: center;
+    margin-bottom: $abstand-1;
+    width: 40px;
+    height: 4px;
+    border-radius: $radius-klein;
+    background: var(--app-rand);
   }
 }
