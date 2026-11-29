@@ -1,13 +1,9 @@
 <div class="spalte">
-  @if (erfolg()) {
-    <app-hinweis-box text="Deine Komponenten wurden gespeichert." art="erfolg" />
-  }
-
   <div class="titel">
     <h1 class="nur-mobil">Komponenten</h1>
     <p>
-      Wähle, welche Bereiche im Haushaltsbuch angezeigt werden. Mindestens eine Komponente muss
-      aktiv sein. Deine Daten bleiben erhalten, wenn du eine Komponente ausschaltest.
+      Wähle, welche Bereiche im Haushaltsbuch angezeigt werden. Jede Änderung gilt sofort. Deine
+      Daten bleiben erhalten, wenn du eine Komponente ausschaltest.
     </p>
   </div>
 
@@ -23,59 +19,52 @@
       />
     }
     @case ('da') {
-      <form novalidate (submit)="speichern($event)">
-        <fieldset>
-          <legend>{{ anzahl() }} von {{ komponenten.length }} aktiv</legend>
+      <section aria-labelledby="komponenten-zaehler">
+        <h2 id="komponenten-zaehler">{{ anzahl() }} von {{ komponenten.length }} aktiv</h2>
 
-          @if (meldungText(); as text) {
-            <app-hinweis-box [text]="text" [art]="meldung() === 'konflikt' ? 'info' : 'fehler'" />
+        @if (konflikt()) {
+          <app-hinweis-box
+            text="Deine Komponenten wurden inzwischen an anderer Stelle geändert. Wir haben den aktuellen Stand geladen."
+            art="info"
+          />
+        }
+
+        <ul class="liste">
+          @for (komponente of komponenten; track komponente.wert) {
+            @let id = 'komponente-' + komponente.wert;
+            @let gesperrt = letzte(komponente.wert);
+            <li>
+              <label class="schalterzeile" [class.gesperrt]="gesperrt">
+                <span class="schalterzeile-text">
+                  <span class="schalterzeile-titel" [id]="id + '-titel'">{{
+                    komponente.titel
+                  }}</span>
+                  <span class="schalterzeile-hilfe" [id]="id + '-hilfe'">{{
+                    komponente.text
+                  }}</span>
+                </span>
+                <input
+                  class="schalter"
+                  type="checkbox"
+                  role="switch"
+                  [class.gedimmt]="gesperrt || speichert() === komponente.wert"
+                  [checked]="auswahl().has(komponente.wert)"
+                  [attr.aria-disabled]="gesperrt || speichert() !== null || null"
+                  [attr.aria-labelledby]="id + '-titel'"
+                  [attr.aria-describedby]="id + '-hilfe' + (gesperrt ? ' komponenten-letzte' : '')"
+                  (click)="umschalten($event, komponente)"
+                />
+              </label>
+            </li>
           }
+        </ul>
 
-          <ul class="liste" [class.ungueltig]="meldung() === 'leer'">
-            @for (komponente of komponenten; track komponente.wert) {
-              <li>
-                <label class="zeile">
-                  <span class="angaben">
-                    <span class="titel-komponente">{{ komponente.titel }}</span>
-                    <span class="text">{{ komponente.text }}</span>
-                  </span>
-                  <input
-                    class="schalter"
-                    type="checkbox"
-                    role="switch"
-                    [checked]="auswahl().has(komponente.wert)"
-                    [attr.aria-invalid]="meldung() === 'leer'"
-                    (change)="umschalten(komponente.wert)"
-                  />
-                </label>
-              </li>
-            }
-          </ul>
-        </fieldset>
-
-        <div class="aktionen">
-          <button
-            type="button"
-            class="knopf knopf-verwerfen"
-            [disabled]="!geaendert() || sendet()"
-            (click)="verwerfen()"
-          >
-            Änderungen verwerfen
-          </button>
-          <button
-            type="submit"
-            class="knopf knopf-primaer"
-            [disabled]="!geaendert() || sendet()"
-            [attr.aria-busy]="sendet()"
-          >
-            @if (sendet()) {
-              Wird gespeichert …
-            } @else {
-              Speichern
-            }
-          </button>
-        </div>
-      </form>
+        @if (anzahl() === 1) {
+          <p id="komponenten-letzte" class="hinweis">
+            Mindestens eine Komponente bleibt eingeschaltet.
+          </p>
+        }
+      </section>
     }
   }
 </div>

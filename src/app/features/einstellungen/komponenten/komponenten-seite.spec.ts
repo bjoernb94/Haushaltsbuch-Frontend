@@ -5,7 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { AuthService, KOMPONENTEN_URL } from '../../../core/auth/auth.service';
-import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
+import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { Seitenaktionen } from '../../../shared/seitenaktionen/seitenaktionen';
 import { KomponentenSeite } from './komponenten-seite';
 
@@ -17,9 +17,11 @@ const problem = (status: number, code: string) => ({
 describe('KomponentenSeite', () => {
   let http: HttpTestingController;
   const komponentenLaden = vi.fn(() => of(undefined));
+  const melden = vi.fn();
 
   async function seite() {
     komponentenLaden.mockClear();
+    melden.mockClear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -29,6 +31,7 @@ describe('KomponentenSeite', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: AuthService, useValue: { komponentenLaden } },
+        { provide: Benachrichtigungen, useValue: { melden } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -41,13 +44,24 @@ describe('KomponentenSeite', () => {
       element,
       stabil: () => harness.fixture.whenStable(),
       schalter: () => [...element.querySelectorAll<HTMLInputElement>('input[role="switch"]')],
+      an: () =>
+        [...element.querySelectorAll<HTMLInputElement>('input[role="switch"]')].map(
+          (e) => e.checked,
+        ),
+      gesperrt: () =>
+        [...element.querySelectorAll<HTMLInputElement>('input[role="switch"]')].map(
+          (e) => e.getAttribute('aria-disabled') === 'true',
+        ),
       knopf: (text: string) =>
         [...element.querySelectorAll<HTMLButtonElement>('button')].find(
           (b) => b.textContent?.trim() === text,
         )!,
       meldung: () => element.querySelector('app-hinweis-box [role]'),
+      zaehler: () => element.querySelector('h2')?.textContent?.trim(),
     };
   }
+
+  type Seite = Awaited<ReturnType<typeof seite>>;
 
   async function geladen(komponenten = ['VERTRAGSUEBERSICHT', 'PORTFOLIO'], version = 3) {
     const s = await seite();
@@ -56,35 +70,49 @@ describe('KomponentenSeite', () => {
     return s;
   }
 
-  async function umschalten(s: Awaited<ReturnType<typeof seite>>, index: number) {
+  async function umschalten(s: Seite, index: number) {
     s.schalter()[index].click();
     await s.stabil();
   }
 
-  afterEach(() => {
-    TestBed.inject(UngespeicherteEingaben).melden(false);
-    http.verify();
-  });
+  afterEach(() => http.verify());
 
-  it('lädt die Auswahl und zeigt je Komponente einen Schalter mit Zähler', async () => {
+  it('lädt die Auswahl und zeigt je Komponente einen Schalter mit Zähler, ohne Speichern-Knopf', async () => {
     const s = await seite();
     expect(s.element.querySelector('[role="status"].laedt')?.textContent).toBe('Wird geladen …');
-    http.expectOne(KOMPONENTEN_URL).flush({ komponenten: ['VERTRAGSUEBERSICHT'], version: 3 });
+    http.expectOne(KOMPONENTEN_URL).flush({
+      komponenten: ['VERTRAGSUEBERSICHT', 'PORTFOLIO'],
+      version: 3,
+    });
     await s.stabil();
 
     expect(s.element.querySelector('h1')?.textContent).toBe('Komponenten');
-    expect(s.element.querySelector('legend')?.textContent?.trim()).toBe('1 von 4 aktiv');
-    expect(s.schalter().map((e) => e.checked)).toEqual([false, true, false, false]);
+    expect(s.element.querySelector('.titel p')?.textContent).toContain(
+      'Jede Änderung gilt sofort.',
+    );
+    expect(s.zaehler()).toBe('2 von 4 aktiv');
+    expect(s.element.querySelector('section')?.getAttribute('aria-labelledby')).toBe(
+      s.element.querySelector('h2')?.id,
+    );
+    expect(s.an()).toEqual([false, true, false, true]);
+    expect(s.gesperrt()).toEqual([false, false, false, false]);
     expect(
-      [...s.element.querySelectorAll('label .titel-komponente')].map((t) => t.textContent),
+      [...s.element.querySelectorAll('label .schalterzeile-titel')].map((t) => t.textContent),
     ).toEqual([
       'Finanzübersicht',
       'Vertragsübersicht',
       'Übersicht über Versorgungsverträge',
       'Portfolio',
     ]);
-    expect(s.knopf('Speichern').disabled).toBe(true);
-    expect(s.knopf('Änderungen verwerfen').disabled).toBe(true);
+    // Der Name ist nur der Titel, der Text beschreibt.
+    const erster = s.schalter()[0];
+    const titel = s.element.querySelector(`#${erster.getAttribute('aria-labelledby')}`);
+    expect(titel?.textContent).toBe('Finanzübersicht');
+    expect(
+      s.element.querySelector(`#${erster.getAttribute('aria-describedby')}`)?.textContent,
+    ).toBe('Einnahmen, Ausgaben und Kontostände');
+    expect(s.element.querySelectorAll('button')).toHaveLength(0);
+    expect(s.element.textContent).not.toContain('Mindestens eine Komponente');
   });
 
   it('bietet nach einem Ladefehler einen neuen Versuch an', async () => {
@@ -99,51 +127,11 @@ describe('KomponentenSeite', () => {
     expect(s.schalter()).toHaveLength(4);
   });
 
-  it('meldet Änderungen als ungespeichert und verwirft sie', async () => {
-    const s = await geladen();
-    const eingaben = TestBed.inject(UngespeicherteEingaben);
-    await umschalten(s, 0);
-    expect(s.element.querySelector('legend')?.textContent?.trim()).toBe('3 von 4 aktiv');
-    expect(s.knopf('Speichern').disabled).toBe(false);
-    expect(eingaben.vorhanden()).toBe(true);
-
-    s.knopf('Änderungen verwerfen').click();
-    await s.stabil();
-    expect(s.schalter().map((e) => e.checked)).toEqual([false, true, false, true]);
-    expect(s.knopf('Speichern').disabled).toBe(true);
-    expect(eingaben.vorhanden()).toBe(false);
-  });
-
-  it('hin und zurück geschaltet zählt nicht als Änderung', async () => {
+  it('speichert beim Einschalten sofort in der Reihenfolge der Liste, meldet Erfolg und lädt die Komponenten neu', async () => {
     const s = await geladen();
     await umschalten(s, 0);
-    await umschalten(s, 0);
-    expect(s.knopf('Speichern').disabled).toBe(true);
-  });
-
-  it('speichert nicht ohne Auswahl und rahmt die Liste rot', async () => {
-    const s = await geladen();
-    await umschalten(s, 1);
-    await umschalten(s, 3);
-    s.knopf('Speichern').click();
-    await s.stabil();
-
-    http.expectNone(KOMPONENTEN_URL);
-    expect(s.meldung()?.getAttribute('role')).toBe('alert');
-    expect(s.meldung()?.textContent).toContain('Bitte wähle mindestens eine Komponente aus.');
-    expect(s.element.querySelector('.liste')?.classList.contains('ungueltig')).toBe(true);
-    expect(s.schalter()[0].getAttribute('aria-invalid')).toBe('true');
-
-    await umschalten(s, 2);
-    expect(s.meldung()).toBeNull();
-  });
-
-  it('speichert in der Reihenfolge der Liste mit Version, lädt die Komponenten neu und meldet Erfolg', async () => {
-    const s = await geladen();
-    await umschalten(s, 0);
-    s.knopf('Speichern').click();
-    await s.stabil();
-    expect(s.knopf('Wird gespeichert …').disabled).toBe(true);
+    expect(s.an()).toEqual([true, true, false, true]);
+    expect(s.zaehler()).toBe('3 von 4 aktiv');
 
     const anfrage = http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' });
     expect(anfrage.request.body).toEqual({
@@ -153,27 +141,88 @@ describe('KomponentenSeite', () => {
     anfrage.flush({ komponenten: anfrage.request.body.komponenten, version: 4 });
     await s.stabil();
 
+    expect(melden).toHaveBeenCalledExactlyOnceWith({
+      art: 'erfolg',
+      titel: 'Finanzübersicht eingeschaltet.',
+      text: 'Der Bereich steht jetzt im Hauptmenü und auf der Startseite.',
+    });
     expect(komponentenLaden).toHaveBeenCalledOnce();
-    expect(s.meldung()?.getAttribute('role')).toBe('status');
-    expect(s.meldung()?.textContent).toContain('Deine Komponenten wurden gespeichert.');
-    expect(s.knopf('Speichern').disabled).toBe(true);
-    expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(false);
+    expect(s.gesperrt()).toEqual([false, false, false, false]);
 
-    // Die nächste Änderung nimmt die Meldung weg und speichert mit der neuen Version.
+    // Die nächste Änderung geht mit der neuen Version.
     await umschalten(s, 3);
-    expect(s.meldung()).toBeNull();
-    s.knopf('Speichern').click();
-    expect(http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' }).request.body.version).toBe(4);
+    expect(http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' }).request.body).toEqual({
+      komponenten: ['FINANZUEBERSICHT', 'VERTRAGSUEBERSICHT'],
+      version: 4,
+    });
   });
 
-  it('lädt bei 409 den aktuellen Stand und weist darauf hin', async () => {
+  it('meldet beim Ausschalten mit dem kurzen Namen, dass die Daten bleiben', async () => {
+    const s = await geladen(['VERTRAGSUEBERSICHT', 'VERSORGUNGSVERTRAEGE']);
+    await umschalten(s, 2);
+    const anfrage = http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' });
+    expect(anfrage.request.body.komponenten).toEqual(['VERTRAGSUEBERSICHT']);
+    anfrage.flush({ komponenten: ['VERTRAGSUEBERSICHT'], version: 4 });
+    await s.stabil();
+
+    expect(melden).toHaveBeenCalledExactlyOnceWith({
+      art: 'erfolg',
+      titel: 'Versorgungsverträge ausgeschaltet.',
+      text: 'Deine Daten bleiben erhalten.',
+    });
+  });
+
+  it('nimmt während des Speicherns keine Eingabe an und dimmt nur den geklickten Schalter', async () => {
     const s = await geladen();
     await umschalten(s, 0);
-    s.knopf('Speichern').click();
+    const anfrage = http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' });
+
+    expect(s.gesperrt()).toEqual([true, true, true, true]);
+    expect(s.schalter().map((e) => e.classList.contains('gedimmt'))).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+    // Ein zweiter Klick legt nichts um und schickt nichts.
+    await umschalten(s, 3);
+    expect(s.schalter()[3].checked).toBe(true);
+    http.expectNone({ url: KOMPONENTEN_URL, method: 'PUT' });
+
+    anfrage.flush({ komponenten: anfrage.request.body.komponenten, version: 4 });
+    await s.stabil();
+    expect(s.gesperrt()).toEqual([false, false, false, false]);
+    expect(s.schalter().some((e) => e.classList.contains('gedimmt'))).toBe(false);
+  });
+
+  it('sperrt die letzte eingeschaltete Komponente und nennt den Grund', async () => {
+    const s = await geladen(['VERTRAGSUEBERSICHT']);
+    expect(s.gesperrt()).toEqual([false, true, false, false]);
+    const letzte = s.schalter()[1];
+    expect(letzte.disabled).toBe(false);
+    expect(letzte.classList.contains('gedimmt')).toBe(true);
+    expect(letzte.closest('label')?.classList.contains('gesperrt')).toBe(true);
+    const beschreibung = letzte
+      .getAttribute('aria-describedby')!
+      .split(' ')
+      .map((id) => s.element.querySelector(`#${id}`)?.textContent?.trim());
+    expect(beschreibung).toEqual([
+      'Laufende Verträge, Laufzeiten und Fristen',
+      'Mindestens eine Komponente bleibt eingeschaltet.',
+    ]);
+
+    await umschalten(s, 1);
+    expect(letzte.checked).toBe(true);
+    http.expectNone({ url: KOMPONENTEN_URL, method: 'PUT' });
+  });
+
+  it('lädt bei 409 den aktuellen Stand und weist darauf hin, bis zur nächsten Änderung', async () => {
+    const s = await geladen();
+    await umschalten(s, 0);
     const { body, optionen } = problem(409, 'KONFLIKT');
     http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' }).flush(body, optionen);
     http.expectOne({ url: KOMPONENTEN_URL, method: 'GET' }).flush({
-      komponenten: ['FINANZUEBERSICHT'],
+      komponenten: ['FINANZUEBERSICHT', 'PORTFOLIO'],
       version: 5,
     });
     await s.stabil();
@@ -181,33 +230,66 @@ describe('KomponentenSeite', () => {
     expect(s.meldung()?.getAttribute('role')).toBe('status');
     expect(s.meldung()?.textContent).toContain('inzwischen an anderer Stelle geändert');
     expect(s.element.querySelector('app-hinweis-box .box')?.classList.contains('info')).toBe(true);
-    expect(s.schalter().map((e) => e.checked)).toEqual([true, false, false, false]);
+    expect(s.an()).toEqual([true, false, false, true]);
     expect(komponentenLaden).toHaveBeenCalledOnce();
-    expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(false);
+    expect(melden).not.toHaveBeenCalled();
+
+    await umschalten(s, 1);
+    expect(s.meldung()).toBeNull();
+    expect(http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' }).request.body.version).toBe(5);
   });
 
   it.each([
-    [problem(400, 'VALIDIERUNG'), 'Bitte wähle mindestens eine Komponente aus.'],
-    [problem(500, 'INTERNER_FEHLER'), 'konnten nicht gespeichert werden'],
-    [
-      { body: null, optionen: { status: 0, statusText: 'Netzwerk' } },
-      'konnten nicht gespeichert werden',
-    ],
+    [problem(400, 'VALIDIERUNG')],
+    [problem(500, 'INTERNER_FEHLER')],
+    [{ body: null, optionen: { status: 0, statusText: 'Netzwerk' } }],
   ])(
-    'zeigt Fehler beim Speichern und behält die Auswahl (%#)',
-    async ({ body, optionen }, text) => {
+    'legt den Schalter bei einem Fehler zurück und meldet ihn als Toast (%#)',
+    async ({ body, optionen }) => {
       const s = await geladen();
-      await umschalten(s, 0);
-      s.knopf('Speichern').click();
+      await umschalten(s, 3);
+      expect(s.schalter()[3].checked).toBe(false);
       http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' }).flush(body, optionen);
       await s.stabil();
 
-      expect(s.meldung()?.textContent).toContain(text);
-      expect(s.schalter()[0].checked).toBe(true);
-      expect(s.knopf('Speichern').disabled).toBe(false);
+      expect(s.an()).toEqual([false, true, false, true]);
+      expect(s.zaehler()).toBe('2 von 4 aktiv');
+      expect(s.gesperrt()).toEqual([false, false, false, false]);
+      expect(melden).toHaveBeenCalledExactlyOnceWith({
+        art: 'fehler',
+        titel: 'Portfolio konnte nicht ausgeschaltet werden.',
+        text: 'Bitte versuche es später erneut.',
+      });
+      expect(s.meldung()).toBeNull();
       expect(komponentenLaden).not.toHaveBeenCalled();
     },
   );
+
+  it('meldet beim gescheiterten Einschalten „eingeschaltet“', async () => {
+    const s = await geladen();
+    await umschalten(s, 2);
+    const { body, optionen } = problem(500, 'INTERNER_FEHLER');
+    http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' }).flush(body, optionen);
+    await s.stabil();
+    expect(melden).toHaveBeenCalledWith(
+      expect.objectContaining({ titel: 'Versorgungsverträge konnte nicht eingeschaltet werden.' }),
+    );
+  });
+
+  it('meldet den Erfolg auch, wenn man die Seite vor der Antwort verlässt', async () => {
+    const s = await geladen();
+    await umschalten(s, 0);
+    await TestBed.inject(Router).navigateByUrl('/einstellungen');
+    await s.stabil();
+
+    const anfrage = http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' });
+    expect(anfrage.cancelled).toBe(false);
+    anfrage.flush({ komponenten: anfrage.request.body.komponenten, version: 4 });
+    expect(melden).toHaveBeenCalledWith(
+      expect.objectContaining({ titel: 'Finanzübersicht eingeschaltet.' }),
+    );
+    expect(komponentenLaden).toHaveBeenCalledOnce();
+  });
 
   it('meldet Titel und Pfad „Einstellungen“', async () => {
     await geladen();

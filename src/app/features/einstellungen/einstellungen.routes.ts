@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { ungespeichertGuard } from '../../core/ungespeichert/ungespeichert.guard';
 import { EinstellungenSeite } from './einstellungen-seite';
 
 /** Einstellungen und ihre Unterseiten, aus dem Nutzermenü erreichbar. */
@@ -14,6 +13,5 @@ export const EINSTELLUNGEN_ROUTES: Routes = [
     path: 'komponenten',
     loadComponent: () => import('./komponenten/komponenten-seite').then((m) => m.KomponentenSeite),
     title: 'Komponenten – Haushaltsbuch',
-    canDeactivate: [ungespeichertGuard],
   },
 ];

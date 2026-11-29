@@ -72,8 +72,11 @@ serve a stale bundle; restart it, or run Playwright against a fresh `ng serve --
   stay without a link; `bereichGuard` sends everything else to `/start`. A failed load keeps the user logged in,
   the shell then shows a hint with "Erneut versuchen" (and no areas in the navigation). 403 `KEIN_ZUGRIFF`
   reloads them in `authInterceptor` and goes to `/start`.
-  `/einstellungen/komponenten` loads them itself with their `version` and changes them via `PUT` (409
-  `KONFLIKT`: reload, hint); after saving it calls `komponentenLaden()` so navigation and start page follow.
+  `/einstellungen/komponenten` loads them itself with their `version`; every switch saves at once via `PUT` (no
+  save button, not an unsaved form), feedback as a toast with the short name (`kurz`). While a `PUT` runs no switch
+  takes input (`aria-disabled`, only the clicked one dimmed); on an error the switch flips back; the last switched-on
+  one is locked with a hint. 409 `KONFLIKT`: reload, info box above the list. After saving it calls
+  `komponentenLaden()` so navigation and start page follow; leaving the page does not cancel the `PUT`.
 - System status: `systemstatusBeobachten()` (injection context) polls `/actuator/health/systemstatus` every
   30 s. No answer within 5 s (e.g. while the DB check waits for the pool) → all three services count as
   unreachable (reveals nothing about the setup); a 503 still carries the component status. The last known
