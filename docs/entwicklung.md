@@ -219,8 +219,10 @@ Wiederkehrende Schritte eines Tickets liegen als Skripte in `scripts/`; jedes er
   Backend. `--zeigen <issue>` zeigt nur, ohne Branch.
 - **`npm run pruefen`:** alle Prüfungen der CI nacheinander (Lint, Format, Unit-Tests, Build, E2E,
   WebKit, Image und Image-Prüfung), auch nach einem Fehlschlag weiter, am Ende eine Übersicht; die
-  Ausgaben liegen in `ausgaben/pruefen/`. `--schnell` lässt WebKit und Image aus, `--design <Ordner>`
-  prüft zusätzlich einen geladenen Canvas-Stand.
+  Ausgaben liegen in `ausgaben/pruefen/`. E2E und WebKit laufen gegen einen frischen Dev-Server auf :4302
+  (`E2E_PORT`), nicht gegen einen schon laufenden auf :4200, der ein veraltetes Bundle liefern oder mitten
+  im Lauf wegfallen kann. `--schnell` lässt WebKit und Image aus, `--design <Ordner>` prüft zusätzlich einen
+  geladenen Canvas-Stand.
 - **`npm run screenshots -- <Szenario|/pfad> …`:** Bilder für Desktop (1280 × 800) und Handy (393 px)
   mit simuliertem Backend, gegen einen frischen Dev-Server auf :4301 (`playwright.screenshots.config.ts`,
   nicht Teil der CI). Die Zustände (Seite, Backend, Schritte wie „Toast auslösen“) stehen in

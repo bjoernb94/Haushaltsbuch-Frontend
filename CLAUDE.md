@@ -34,7 +34,8 @@ npm run ci:fehler -- [<pr>|<branch>] [-l <lauf-id>]  # why CI failed: failed ste
 ```
 
 Playwright reuses a dev server already running on :4200. If that server predates moved/renamed files it may
-serve a stale bundle; restart it, or run Playwright against a fresh `ng serve --port <other>`.
+serve a stale bundle; restart it, or set `E2E_PORT=<other>` for a fresh `ng serve` on that port (`npm run pruefen`
+always does this, on :4302).
 
 ## Git workflow
 

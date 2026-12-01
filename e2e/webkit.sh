@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # E2E-Tests in WebKit (Desktop Safari, Mobile Safari) im offiziellen Playwright-Image, denn Playwright
 # unterstützt WebKit nur unter Ubuntu und Debian. Argumente gehen an Playwright, z. B. --project=webkit.
-# Läuft der Dev-Server auf :4200, nutzen die Tests ihn (Netz des Hosts), sonst starten sie ihn im Container.
+# Läuft der Dev-Server auf :4200, nutzen die Tests ihn (Netz des Hosts), sonst starten sie ihn im Container;
+# mit E2E_PORT immer einen frischen auf diesem Port (playwright.config.ts).
 set -euo pipefail
 
 ORDNER=$(cd "$(dirname "$0")/.." && pwd)
@@ -13,5 +14,5 @@ for argument in "$@"; do
 done
 
 exec podman run --rm --init --network host --security-opt label=disable --ipc host \
-  -v "$ORDNER:/w" -w /w -e E2E_WEBKIT=1 -e HOME=/root \
+  -v "$ORDNER:/w" -w /w -e E2E_WEBKIT=1 -e HOME=/root -e DEBUG -e E2E_PORT \
   "mcr.microsoft.com/playwright:v$VERSION-noble" npx playwright test "${PROJEKTE[@]}" "$@"
