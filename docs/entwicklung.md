@@ -231,6 +231,10 @@ Wiederkehrende Schritte eines Tickets liegen als Skripte in `scripts/`; jedes er
   Präfix, Milestone aus dem Issue (sonst `-m`), `Closes #<n>`, die Checkliste der Vorlage mit den per `-x`
   abgehakten Punkten. Die Datei enthält den Text für „Worum geht es?“; `--trocken` zeigt nur, was
   entstünde.
+- **`npm run ci:fehler -- [<pr>|<branch>]`:** woran die CI gescheitert ist, z.&nbsp;B. bei einem
+  Dependabot-PR: je fehlgeschlagenem Job der Schritt und nur die aussagekräftigen Zeilen (fehlgeschlagene
+  Tests mit Meldung, ESLint, Prettier, npm- und GitHub-Fehler). `-l <lauf-id>` wertet einen bestimmten
+  Lauf aus; das ganze Log liegt in `ausgaben/ci-fehler/`. Dasselbe Skript gibt es im Backend.
 
 ## IntelliJ Run Configurations
 

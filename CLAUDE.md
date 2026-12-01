@@ -30,6 +30,7 @@ npm run ticket:starten -- --zeigen <issue>            # only show the issue with
 npm run pruefen [-- --schnell] [-- --design <dir>]    # all CI checks incl. WebKit and image, summary table, logs in ausgaben/pruefen
 npm run screenshots -- <szenario|/pfad> …             # desktop 1280 + 393 px on a fresh server :4301; scenarios in e2e-screenshots/szenarien.ts
 npm run pr:anlegen -- [-x <stichwort>]… [-n <text>] <datei>  # push, PR with label by prefix, milestone from issue, Closes #n, checklist
+npm run ci:fehler -- [<pr>|<branch>] [-l <lauf-id>]  # why CI failed: failed steps and only the relevant log lines per job
 ```
 
 Playwright reuses a dev server already running on :4200. If that server predates moved/renamed files it may
