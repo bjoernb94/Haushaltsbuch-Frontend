@@ -7,8 +7,8 @@
 #   --schnell          ohne WebKit, Image und Image-Prüfung (für Zwischenstände)
 #   --design <Ordner>  zusätzlich npm run design:pruefen für einen geladenen Canvas-Stand
 #
-# E2E nutzt einen schon laufenden Dev-Server auf :4200; ist der älter als verschobene Dateien, liefert er
-# womöglich ein veraltetes Bundle (CLAUDE.md). Ohne laufenden Server startet Playwright selbst einen.
+# E2E und WebKit starten je einen frischen Dev-Server auf :4302 (E2E_PORT), statt einen laufenden auf :4200
+# mitzunutzen: Der kann ein veraltetes Bundle liefern oder mitten im Lauf wegfallen.
 set -uo pipefail
 
 ORDNER=$(cd "$(dirname "$0")/.." && pwd)
@@ -39,6 +39,9 @@ cd "$ORDNER" || exit 2
 rm -rf "$LOGS"
 mkdir -p "$LOGS"
 export FORCE_COLOR=0 NO_COLOR=1
+# Start und Ende des Dev-Servers ins Log, damit ein Wegfall später nachvollziehbar ist.
+export DEBUG=pw:webserver
+export E2E_PORT=4302
 
 NAMEN=()
 ERGEBNISSE=()

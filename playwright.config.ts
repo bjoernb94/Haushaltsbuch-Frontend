@@ -1,6 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// E2E-Tests gegen den Dev-Server. Läuft bereits einer (Run Frontend), wird er wiederverwendet.
+// E2E-Tests gegen den Dev-Server. Ohne E2E_PORT auf :4200; läuft dort bereits einer (Run Frontend), wird er
+// wiederverwendet. Mit E2E_PORT (npm run pruefen) immer ein frischer auf diesem Port: Ein schon laufender kann ein
+// veraltetes Bundle liefern oder mitten im Lauf wegfallen.
+const port = Number(process.env['E2E_PORT'] ?? 4200);
+const frisch = !!process.env['E2E_PORT'];
 
 // WebKit läuft nur im Playwright-Image (Ubuntu): in der CI und lokal über npm run e2e:webkit, das
 // E2E_WEBKIT setzt. Ohne fehlen die Projekte, damit npm run e2e ohne installiertes WebKit läuft.
@@ -17,7 +21,7 @@ export default defineConfig({
   // JUnit für die Testergebnisse im PR (build.yml).
   reporter: [['html'], ['junit', { outputFile: 'junit/e2e.xml' }]],
   use: {
-    baseURL: 'http://localhost:4200',
+    baseURL: `http://localhost:${port}`,
     trace: 'on-first-retry',
   },
   projects: [
@@ -32,8 +36,8 @@ export default defineConfig({
       : []),
   ],
   webServer: {
-    command: 'npm start',
-    url: 'http://localhost:4200',
-    reuseExistingServer: !process.env['CI'],
+    command: frisch ? `npx ng serve --port ${port}` : 'npm start',
+    url: `http://localhost:${port}`,
+    reuseExistingServer: !process.env['CI'] && !frisch,
   },
 });

@@ -22,7 +22,8 @@
     "pruefen": "scripts/alles-pruefen.sh",
     "screenshots": "scripts/screenshots.sh",
     "ticket:starten": "scripts/ticket-starten.sh",
-    "pr:anlegen": "scripts/pr-anlegen.sh"
+    "pr:anlegen": "scripts/pr-anlegen.sh",
+    "ci:fehler": "scripts/ci-fehler.sh"
   },
   "private": true,
   "license": "AGPL-3.0-or-later",
