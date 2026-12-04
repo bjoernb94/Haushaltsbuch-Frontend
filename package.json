@@ -13,7 +13,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "design:pruefen": "node scripts/design-pruefen.mjs",
-    "api:typen": "openapi-typescript ../Haushaltsbuch-Backend/docs/openapi.json -o src/app/core/api/api.generated.ts",
+    "api:typen": "openapi-typescript ../Haushaltsbuch-Backend/docs/openapi.json -o src/app/core/api/api.generated.ts && node scripts/pruefregeln-erzeugen.mjs ../Haushaltsbuch-Backend/docs/openapi.json src/app/core/api/pruefregeln.generated.ts",
     "outdated": "ng update",
     "audit": "npm audit",
     "image": "podman build --build-arg VERSION=$npm_package_version --build-arg COMMIT=$(git rev-parse --short HEAD 2>/dev/null) --build-arg BUILD_ZEIT=$(date -u +%Y-%m-%dT%H:%M:%SZ) -t haushaltsbuch-frontend:latest -f Containerfile .",

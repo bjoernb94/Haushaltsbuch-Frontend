@@ -158,7 +158,6 @@ const PREISZEILE_ZUSATZ: Record<Preiszeilenart, string> = {
   FRUEHER: '',
   AKTUELL: ' · aktuell',
   ANGEKUENDIGT: ' · angekündigt',
-  NACH_ENDE: ' · nach Vertragsende',
 };
 
 /** Kennzeichen eines vom Backend aus der Preissteigerung angelegten Preises (ADR 0022). */
@@ -169,7 +168,6 @@ export const PREISZEILE_ETIKETT: Record<Preiszeilenart, string | null> = {
   FRUEHER: null,
   AKTUELL: 'aktuell',
   ANGEKUENDIGT: 'angekündigt',
-  NACH_ENDE: 'nach Vertragsende',
 };
 
 /** Kennzeichen einer seit dem letzten Speichern fälligen, nur errechneten Stufe. */

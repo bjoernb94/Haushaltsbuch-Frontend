@@ -18,7 +18,7 @@ npm run test:ci        # Vitest unit tests once, with coverage and JUnit as in C
 npm run e2e            # Playwright (Chromium, Firefox, Mobile Chrome), backend simulated in the browser (e2e/backend-mock.ts)
 npm run e2e:webkit     # Desktop and Mobile Safari in the Playwright image via Podman (WebKit needs Ubuntu/Debian)
 npm run image:pruefen  # start the built image (npm run image) and check CSP, headers and nginx routes
-npm run api:typen      # regenerate core/api/api.generated.ts from ../Haushaltsbuch-Backend/docs/openapi.json
+npm run api:typen      # regenerate core/api/api.generated.ts and pruefregeln.generated.ts from ../Haushaltsbuch-Backend/docs/openapi.json
 npm run design:pruefen -- <dir>  # check a downloaded canvas or design system (<dir>/project/…) against the tokens
 ```
 
@@ -75,6 +75,12 @@ always does this, on :4302).
 - API types come from the backend's OpenAPI description: `core/api/api.generated.ts` (checked in, never edit by
   hand), named aliases in `core/api/api.ts`. After an API change in the backend, run `npm run api:typen` and commit
   the result. HTTP stays `HttpClient` with interceptors, no generated client.
+- Field rules (ADR 0025 in the backend) come from `x-regeln` in the OpenAPI as well: `core/api/pruefregeln.generated.ts`
+  (never edit by hand; generator `scripts/pruefregeln-erzeugen.mjs`, part of `api:typen`), keyed by field path with
+  `[]` for list entries. `core/pruefung` checks a request with them (`anfragePruefen()`) and returns `Feldfehler`
+  like the backend's `VALIDIERUNG`; fields marked `x-bereinigt` are cleaned first like the backend (`strip()`, empty →
+  `null`). A new rule `code` in the backend is a type error until `core/pruefung` knows it. Rules across
+  several fields and enums are checked only by the backend.
 - Auth (see backend CLAUDE.md): the SPA posts email/password to `POST /api/anmeldung` and only ever holds the
   session cookie; `AuthService` asks `GET /api/nutzer/ich` once (401 = logged out, other errors = logged out
   but not cached). `authInterceptor` redirects 401 under `/api/**` to `/login?returnUrl=…` unless the request

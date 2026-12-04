@@ -196,6 +196,25 @@ sein. Nach einer API-Änderung im Backend das Skript ausführen und das Ergebnis
 CI prüft nur, dass der eingecheckte Stand kompiliert, nicht, ob er zur Beschreibung im Backend
 passt. Sprechende Namen für die Typen stehen in `core/api/api.ts`.
 
+### Prüfregeln
+
+`npm run api:typen` erzeugt außerdem `src/app/core/api/pruefregeln.generated.ts`
+(`scripts/pruefregeln-erzeugen.mjs`, nicht von Hand ändern): die Feldregeln jeder Anfrage aus
+`x-regeln` der OpenAPI (ADR 0025 im Backend), Schlüssel ist der Feldpfad wie im Feldfehler, Einträge
+einer Liste mit `[]` (`preise[].betrag.wert`). Die Standardangaben von JSON Schema (`minLength`,
+`maximum` …) liest der Generator nicht, maßgeblich ist `x-regeln`. Steht ein Feld in `required` ohne
+`NotNull` oder `NotEmpty`, bricht er ab.
+
+`core/pruefung` prüft damit eine Anfrage vor dem Absenden: `anfragePruefen('VertragAnfrage', anfrage)`
+liefert Feldfehler im selben Format wie `felder` einer Antwort `VALIDIERUNG`, mit Index im Pfad
+(`preise[2].gueltigAb`). Texte mit `x-bereinigt` bereinigt sie vorher wie das Backend (Leerraum
+am Rand wie `strip()` in Java, geschützte Leerzeichen bleiben, leer wird `null`); alle anderen
+Felder prüft sie, wie sie sind, auch das Passwort (`x-unbereinigt`). Felder eines fehlenden Objekts prüft sie nicht, wie `@Valid`. Kommt im Backend ein neuer
+`code` dazu, kompiliert die SPA erst, wenn `core/pruefung` ihn kennt.
+
+Nicht geprüft werden Enums (ein unbekannter Wert ist im Backend `ANFRAGE_UNGUELTIG`, kein Feldfehler;
+die Formulare bieten nur gültige Werte an) und Regeln über mehrere Felder; die meldet nur das Backend.
+
 ## Arbeitsweise mit Git
 
 Auf `main` wird nicht direkt committet. Jede Änderung entsteht auf einem eigenen Branch und

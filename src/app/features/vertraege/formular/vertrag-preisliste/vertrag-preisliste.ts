@@ -36,12 +36,11 @@ export type PreisZeile = FormGroup<{
   automatisch: FormControl<boolean>;
 }>;
 
-/** Ton des Etiketts je Art aus der Vorschau, wie im Canvas: „aktuell“ grün, künftige und nach dem Ende gelb. */
+/** Ton des Etiketts je Art aus der Vorschau, wie im Canvas: „aktuell“ grün, künftige gelb. */
 const ETIKETT_TON: Record<Preiszeilenart, ChipTon> = {
   FRUEHER: 'neutral',
   AKTUELL: 'erfolg',
   ANGEKUENDIGT: 'warnung',
-  NACH_ENDE: 'warnung',
 };
 
 /** Schlüssel eines geladenen Preises, um Änderungen an automatischen Preisen zu erkennen. */
@@ -58,7 +57,7 @@ export function preisSchluessel({ gueltigAb, betrag }: Pick<PreisWerte, 'gueltig
  * ob das Kennzeichen nach einer Änderung bleibt, entscheidet erst das Backend beim Speichern. Viele
  * hintereinander sind zusammengeklappt, außer eine von ihnen hat einen Fehler.
  * <p>
- * Aus der Vorschau kommen die Etiketten „aktuell“, „angekündigt“ und „nach Vertragsende“ (an der Zeile
+ * Aus der Vorschau kommen die Etiketten „aktuell“ und „angekündigt“ (an der Zeile
  * mit demselben Datum, bei eingeklappter Gruppe an der Gruppe) und die Stufen, die erst das Speichern
  * anlegt ({@code neu}): ein Hinweis an der Stelle, an der danach ihre Gruppe steht, die aktuelle von
  * ihnen darunter als Zeile, die sich nicht ändern lässt. Sie gehören nicht zu den Zeilen des Formulars.

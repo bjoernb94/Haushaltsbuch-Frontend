@@ -175,7 +175,7 @@ const STORNIERT: VertragAntwort = {
   },
 };
 
-/** Mit früherem, angekündigtem und nie geltendem Preis sowie Prognose. */
+/** Mit früherem und angekündigtem Preis sowie Prognose. */
 const MIT_PREISEN: VertragAntwort = {
   ...JAEHRLICH,
   id: 'strom',
@@ -185,7 +185,6 @@ const MIT_PREISEN: VertragAntwort = {
     { gueltigAb: '2023-01-01', betrag: EUR(549), art: 'FRUEHER', automatisch: false },
     { gueltigAb: '2026-01-01', betrag: EUR(600), art: 'AKTUELL', automatisch: false },
     { gueltigAb: '2027-01-01', betrag: EUR(620), art: 'ANGEKUENDIGT', automatisch: false },
-    { gueltigAb: '2031-01-01', betrag: EUR(700), art: 'NACH_ENDE', automatisch: false },
   ],
   berechnet: {
     ...JAEHRLICH.berechnet,
@@ -582,7 +581,6 @@ describe('VertraegeSeite', () => {
         'ab 01.01.2023: 549,00 €',
         'ab 01.01.2026: 600,00 € · aktuell',
         'ab 01.01.2027: 620,00 € · angekündigt',
-        'ab 01.01.2031: 700,00 € · nach Vertragsende',
         'ab 01.01.2028: 635,50 € · Prognose',
       ]);
       expect(text(element.querySelectorAll('.kachel')[3])).toBe(

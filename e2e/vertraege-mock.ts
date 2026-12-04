@@ -606,13 +606,11 @@ function preisverlaufFuer(
   prognose: Prognosepreis[],
 ): Preispunkt[] {
   return [
-    ...preise
-      .filter(({ art }) => art !== 'NACH_ENDE')
-      .map(({ gueltigAb, betrag, art }) => ({
-        ab: gueltigAb,
-        betrag,
-        art: art === 'ANGEKUENDIGT' ? ('ANGEKUENDIGT' as const) : ('GEZAHLT' as const),
-      })),
+    ...preise.map(({ gueltigAb, betrag, art }) => ({
+      ab: gueltigAb,
+      betrag,
+      art: art === 'ANGEKUENDIGT' ? ('ANGEKUENDIGT' as const) : ('GEZAHLT' as const),
+    })),
     ...prognose.map((p) => ({ ...p, art: 'PROGNOSE' as const })),
   ];
 }
@@ -793,7 +791,7 @@ function feldfehler(anfrage: VertragAnfrage): Feldfehler[] {
   const fehler: Feldfehler[] = [];
   const melden = (feld: string, code: string, parameter = {}) =>
     fehler.push({ feld, code, parameter });
-  if (!anfrage.anbieter?.trim()) melden('anbieter', 'NotBlank');
+  if (!anfrage.anbieter?.trim()) melden('anbieter', 'NotNull');
   if ((anfrage.bezeichnung?.length ?? 0) > 200) melden('bezeichnung', 'Size', { max: 200 });
   if (!anfrage.kategorieId) melden('kategorieId', 'NotNull');
   if (anfrage.kategorieId === 'unbekannt') melden('kategorieId', 'Unbekannt');
@@ -840,7 +838,7 @@ function feldfehler(anfrage: VertragAnfrage): Feldfehler[] {
     melden('einmalkosten', 'NotNull');
   }
   (anfrage.einmalkosten ?? []).forEach(({ bezeichnung, betrag, faelligAm }, i) => {
-    if (!bezeichnung?.trim()) melden(`einmalkosten[${i}].bezeichnung`, 'NotBlank');
+    if (!bezeichnung?.trim()) melden(`einmalkosten[${i}].bezeichnung`, 'NotNull');
     if (!betrag) {
       melden(`einmalkosten[${i}].betrag`, 'NotNull');
     } else if (betrag.wert <= 0) {

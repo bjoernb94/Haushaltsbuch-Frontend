@@ -5,7 +5,7 @@ const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
 
 module.exports = defineConfig([
-  globalIgnores(['src/app/core/api/api.generated.ts']),
+  globalIgnores(['src/app/core/api/api.generated.ts', 'src/app/core/api/pruefregeln.generated.ts']),
   {
     files: ['**/*.ts'],
     extends: [
