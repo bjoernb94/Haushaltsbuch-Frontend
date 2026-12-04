@@ -3,10 +3,10 @@
   <app-kopfzeile variante="app" />
 
   <main>
-    @if (komponentenFehler()) {
+    @if (komponentenFehler(); as grund) {
       <app-hinweis-box
         class="ladefehler"
-        text="Deine Bereiche konnten nicht geladen werden."
+        [text]="'Deine Bereiche konnten nicht geladen werden. ' + grund"
         aktionText="Erneut versuchen"
         (aktion)="komponentenLaden()"
       />

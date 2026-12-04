@@ -13,6 +13,7 @@ import { map } from 'rxjs';
 import { STARTSEITE } from '../../../core/auth/auth.guards';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode, problemFelder } from '../../../core/fehler/problem';
 import { Komponente } from '../../../core/api/api';
 import { KOMPONENTEN } from '../../../core/komponenten/komponente';
@@ -32,8 +33,8 @@ const FEHLER_ABGELEHNT =
 
 const FEHLER_VALIDIERUNG = 'Bitte prüfe die markierten Felder.';
 
-const FEHLER_UNBEKANNT =
-  'Die Registrierung ist gerade nicht möglich. Bitte versuche es später erneut.';
+/** Titel des Fehler-Toasts bei allen anderen Fehlern, z. B. Server nicht erreichbar. */
+const FEHLER_ALLGEMEIN = 'Das Konto konnte nicht angelegt werden.';
 
 @Component({
   selector: 'app-registrierung-seite',
@@ -167,10 +168,9 @@ export class RegistrierungSeite {
           new Set(FELDER.filter((feld) => problemFelder(error).some((f) => f.feld === feld))),
         );
         break;
-      // Keycloak antwortet nicht rechtzeitig: wie der allgemeine Fall, später erneut versuchen.
-      case 'KEYCLOAK_NICHT_ERREICHBAR':
+      // Auch KEYCLOAK_NICHT_ERREICHBAR: „Der Server ist gerade nicht erreichbar.“
       default:
-        this.fehler.set(FEHLER_UNBEKANNT);
+        fehlerMelden(this.benachrichtigungen, FEHLER_ALLGEMEIN, error);
     }
   }
 

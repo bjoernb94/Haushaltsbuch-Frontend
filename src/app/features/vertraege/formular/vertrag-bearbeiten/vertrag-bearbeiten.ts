@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fehlerGrund } from '../../../../core/fehler/allgemeiner-fehler';
 import { VertragKategorieAntwort } from '../../../../core/api/api';
 import { problemCode } from '../../../../core/fehler/problem';
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
@@ -54,7 +55,8 @@ export class VertragBearbeiten {
   });
 
   protected readonly kategorien = signal<VertragKategorieAntwort[] | null>(null);
-  protected readonly ladefehler = signal(false);
+  /** Grund des Ladefehlers ({@code fehlerGrund()}), sonst {@code null}. */
+  protected readonly ladefehler = signal<string | null>(null);
   protected readonly sendet = signal(false);
   protected readonly speicherfehler = signal<unknown>(null);
 
@@ -75,10 +77,10 @@ export class VertragBearbeiten {
   }
 
   protected laden(): void {
-    this.ladefehler.set(false);
+    this.ladefehler.set(null);
     this.seite.kategorien$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (kategorien) => this.kategorien.set(kategorien),
-      error: () => this.ladefehler.set(true),
+      error: (error: unknown) => this.ladefehler.set(fehlerGrund(error)),
     });
   }
 

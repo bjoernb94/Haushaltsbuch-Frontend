@@ -16,6 +16,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder } from '@angular/forms';
 import { distinctUntilChanged, map } from 'rxjs';
 import { VertragAntwort } from '../../../../core/api/api';
+import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
+import { fehlerMelden } from '../../../../core/fehler/allgemeiner-fehler';
 import { problemCode, problemFelder } from '../../../../core/fehler/problem';
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
 import { datumText } from '../../../../shared/format/datum.pipe';
@@ -40,6 +42,7 @@ import {
 } from './wiederaufnahme-pruefung';
 
 const NICHT_MOEGLICH = 'Der Vertrag kann nicht mehr wieder aufgenommen werden.';
+const FEHLER_SENDEN = 'Der Vertrag konnte nicht wieder aufgenommen werden.';
 
 /**
  * Dialog „Wieder aufnehmen“ (Route {@code :id/wiederaufnehmen} unter den Details) für einen
@@ -62,6 +65,7 @@ export class VertragWiederaufnehmen {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly ungespeichert = inject(UngespeicherteEingaben);
+  private readonly benachrichtigungen = inject(Benachrichtigungen);
   protected readonly seite = inject(VertraegeSeite);
   private readonly navigation = inject(VertragNavigation);
   private readonly details = inject(VertragDetails);
@@ -83,7 +87,6 @@ export class VertragWiederaufnehmen {
   protected readonly sendet = signal(false);
   protected readonly fehler = signal<ReadonlyMap<WiederaufnahmeFeld, string>>(new Map());
   /** Fehler ohne Feld, z. B. Serverfehler oder keine Verbindung. */
-  protected readonly allgemeinerFehler = signal(false);
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private ausgangswerte = '';
@@ -156,7 +159,6 @@ export class VertragWiederaufnehmen {
       return;
     }
     const werte: WiederaufnahmeWerte = this.formular.getRawValue();
-    this.allgemeinerFehler.set(false);
     this.fehler.set(wiederaufnahmePruefen(werte, vertrag.kuendbar));
     if (this.fehler().size) {
       this.fehlerZeigen();
@@ -212,8 +214,11 @@ export class VertragWiederaufnehmen {
       default: {
         const fehler = wiederaufnahmeFehlerTexte(problemFelder(error));
         this.fehler.set(fehler);
-        this.allgemeinerFehler.set(!fehler.size);
-        this.fehlerZeigen();
+        if (fehler.size) {
+          this.fehlerZeigen();
+        } else {
+          fehlerMelden(this.benachrichtigungen, FEHLER_SENDEN, error);
+        }
       }
     }
   }
@@ -225,22 +230,16 @@ export class VertragWiederaufnehmen {
   }
 
   private fehlerEntfernen(feld: WiederaufnahmeFeld): void {
-    this.allgemeinerFehler.set(false);
     if (this.fehler().has(feld)) {
       this.fehler.update((fehler) => new Map([...fehler].filter(([name]) => name !== feld)));
     }
   }
 
-  /** Zum ersten markierten Feld, ohne Feldfehler zur Box oben. */
+  /** Zum ersten markierten Feld. */
   private fehlerZeigen(): void {
     afterNextRender(
-      () => {
-        const dialog = this.dialog().nativeElement;
-        const ziel =
-          dialog.querySelector<HTMLElement>('[aria-invalid="true"]') ??
-          dialog.querySelector<HTMLElement>('.hinweis');
-        ziel?.focus();
-      },
+      () =>
+        this.dialog().nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
       { injector: this.injector },
     );
   }

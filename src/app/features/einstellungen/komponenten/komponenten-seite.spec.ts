@@ -240,12 +240,21 @@ describe('KomponentenSeite', () => {
   });
 
   it.each([
-    [problem(400, 'VALIDIERUNG')],
-    [problem(500, 'INTERNER_FEHLER')],
-    [{ body: null, optionen: { status: 0, statusText: 'Netzwerk' } }],
+    [
+      problem(400, 'VALIDIERUNG'),
+      'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+    ],
+    [
+      problem(500, 'INTERNER_FEHLER'),
+      'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+    ],
+    [
+      { body: null, optionen: { status: 0, statusText: 'Netzwerk' } },
+      'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+    ],
   ])(
     'legt den Schalter bei einem Fehler zurück und meldet ihn als Toast (%#)',
-    async ({ body, optionen }) => {
+    async ({ body, optionen }, text) => {
       const s = await geladen();
       await umschalten(s, 3);
       expect(s.schalter()[3].checked).toBe(false);
@@ -258,7 +267,7 @@ describe('KomponentenSeite', () => {
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'fehler',
         titel: 'Portfolio konnte nicht ausgeschaltet werden.',
-        text: 'Bitte versuche es später erneut.',
+        text,
       });
       expect(s.meldung()).toBeNull();
       expect(komponentenLaden).not.toHaveBeenCalled();

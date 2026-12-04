@@ -25,6 +25,8 @@ import {
   VertragKategorieAntwort,
   VertragVorschauAntwort,
 } from '../../../core/api/api';
+import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import { waehrungZeichen } from '../../../shared/format/betrag.pipe';
 import {
@@ -64,8 +66,7 @@ import {
   VertragZusammenfassung,
 } from './vertrag-zusammenfassung/vertrag-zusammenfassung';
 
-const FEHLER_SPEICHERN =
-  'Der Vertrag konnte nicht gespeichert werden. Bitte versuche es später erneut.';
+const FEHLER_SPEICHERN = 'Der Vertrag konnte nicht gespeichert werden.';
 
 /** Ausgeblendete Felder dürfen keinen Fehler behalten, den niemand mehr sieht. */
 const BLENDET_AUS: Partial<Record<EinzelFeld, VertragFeld[]>> = {
@@ -111,6 +112,7 @@ export class VertragFormular implements OnInit {
   private readonly injector = inject(Injector);
   private readonly locale = inject(LOCALE_ID);
   private readonly ungespeichert = inject(UngespeicherteEingaben);
+  private readonly benachrichtigungen = inject(Benachrichtigungen);
 
   readonly kategorien = input.required<VertragKategorieAntwort[]>();
   /** Der gespeicherte Stand; die Felder belegt er nur beim Öffnen vor. */
@@ -188,6 +190,7 @@ export class VertragFormular implements OnInit {
   });
 
   protected readonly feldFehler = this.fehler.texte;
+  protected readonly hinweis = this.fehler.hinweis;
 
   protected readonly tabs = computed(() => {
     const anzahl = new Map<TabKey, number>();
@@ -200,8 +203,6 @@ export class VertragFormular implements OnInit {
   protected readonly uebersicht = computed(() =>
     uebersichtAus(this.werte(), this.vorschau(), this.kategorien(), this.locale),
   );
-
-  protected readonly hinweis = computed(() => this.fehler.hinweis(FEHLER_SPEICHERN));
 
   constructor() {
     // Die Zeilen der Preisliste und der Einmalkosten melden sich selbst ({@link preisGeaendert},
@@ -228,10 +229,11 @@ export class VertragFormular implements OnInit {
     effect(() => {
       const antwort = this.fehlerAntwort();
       if (antwort) {
-        untracked(() => {
-          this.fehler.antwort(antwort);
-          this.fehlerZeigen();
-        });
+        untracked(() =>
+          this.fehler.antwort(antwort)
+            ? this.fehlerZeigen()
+            : fehlerMelden(this.benachrichtigungen, FEHLER_SPEICHERN, antwort),
+        );
       }
     });
   }

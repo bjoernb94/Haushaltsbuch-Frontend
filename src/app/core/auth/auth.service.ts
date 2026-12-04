@@ -3,6 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { catchError, map, Observable, of, switchMap, tap } from 'rxjs';
 import { Komponente, KomponentenAntwort, ProfilAntwort, RegistrierungAnfrage } from '../api/api';
 import { OHNE_ANMELDE_UMLEITUNG } from './auth-context';
+import { fehlerGrund } from '../fehler/allgemeiner-fehler';
 
 export const KOMPONENTEN_URL = '/api/nutzer/ich/komponenten';
 
@@ -28,6 +29,12 @@ export class AuthService {
   readonly komponenten = computed(() => this.gebuchteKomponenten() ?? []);
   readonly komponentenFehler = computed(
     () => this.angemeldet() && this.gebuchteKomponenten() === null,
+  );
+  /** Fehler beim letzten Laden der Komponenten. */
+  private readonly komponentenLadefehler = signal<unknown>(null);
+  /** Grund, warum die Komponenten fehlen ({@code fehlerGrund()}), sonst {@code null}. */
+  readonly komponentenFehlerGrund = computed(() =>
+    this.komponentenFehler() ? fehlerGrund(this.komponentenLadefehler()) : null,
   );
 
   /**
@@ -74,7 +81,8 @@ export class AuthService {
     // Die Version braucht nur die Seite, die die Komponenten ändert; sie lädt sie selbst.
     return this.http.get<KomponentenAntwort>(KOMPONENTEN_URL).pipe(
       map(({ komponenten }) => this.gebuchteKomponenten.set(komponenten)),
-      catchError(() => {
+      catchError((error: unknown) => {
+        this.komponentenLadefehler.set(error);
         this.gebuchteKomponenten.set(null);
         return of(undefined);
       }),

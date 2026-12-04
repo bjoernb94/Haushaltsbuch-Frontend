@@ -224,7 +224,9 @@ test.describe('Seite Verträge', () => {
     );
     await page.goto('/vertraege');
 
-    await expect(page.getByRole('alert')).toHaveText('Die Verträge konnten nicht geladen werden.');
+    await expect(page.getByRole('alert')).toHaveText(
+      'Die Verträge konnten nicht geladen werden. Es ist ein unerwarteter Fehler aufgetreten.',
+    );
 
     scheitert = false;
     await page.getByRole('button', { name: 'Erneut versuchen' }).click();

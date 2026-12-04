@@ -146,7 +146,9 @@ test('schlägt das Speichern fehl, springt der Schalter zurück und ein Fehler-T
 
   const fehler = toasts(page).getByRole('alert');
   await expect(fehler).toContainText('Portfolio konnte nicht ausgeschaltet werden.');
-  await expect(fehler).toContainText('Bitte versuche es später erneut.');
+  await expect(fehler).toContainText(
+    'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+  );
   await expect(schalter(page, 'Portfolio')).toBeChecked();
   await expect(zaehler(page)).toHaveText('2 von 4 aktiv');
   await expect(navigation(page)).toContainText('Portfolio');

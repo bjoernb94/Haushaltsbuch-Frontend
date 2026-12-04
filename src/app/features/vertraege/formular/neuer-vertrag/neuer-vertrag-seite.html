@@ -17,9 +17,9 @@
   <p>Pflichtfelder (*) findest du unter „Allgemein“ und „Kosten“. Alles Weitere ist optional.</p>
 </div>
 
-@if (ladefehler()) {
+@if (ladefehler(); as grund) {
   <app-hinweis-box
-    text="Die Kategorien konnten nicht geladen werden."
+    [text]="'Die Kategorien konnten nicht geladen werden. ' + grund"
     aktionText="Erneut versuchen"
     (aktion)="laden()"
   />

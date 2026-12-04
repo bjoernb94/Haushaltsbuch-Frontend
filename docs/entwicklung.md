@@ -69,6 +69,27 @@ nach dem Löschen), setzt die Seite ihn sinnvoll neu.
 - **Was am Ort bleibt:** Feldfehler am Feld, die Fehlerbox über dem Formular, Ladefehler mit „Erneut
   versuchen“, der 409-Hinweis auf der Seite Komponenten.
 
+### Allgemeine Fehler
+
+Fehler, die keine Seite selbst behandelt, sehen überall gleich aus (`core/fehler/allgemeiner-fehler.ts`).
+`fehlerGrund()` unterscheidet zwei Fälle:
+
+- **Nicht erreichbar** – keine Antwort (Status 0), Fehlerseite von nginx (502–504) oder
+  `KEYCLOAK_NICHT_ERREICHBAR`: „Der Server ist gerade nicht erreichbar.“
+- **Unerwartet** – `INTERNER_FEHLER`, Fehler im Programm (`ANFRAGE_UNGUELTIG`, `METHODE_NICHT_ERLAUBT`,
+  `CSRF_TOKEN_UNGUELTIG`) und alles Unbekannte: „Es ist ein unerwarteter Fehler aufgetreten.“
+
+Nach einer Aktion (Speichern, Löschen, Schalter, Anmeldung, Registrierung) meldet die Seite im `default`
+mit `fehlerMelden()` einen Fehler-Toast: ihren eigenen Titel („Der Vertrag konnte nicht gelöscht werden.“), als
+Text `fehlerText()`, also den Grund mit „Bitte versuche es später erneut.“ bzw. „Bitte versuche es erneut.“
+Ladefehler bleiben in der Hinweis-Box mit „Erneut versuchen“; die Seite stellt ihren Satz vor den Grund („Die
+Verträge konnten nicht geladen werden. Der Server ist gerade nicht erreichbar.“).
+
+`CSRF_TOKEN_UNGUELTIG` kommt nur, wenn das Cookie `XSRF-TOKEN` fehlt oder verfälscht ist: Das Backend setzt es bei
+jeder Antwort neu, Angular liest es vor jeder Anfrage. In der SPA passiert das praktisch nur, wenn jemand die
+Cookies löscht, während die Seite offen ist; dann fehlt auch die Session, ein neuer Versuch endete mit 401. Es gibt
+deshalb keinen automatischen neuen Versuch.
+
 ### Ungespeicherte Eingaben
 
 Ein Formular meldet Änderungen an `core/ungespeichert`. Wer es verlässt, wird im Dialog der Shell
@@ -231,8 +252,9 @@ welche Texte es selbst hat.
 - **Anzeige:** Text am Feld (`aria-invalid`, `aria-describedby`). Erst nach dem Absenden steht über
   dem Formular die Hinweis-Box „Bitte prüfe die markierten Felder.“, solange ein Feld einen Fehler
   hat; der Fokus geht aufs erste Feld mit Fehler (`fehlerFokussieren()`), bei Tabs auf den ersten
-  Tab mit Fehler. Ein Fehler ohne Feld (Serverfehler, keine Verbindung) steht mit eigenem Text nur in
-  der Box (`data-fehlerbox`), die den Fokus bekommt.
+  Tab mit Fehler. Ein Fehler ohne Feld (Serverfehler, keine Verbindung) kommt nicht ins Formular:
+  `antwort()` liefert dann `false`, und die Seite meldet ihn als Fehler-Toast (siehe „Allgemeine Fehler“);
+  Eingaben und Fokus bleiben.
 - **Fehler des Backends:** `antwort(error)` ordnet `felder` über ihren Pfad den Feldern zu, auch mit
   Index (`preise[2].gueltigAb`), und zeigt sie sofort, auch Regeln über mehrere Felder. Sie gehen
   dem eigenen Fehler am Feld vor und verschwinden, sobald man das Feld ändert.
@@ -321,7 +343,8 @@ im Backend.
   maßgeblich sind die Feldfehler des Backends.
 - **Fehlertexte nach `code`** (ADR 0007): `core/fehler` liest nur `code` und `felder` aus der
   Fehlerantwort, die Texte stehen in der Seite, die den Fehler zeigt. `detail` ist nur für Entwickler und wird nie
-  angezeigt. Ohne bekannten `code` erscheint ein allgemeiner Text.
+  angezeigt. Ohne bekannten `code` erscheint der allgemeine Text aus `core/fehler/allgemeiner-fehler.ts`
+  (siehe „Allgemeine Fehler“).
 - **Geld:** Immer `Betrag` mit seiner Währung, nie EUR annehmen, Listen je Währung vollständig
   anzeigen. Einzige Ausnahme: Eine leere Liste zeigt `0,00 €`.
 - **Daten:** Fachliche Daten sind ISO-Daten ohne Uhrzeit, und „heute“ bestimmt das Backend.

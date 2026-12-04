@@ -85,7 +85,8 @@ always does this, on :4302).
   field is checked when it loses focus, a field with an error on every change, all fields on submit; only then the
   error box („Bitte prüfe die markierten Felder.“) appears and focus goes to the first invalid field. Backend
   `felder` map to fields by path (with index), win over the own error and vanish when the field changes. Texts per
-  `code` with `parameter` in `core/fehler/feldfehler-texte.ts`; a form overrides only where needed. Docs:
+  `code` with `parameter` in `core/fehler/feldfehler-texte.ts`; a form overrides only where needed. An error
+  without a field never goes into the form: `antwort()` returns `false` and the page shows an error toast. Docs:
   `docs/entwicklung.md` „Formularfehler“. So far the contract form uses it (#195 moves the others).
 - Auth (see backend CLAUDE.md): the SPA posts email/password to `POST /api/anmeldung` and only ever holds the
   session cookie; `AuthService` asks `GET /api/nutzer/ich` once (401 = logged out, other errors = logged out
@@ -180,7 +181,12 @@ Details in `docs/entwicklung.md`, section "Konventionen". ADRs are in the backen
 - No business calculations in the SPA (ADR 0010): only format; status, costs, dates and sorting come from the
   backend. Form checks are for usability only; the backend's field errors decide.
 - Error texts by `code` (ADR 0007), never show `detail`: `core/fehler` only reads `code` and `felder` from the
-  problem response, the texts live in the page that shows the error.
+  problem response, the texts live in the page that shows the error. Everything a page does not handle itself
+  (`default`) goes through `core/fehler/allgemeiner-fehler.ts`: `fehlerGrund()` tells "not reachable" (status 0,
+  502–504, `KEYCLOAK_NICHT_ERREICHBAR`) from "unexpected" (500, `ANFRAGE_UNGUELTIG`, `METHODE_NICHT_ERLAUBT`,
+  `CSRF_TOKEN_UNGUELTIG`, unknown). After an action `fehlerMelden()` shows an error toast (page title +
+  `fehlerText()`); load errors put the page's sentence before `fehlerGrund()` in the hint box. No automatic retry
+  on `CSRF_TOKEN_UNGUELTIG` (only happens when cookies are deleted, then the session is gone as well).
 - Money: always `Betrag` with its currency, never assume EUR, show lists per currency in full. Only exception:
   an empty list shows `0,00 €`.
 - Format money and dates via `shared/format` (browser `Intl`), not Angular's `CurrencyPipe`, `DatePipe` or

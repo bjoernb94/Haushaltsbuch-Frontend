@@ -12,6 +12,8 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { sichereRuecksprungUrl } from '../../../core/auth/auth.guards';
 import { AuthService } from '../../../core/auth/auth.service';
+import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
 import { systemstatusBeobachten } from '../../../core/systemstatus/systemstatus.service';
 import { AnmeldeRahmen } from '../anmelde-rahmen/anmelde-rahmen';
@@ -21,15 +23,15 @@ import { SystemstatusLeiste } from '../../../shared/systemstatus-leiste/systemst
 
 const FEHLER_UNVOLLSTAENDIG = 'Bitte gib E-Mail-Adresse und Passwort ein.';
 
-const FEHLER_UNBEKANNT = 'Die Anmeldung ist gerade nicht möglich. Bitte versuche es später erneut.';
-
 const FEHLERTEXTE: Record<string, string> = {
   ANMELDUNG_UNGUELTIG: 'E-Mail-Adresse oder Passwort ist falsch. Bitte versuche es erneut.',
   ANMELDUNG_GESPERRT: 'Das Konto ist gesperrt. Bitte versuche es später erneut.',
   ANMELDUNG_NICHT_EINGERICHTET: 'Das Konto ist noch nicht vollständig eingerichtet.',
   VALIDIERUNG: FEHLER_UNVOLLSTAENDIG,
-  KEYCLOAK_NICHT_ERREICHBAR: FEHLER_UNBEKANNT,
 };
+
+/** Titel des Fehler-Toasts bei allen anderen Fehlern, z. B. Server nicht erreichbar. */
+const FEHLER_ALLGEMEIN = 'Die Anmeldung ist fehlgeschlagen.';
 
 /**
  * Konto nur in Keycloak, ohne Haushalt (z. B. nach einem Abbruch bei der Registrierung): Erneutes Anmelden
@@ -49,6 +51,7 @@ const HINWEIS_GESPERRT = 'Login gerade nicht möglich.';
 export class LoginSeite {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly benachrichtigungen = inject(Benachrichtigungen);
   private readonly destroyRef = inject(DestroyRef);
 
   /** Seite, auf die der Nutzer vor der Anmeldung wollte (Query-Parameter). */
@@ -112,10 +115,12 @@ export class LoginSeite {
         error: (error: unknown) => {
           this.sendet.set(false);
           const code = problemCode(error);
+          const text = FEHLERTEXTE[code ?? ''] ?? null;
           this.kontoUnvollstaendig.set(code === KONTO_UNVOLLSTAENDIG);
-          this.fehler.set(
-            code === KONTO_UNVOLLSTAENDIG ? null : (FEHLERTEXTE[code ?? ''] ?? FEHLER_UNBEKANNT),
-          );
+          this.fehler.set(text);
+          if (!text && code !== KONTO_UNVOLLSTAENDIG) {
+            fehlerMelden(this.benachrichtigungen, FEHLER_ALLGEMEIN, error);
+          }
           this.eingabenFalsch.set(code === 'ANMELDUNG_UNGUELTIG' || code === 'VALIDIERUNG');
         },
       });

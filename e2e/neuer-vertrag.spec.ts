@@ -429,7 +429,7 @@ test.describe('Neuer Vertrag', () => {
     });
   });
 
-  test('Serverfehler: allgemeiner Hinweis, Eingaben bleiben, erneutes Speichern klappt', async ({
+  test('Serverfehler: Fehler-Toast, Eingaben bleiben, erneutes Speichern klappt', async ({
     page,
   }) => {
     await backendSimulieren(page, { angemeldet: true });
@@ -449,9 +449,12 @@ test.describe('Neuer Vertrag', () => {
       { times: 1 },
     );
     await page.getByRole('button', { name: 'Vertrag speichern' }).click();
-    await expect(page.getByRole('alert')).toHaveText(
-      'Der Vertrag konnte nicht gespeichert werden. Bitte versuche es später erneut.',
+    const fehler = toasts(page).getByRole('alert');
+    await expect(fehler).toContainText('Der Vertrag konnte nicht gespeichert werden.');
+    await expect(fehler).toContainText(
+      'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
     );
+    await expect(page.locator('app-vertrag-formular app-hinweis-box')).toHaveCount(0);
     await expect(page.getByText('Boom in English')).toHaveCount(0);
     await expect(page.getByLabel('Anbieter *')).toHaveValue('Neuer Anbieter');
 
@@ -465,7 +468,7 @@ test.describe('Neuer Vertrag', () => {
     await page.goto('/vertraege/neu');
 
     await expect(page.getByRole('alert')).toHaveText(
-      'Die Kategorien konnten nicht geladen werden.',
+      'Die Kategorien konnten nicht geladen werden. Der Server ist gerade nicht erreichbar.',
     );
     await expect(page.getByLabel('Anbieter *')).toHaveCount(0);
     await page.getByRole('button', { name: 'Erneut versuchen' }).click();

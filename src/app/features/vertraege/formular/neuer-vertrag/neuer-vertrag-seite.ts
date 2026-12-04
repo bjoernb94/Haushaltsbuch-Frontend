@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { fehlerGrund } from '../../../../core/fehler/allgemeiner-fehler';
 import { VertragKategorieAntwort } from '../../../../core/api/api';
 import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
@@ -29,7 +30,8 @@ export class NeuerVertragSeite {
   private readonly benachrichtigungen = inject(Benachrichtigungen);
 
   protected readonly kategorien = signal<VertragKategorieAntwort[] | null>(null);
-  protected readonly ladefehler = signal(false);
+  /** Grund des Ladefehlers ({@code fehlerGrund()}), sonst {@code null}. */
+  protected readonly ladefehler = signal<string | null>(null);
   protected readonly sendet = signal(false);
   protected readonly speicherfehler = signal<unknown>(null);
   protected readonly formularId = 'neuer-vertrag';
@@ -44,13 +46,13 @@ export class NeuerVertragSeite {
   }
 
   protected laden(): void {
-    this.ladefehler.set(false);
+    this.ladefehler.set(null);
     this.vertraege
       .kategorien()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (kategorien) => this.kategorien.set(kategorien),
-        error: () => this.ladefehler.set(true),
+        error: (error: unknown) => this.ladefehler.set(fehlerGrund(error)),
       });
   }
 

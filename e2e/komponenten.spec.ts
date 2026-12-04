@@ -41,7 +41,9 @@ test('nach einem Ladefehler hilft „Erneut versuchen“', async ({ page }) => {
   );
   await page.goto('/start');
 
-  await expect(page.getByRole('alert')).toHaveText('Deine Bereiche konnten nicht geladen werden.');
+  await expect(page.getByRole('alert')).toHaveText(
+    'Deine Bereiche konnten nicht geladen werden. Es ist ein unerwarteter Fehler aufgetreten.',
+  );
   await expect(page.getByRole('heading', { name: 'Willkommen, Max!' })).toBeVisible();
   await expect(navigation(page).getByRole('link')).toHaveText(['Übersicht', 'Einstellungen']);
 

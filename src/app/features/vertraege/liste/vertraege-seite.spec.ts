@@ -441,10 +441,10 @@ describe('VertraegeSeite', () => {
       ['Liste', auflisten],
       ['Übersicht', uebersicht],
     ])('bietet einen neuen Versuch an, wenn die %s nicht lädt', async (_name, aufruf) => {
-      aufruf.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+      aufruf.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
       const { element, stabil } = await seite();
       expect(text(element.querySelector('[role="alert"]'))).toBe(
-        'Die Verträge konnten nicht geladen werden.',
+        'Die Verträge konnten nicht geladen werden. Der Server ist gerade nicht erreichbar.',
       );
       expect(element.querySelector('.kennzahlen')).toBeNull();
 
@@ -1376,15 +1376,33 @@ describe('VertraegeSeite', () => {
     });
 
     it.each([
-      ['400', fehlerAntwort(400, 'ANFRAGE_UNGUELTIG')],
-      ['500', fehlerAntwort(500, 'INTERNER_FEHLER')],
-      ['keine Verbindung', fehlerAntwort(0)],
-    ])('%s: Fehler-Toast mit allgemeinem Text, ohne Neuladen', async (_, antwort) => {
+      [
+        '400',
+        fehlerAntwort(400, 'ANFRAGE_UNGUELTIG'),
+        'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+      ],
+      [
+        '500',
+        fehlerAntwort(500, 'INTERNER_FEHLER'),
+        'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+      ],
+      [
+        'keine Verbindung',
+        fehlerAntwort(0),
+        'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+      ],
+      [
+        '502 von nginx',
+        fehlerAntwort(502),
+        'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+      ],
+    ])('%s: Fehler-Toast mit allgemeinem Text, ohne Neuladen', async (_, antwort, text) => {
       loeschen.mockReturnValue(antwort);
       const { element } = await bestaetigt();
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'fehler',
-        titel: 'Der Vertrag konnte nicht gelöscht werden. Bitte versuche es später erneut.',
+        titel: 'Der Vertrag konnte nicht gelöscht werden.',
+        text,
       });
       expect(auflisten).toHaveBeenCalledOnce();
       expect(knopf(element, 'Aktionen für Kfz-Versicherung').disabled).toBe(false);

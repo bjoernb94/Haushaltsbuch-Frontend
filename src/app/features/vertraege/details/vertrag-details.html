@@ -50,9 +50,9 @@
   </div>
 
   <div class="inhalt">
-    @if (seite.fehler()) {
+    @if (seite.fehler(); as grund) {
       <app-hinweis-box
-        text="Der Vertrag konnte nicht geladen werden."
+        [text]="'Der Vertrag konnte nicht geladen werden. ' + grund"
         aktionText="Erneut versuchen"
         (aktion)="seite.laden()"
       />

@@ -16,6 +16,7 @@ import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { defer, forkJoin, shareReplay, Subscription } from 'rxjs';
 import { VertragAntwort, VertragsuebersichtAntwort } from '../../../core/api/api';
 import { Benachrichtigungen, Meldung } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { fehlerGrund, fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import { BestaetigenDialog } from '../../../shared/bestaetigen-dialog/bestaetigen-dialog';
@@ -77,7 +78,8 @@ export class VertraegeSeite {
   private readonly benachrichtigungen = inject(Benachrichtigungen);
 
   readonly daten = signal<Daten | null>(null);
-  readonly fehler = signal(false);
+  /** Grund des Ladefehlers ({@code fehlerGrund()}), sonst {@code null}. */
+  readonly fehler = signal<string | null>(null);
 
   /** Erst beim ersten Bearbeiten laden; nach einem Fehler lädt der nächste Versuch neu. */
   readonly kategorien$ = defer(() => this.vertraege.kategorien()).pipe(shareReplay(1));
@@ -155,7 +157,7 @@ export class VertraegeSeite {
 
   /** Lädt Liste und Kennzahlen; danach z. B. den Fokus setzen ({@code danach}). */
   laden(danach?: () => void): void {
-    this.fehler.set(false);
+    this.fehler.set(null);
     // Ein älterer Stand darf einen neueren nicht überschreiben.
     this.ladevorgang?.unsubscribe();
     this.ladevorgang = forkJoin({
@@ -170,7 +172,7 @@ export class VertraegeSeite {
             afterNextRender(danach, { injector: this.injector });
           }
         },
-        error: () => this.fehler.set(true),
+        error: (error: unknown) => this.fehler.set(fehlerGrund(error)),
       });
   }
 
@@ -292,10 +294,7 @@ export class VertraegeSeite {
         });
         break;
       default:
-        this.benachrichtigungen.melden({
-          art: 'fehler',
-          titel: 'Der Vertrag konnte nicht gelöscht werden. Bitte versuche es später erneut.',
-        });
+        fehlerMelden(this.benachrichtigungen, 'Der Vertrag konnte nicht gelöscht werden.', error);
     }
   }
 
