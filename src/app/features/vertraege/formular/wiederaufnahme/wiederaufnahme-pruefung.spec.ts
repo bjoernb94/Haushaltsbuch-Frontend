@@ -1,5 +1,10 @@
-import { Feldfehler } from '../../../../core/api/api';
-import { wiederaufnahmeFehlerTexte, wiederaufnahmePruefen } from './wiederaufnahme-pruefung';
+import { Feldfehler, VertragAntwort } from '../../../../core/api/api';
+import {
+  WiederaufnahmeFeld,
+  wiederaufnahmeFehlerText,
+  wiederaufnahmeFeld,
+  wiederaufnahmePruefen,
+} from './wiederaufnahme-pruefung';
 
 const LEER = {
   datum: '',
@@ -8,6 +13,12 @@ const LEER = {
   kuendigungsfristMonate: '',
   betrag: '',
 } as const;
+
+const VERTRAG = {
+  version: 3,
+  kuendbar: true,
+  betrag: { wert: 9.99, waehrung: 'EUR' },
+} as VertragAntwort;
 
 const fehler = (
   feld: string,
@@ -19,45 +30,54 @@ const fehler = (
   parameter,
 });
 
+/** Text am Feld, wie ihn der Dialog zeigt: der eigene, sonst {@code undefined} für den allgemeinen. */
+const text = (f: Feldfehler) =>
+  wiederaufnahmeFehlerText(wiederaufnahmeFeld(f.feld!) as WiederaufnahmeFeld, f);
+
 describe('Prüfung „Wieder aufnehmen“', () => {
-  it('verlangt die Verlängerung nur bei kündbaren Verträgen', () => {
-    expect([...wiederaufnahmePruefen(LEER, true).keys()]).toEqual(['datum', 'verlaengerung']);
-    expect([...wiederaufnahmePruefen(LEER, false).keys()]).toEqual(['datum']);
+  it('prüft die Feldregeln; die Verlängerung kündbarer Verträge prüft nur das Backend', () => {
+    expect(wiederaufnahmePruefen(LEER, VERTRAG).map((f) => `${f.feld}:${f.code}`)).toEqual([
+      'datum:NotNull',
+    ]);
   });
 
   it('nimmt einen leeren Betrag hin, aber keinen unlesbaren', () => {
     const werte = { ...LEER, datum: '2026-12-01', verlaengerung: 'MONATLICH' } as const;
-    expect(wiederaufnahmePruefen(werte, true).size).toBe(0);
-    expect(wiederaufnahmePruefen({ ...werte, betrag: '1.5' }, true).get('betrag')).toBe(
+    expect(wiederaufnahmePruefen(werte, VERTRAG)).toEqual([]);
+    const unlesbar = wiederaufnahmePruefen({ ...werte, betrag: '1.5' }, VERTRAG);
+    expect(unlesbar.map(text)).toEqual(['Bitte gib einen gültigen Betrag ein, z. B. 13,99.']);
+  });
+
+  it('prüft Grenzen aus den Regeln, z. B. das Datum', () => {
+    const werte = { ...LEER, datum: '1800-01-01' };
+    expect(wiederaufnahmePruefen(werte, VERTRAG).map((f) => f.code)).toEqual(['PlausiblesDatum']);
+  });
+
+  it('ordnet die Fehler des Backends den Feldern zu, mit eigenen Texten', () => {
+    expect(wiederaufnahmeFeld('betrag.waehrung')).toBe('betrag');
+    expect(wiederaufnahmeFeld('version')).toBeUndefined();
+    expect(text(fehler('datum', 'NachVertragsende', { vertragsende: '2026-05-31' }))).toBe(
+      'Das Datum muss nach dem Vertragsende (31.05.2026) liegen.',
+    );
+    expect(text(fehler('verlaengerung', 'NotNull'))).toBe(
+      'Bitte wähle, wie sich der Vertrag verlängert.',
+    );
+    expect(text(fehler('laufzeitende', 'LaufzeitendeNachBeginn'))).toBe(
+      'Das Laufzeitende liegt vor der Wiederaufnahme.',
+    );
+    expect(text(fehler('kuendigungsfristMonate', 'Max', { value: 24 }))).toBe(
+      'Höchstens 24 Monate.',
+    );
+    expect(text(fehler('betrag.waehrung', 'GleicheWaehrung'))).toBe(
+      'Der Betrag braucht dieselbe Währung wie die Preise.',
+    );
+    expect(text(fehler('betrag.wert', 'NotNull'))).toBe(
       'Bitte gib einen gültigen Betrag ein, z. B. 13,99.',
     );
   });
 
-  it('ordnet die Fehler des Backends den Feldern zu, je Feld der erste', () => {
-    const texte = wiederaufnahmeFehlerTexte([
-      fehler('datum', 'PlausiblesDatum'),
-      fehler('datum', 'NachVertragsende', { vertragsende: '2026-05-31' }),
-      fehler('verlaengerung', 'NotNull'),
-      fehler('laufzeitende', 'LaufzeitendeNachBeginn'),
-      fehler('kuendigungsfristMonate', 'Max', { value: 24 }),
-      fehler('betrag.waehrung', 'GleicheWaehrung'),
-      fehler('version', 'NotNull'),
-    ]);
-    expect(Object.fromEntries(texte)).toEqual({
-      datum: 'Bitte gib ein Datum zwischen dem 01.01.1900 und dem 31.12.2199 ein.',
-      verlaengerung: 'Bitte wähle, wie sich der Vertrag verlängert.',
-      laufzeitende: 'Das Laufzeitende liegt vor der Wiederaufnahme.',
-      kuendigungsfristMonate: 'Höchstens 24 Monate.',
-      betrag: 'Der Betrag braucht dieselbe Währung wie die Preise.',
-    });
-  });
-
-  it('Betrag: größer 0 und nicht doppelt am Tag', () => {
-    expect(wiederaufnahmeFehlerTexte([fehler('betrag', 'PositiverBetrag')]).get('betrag')).toBe(
-      'Der Betrag muss größer als 0 sein.',
-    );
-    expect(wiederaufnahmeFehlerTexte([fehler('betrag.wert', 'NotNull')]).get('betrag')).toBe(
-      'Bitte gib einen gültigen Betrag ein, z. B. 13,99.',
-    );
+  it('nimmt sonst den allgemeinen Text', () => {
+    expect(text(fehler('datum', 'PlausiblesDatum'))).toBeUndefined();
+    expect(text(fehler('betrag', 'PositiverBetrag'))).toBeUndefined();
   });
 });

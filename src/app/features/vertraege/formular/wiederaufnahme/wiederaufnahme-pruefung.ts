@@ -5,7 +5,9 @@ import {
   VertragWiederaufnahme,
 } from '../../../../core/api/api';
 import { datumText } from '../../../../shared/format/datum.pipe';
-import { betragLesen } from '../vertrag-pruefung';
+import { anfragePruefen } from '../../../../core/pruefung/pruefung';
+import { Eingabe } from '../../vertrag.service';
+import { betragLesen, UNLESBAR } from '../vertrag-pruefung';
 
 /** Werte der Felder im Dialog „Wieder aufnehmen“, unverändert wie eingegeben. */
 export interface WiederaufnahmeWerte {
@@ -26,8 +28,6 @@ const PFLICHT_TEXT = {
 
 const BETRAG_TEXT = 'Bitte gib einen gültigen Betrag ein, z. B. 13,99.';
 
-const PLAUSIBLES_DATUM_TEXT = 'Bitte gib ein Datum zwischen dem 01.01.1900 und dem 31.12.2199 ein.';
-
 /**
  * Vorbelegung: Datum aus {@code berechnet.wiederaufnahme.vorschlag}, Verlängerung und Frist wie
  * bisher (ohne Verlängerung, {@code KEINE}, bleibt sie leer), kein Laufzeitende, kein neuer Betrag.
@@ -43,24 +43,17 @@ export function wiederaufnahmeWerte(v: VertragAntwort): WiederaufnahmeWerte {
 }
 
 /**
- * Nur Pflichtfelder und ein lesbarer Betrag, zur Bedienung; ob Datum und Laufzeit passen, entscheidet
- * das Backend (ADR 0010). Bei nicht kündbaren Verträgen gibt es keine Laufzeit.
+ * Feldfehler vor dem Absenden, Pfade wie im Backend: die Feldregeln der Anfrage (ADR 0025 im Backend) und ein
+ * Betrag, der sich nicht lesen lässt (er fehlte sonst still in der Anfrage). Ob Datum und Laufzeit passen und ob
+ * ein kündbarer Vertrag eine Verlängerung braucht, prüft nur das Backend (Regeln über mehrere Felder).
  */
-export function wiederaufnahmePruefen(
-  w: WiederaufnahmeWerte,
-  kuendbar: boolean,
-): ReadonlyMap<WiederaufnahmeFeld, string> {
-  const fehler = new Map<WiederaufnahmeFeld, string>();
-  if (!w.datum) {
-    fehler.set('datum', PFLICHT_TEXT.datum);
-  }
-  if (kuendbar && !w.verlaengerung) {
-    fehler.set('verlaengerung', PFLICHT_TEXT.verlaengerung);
-  }
-  if (w.betrag.trim() && betragLesen(w.betrag) === null) {
-    fehler.set('betrag', BETRAG_TEXT);
-  }
-  return fehler;
+export function wiederaufnahmePruefen(w: WiederaufnahmeWerte, v: VertragAntwort): Feldfehler[] {
+  return [
+    ...anfragePruefen('VertragWiederaufnahme', wiederaufnahmeAnfrage(w, v)),
+    ...(w.betrag.trim() && betragLesen(w.betrag) === null
+      ? [{ feld: 'betrag', code: UNLESBAR, parameter: {} }]
+      : []),
+  ];
 }
 
 /**
@@ -70,11 +63,11 @@ export function wiederaufnahmePruefen(
 export function wiederaufnahmeAnfrage(
   w: WiederaufnahmeWerte,
   v: VertragAntwort,
-): VertragWiederaufnahme {
+): Eingabe<VertragWiederaufnahme> {
   const wert = w.betrag.trim() ? betragLesen(w.betrag) : null;
   return {
     version: v.version,
-    datum: w.datum,
+    datum: w.datum || null,
     laufzeitende: v.kuendbar ? w.laufzeitende || null : null,
     verlaengerung: v.kuendbar ? w.verlaengerung || null : null,
     kuendigungsfristMonate:
@@ -93,19 +86,29 @@ const FELD_ZUM_API_FELD: Readonly<Record<string, WiederaufnahmeFeld>> = {
   'betrag.waehrung': 'betrag',
 };
 
-function feldfehlerText(feld: WiederaufnahmeFeld, { code, parameter }: Feldfehler): string {
+/** Das Feld des Dialogs zum Pfad eines Feldfehlers; {@code version} hat keines. */
+export function wiederaufnahmeFeld(pfad: string): WiederaufnahmeFeld | undefined {
+  return FELD_ZUM_API_FELD[pfad];
+}
+
+/**
+ * Eigener Text des Dialogs für einen Fehler an diesem Feld, auch zu den Regeln über mehrere Felder;
+ * {@code undefined}, wenn der allgemeine aus {@code core/fehler} passt.
+ */
+export function wiederaufnahmeFehlerText(
+  feld: WiederaufnahmeFeld,
+  { code, parameter }: Feldfehler,
+): string | undefined {
   switch (code) {
     case 'NotNull':
       if (feld === 'betrag') {
         return BETRAG_TEXT;
       }
-      return feld in PFLICHT_TEXT
-        ? PFLICHT_TEXT[feld as keyof typeof PFLICHT_TEXT]
-        : 'Bitte fülle dieses Feld aus.';
+      return feld in PFLICHT_TEXT ? PFLICHT_TEXT[feld as keyof typeof PFLICHT_TEXT] : undefined;
+    case UNLESBAR:
+      return BETRAG_TEXT;
     case 'NachVertragsende':
       return `Das Datum muss nach dem Vertragsende (${datumText(String(parameter['vertragsende']))}) liegen.`;
-    case 'PlausiblesDatum':
-      return PLAUSIBLES_DATUM_TEXT;
     case 'LaufzeitendeBeiEnde':
       return 'Ohne Laufzeitende kann der Vertrag nicht zum Laufzeitende enden.';
     case 'LaufzeitendeNachBeginn':
@@ -114,29 +117,11 @@ function feldfehlerText(feld: WiederaufnahmeFeld, { code, parameter }: Feldfehle
       return `Mindestens ${parameter['value']} Monate.`;
     case 'Max':
       return `Höchstens ${parameter['value']} Monate.`;
-    case 'PositiverBetrag':
-      return 'Der Betrag muss größer als 0 sein.';
-    case 'Digits':
-      return `Höchstens ${parameter['fraction']} Nachkommastellen.`;
     case 'GueltigAbEindeutig':
       return 'Für dieses Datum gibt es schon einen Preis. Trag die Änderung im Tab Preisverlauf ein.';
     case 'GleicheWaehrung':
       return 'Der Betrag braucht dieselbe Währung wie die Preise.';
     default:
-      return 'Bitte prüfe diese Eingabe.';
+      return undefined;
   }
-}
-
-/** Texte je Feld; Fehler ohne passendes Feld fehlen. Hat ein Feld mehrere, gilt der erste. */
-export function wiederaufnahmeFehlerTexte(
-  felder: Feldfehler[],
-): ReadonlyMap<WiederaufnahmeFeld, string> {
-  const texte = new Map<WiederaufnahmeFeld, string>();
-  for (const fehler of felder) {
-    const feld = fehler.feld ? FELD_ZUM_API_FELD[fehler.feld] : undefined;
-    if (feld && !texte.has(feld)) {
-      texte.set(feld, feldfehlerText(feld, fehler));
-    }
-  }
-  return texte;
 }

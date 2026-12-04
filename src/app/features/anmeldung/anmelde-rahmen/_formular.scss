@@ -34,5 +34,6 @@
   }
 
   @include bausteine.felder;
+  @include bausteine.feldtexte;
   @include bausteine.knoepfe;
 }

@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { ABGELEHNT, backendSimulieren, VERGEBEN } from './backend-mock';
+import { ABGELEHNT, backendSimulieren, PASSWORT_GESPERRT, VERGEBEN } from './backend-mock';
 
 async function ausfuellen(page: Page, email: string) {
   await page.getByLabel('E-Mail-Adresse').fill(email);
@@ -22,23 +22,47 @@ test('vom Login zur Registrierung und angemeldet zur Startseite', async ({ page 
   await expect(page).toHaveURL(/\/start$/);
 });
 
-test('unvollständige Angaben werden markiert', async ({ page }) => {
+test('unvollständige Angaben: Fehler an den Feldern, Fokus aufs erste', async ({ page }) => {
   await backendSimulieren(page);
   await page.goto('/registrierung');
-  await page.getByLabel('Passwort', { exact: true }).fill('geheim');
+  const passwort = page.getByLabel('Passwort', { exact: true });
+  await passwort.fill('geheim');
 
   const regeln = page.getByRole('list', { name: 'Anforderungen an das Passwort' });
   await expect(regeln.getByRole('listitem').filter({ hasText: 'Ein Großbuchstabe' })).toHaveClass(
     'verletzt',
   );
+  await expect(regeln.getByRole('listitem').last()).toHaveText(
+    'Keines deiner letzten 3 Passwörter',
+  );
 
   await page.getByRole('button', { name: 'Konto erstellen' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Bitte fülle alle Felder aus.');
-  await expect(page.getByLabel('E-Mail-Adresse')).toHaveAttribute('aria-invalid', 'true');
-  await expect(page.getByLabel('Passwort', { exact: true })).toHaveAttribute(
-    'aria-invalid',
-    'true',
+  await expect(page.getByRole('alert')).toHaveText('Bitte prüfe die markierten Felder.');
+  const email = page.getByLabel('E-Mail-Adresse');
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await expect(email).toHaveAccessibleDescription('Bitte gib deine E-Mail-Adresse ein.');
+  await expect(email).toBeFocused();
+  await expect(passwort).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#reg-passwort-fehler')).toHaveText(
+    'Das Passwort muss mindestens 8 Zeichen lang sein.',
   );
+  await expect(page.locator('#reg-komponenten-fehler')).toHaveText(
+    'Bitte wähle mindestens eine Komponente aus.',
+  );
+
+  await email.fill('max@beispiel.de');
+  await expect(email).toHaveAttribute('aria-invalid', 'false');
+});
+
+test('ein geändertes Feld wird beim Verlassen geprüft', async ({ page }) => {
+  await backendSimulieren(page);
+  await page.goto('/registrierung');
+  const email = page.getByLabel('E-Mail-Adresse');
+  await email.fill('max@');
+  await page.getByLabel('Passwort', { exact: true }).focus();
+
+  await expect(email).toHaveAccessibleDescription('Bitte gib eine gültige E-Mail-Adresse ein.');
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('vergebene E-Mail-Adresse wird gemeldet', async ({ page }) => {
@@ -47,10 +71,44 @@ test('vergebene E-Mail-Adresse wird gemeldet', async ({ page }) => {
   await ausfuellen(page, VERGEBEN);
   await page.getByRole('button', { name: 'Konto erstellen' }).click();
 
-  await expect(page.getByRole('alert')).toHaveText(
+  const email = page.getByLabel('E-Mail-Adresse');
+  await expect(email).toHaveAccessibleDescription(
     'Für diese E-Mail-Adresse gibt es bereits ein Konto.',
   );
-  await expect(page.getByLabel('E-Mail-Adresse')).toHaveAttribute('aria-invalid', 'true');
+  await expect(email).toBeFocused();
+});
+
+test('Verstoß gegen die Passwortrichtlinie von Keycloak steht am Passwort', async ({ page }) => {
+  await backendSimulieren(page);
+  await page.goto('/registrierung');
+  await ausfuellen(page, PASSWORT_GESPERRT);
+  await page.getByRole('button', { name: 'Konto erstellen' }).click();
+
+  await expect(page.locator('#reg-passwort-fehler')).toHaveText(
+    'Das Passwort ist zu leicht zu erraten. Bitte wähle ein anderes.',
+  );
+  await expect(page.getByLabel('Passwort', { exact: true })).toBeFocused();
+});
+
+test('ohne Passwortrichtlinie kein Absenden, „Erneut versuchen“ lädt sie', async ({ page }) => {
+  await backendSimulieren(page);
+  let fehlschlagen = true;
+  await page.route('/api/nutzer/passwortrichtlinie', (route) =>
+    fehlschlagen
+      ? route.fulfill({ status: 500, json: { code: 'INTERNER_FEHLER' } })
+      : route.fallback(),
+  );
+  await page.goto('/registrierung');
+
+  await expect(page.getByRole('alert')).toContainText(
+    'Die Anforderungen an das Passwort konnten nicht geladen werden.',
+  );
+  await expect(page.getByRole('button', { name: 'Konto erstellen' })).toBeDisabled();
+
+  fehlschlagen = false;
+  await page.getByRole('button', { name: 'Erneut versuchen' }).click();
+  await expect(page.getByRole('list', { name: 'Anforderungen an das Passwort' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Konto erstellen' })).toBeEnabled();
 });
 
 test('Ablehnung durch Keycloak zeigt einen deutschen Text', async ({ page }) => {
@@ -70,4 +128,6 @@ test('ohne Anmeldeserver ist die Registrierung gesperrt', async ({ page }) => {
 
   await expect(page.getByRole('alert')).toHaveText('Registrierung gerade nicht möglich.');
   await expect(page.getByRole('button', { name: 'Konto erstellen' })).toBeDisabled();
+  // Die Richtlinie kommt von Keycloak; sie wird geladen, sobald es wieder erreichbar ist.
+  await expect(page.getByText('Anforderungen werden geladen …')).toBeVisible();
 });

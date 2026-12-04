@@ -1,7 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Feldfehler } from '../../core/api/api';
 import { anfragePruefen } from '../../core/pruefung/pruefung';
-import { FEHLER_FELDER, fehlerFokussieren, Formularfehler, nachDemKlick } from './formularfehler';
+import {
+  FEHLER_FELDER,
+  fehlerFokussieren,
+  Formularfehler,
+  klicksVerfolgen,
+  nachDemKlick,
+} from './formularfehler';
 
 type Feld = 'datum' | 'betrag' | 'zeile.0' | 'zeile.1';
 
@@ -121,6 +127,17 @@ describe('Formularfehler', () => {
     expect(fehler.hinweis()).toBe(FEHLER_FELDER);
   });
 
+  it('nimmt Fehler des Backends ohne felder an, die die Seite einem Feld zuordnet', () => {
+    const { fehler } = formular((feld, { code }) =>
+      code === 'SCHON_DA' ? 'Für dieses Datum gibt es das schon.' : undefined,
+    );
+    const error = new HttpErrorResponse({ status: 409, error: { code: 'SCHON_DA' } });
+    expect(fehler.antwort(error)).toBe(false);
+    expect(fehler.antwort(error, [{ feld: 'datum', code: 'SCHON_DA', parameter: {} }])).toBe(true);
+    expect(fehler.text('datum')).toBe('Für dieses Datum gibt es das schon.');
+    expect(fehler.hinweis()).toBe(FEHLER_FELDER);
+  });
+
   it('Fehler des Backends geht dem eigenen vor, bis man das Feld ändert', () => {
     const { werte, fehler } = formular();
     fehler.antwort(antwort({ feld: 'datum', code: 'NachVertragsende' }));
@@ -200,5 +217,18 @@ describe('nachDemKlick', () => {
     aufrufe.push('klick');
     await new Promise((fertig) => setTimeout(fertig));
     expect(aufrufe).toEqual(['sofort', 'klick', 'verlassen']);
+  });
+
+  it('kennt die gedrückte Taste schon beim ersten Verlassen eines Felds', async () => {
+    // Das Modul verfolgt document seit dem Laden; ein anderes Dokument erst ab klicksVerfolgen().
+    const dokument = document.implementation.createHTMLDocument();
+    klicksVerfolgen(dokument);
+    const aufrufe: string[] = [];
+    dokument.dispatchEvent(new Event('pointerdown'));
+    nachDemKlick(() => aufrufe.push('verlassen'), dokument);
+    expect(aufrufe).toEqual([]);
+    dokument.dispatchEvent(new Event('pointerup'));
+    await new Promise((fertig) => setTimeout(fertig));
+    expect(aufrufe).toEqual(['verlassen']);
   });
 });

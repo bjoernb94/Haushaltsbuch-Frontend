@@ -113,6 +113,16 @@ describe('AuthService', () => {
     expect(angemeldet).toBe(false);
   });
 
+  it('lädt die Regeln der Passwortrichtlinie, ohne Umleitung zum Login', () => {
+    let regeln: unknown;
+    auth.passwortrichtlinie().subscribe((r) => (regeln = r));
+    const req = http.expectOne({ method: 'GET', url: '/api/nutzer/passwortrichtlinie' });
+    expect(req.request.context.get(OHNE_ANMELDE_UMLEITUNG)).toBe(true);
+    req.flush({ regeln: [{ code: 'Size', parameter: { min: 8 } }] });
+
+    expect(regeln).toEqual([{ code: 'Size', parameter: { min: 8 } }]);
+  });
+
   it('vergisst den Nutzer beim Abmelden', () => {
     auth.anmelden('max@beispiel.de', 'geheim123').subscribe();
     http.expectOne('/api/anmeldung').flush(null, { status: 204, statusText: 'No Content' });

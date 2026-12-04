@@ -418,8 +418,8 @@ describe('Vertrag wieder aufnehmen', () => {
       });
     });
 
-    it('Pflichtfelder: Fehler am Feld, Fokus aufs erste, keine Anfrage', async () => {
-      const { setzen, absenden, fehlerText, feld } = await seite(
+    it('Feldregeln: Fehler am Feld, Box, Fokus aufs erste, keine Anfrage', async () => {
+      const { setzen, absenden, fehlerText, feld, dialog } = await seite(
         '/vertraege/stream/wiederaufnehmen',
       );
       await setzen('datum', '');
@@ -428,13 +428,32 @@ describe('Vertrag wieder aufnehmen', () => {
       await absenden();
       expect(wiederaufnehmen).not.toHaveBeenCalled();
       expect(fehlerText('datum')).toBe('Bitte gib das Datum der Wiederaufnahme ein.');
-      expect(fehlerText('verlaengerung')).toBe('Bitte wähle, wie sich der Vertrag verlängert.');
+      // Pflicht nur bei kündbaren Verträgen: eine Regel über mehrere Felder, die nur das Backend prüft.
+      expect(fehlerText('verlaengerung')).toBeUndefined();
       expect(fehlerText('betrag')).toBe('Bitte gib einen gültigen Betrag ein, z. B. 13,99.');
+      const box = () => dialog()?.querySelector('[data-fehlerbox]')?.textContent?.trim();
+      expect(box()).toBe('Bitte prüfe die markierten Felder.');
       expect(document.activeElement).toBe(feld('datum'));
 
       await setzen('datum', '2026-12-01');
       expect(fehlerText('datum')).toBeUndefined();
-      expect(fehlerText('verlaengerung')).toBeDefined();
+      expect(fehlerText('betrag')).toBeDefined();
+      await setzen('betrag', '12,99');
+      expect(box()).toBeUndefined();
+    });
+
+    it('prüft ein geändertes Feld beim Verlassen, ohne Box', async () => {
+      const { setzen, fehlerText, feld, dialog, stabil } = await seite(
+        '/vertraege/stream/wiederaufnehmen',
+      );
+      await setzen('kuendigungsfristMonate', '');
+      await setzen('betrag', 'abc');
+      feld('betrag')!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      await stabil();
+
+      expect(fehlerText('betrag')).toBe('Bitte gib einen gültigen Betrag ein, z. B. 13,99.');
+      expect(fehlerText('kuendigungsfristMonate')).toBeUndefined();
+      expect(dialog()?.querySelector('[data-fehlerbox]')).toBeNull();
     });
 
     it('200: schickt die Werte, schließt, lädt neu und meldet es', async () => {

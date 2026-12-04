@@ -1,33 +1,50 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
+  Injector,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { sichereRuecksprungUrl } from '../../../core/auth/auth.guards';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
+import { anfragePruefen } from '../../../core/pruefung/pruefung';
 import { systemstatusBeobachten } from '../../../core/systemstatus/systemstatus.service';
 import { AnmeldeRahmen } from '../anmelde-rahmen/anmelde-rahmen';
 import { HERKUNFT } from '../../../shared/herkunft/herkunft';
+import {
+  fehlerFokussieren,
+  Formularfehler,
+  nachDemKlick,
+} from '../../../shared/formular/formularfehler';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { SystemstatusLeiste } from '../../../shared/systemstatus-leiste/systemstatus-leiste';
 
-const FEHLER_UNVOLLSTAENDIG = 'Bitte gib E-Mail-Adresse und Passwort ein.';
+const FELDER = ['email', 'passwort'] as const;
 
+type Feld = (typeof FELDER)[number];
+
+const PFLICHT_TEXT: Readonly<Record<Feld, string>> = {
+  email: 'Bitte gib deine E-Mail-Adresse ein.',
+  passwort: 'Bitte gib dein Passwort ein.',
+};
+
+/** Fehler der Anmeldung ohne Feld; sie stehen in der Box über dem Formular. */
 const FEHLERTEXTE: Record<string, string> = {
   ANMELDUNG_UNGUELTIG: 'E-Mail-Adresse oder Passwort ist falsch. Bitte versuche es erneut.',
   ANMELDUNG_GESPERRT: 'Das Konto ist gesperrt. Bitte versuche es später erneut.',
   ANMELDUNG_NICHT_EINGERICHTET: 'Das Konto ist noch nicht vollständig eingerichtet.',
-  VALIDIERUNG: FEHLER_UNVOLLSTAENDIG,
 };
 
 /** Titel des Fehler-Toasts bei allen anderen Fehlern, z. B. Server nicht erreichbar. */
@@ -53,21 +70,32 @@ export class LoginSeite {
   private readonly router = inject(Router);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   /** Seite, auf die der Nutzer vor der Anmeldung wollte (Query-Parameter). */
   readonly returnUrl = input<string>();
 
   protected readonly formular = inject(NonNullableFormBuilder).group({
-    email: ['', Validators.required],
-    passwort: ['', Validators.required],
+    email: [''],
+    passwort: [''],
   });
 
-  protected readonly fehler = signal<string | null>(null);
+  private readonly formularElement = viewChild.required<ElementRef<HTMLElement>>('formularElement');
+
+  private readonly fehler = new Formularfehler<Feld>({
+    pruefen: () => anfragePruefen('AnmeldungAnfrage', this.formular.getRawValue()),
+    feld: (pfad) => FELDER.find((feld) => feld === pfad),
+    text: (feld, { code }) =>
+      code === 'NotNull' || code === 'NotEmpty' ? PFLICHT_TEXT[feld] : undefined,
+  });
+
+  /** Fehler der Anmeldung ohne Feld (z. B. falsche Zugangsdaten), bis zur nächsten Eingabe. */
+  private readonly anmeldeFehler = signal<string | null>(null);
 
   private readonly kontoUnvollstaendig = signal(false);
 
-  /** Rote Felder nur, wenn es an den Eingaben liegt, nicht z. B. bei gesperrtem Konto. */
-  protected readonly eingabenFalsch = signal(false);
+  /** Beide Felder rot, wenn die Zugangsdaten nicht passen, nicht z. B. bei gesperrtem Konto. */
+  private readonly eingabenFalsch = signal(false);
 
   protected readonly sendet = signal(false);
 
@@ -75,36 +103,55 @@ export class LoginSeite {
   protected readonly systemstatus = systemstatusBeobachten();
 
   protected readonly fehlerHinweis = computed(() =>
-    this.systemstatus.gesperrt() ? HINWEIS_GESPERRT : this.fehler(),
+    this.systemstatus.gesperrt()
+      ? HINWEIS_GESPERRT
+      : (this.fehler.hinweis() ?? this.anmeldeFehler()),
   );
 
-  /** Hinweis auf den Support; gesperrt geht vor. */
+  /** Hinweis auf den Support; gesperrt und Fehler an den Feldern gehen vor. */
   protected readonly supportHinweis = computed(
-    () => !this.systemstatus.gesperrt() && this.kontoUnvollstaendig(),
+    () => !this.fehlerHinweis() && this.kontoUnvollstaendig(),
   );
 
   /** „Zurück“ im Impressum führt wieder hierher, mit returnUrl. */
   protected readonly impressumState = () => ({ [HERKUNFT]: this.router.url });
 
   constructor() {
-    // Wie im Design: Sobald der Nutzer tippt, verschwindet die Fehlermeldung.
-    this.formular.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
-      this.fehler.set(null);
-      this.kontoUnvollstaendig.set(false);
-      this.eingabenFalsch.set(false);
-    });
+    for (const feld of FELDER) {
+      this.formular.controls[feld].valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+        this.fehler.geaendert(feld);
+        // Wie im Design: Sobald der Nutzer tippt, verschwindet die Fehlermeldung der Anmeldung.
+        this.anmeldeFehler.set(null);
+        this.kontoUnvollstaendig.set(false);
+        this.eingabenFalsch.set(false);
+      });
+    }
+  }
+
+  protected fehlerText(feld: Feld): string | null {
+    return this.fehler.text(feld);
+  }
+
+  protected ungueltig(feld: Feld): boolean {
+    return !!this.fehlerText(feld) || (this.eingabenFalsch() && !this.systemstatus.gesperrt());
+  }
+
+  protected feldVerlassen(event: FocusEvent): void {
+    const feld = event.target instanceof HTMLElement ? event.target.dataset['feld'] : undefined;
+    if (feld === 'email' || feld === 'passwort') {
+      nachDemKlick(() => this.fehler.verlassen(feld));
+    }
   }
 
   protected anmelden(): void {
     if (this.sendet() || this.systemstatus.gesperrt()) {
       return;
     }
-    const { email, passwort } = this.formular.getRawValue();
-    if (!email.trim() || !passwort) {
-      this.fehler.set(FEHLER_UNVOLLSTAENDIG);
-      this.eingabenFalsch.set(true);
+    if (!this.fehler.absenden()) {
+      this.fehlerZeigen();
       return;
     }
+    const { email, passwort } = this.formular.getRawValue();
 
     this.sendet.set(true);
     this.auth
@@ -117,12 +164,23 @@ export class LoginSeite {
           const code = problemCode(error);
           const text = FEHLERTEXTE[code ?? ''] ?? null;
           this.kontoUnvollstaendig.set(code === KONTO_UNVOLLSTAENDIG);
-          this.fehler.set(text);
-          if (!text && code !== KONTO_UNVOLLSTAENDIG) {
+          this.anmeldeFehler.set(text);
+          this.eingabenFalsch.set(code === 'ANMELDUNG_UNGUELTIG');
+          if (text || code === KONTO_UNVOLLSTAENDIG) {
+            return;
+          }
+          if (this.fehler.antwort(error)) {
+            this.fehlerZeigen();
+          } else {
             fehlerMelden(this.benachrichtigungen, FEHLER_ALLGEMEIN, error);
           }
-          this.eingabenFalsch.set(code === 'ANMELDUNG_UNGUELTIG' || code === 'VALIDIERUNG');
         },
       });
+  }
+
+  private fehlerZeigen(): void {
+    afterNextRender(() => fehlerFokussieren(this.formularElement().nativeElement), {
+      injector: this.injector,
+    });
   }
 }

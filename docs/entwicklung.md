@@ -100,9 +100,18 @@ erscheint nur der Standarddialog des Browsers.
 
 ### Passwortregeln
 
-Die Registrierung prüft die Passwort-Richtlinie des Keycloak-Realms schon im Formular
-(`features/anmeldung/registrierung/passwort-regeln.ts`). Entscheidend bleibt Keycloak: Wird die
-Richtlinie dort geändert, muss die Datei angepasst werden.
+Die Regeln für Passwörter lädt die Registrierung beim Öffnen vom Backend
+(`GET /api/nutzer/passwortrichtlinie`, die Richtlinie des Keycloak-Realms als `code` und `parameter`,
+ADR 0026 im Backend). `features/anmeldung/registrierung/passwort-regeln.ts` hat dazu nur die Texte, die
+Reihenfolge der Abhakliste (wie im Design; Regeln, die sich nicht vorab prüfen lassen wie die Historie,
+und unbekannte Codes am Ende, ohne Häkchen) und die Prüfungen wie in Keycloak (Länge in UTF-16-Zeichen,
+Buchstaben und Ziffern nach Unicode). Am Feld steht die erste verletzte Regel. Entscheidend bleibt
+Keycloak: Lehnt es ein Passwort ab, kommt ein Feldfehler an `passwort` mit dem Code der Regel.
+
+Solange die Regeln laden, steht unter dem Passwort „Anforderungen werden geladen …“; scheitert das
+Laden, ein Hinweis mit „Erneut versuchen“. In beiden Fällen lässt sich nicht absenden. Fehlt ein Dienst
+(Systemstatus), steht der Grund oben und die Regeln gelten als „wird geladen“; sobald der Dienst wieder
+da ist, lädt die Seite sie neu. Einen neuen Code der Richtlinie im Backend hier ergänzen.
 
 ## Oberfläche
 
@@ -264,7 +273,14 @@ welche Texte es selbst hat.
   über mehrere Felder.
 - **Was das Formular selbst prüft:** nur, was sonst still verloren ginge: Eingaben, die sich nicht
   lesen lassen (z.&nbsp;B. „abc“ als Anteil), und der Wert zu einem Schalter, den es nur in der SPA
-  gibt („Gekündigt“ braucht „Gekündigt zum“).
+  gibt („Gekündigt“ braucht „Gekündigt zum“). Dazu bei der Registrierung die Passwortrichtlinie (siehe
+  „Passwortregeln“).
+- **Codes ohne Feld:** Gehört ein Code des Backends ohne `felder` zu einem Feld (z.&nbsp;B.
+  `EMAIL_BEREITS_VERGEBEN`), gibt die Seite ihn als `antwort(error, felder)` an; der Text steht dann
+  am Feld. Fehler der Anmeldung ohne Feld (falsche Zugangsdaten, gesperrtes oder unvollständiges Konto)
+  stehen wie im Design in der Box über dem Login, bis man tippt.
+- **Wo:** alle Formulare: Vertrag anlegen und bearbeiten, „Wieder aufnehmen“, Anmeldung und
+  Registrierung.
 
 ## Arbeitsweise mit Git
 

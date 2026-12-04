@@ -55,6 +55,25 @@
   }
 }
 
+// Fehler und Hinweis unter einem Feld.
+@mixin feldtexte {
+  .feldfehler,
+  .feldhinweis {
+    margin: 0;
+    font-size: $schrift-beschriftung;
+    line-height: 1.4; // Zeilenhöhe
+  }
+
+  .feldfehler {
+    font-weight: 600;
+    color: var(--app-fehler-text);
+  }
+
+  .feldhinweis {
+    color: var(--app-text-gedaempft);
+  }
+}
+
 // Schalter wie im Design: Ankreuzfeld mit role="switch", als Schiebeschalter gezeichnet.
 @mixin schalter {
   .schalter {

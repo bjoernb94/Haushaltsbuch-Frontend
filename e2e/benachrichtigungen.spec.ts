@@ -55,9 +55,14 @@ test.describe('Benachrichtigungen', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await loeschen(page, 'Rundfunkbeitrag');
     const toast = toasts(page).getByRole('status');
+    // Erst nach dem Einblenden (0,2 s von 8 px weiter oben) messen; die Lage folgt der Kopfzeile jeden Frame.
+    const unterKopf = async () => {
+      const box = (await toast.boundingBox())!;
+      const kopf = (await page.getByRole('banner').boundingBox())!;
+      return box.y >= kopf.y + kopf.height;
+    };
+    await expect.poll(unterKopf).toBe(true);
     const box = (await toast.boundingBox())!;
-    const kopf = (await page.getByRole('banner').boundingBox())!;
-    expect(box.y).toBeGreaterThanOrEqual(kopf.y + kopf.height);
     expect(Math.round(box.x + box.width)).toBe(1280 - 24);
     await expect(toast.locator('.zeit')).toBeVisible();
 
@@ -210,8 +215,8 @@ test.describe('Benachrichtigungen', () => {
     await expect(hinweis).toContainText('Deine Sitzung ist abgelaufen.');
     await expect(hinweis).toContainText('Bitte melde dich erneut an.');
     await expect(hinweis.locator('.zeit')).toHaveCount(0);
-    const box = (await hinweis.boundingBox())!;
-    expect(box.y).toBeLessThan(60);
+    // Ohne Kopfzeile oben auf dem Login; nach dem Seitenwechsel und dem Einblenden, die Lage folgt jeden Frame.
+    await expect.poll(async () => (await hinweis.boundingBox())!.y).toBeLessThan(60);
 
     await page.unroute('/api/**');
     await anmelden(page);

@@ -2,14 +2,23 @@
   ueberschrift="Einnahmen und Ausgaben im Blick."
   text="Melde dich an, um dein Haushaltsbuch zu öffnen."
 >
-  <form class="formular" [formGroup]="formular" (ngSubmit)="anmelden()" novalidate>
+  <form
+    #formularElement
+    class="formular"
+    [formGroup]="formular"
+    (ngSubmit)="anmelden()"
+    (focusout)="feldVerlassen($event)"
+    novalidate
+  >
     <div class="kopf">
       <h1>Anmelden</h1>
       <p>Willkommen zurück! Bitte gib deine Zugangsdaten ein.</p>
     </div>
 
     @if (fehlerHinweis(); as text) {
-      <app-hinweis-box [text]="text" />
+      <div tabindex="-1" data-fehlerbox>
+        <app-hinweis-box [text]="text" />
+      </div>
     } @else if (supportHinweis()) {
       <app-hinweis-box>
         Dein Konto wurde nicht vollständig angelegt. Bitte wende dich an den
@@ -26,8 +35,13 @@
         autocomplete="email"
         placeholder="name@beispiel.de"
         formControlName="email"
-        [attr.aria-invalid]="eingabenFalsch() && !systemstatus.gesperrt()"
+        data-feld="email"
+        [attr.aria-invalid]="ungueltig('email')"
+        [attr.aria-describedby]="fehlerText('email') ? 'login-email-fehler' : null"
       />
+      @if (fehlerText('email'); as text) {
+        <p class="feldfehler" id="login-email-fehler">{{ text }}</p>
+      }
     </div>
 
     <div class="feld">
@@ -38,8 +52,13 @@
         autocomplete="current-password"
         placeholder="Dein Passwort"
         formControlName="passwort"
-        [attr.aria-invalid]="eingabenFalsch() && !systemstatus.gesperrt()"
+        data-feld="passwort"
+        [attr.aria-invalid]="ungueltig('passwort')"
+        [attr.aria-describedby]="fehlerText('passwort') ? 'login-passwort-fehler' : null"
       />
+      @if (fehlerText('passwort'); as text) {
+        <p class="feldfehler" id="login-passwort-fehler">{{ text }}</p>
+      }
     </div>
 
     <div class="aktionen">

@@ -74,7 +74,7 @@ export class VertragService {
    * Gekündigten oder beendeten Vertrag wieder aufnehmen. Veraltete {@code version}: 409 KONFLIKT;
    * nicht (mehr) möglich: 409 WIEDERAUFNAHME_NICHT_MOEGLICH.
    */
-  wiederaufnehmen(id: string, anfrage: VertragWiederaufnahme): Observable<VertragAntwort> {
+  wiederaufnehmen(id: string, anfrage: Eingabe<VertragWiederaufnahme>): Observable<VertragAntwort> {
     return this.http.post<VertragAntwort>(`${VERTRAEGE_URL}/${id}/wiederaufnahme`, anfrage);
   }
 
