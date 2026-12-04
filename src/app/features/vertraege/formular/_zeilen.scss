@@ -26,21 +26,7 @@
     color: var(--app-text-gedaempft);
   }
 
-  .feldfehler,
-  .feldhinweis {
-    margin: 0;
-    font-size: $schrift-beschriftung;
-    line-height: 1.4;
-  }
-
-  .feldfehler {
-    font-weight: 600;
-    color: var(--app-fehler-text);
-  }
-
-  .feldhinweis {
-    color: var(--app-text-gedaempft);
-  }
+  @include formular.feldtexte;
 }
 
 @mixin grundlage {

@@ -87,7 +87,9 @@ always does this, on :4302).
   `felder` map to fields by path (with index), win over the own error and vanish when the field changes. Texts per
   `code` with `parameter` in `core/fehler/feldfehler-texte.ts`; a form overrides only where needed. An error
   without a field never goes into the form: `antwort()` returns `false` and the page shows an error toast. Docs:
-  `docs/entwicklung.md` „Formularfehler“. So far the contract form uses it (#195 moves the others).
+  `docs/entwicklung.md` „Formularfehler“. All forms use it (contract, resumption, login, registration). A code
+  without `felder` that belongs to a field (e.g. `EMAIL_BEREITS_VERGEBEN`) goes in as `antwort(error, felder)`;
+  login keeps its own box for codes without a field (wrong credentials, locked or incomplete account).
 - Auth (see backend CLAUDE.md): the SPA posts email/password to `POST /api/anmeldung` and only ever holds the
   session cookie; `AuthService` asks `GET /api/nutzer/ich` once (401 = logged out, other errors = logged out
   but not cached). `authInterceptor` redirects 401 under `/api/**` to `/login?returnUrl=…` unless the request
@@ -151,8 +153,12 @@ always does this, on :4302).
   itself (state `intern`), otherwise it replaces it, so the back button closes and shared links work. Navigations
   inside the page pass `scroll: 'manual'`. Esc, a click outside and the back button all close via the route, so
   `ungespeichertGuard` asks.
-- Password rules in `features/anmeldung/registrierung/passwort-regeln.ts` mirror the Keycloak realm policy
-  (Unicode letter/digit classes like Keycloak). Keep them in sync when the policy changes.
+- Password rules come from the backend (`GET /api/nutzer/passwortrichtlinie`, Keycloak policy as `code` and
+  `parameter`, ADR 0026); `features/anmeldung/registrierung/passwort-regeln.ts` has only texts, the order of the
+  list (as in the design, rules it cannot check and unknown codes last) and the checks (Unicode classes like
+  Keycloak). Registration cannot be submitted while they load or failed to load (hint with "Erneut versuchen";
+  while a service is down it shows them as loading and reloads once it is back). Keycloak's rejection comes as a
+  field error at `passwort` with the rule's code.
 - Styling: design colours as CSS custom properties `--app-*` in `src/styles.scss`; no UI library (ADR 0016), custom
   markup per design, icons as inline SVG, font Manrope from `@fontsource-variable/manrope` (no requests to third
   parties). Form fields and buttons as mixins in `shared/formular/_formular.scss`. Font sizes, radii and spacing

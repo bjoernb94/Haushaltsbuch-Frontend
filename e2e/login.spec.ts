@@ -18,6 +18,24 @@ test('ohne Anmeldung geht es zum Login und danach zurück', async ({ page }) => 
   await expect(nutzerKnopf(page)).toBeVisible();
 });
 
+test('leere Felder: Text am Feld, Fokus aufs erste, keine Anfrage', async ({ page }) => {
+  let angefragt = false;
+  page.on('request', (r) => (angefragt ||= r.url().endsWith('/api/anmeldung')));
+  await page.goto('/login');
+  await page.getByLabel('E-Mail-Adresse').fill('max@beispiel.de');
+  await page.getByRole('button', { name: 'Login' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText('Bitte prüfe die markierten Felder.');
+  const passwort = page.getByLabel('Passwort');
+  await expect(passwort).toHaveAccessibleDescription('Bitte gib dein Passwort ein.');
+  await expect(passwort).toBeFocused();
+  await expect(page.getByLabel('E-Mail-Adresse')).toHaveAttribute('aria-invalid', 'false');
+
+  await passwort.fill('x');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(angefragt).toBe(false);
+});
+
 test('falsches Passwort zeigt eine Fehlermeldung', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('E-Mail-Adresse').fill('max@beispiel.de');

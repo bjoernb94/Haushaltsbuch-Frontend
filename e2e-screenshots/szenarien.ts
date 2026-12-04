@@ -21,6 +21,58 @@ export const STANDARD_BACKEND: Backend = { angemeldet: true, vertraege: BEISPIEL
 
 export const SZENARIEN: Record<string, Szenario> = {
   login: { beschreibung: 'Login ohne Sitzung', pfad: '/login', backend: {} },
+  'login-fehler': {
+    beschreibung: 'Login abgesendet ohne Passwort: Text am Feld, Box oben',
+    pfad: '/login',
+    backend: {},
+    schritte: async (page) => {
+      await page.getByLabel('E-Mail-Adresse').fill('max@beispiel.de');
+      await page.getByRole('button', { name: 'Login' }).click();
+    },
+  },
+  registrierung: {
+    beschreibung: 'Registrierung mit Passwortregeln',
+    pfad: '/registrierung',
+    backend: {},
+    ganzeSeite: true,
+  },
+  'registrierung-fehler': {
+    beschreibung: 'Registrierung abgesendet mit Fehlern an den Feldern',
+    pfad: '/registrierung',
+    backend: {},
+    ganzeSeite: true,
+    schritte: async (page) => {
+      await page.getByLabel('E-Mail-Adresse').fill('max@beispiel');
+      await page.getByLabel('Passwort', { exact: true }).fill('geheim');
+      await page.getByRole('button', { name: 'Konto erstellen' }).click();
+    },
+  },
+  'registrierung-ladefehler': {
+    beschreibung: 'Registrierung, Passwortrichtlinie lässt sich nicht laden',
+    pfad: '/registrierung',
+    backend: {},
+    schritte: async (page) => {
+      await page.route('/api/nutzer/passwortrichtlinie', (route) =>
+        route.fulfill({ status: 500, json: { code: 'INTERNER_FEHLER' } }),
+      );
+      await page.reload();
+      await page.getByRole('button', { name: 'Erneut versuchen' }).waitFor();
+    },
+  },
+  'wiederaufnahme-fehler': {
+    beschreibung: 'Dialog „Wieder aufnehmen“ abgesendet ohne Verlängerung',
+    pfad: '/vertraege/alt/wiederaufnehmen',
+    schritte: async (page) => {
+      // Bis 900 px sendet „Sichern“ in der Leiste.
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^(Wieder aufnehmen|Sichern)$/ })
+        .filter({ visible: true })
+        .last()
+        .click();
+      await page.getByText('Bitte wähle, wie sich der Vertrag verlängert.').waitFor();
+    },
+  },
   start: { beschreibung: 'Startseite mit Kacheln', pfad: '/start' },
   vertraege: { beschreibung: 'Vertragsliste', pfad: '/vertraege', ganzeSeite: true },
   'vertraege-menue': {

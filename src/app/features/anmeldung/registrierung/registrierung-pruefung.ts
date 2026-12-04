@@ -1,7 +1,8 @@
-import { Komponente } from '../../../core/api/api';
-import { passwortFehler } from './passwort-regeln';
+import { Feldfehler, Komponente, Passwortregel, RegistrierungAnfrage } from '../../../core/api/api';
+import { anfragePruefen } from '../../../core/pruefung/pruefung';
+import { passwortFehlerText, passwortPruefen } from './passwort-regeln';
 
-export const FELDER = ['email', 'passwort', 'name', 'vorname', 'komponenten'] as const;
+export const FELDER = ['email', 'passwort', 'vorname', 'name', 'komponenten'] as const;
 
 export type Feld = (typeof FELDER)[number];
 
@@ -13,34 +14,59 @@ export interface RegistrierungWerte {
   komponenten: Komponente[];
 }
 
-interface Pruefung {
-  /** Erstes Problem in der Reihenfolge des Designs, {@code null} wenn alles passt. */
-  meldung: string | null;
-  /** Alle Felder mit Problemen, für die rote Umrandung. */
-  felder: ReadonlySet<Feld>;
+/** Code für {@code EMAIL_BEREITS_VERGEBEN}, das ohne {@code felder} kommt, am Feld der E-Mail-Adresse. */
+export const EMAIL_VERGEBEN = 'EMAIL_BEREITS_VERGEBEN';
+
+/** Die Anfrage aus den Eingaben; Texte ohne Leerraum am Rand, das Passwort unverändert. */
+export function registrierungAnfrage(w: RegistrierungWerte): RegistrierungAnfrage {
+  return {
+    email: w.email.trim(),
+    passwort: w.passwort,
+    name: w.name.trim(),
+    vorname: w.vorname.trim(),
+    komponenten: w.komponenten,
+  };
 }
 
-// Wie im Design; die genaue Prüfung macht das Backend (@Email).
-const EMAIL_MUSTER = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/**
+ * Feldfehler vor dem Absenden: die Feldregeln der Anfrage (ADR 0025 im Backend) und die Passwortrichtlinie, soweit
+ * sie sich vorab prüfen lässt.
+ */
+export function registrierungPruefen(
+  w: RegistrierungWerte,
+  passwortregeln: readonly Passwortregel[],
+): Feldfehler[] {
+  return [
+    ...anfragePruefen('RegistrierungAnfrage', registrierungAnfrage(w)),
+    ...passwortPruefen(passwortregeln, w.passwort, w.email),
+  ];
+}
 
-export function registrierungPruefen(w: RegistrierungWerte): Pruefung {
-  const leer = (['email', 'passwort', 'name', 'vorname'] as const).filter((feld) =>
-    feld === 'passwort' ? !w.passwort : !w[feld].trim(),
-  );
-  const emailUngueltig = !!w.email.trim() && !EMAIL_MUSTER.test(w.email.trim());
-  const passwortRegel = w.passwort ? passwortFehler(w.passwort, w.email) : null;
-  const keineKomponente = w.komponenten.length === 0;
+/** Das Formularfeld zum Pfad eines Feldfehlers; {@code komponenten[1]} gehört zur ganzen Auswahl. */
+export function registrierungFeld(pfad: string): Feld | undefined {
+  const name = pfad.replace(/\[\d+\]$/, '');
+  return FELDER.find((feld) => feld === name);
+}
 
-  const felder = new Set<Feld>(leer);
-  if (emailUngueltig) felder.add('email');
-  if (passwortRegel) felder.add('passwort');
-  if (keineKomponente) felder.add('komponenten');
+const PFLICHT_TEXT: Readonly<Record<Feld, string>> = {
+  email: 'Bitte gib deine E-Mail-Adresse ein.',
+  passwort: 'Bitte gib ein Passwort ein.',
+  name: 'Bitte gib deinen Namen ein.',
+  vorname: 'Bitte gib deinen Vornamen ein.',
+  komponenten: 'Bitte wähle mindestens eine Komponente aus.',
+};
 
-  let meldung: string | null = null;
-  if (leer.length) meldung = 'Bitte fülle alle Felder aus.';
-  else if (emailUngueltig) meldung = 'Bitte gib eine gültige E-Mail-Adresse ein.';
-  else if (passwortRegel) meldung = passwortRegel.fehler;
-  else if (keineKomponente) meldung = 'Bitte wähle mindestens eine Komponente aus.';
-
-  return { meldung, felder };
+/** Eigener Text der Registrierung; {@code undefined}, wenn der allgemeine aus {@code core/fehler} passt. */
+export function registrierungFehlerText(
+  feld: Feld,
+  { code, parameter }: Feldfehler,
+): string | undefined {
+  if (code === 'NotNull' || code === 'NotEmpty') {
+    return PFLICHT_TEXT[feld];
+  }
+  if (feld === 'email' && code === EMAIL_VERGEBEN) {
+    return 'Für diese E-Mail-Adresse gibt es bereits ein Konto.';
+  }
+  // Size ist hier die Länge aus der Richtlinie oder die Höchstlänge des Felds, beides mit dem Text der Richtlinie.
+  return feld === 'passwort' ? passwortFehlerText({ code, parameter }) : undefined;
 }

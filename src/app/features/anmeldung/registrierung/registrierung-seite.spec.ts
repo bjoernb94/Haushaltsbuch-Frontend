@@ -5,18 +5,31 @@ import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Systemstatus, SystemstatusService } from '../../../core/systemstatus/systemstatus.service';
+import { Passwortregel } from '../../../core/api/api';
 import { RegistrierungSeite } from './registrierung-seite';
+
+const RICHTLINIE: Passwortregel[] = [
+  { code: 'Size', parameter: { min: 8 } },
+  { code: 'NichtEmail', parameter: {} },
+  { code: 'Ziffern', parameter: { min: 1 } },
+  { code: 'Grossbuchstaben', parameter: { min: 1 } },
+  { code: 'Kleinbuchstaben', parameter: { min: 1 } },
+  { code: 'Sonderzeichen', parameter: { min: 1 } },
+  { code: 'PasswortHistorie', parameter: { anzahl: 3 } },
+];
 
 describe('RegistrierungSeite', () => {
   const melden = vi.fn();
   let fixture: ComponentFixture<RegistrierungSeite>;
   let element: HTMLElement;
   let registrieren: ReturnType<typeof vi.fn>;
+  let passwortrichtlinie: ReturnType<typeof vi.fn>;
   let router: Router;
   let systemstatus: BehaviorSubject<Systemstatus>;
 
   beforeEach(async () => {
     registrieren = vi.fn(() => of(true));
+    passwortrichtlinie = vi.fn(() => of(RICHTLINIE));
     melden.mockClear();
     systemstatus = new BehaviorSubject<Systemstatus>({
       backend: true,
@@ -27,7 +40,7 @@ describe('RegistrierungSeite', () => {
       imports: [RegistrierungSeite],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { registrieren } },
+        { provide: AuthService, useValue: { registrieren, passwortrichtlinie } },
         { provide: Benachrichtigungen, useValue: { melden } },
         { provide: SystemstatusService, useValue: { beobachten: () => systemstatus } },
       ],
@@ -73,48 +86,142 @@ describe('RegistrierungSeite', () => {
     await komponenteWaehlen('Portfolio');
   }
 
-  const hinweis = () => element.querySelector('[role="alert"]')?.textContent?.trim();
+  const hinweis = () =>
+    element.querySelector('[data-fehlerbox] [role="alert"]')?.textContent?.trim();
   const ungueltig = (id: string) => feld(id).getAttribute('aria-invalid') === 'true';
+  const feldfehler = (id: string) => element.querySelector(`#${id}-fehler`)?.textContent?.trim();
+  const knopf = () => element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
 
-  it('markiert nach dem Absenden alle fehlerhaften Felder', async () => {
+  it('zeigt nach dem Absenden die Fehler an den Feldern, Fokus aufs erste', async () => {
     await ausfuellen({ 'reg-email': 'max@beispiel.de', 'reg-passwort': 'kurz' });
     expect(ungueltig('reg-name')).toBe(false);
 
     await absenden();
 
-    expect(hinweis()).toBe('Bitte fülle alle Felder aus.');
+    expect(hinweis()).toBe('Bitte prüfe die markierten Felder.');
     expect(ungueltig('reg-email')).toBe(false);
-    expect(ungueltig('reg-passwort')).toBe(true);
-    expect(ungueltig('reg-name')).toBe(true);
-    expect(ungueltig('reg-vorname')).toBe(true);
+    expect(feldfehler('reg-passwort')).toBe('Das Passwort muss mindestens 8 Zeichen lang sein.');
+    expect(feldfehler('reg-name')).toBe('Bitte gib deinen Namen ein.');
+    expect(feldfehler('reg-vorname')).toBe('Bitte gib deinen Vornamen ein.');
+    expect(feldfehler('reg-komponenten')).toBe('Bitte wähle mindestens eine Komponente aus.');
     expect(element.querySelector('.karten')?.classList).toContain('ungueltig');
+    expect(feld('reg-passwort').getAttribute('aria-describedby')).toBe(
+      'reg-passwort-fehler reg-passwort-regeln',
+    );
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe('reg-passwort'));
     expect(registrieren).not.toHaveBeenCalled();
-  });
 
-  it('nimmt die Markierung zurück, sobald ein Feld passt', async () => {
-    await absenden();
-    await ausfuellen({ 'reg-name': 'Muster' });
-
-    expect(hinweis()).toBeUndefined();
+    // Ein Fehler verschwindet, sobald das Feld passt; die Box bleibt, solange andere Fehler haben.
+    await ausfuellen({ 'reg-name': 'Muster', 'reg-email': 'max@beispiel' });
     expect(ungueltig('reg-name')).toBe(false);
-    expect(ungueltig('reg-vorname')).toBe(true);
+    expect(ungueltig('reg-email')).toBe(false);
+    expect(hinweis()).toBe('Bitte prüfe die markierten Felder.');
+    // Die E-Mail-Adresse prüft die Regel aus der OpenAPI.
+    await absenden();
+    expect(feldfehler('reg-email')).toBe('Bitte gib eine gültige E-Mail-Adresse ein.');
   });
 
-  it('hakt die Passwortregeln beim Tippen ab', async () => {
-    const zustaende = () =>
-      [...element.querySelectorAll('#reg-passwort-regeln li')].map((li) => li.className);
-    expect(zustaende().every((z) => z === 'offen')).toBe(true);
+  it('prüft ein geändertes Feld beim Verlassen; zwischen den Komponenten nicht', async () => {
+    await ausfuellen({ 'reg-passwort': 'geheim' });
+    feld('reg-passwort').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await fixture.whenStable();
+    expect(feldfehler('reg-passwort')).toBe('Das Passwort muss mindestens 8 Zeichen lang sein.');
+    expect(hinweis()).toBeUndefined();
+
+    const [erste, zweite] = element.querySelectorAll<HTMLInputElement>('.karte input');
+    erste.click();
+    erste.click();
+    erste.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: zweite }));
+    await fixture.whenStable();
+    expect(feldfehler('reg-komponenten')).toBeUndefined();
+
+    zweite.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: knopf() }));
+    await fixture.whenStable();
+    expect(feldfehler('reg-komponenten')).toBe('Bitte wähle mindestens eine Komponente aus.');
+  });
+
+  it('hakt die Passwortregeln der Richtlinie beim Tippen ab, in der Reihenfolge des Designs', async () => {
+    const regeln = () =>
+      [...element.querySelectorAll('#reg-passwort-regeln li')].map((li) => [
+        li.querySelector('span')?.textContent,
+        li.className,
+      ]);
+    expect(regeln().every(([, zustand]) => zustand === 'offen')).toBe(true);
 
     await ausfuellen({ 'reg-passwort': 'Geheim1' });
 
-    expect(zustaende()).toEqual([
-      'verletzt',
-      'erfuellt',
-      'erfuellt',
-      'erfuellt',
-      'verletzt',
-      'erfuellt',
+    expect(regeln()).toEqual([
+      ['Mindestens 8 Zeichen', 'verletzt'],
+      ['Ein Großbuchstabe', 'erfuellt'],
+      ['Ein Kleinbuchstabe', 'erfuellt'],
+      ['Eine Zahl', 'erfuellt'],
+      ['Ein Sonderzeichen', 'verletzt'],
+      ['Nicht deine E-Mail-Adresse', 'erfuellt'],
+      ['Keines deiner letzten 3 Passwörter', 'offen'],
     ]);
+  });
+
+  describe('Passwortrichtlinie', () => {
+    async function neuOeffnen() {
+      fixture.destroy();
+      fixture = TestBed.createComponent(RegistrierungSeite);
+      element = fixture.nativeElement as HTMLElement;
+      await fixture.whenStable();
+    }
+
+    it('sperrt das Absenden, solange sie lädt', async () => {
+      const laden = new Subject<Passwortregel[]>();
+      passwortrichtlinie.mockReturnValue(laden);
+      await neuOeffnen();
+
+      expect(element.querySelector('#reg-passwort-regeln')?.textContent?.trim()).toBe(
+        'Anforderungen werden geladen …',
+      );
+      expect(knopf().disabled).toBe(true);
+
+      laden.next(RICHTLINIE);
+      await fixture.whenStable();
+      expect(element.querySelectorAll('#reg-passwort-regeln li')).toHaveLength(7);
+      expect(knopf().disabled).toBe(false);
+    });
+
+    it('zeigt einen Ladefehler mit „Erneut versuchen“ und sperrt das Absenden', async () => {
+      passwortrichtlinie.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+      await neuOeffnen();
+
+      expect(element.querySelector('#reg-passwort-regeln')?.textContent).toContain(
+        'Die Anforderungen an das Passwort konnten nicht geladen werden. Der Server ist gerade nicht erreichbar.',
+      );
+      expect(knopf().disabled).toBe(true);
+
+      passwortrichtlinie.mockReturnValue(of(RICHTLINIE));
+      [...element.querySelectorAll('button')]
+        .find((b) => b.textContent?.trim() === 'Erneut versuchen')!
+        .click();
+      await fixture.whenStable();
+
+      expect(element.querySelectorAll('#reg-passwort-regeln li')).toHaveLength(7);
+      expect(knopf().disabled).toBe(false);
+    });
+
+    it('lädt neu, sobald ein fehlender Dienst wieder da ist', async () => {
+      passwortrichtlinie.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({ status: 503, error: { code: 'KEYCLOAK_NICHT_ERREICHBAR' } }),
+        ),
+      );
+      systemstatus.next({ backend: true, datenbank: true, anmeldeserver: false });
+      await neuOeffnen();
+      expect(passwortrichtlinie).toHaveBeenCalledTimes(2);
+
+      passwortrichtlinie.mockReturnValue(of(RICHTLINIE));
+      systemstatus.next({ backend: true, datenbank: true, anmeldeserver: true });
+      await fixture.whenStable();
+
+      expect(passwortrichtlinie).toHaveBeenCalledTimes(3);
+      expect(knopf().disabled).toBe(false);
+    });
   });
 
   it('registriert und geht zur Startseite', async () => {
@@ -146,7 +253,7 @@ describe('RegistrierungSeite', () => {
     );
   });
 
-  it('markiert eine vergebene E-Mail-Adresse', async () => {
+  it('zeigt eine vergebene E-Mail-Adresse am Feld', async () => {
     registrieren.mockReturnValue(
       throwError(
         () => new HttpErrorResponse({ status: 409, error: { code: 'EMAIL_BEREITS_VERGEBEN' } }),
@@ -155,8 +262,34 @@ describe('RegistrierungSeite', () => {
     await gueltigAusfuellen();
     await absenden();
 
-    expect(hinweis()).toBe('Für diese E-Mail-Adresse gibt es bereits ein Konto.');
-    expect(ungueltig('reg-email')).toBe(true);
+    expect(hinweis()).toBe('Bitte prüfe die markierten Felder.');
+    expect(feldfehler('reg-email')).toBe('Für diese E-Mail-Adresse gibt es bereits ein Konto.');
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe('reg-email'));
+
+    await ausfuellen({ 'reg-email': 'moritz@beispiel.de' });
+    expect(feldfehler('reg-email')).toBeUndefined();
+    expect(hinweis()).toBeUndefined();
+  });
+
+  it('zeigt einen Verstoß gegen die Passwortrichtlinie von Keycloak am Feld', async () => {
+    registrieren.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: {
+              code: 'VALIDIERUNG',
+              felder: [{ feld: 'passwort', code: 'NichtGesperrt', parameter: {} }],
+            },
+          }),
+      ),
+    );
+    await gueltigAusfuellen();
+    await absenden();
+
+    expect(feldfehler('reg-passwort')).toBe(
+      'Das Passwort ist zu leicht zu erraten. Bitte wähle ein anderes.',
+    );
   });
 
   it('zeigt bei einer Ablehnung den eigenen Text statt detail', async () => {
@@ -199,13 +332,15 @@ describe('RegistrierungSeite', () => {
     await absenden();
 
     expect(hinweis()).toBe('Bitte prüfe die markierten Felder.');
-    expect(ungueltig('reg-email')).toBe(true);
-    expect(ungueltig('reg-name')).toBe(true);
+    expect(feldfehler('reg-email')).toBe('Bitte gib eine gültige E-Mail-Adresse ein.');
+    expect(feldfehler('reg-name')).toBe('Höchstens 255 Zeichen.');
     expect(ungueltig('reg-vorname')).toBe(false);
 
     await ausfuellen({ 'reg-name': 'Muster' });
+    expect(ungueltig('reg-name')).toBe(false);
+    expect(ungueltig('reg-email')).toBe(true);
+    await ausfuellen({ 'reg-email': 'max@beispiel.de' });
     expect(hinweis()).toBeUndefined();
-    expect(ungueltig('reg-email')).toBe(false);
   });
 
   it('meldet einen Fehler ohne Code als Fehler-Toast, auch bei Status 409', async () => {

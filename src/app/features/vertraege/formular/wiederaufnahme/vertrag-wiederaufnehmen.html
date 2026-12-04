@@ -37,10 +37,16 @@
           (aktion)="seite.laden()"
         />
       } @else if (vertrag(); as v) {
+        @if (hinweis(); as text) {
+          <div tabindex="-1" data-fehlerbox>
+            <app-hinweis-box [text]="text" />
+          </div>
+        }
         <app-wiederaufnahme-felder
           [formular]="formular"
           [vertrag]="v"
-          [fehler]="fehler()"
+          [fehler]="feldFehler()"
+          (focusout)="feldVerlassen($event)"
           [sendet]="sendet()"
           (absenden)="absenden()"
           (abbrechen)="abbrechen()"

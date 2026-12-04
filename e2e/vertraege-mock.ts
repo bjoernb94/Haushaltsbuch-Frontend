@@ -897,6 +897,9 @@ function wiederaufnehmen(
       felder: [{ feld: 'datum', code: 'NachVertragsende', parameter: { vertragsende: ende } }],
     };
   }
+  if (bisher.kuendbar && !anfrage.verlaengerung) {
+    return { status: 400, felder: [{ feld: 'verlaengerung', code: 'NotNull', parameter: {} }] };
+  }
   const heute = new Date().toISOString().slice(0, 10);
   const luecke = plusTage(ende, 1) < anfrage.datum;
   const unterbrechungen = luecke

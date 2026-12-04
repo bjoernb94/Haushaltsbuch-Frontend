@@ -38,8 +38,18 @@ test.describe('Vertrag wieder aufnehmen', () => {
     await expect(box.getByText('Frühestens am 01.07.2026.')).toBeVisible();
     await expect(box.getByLabel('Wieder aufgenommen am *')).toBeFocused();
 
+    // Pflicht nur bei kündbaren Verträgen: prüft das Backend, der Fehler steht am Feld.
+    await box.getByRole('button', { name: 'Wieder aufnehmen' }).click();
+    const verlaengerung = box.getByLabel('Verlängerung *');
+    await expect(verlaengerung).toHaveAccessibleDescription(
+      'Bitte wähle, wie sich der Vertrag verlängert.',
+    );
+    await expect(verlaengerung).toBeFocused();
+    await expect(box.getByRole('alert')).toHaveText('Bitte prüfe die markierten Felder.');
+
     const anfrage = page.waitForRequest((r) => r.url().endsWith('/wiederaufnahme'));
-    await box.getByLabel('Verlängerung *').selectOption('ZAHLUNGSINTERVALL');
+    await verlaengerung.selectOption('ZAHLUNGSINTERVALL');
+    await expect(box.getByRole('alert')).toHaveCount(0);
     await box.getByRole('button', { name: 'Wieder aufnehmen' }).click();
     expect((await anfrage).postDataJSON()).toEqual({
       version: 0,

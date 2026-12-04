@@ -61,18 +61,41 @@ describe('LoginSeite', () => {
 
   const fehlertext = () => element.querySelector('[role="alert"]')?.textContent?.trim();
 
+  const feldfehler = (id: string) => element.querySelector(`#${id}-fehler`)?.textContent?.trim();
+
   const felderMarkiert = () =>
     ['login-email', 'login-passwort'].map(
       (id) => element.querySelector('#' + id)?.getAttribute('aria-invalid') === 'true',
     );
 
-  it('verlangt E-Mail-Adresse und Passwort', async () => {
-    await eingeben('max@beispiel.de', '');
+  it('verlangt E-Mail-Adresse und Passwort: Text am Feld, Fokus aufs erste', async () => {
+    await eingeben('  ', '');
     await absenden();
 
-    expect(fehlertext()).toBe('Bitte gib E-Mail-Adresse und Passwort ein.');
+    expect(fehlertext()).toBe('Bitte prüfe die markierten Felder.');
+    expect(feldfehler('login-email')).toBe('Bitte gib deine E-Mail-Adresse ein.');
+    expect(feldfehler('login-passwort')).toBe('Bitte gib dein Passwort ein.');
     expect(felderMarkiert()).toEqual([true, true]);
+    expect(element.querySelector('#login-email')?.getAttribute('aria-describedby')).toBe(
+      'login-email-fehler',
+    );
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe('login-email'));
     expect(anmelden).not.toHaveBeenCalled();
+  });
+
+  it('prüft ein geändertes Feld, wenn man es verlässt, ohne Box', async () => {
+    const email = element.querySelector<HTMLInputElement>('#login-email')!;
+    email.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await fixture.whenStable();
+    expect(feldfehler('login-email')).toBeUndefined();
+
+    await eingeben(' ', '');
+    email.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await fixture.whenStable();
+
+    expect(feldfehler('login-email')).toBe('Bitte gib deine E-Mail-Adresse ein.');
+    expect(feldfehler('login-passwort')).toBeUndefined();
+    expect(fehlertext()).toBeUndefined();
   });
 
   it('meldet an und geht zur Startseite', async () => {
@@ -174,9 +197,19 @@ describe('LoginSeite', () => {
     expect(felderMarkiert()).toEqual([false, false]);
   });
 
-  it('meldet Validierungsfehler des Backends', async () => {
+  it('zeigt Validierungsfehler des Backends am Feld, ohne Feld als Toast', async () => {
+    await ablehnen(400, {
+      code: 'VALIDIERUNG',
+      felder: [{ feld: 'email', code: 'NotNull', parameter: {} }],
+    });
+    expect(fehlertext()).toBe('Bitte prüfe die markierten Felder.');
+    expect(feldfehler('login-email')).toBe('Bitte gib deine E-Mail-Adresse ein.');
+    expect(felderMarkiert()).toEqual([true, false]);
+
     await ablehnen(400, { code: 'VALIDIERUNG', felder: [] });
-    expect(fehlertext()).toBe('Bitte gib E-Mail-Adresse und Passwort ein.');
+    expect(melden).toHaveBeenCalledWith(
+      expect.objectContaining({ art: 'fehler', titel: 'Die Anmeldung ist fehlgeschlagen.' }),
+    );
   });
 
   it.each([
@@ -203,7 +236,7 @@ describe('LoginSeite', () => {
   });
 
   it('markiert die Felder nur, wenn es an den Eingaben liegt', async () => {
-    await ablehnen(400, { code: 'VALIDIERUNG', felder: [] });
+    await ablehnen(401, { code: 'ANMELDUNG_UNGUELTIG' });
     expect(felderMarkiert()).toEqual([true, true]);
 
     await ablehnen(403, { code: 'ANMELDUNG_GESPERRT' });
@@ -231,12 +264,22 @@ describe('LoginSeite', () => {
     expect(felderMarkiert()).toEqual([false, false]);
   });
 
-  it('blendet den Fehler und die Markierung beim Tippen aus', async () => {
+  it('nimmt Fehler am Feld zurück, sobald es passt; die Box bleibt, solange ein Feld falsch ist', async () => {
     await absenden();
-    expect(fehlertext()).toBeDefined();
     expect(felderMarkiert()).toEqual([true, true]);
 
     await eingeben('m', '');
+    expect(felderMarkiert()).toEqual([false, true]);
+    expect(fehlertext()).toBe('Bitte prüfe die markierten Felder.');
+
+    await eingeben('m', 'x');
+    expect(fehlertext()).toBeUndefined();
+    expect(felderMarkiert()).toEqual([false, false]);
+  });
+
+  it('blendet den Grund einer abgelehnten Anmeldung beim Tippen aus', async () => {
+    await ablehnen(401, { code: 'ANMELDUNG_UNGUELTIG' });
+    await eingeben('max@beispiel.de', 'richtig');
     expect(fehlertext()).toBeUndefined();
     expect(felderMarkiert()).toEqual([false, false]);
   });

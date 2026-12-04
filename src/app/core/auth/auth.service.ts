@@ -1,7 +1,14 @@
 import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { catchError, map, Observable, of, switchMap, tap } from 'rxjs';
-import { Komponente, KomponentenAntwort, ProfilAntwort, RegistrierungAnfrage } from '../api/api';
+import {
+  Komponente,
+  KomponentenAntwort,
+  Passwortregel,
+  PasswortrichtlinieAntwort,
+  ProfilAntwort,
+  RegistrierungAnfrage,
+} from '../api/api';
 import { OHNE_ANMELDE_UMLEITUNG } from './auth-context';
 import { fehlerGrund } from '../fehler/allgemeiner-fehler';
 
@@ -65,6 +72,18 @@ export class AuthService {
     return this.http
       .post<void>('/api/registrierung', registrierung, { context: OHNE_UMLEITUNG() })
       .pipe(switchMap(() => this.nutzerLaden()));
+  }
+
+  /**
+   * Regeln für Passwörter aus der Richtlinie von Keycloak (öffentlich, ADR 0026 im Backend), in der Reihenfolge
+   * der Richtlinie.
+   */
+  passwortrichtlinie(): Observable<Passwortregel[]> {
+    return this.http
+      .get<PasswortrichtlinieAntwort>('/api/nutzer/passwortrichtlinie', {
+        context: OHNE_UMLEITUNG(),
+      })
+      .pipe(map(({ regeln }) => regeln));
   }
 
   abmelden(): Observable<void> {

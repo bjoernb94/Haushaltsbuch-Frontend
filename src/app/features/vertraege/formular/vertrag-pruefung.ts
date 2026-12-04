@@ -175,7 +175,7 @@ const GUELTIG_AB_TEXT = 'Bitte gib an, ab wann dieser Preis gilt.';
 const ERSTER_PREIS_TEXT = 'Der früheste Preis muss ab Vertragsbeginn gelten.';
 
 /** Für Eingaben, die das Formular nicht lesen kann (z. B. „abc“ als Anteil); nur in der SPA. */
-const UNLESBAR = 'Unlesbar';
+export const UNLESBAR = 'Unlesbar';
 
 function unlesbar(
   feld: string,

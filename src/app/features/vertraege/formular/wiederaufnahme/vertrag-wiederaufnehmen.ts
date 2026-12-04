@@ -18,9 +18,14 @@ import { distinctUntilChanged, map } from 'rxjs';
 import { VertragAntwort } from '../../../../core/api/api';
 import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../../core/fehler/allgemeiner-fehler';
-import { problemCode, problemFelder } from '../../../../core/fehler/problem';
+import { problemCode } from '../../../../core/fehler/problem';
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
 import { datumText } from '../../../../shared/format/datum.pipe';
+import {
+  fehlerFokussieren,
+  Formularfehler,
+  nachDemKlick,
+} from '../../../../shared/formular/formularfehler';
 import { HinweisBox } from '../../../../shared/hinweis-box/hinweis-box';
 import { VertragDetails } from '../../details/vertrag-details';
 import { VertraegeSeite } from '../../liste/vertraege-seite';
@@ -35,7 +40,8 @@ import {
 import {
   WiederaufnahmeFeld,
   wiederaufnahmeAnfrage,
-  wiederaufnahmeFehlerTexte,
+  wiederaufnahmeFehlerText,
+  wiederaufnahmeFeld,
   wiederaufnahmePruefen,
   WiederaufnahmeWerte,
   wiederaufnahmeWerte,
@@ -85,8 +91,18 @@ export class VertragWiederaufnehmen {
   protected readonly formular = wiederaufnahmeGruppe(this.fb);
 
   protected readonly sendet = signal(false);
-  protected readonly fehler = signal<ReadonlyMap<WiederaufnahmeFeld, string>>(new Map());
-  /** Fehler ohne Feld, z. B. Serverfehler oder keine Verbindung. */
+
+  private readonly fehler = new Formularfehler<WiederaufnahmeFeld>({
+    pruefen: () => {
+      const vertrag = this.vertrag();
+      return vertrag ? wiederaufnahmePruefen(this.formular.getRawValue(), vertrag) : [];
+    },
+    feld: wiederaufnahmeFeld,
+    text: wiederaufnahmeFehlerText,
+  });
+
+  protected readonly feldFehler = this.fehler.texte;
+  protected readonly hinweis = this.fehler.hinweis;
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private ausgangswerte = '';
@@ -116,7 +132,7 @@ export class VertragWiederaufnehmen {
     for (const [feld, control] of Object.entries(controls)) {
       control.valueChanges
         .pipe(takeUntilDestroyed())
-        .subscribe(() => this.fehlerEntfernen(feld as WiederaufnahmeFeld));
+        .subscribe(() => this.fehler.geaendert(feld as WiederaufnahmeFeld));
     }
     this.formular.valueChanges
       .pipe(
@@ -153,14 +169,24 @@ export class VertragWiederaufnehmen {
     }
   }
 
+  /** Ein Feld verliert den Fokus; die IDs der Felder sind {@code wieder-<feld>}. */
+  protected feldVerlassen(event: FocusEvent): void {
+    const id = event.target instanceof HTMLElement ? event.target.id : '';
+    const feld = id.startsWith('wieder-')
+      ? wiederaufnahmeFeld(id.slice('wieder-'.length))
+      : undefined;
+    if (feld) {
+      nachDemKlick(() => this.fehler.verlassen(feld));
+    }
+  }
+
   protected absenden(): void {
     const vertrag = this.vertrag();
     if (!vertrag || this.sendet()) {
       return;
     }
     const werte: WiederaufnahmeWerte = this.formular.getRawValue();
-    this.fehler.set(wiederaufnahmePruefen(werte, vertrag.kuendbar));
-    if (this.fehler().size) {
+    if (!this.fehler.absenden()) {
       this.fehlerZeigen();
       return;
     }
@@ -211,15 +237,12 @@ export class VertragWiederaufnehmen {
         this.ungespeichert.vergessen();
         this.seite.nichtGefunden();
         break;
-      default: {
-        const fehler = wiederaufnahmeFehlerTexte(problemFelder(error));
-        this.fehler.set(fehler);
-        if (fehler.size) {
+      default:
+        if (this.fehler.antwort(error)) {
           this.fehlerZeigen();
         } else {
           fehlerMelden(this.benachrichtigungen, FEHLER_SENDEN, error);
         }
-      }
     }
   }
 
@@ -229,18 +252,10 @@ export class VertragWiederaufnehmen {
     this.abbrechen();
   }
 
-  private fehlerEntfernen(feld: WiederaufnahmeFeld): void {
-    if (this.fehler().has(feld)) {
-      this.fehler.update((fehler) => new Map([...fehler].filter(([name]) => name !== feld)));
-    }
-  }
-
-  /** Zum ersten markierten Feld. */
+  /** Zum ersten markierten Feld, sonst zur Fehlerbox. */
   private fehlerZeigen(): void {
-    afterNextRender(
-      () =>
-        this.dialog().nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
-      { injector: this.injector },
-    );
+    afterNextRender(() => fehlerFokussieren(this.dialog().nativeElement), {
+      injector: this.injector,
+    });
   }
 }

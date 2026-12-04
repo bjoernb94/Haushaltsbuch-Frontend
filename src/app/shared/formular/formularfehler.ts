@@ -94,10 +94,11 @@ export class Formularfehler<F extends string> {
 
   /**
    * Fehlerantwort des Backends: {@code felder} an die Felder. {@code false}, wenn kein Fehler zu einem Feld passt;
-   * dann meldet die Seite ihn als Fehler-Toast.
+   * dann meldet die Seite ihn als Fehler-Toast. Einen Code ohne {@code felder}, der zu einem Feld gehört (z. B.
+   * {@code EMAIL_BEREITS_VERGEBEN}), gibt die Seite selbst als {@code felder} an.
    */
-  antwort(error: unknown): boolean {
-    const fehler = this.zuordnen(problemFelder(error));
+  antwort(error: unknown, felder: readonly Feldfehler[] = problemFelder(error)): boolean {
+    const fehler = this.zuordnen(felder);
     this.abgesendet.set(true);
     this.vomServer.set(fehler);
     return fehler.size > 0;
@@ -186,25 +187,39 @@ let wartend: (() => void)[] = [];
 const verfolgt = new WeakSet<Document>();
 
 /**
+ * Merkt sich, ob eine Maus- oder Fingertaste gedrückt ist. Muss vor dem ersten Drücken laufen: Verlässt man das erste
+ * Feld gerade mit dem Klick auf „Speichern“, wäre {@code pointerdown} sonst schon vorbei (in Safari ging der Klick
+ * dann daneben). Darum beim Laden des Moduls für {@code document}.
+ */
+export function klicksVerfolgen(dokument: Document): void {
+  if (verfolgt.has(dokument)) {
+    return;
+  }
+  verfolgt.add(dokument);
+  dokument.addEventListener('pointerdown', () => (gedrueckt = true), true);
+  const loslassen = () =>
+    // Erst nach click, das im selben Task auf pointerup folgt.
+    setTimeout(() => {
+      gedrueckt = false;
+      const aufrufe = wartend;
+      wartend = [];
+      aufrufe.forEach((a) => a());
+    });
+  dokument.addEventListener('pointerup', loslassen, true);
+  dokument.addEventListener('pointercancel', loslassen, true);
+}
+
+if (typeof document !== 'undefined') {
+  klicksVerfolgen(document);
+}
+
+/**
  * Ruft {@code aufruf} auf, wenn ein Feld verlassen wird; während eine Maus- oder Fingertaste gedrückt ist erst nach
  * dem Klick. Sonst verschiebt ein Fehlertext, der beim Verlassen erscheint, das Layout zwischen Drücken und Loslassen,
  * und der Klick (z. B. auf „Speichern“) geht daneben.
  */
 export function nachDemKlick(aufruf: () => void, dokument: Document = document): void {
-  if (!verfolgt.has(dokument)) {
-    verfolgt.add(dokument);
-    dokument.addEventListener('pointerdown', () => (gedrueckt = true), true);
-    const loslassen = () =>
-      // Erst nach click, das im selben Task auf pointerup folgt.
-      setTimeout(() => {
-        gedrueckt = false;
-        const aufrufe = wartend;
-        wartend = [];
-        aufrufe.forEach((a) => a());
-      });
-    dokument.addEventListener('pointerup', loslassen, true);
-    dokument.addEventListener('pointercancel', loslassen, true);
-  }
+  klicksVerfolgen(dokument);
   if (gedrueckt) {
     wartend.push(aufruf);
   } else {

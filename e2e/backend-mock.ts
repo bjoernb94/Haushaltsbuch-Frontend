@@ -58,6 +58,20 @@ export const VERGEBEN = 'vergeben@beispiel.de';
 /** E-Mail-Adresse, für die Keycloak die Registrierung ablehnt. */
 export const ABGELEHNT = 'abgelehnt@beispiel.de';
 
+/** Registrierung mit dieser E-Mail-Adresse: Keycloak lehnt das Passwort ab (Sperrliste). */
+export const PASSWORT_GESPERRT = 'leicht@beispiel.de';
+
+/** Passwortrichtlinie wie im Realm, in seiner Reihenfolge ({@code GET /api/nutzer/passwortrichtlinie}). */
+export const PASSWORTRICHTLINIE = [
+  { code: 'Size', parameter: { min: 8 } },
+  { code: 'NichtEmail', parameter: {} },
+  { code: 'Ziffern', parameter: { min: 1 } },
+  { code: 'Grossbuchstaben', parameter: { min: 1 } },
+  { code: 'Kleinbuchstaben', parameter: { min: 1 } },
+  { code: 'Sonderzeichen', parameter: { min: 1 } },
+  { code: 'PasswortHistorie', parameter: { anzahl: 3 } },
+];
+
 /** E-Mail-Adresse eines gesperrten Kontos. */
 export const GESPERRT = 'gesperrt@beispiel.de';
 
@@ -163,8 +177,24 @@ export async function backendSimulieren(
     }
     return problem(route, 401, 'ANMELDUNG_UNGUELTIG', 'Invalid email or password.');
   });
+  await page.route('/api/nutzer/passwortrichtlinie', (route) =>
+    keycloak
+      ? route.fulfill({ json: { regeln: PASSWORTRICHTLINIE } })
+      : problem(route, 503, 'KEYCLOAK_NICHT_ERREICHBAR', 'Keycloak timed out.'),
+  );
   await page.route('/api/registrierung', (route) => {
     const { email } = route.request().postDataJSON();
+    if (email === PASSWORT_GESPERRT) {
+      return route.fulfill({
+        status: 400,
+        contentType: 'application/problem+json',
+        json: {
+          code: 'VALIDIERUNG',
+          detail: 'Password is blacklisted.',
+          felder: [{ feld: 'passwort', code: 'NichtGesperrt', parameter: {} }],
+        },
+      });
+    }
     if (email === VERGEBEN) {
       return problem(route, 409, 'EMAIL_BEREITS_VERGEBEN', `Account exists for ${email}.`);
     }
