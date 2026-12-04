@@ -81,6 +81,12 @@ always does this, on :4302).
   like the backend's `VALIDIERUNG`; fields marked `x-bereinigt` are cleaned first like the backend (`strip()`, empty →
   `null`). A new rule `code` in the backend is a type error until `core/pruefung` knows it. Rules across
   several fields and enums are checked only by the backend.
+- Form errors: one building block for all forms, `Formularfehler` (`shared/formular/formularfehler.ts`). A changed
+  field is checked when it loses focus, a field with an error on every change, all fields on submit; only then the
+  error box („Bitte prüfe die markierten Felder.“) appears and focus goes to the first invalid field. Backend
+  `felder` map to fields by path (with index), win over the own error and vanish when the field changes. Texts per
+  `code` with `parameter` in `core/fehler/feldfehler-texte.ts`; a form overrides only where needed. Docs:
+  `docs/entwicklung.md` „Formularfehler“. So far the contract form uses it (#195 moves the others).
 - Auth (see backend CLAUDE.md): the SPA posts email/password to `POST /api/anmeldung` and only ever holds the
   session cookie; `AuthService` asks `GET /api/nutzer/ich` once (401 = logged out, other errors = logged out
   but not cached). `authInterceptor` redirects 401 under `/api/**` to `/login?returnUrl=…` unless the request

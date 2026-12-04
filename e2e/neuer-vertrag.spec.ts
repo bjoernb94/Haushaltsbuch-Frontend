@@ -363,30 +363,17 @@ test.describe('Neuer Vertrag', () => {
     expect(anfragen).toBe(0);
   });
 
-  test.describe('Feldfehler des Backends erscheinen am Feld', () => {
+  test.describe('Feldfehler erscheinen am Feld', () => {
+    // Feldregeln aus der OpenAPI und was sich nicht lesen lässt, meldet schon das Formular.
+    const UNLESBAR = 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.';
     const faelle = [
-      ['19,999', 'Höchstens 2 Nachkommastellen.', { wert: 19.999, waehrung: 'EUR' }],
-      ['-5', 'Der Betrag muss größer als 0 sein.', { wert: -5, waehrung: 'EUR' }],
-      ['0', 'Der Betrag muss größer als 0 sein.', { wert: 0, waehrung: 'EUR' }],
+      ['abc', UNLESBAR],
+      ['12.50', UNLESBAR],
+      ['19,999', 'Höchstens 2 Nachkommastellen.'],
+      ['-5', 'Der Betrag muss größer als 0 sein.'],
+      ['0', 'Der Betrag muss größer als 0 sein.'],
     ] as const;
-    for (const [eingabe, text, betrag] of faelle) {
-      test(`Betrag „${eingabe}“`, async ({ page }) => {
-        await backendSimulieren(page, { angemeldet: true });
-        await page.goto('/vertraege/neu');
-        await pflichtfelderFuellen(page);
-        await page.getByLabel('Betrag ab Vertragsbeginn in € *').fill(eingabe);
-
-        expect((await speichernUndAnfrageLesen(page)).preise[0].betrag).toEqual(betrag);
-        await expect(page.getByRole('alert')).toHaveText('Bitte prüfe die markierten Felder.');
-        await expect(
-          page.getByLabel('Betrag ab Vertragsbeginn in € *'),
-        ).toHaveAccessibleDescription(`${text} Spätere Preise trägst du unter „Preisverlauf“ ein.`);
-        await expect(page.getByLabel('Betrag ab Vertragsbeginn in € *')).toBeFocused();
-        await expect(page).toHaveURL(/\/vertraege\/neu$/);
-      });
-    }
-
-    for (const eingabe of ['abc', '12.50']) {
+    for (const [eingabe, text] of faelle) {
       test(`Betrag „${eingabe}“ meldet schon das Formular, ohne zu senden`, async ({ page }) => {
         await backendSimulieren(page, { angemeldet: true });
         let gesendet = false;
@@ -402,13 +389,31 @@ test.describe('Neuer Vertrag', () => {
         await page.getByRole('button', { name: 'Vertrag speichern' }).click();
         await expect(page.getByRole('alert')).toHaveText('Bitte prüfe die markierten Felder.');
         await expect(betrag).toHaveAccessibleDescription(
-          'Bitte gib einen gültigen Betrag ein, z. B. 19,99. Spätere Preise trägst du unter „Preisverlauf“ ein.',
+          `${text} Spätere Preise trägst du unter „Preisverlauf“ ein.`,
         );
         await expect(betrag).toBeFocused();
+        await expect(page).toHaveURL(/\/vertraege\/neu$/);
         expect(gesendet).toBe(false);
       });
     }
 
+    test('beim Verlassen eines geänderten Felds, ohne Box', async ({ page }) => {
+      await backendSimulieren(page, { angemeldet: true });
+      await page.goto('/vertraege/neu');
+      await pflichtfelderFuellen(page);
+      const betrag = page.getByLabel('Betrag ab Vertragsbeginn in € *');
+      await betrag.fill('0');
+      await betrag.blur();
+      await expect(betrag).toHaveAttribute('aria-invalid', 'true');
+      await expect(betrag).toHaveAccessibleDescription(
+        'Der Betrag muss größer als 0 sein. Spätere Preise trägst du unter „Preisverlauf“ ein.',
+      );
+      await expect(page.getByRole('alert')).toHaveCount(0);
+      await betrag.fill('19,99');
+      await expect(betrag).toHaveAttribute('aria-invalid', 'false');
+    });
+
+    // Regeln über mehrere Felder meldet nur das Backend.
     test('Laufzeitende vor Beginn', async ({ page }) => {
       await backendSimulieren(page, { angemeldet: true });
       await page.goto('/vertraege/neu');
