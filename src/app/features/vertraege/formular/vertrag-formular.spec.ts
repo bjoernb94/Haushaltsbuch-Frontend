@@ -503,7 +503,7 @@ describe('VertragFormular', () => {
 
   it('entfernt beim Ändern nur den Fehler dieses Feldes, die Box erst mit dem letzten', async () => {
     const { host, fixture, setzen, fehlerText, box } = await erstellen();
-    host.fehler.set(validierung(['anbieter', 'NotBlank'], ['preise[0].betrag', 'NotNull']));
+    host.fehler.set(validierung(['anbieter', 'NotNull'], ['preise[0].betrag', 'NotNull']));
     await fixture.whenStable();
 
     setzen('anbieter', 'A');

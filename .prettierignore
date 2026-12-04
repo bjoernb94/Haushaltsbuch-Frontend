@@ -1,2 +1,3 @@
 package-lock.json
 src/app/core/api/api.generated.ts
+src/app/core/api/pruefregeln.generated.ts

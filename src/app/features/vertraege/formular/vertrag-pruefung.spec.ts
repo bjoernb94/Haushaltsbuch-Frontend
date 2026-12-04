@@ -405,7 +405,7 @@ describe('feldfehlerTexte', () => {
     ],
     [
       'einmalkosten[1].bezeichnung',
-      'NotBlank',
+      'NotNull',
       {},
       'einmalkosten.1.bezeichnung',
       'Bitte gib an, wofür die Kosten anfallen.',
@@ -503,7 +503,7 @@ describe('feldfehlerTexte', () => {
       'Bitte gib ein Datum zwischen dem 01.01.1900 und dem 31.12.2199 ein.',
     ],
     ['preissteigerung.rhythmus', 'NotNull', {}, 'rhythmus', 'Bitte fülle dieses Feld aus.'],
-    ['anbieter', 'NotBlank', {}, 'anbieter', 'Bitte gib den Anbieter ein.'],
+    ['anbieter', 'NotNull', {}, 'anbieter', 'Bitte gib den Anbieter ein.'],
     ['notiz', 'Size', { max: 1000 }, 'notiz', 'Höchstens 1000 Zeichen.'],
     [
       'kategorieId',

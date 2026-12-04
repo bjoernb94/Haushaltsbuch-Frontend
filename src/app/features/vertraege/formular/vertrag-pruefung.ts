@@ -540,7 +540,6 @@ function feldfehlerText(
     return ERHOEHUNG_TEXT;
   }
   switch (code) {
-    case 'NotBlank':
     case 'NotNull':
     case 'NotEmpty':
       if (einmal) {

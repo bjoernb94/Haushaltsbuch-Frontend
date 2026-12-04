@@ -69,6 +69,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/nutzer/passwortrichtlinie": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["passwortrichtlinie"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/registrierung": {
         parameters: {
             query?: never;
@@ -209,11 +225,11 @@ export interface components {
         /** @enum {string} */
         Erhoehungsrhythmus: "VIERTELJAEHRLICH" | "HALBJAEHRLICH" | "JAEHRLICH" | "ZWEIJAEHRLICH" | "DREIJAEHRLICH";
         Feldfehler: {
-            /** @description Name der Regel, z. B. NotBlank, Size, Unbekannt. */
+            /** @description Name der Regel, z. B. NotNull, Size, Unbekannt. */
             code: string;
-            /** @description Feld, z. B. passwort oder preis.wert; leer bei Regeln ohne Feld. */
+            /** @description Pfad des Feldes wie in der Anfrage, z. B. passwort, preis.wert oder preise[2].gueltigAb; leer bei Regeln ohne Feld. */
             feld?: string | null;
-            /** @description Gesetzte Attribute der Regel, z. B. {"min": 8}. */
+            /** @description Werte für den Text, z. B. gesetzte Attribute der Regel wie {"min": 8}; bei Feldregeln dieselben wie in x-regeln. */
             parameter: {
                 [key: string]: unknown;
             };
@@ -242,6 +258,15 @@ export interface components {
         };
         /** @enum {string} */
         Kuendigungsart: "KUENDIGEN_BIS" | "MONATLICH_KUENDBAR" | "ENDET" | "KEINE_LAUFZEIT" | "NICHT_KUENDBAR" | "GEKUENDIGT" | "WIEDER_AB" | "BEENDET" | "STORNIERT";
+        Passwortregel: {
+            code: string;
+            parameter: {
+                [key: string]: unknown;
+            };
+        };
+        PasswortrichtlinieAntwort: {
+            regeln: components["schemas"]["Passwortregel"][];
+        };
         Preisaenderung: {
             /** Format: date */
             ab: string;
@@ -259,9 +284,9 @@ export interface components {
         /** @enum {string} */
         Preispunktart: "GEZAHLT" | "ERRECHNET" | "ANGEKUENDIGT" | "PROGNOSE";
         /** @enum {string} */
-        Preiszeilenart: "FRUEHER" | "AKTUELL" | "ANGEKUENDIGT" | "NACH_ENDE";
+        Preiszeilenart: "FRUEHER" | "AKTUELL" | "ANGEKUENDIGT";
         Problem: {
-            /** @description Stabiler Fehlercode, z. B. VALIDIERUNG oder NICHT_ANGEMELDET; Tabelle in docs/api.md, Abschnitt Fehlerantworten. */
+            /** @description Stabiler Fehlercode, z. B. VALIDIERUNG oder NICHT_ANGEMELDET; die möglichen Werte stehen je Antwort als enum. Bedeutung: docs/api.md, Abschnitt Fehlerantworten, und docs/api/<modul>.md. */
             code: string;
             /** @description Englisch, nur für Entwickler und Logs. */
             detail?: string;
@@ -606,13 +631,28 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description CSRF-Token fehlt (CSRF_TOKEN_UNGUELTIG). */
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
                 };
             };
         };
@@ -637,22 +677,64 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Ungültige Anfrage (VALIDIERUNG mit felder, ANFRAGE_UNGUELTIG). */
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
                 };
             };
-            /** @description CSRF-Token fehlt (CSRF_TOKEN_UNGUELTIG). */
+            /** @description Unauthorized: ANMELDUNG_UNGUELTIG. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANMELDUNG_UNGUELTIG";
+                    };
+                };
+            };
+            /** @description Forbidden: ANMELDUNG_GESPERRT, ANMELDUNG_NICHT_EINGERICHTET, CSRF_TOKEN_UNGUELTIG, KONTO_UNVOLLSTAENDIG. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANMELDUNG_GESPERRT" | "ANMELDUNG_NICHT_EINGERICHTET" | "CSRF_TOKEN_UNGUELTIG" | "KONTO_UNVOLLSTAENDIG";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+            /** @description Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEYCLOAK_NICHT_ERREICHBAR";
+                    };
                 };
             };
         };
@@ -675,22 +757,28 @@ export interface operations {
                     "application/json": components["schemas"]["ProfilAntwort"];
                 };
             };
-            /** @description Nicht angemeldet (NICHT_ANGEMELDET). */
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
                 };
             };
-            /** @description Keine Berechtigung, z. B. Komponente nicht gebucht (KEIN_ZUGRIFF). */
-            403: {
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
                 };
             };
         };
@@ -713,22 +801,40 @@ export interface operations {
                     "application/json": components["schemas"]["KomponentenAntwort"];
                 };
             };
-            /** @description Nicht angemeldet (NICHT_ANGEMELDET). */
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
                 };
             };
-            /** @description Keine Berechtigung, z. B. Komponente nicht gebucht (KEIN_ZUGRIFF). */
-            403: {
+            /** @description Not Found: NICHT_GEFUNDEN. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
                 };
             };
         };
@@ -755,40 +861,120 @@ export interface operations {
                     "application/json": components["schemas"]["KomponentenAntwort"];
                 };
             };
-            /** @description Ungültige Anfrage (VALIDIERUNG mit felder, ANFRAGE_UNGUELTIG). */
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
                 };
             };
-            /** @description Nicht angemeldet (NICHT_ANGEMELDET). */
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
                 };
             };
-            /** @description Keine Berechtigung, z. B. Komponente nicht gebucht (KEIN_ZUGRIFF), oder CSRF-Token fehlt (CSRF_TOKEN_UNGUELTIG). */
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG";
+                    };
                 };
             };
-            /** @description Inzwischen von jemand anderem geändert, version veraltet (KONFLIKT). */
+            /** @description Not Found: NICHT_GEFUNDEN. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
+                };
+            };
+            /** @description Conflict: KONFLIKT. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KONFLIKT";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    passwortrichtlinie: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswortrichtlinieAntwort"];
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+            /** @description Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEYCLOAK_NICHT_ERREICHBAR";
+                    };
                 };
             };
         };
@@ -813,22 +999,64 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Ungültige Anfrage (VALIDIERUNG mit felder, ANFRAGE_UNGUELTIG). */
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, REGISTRIERUNG_ABGELEHNT, VALIDIERUNG. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "REGISTRIERUNG_ABGELEHNT" | "VALIDIERUNG";
+                    };
                 };
             };
-            /** @description CSRF-Token fehlt (CSRF_TOKEN_UNGUELTIG). */
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG";
+                    };
+                };
+            };
+            /** @description Conflict: EMAIL_BEREITS_VERGEBEN. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "EMAIL_BEREITS_VERGEBEN";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+            /** @description Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEYCLOAK_NICHT_ERREICHBAR";
+                    };
                 };
             };
         };
@@ -851,22 +1079,40 @@ export interface operations {
                     "application/json": components["schemas"]["VertragAntwort"][];
                 };
             };
-            /** @description Nicht angemeldet (NICHT_ANGEMELDET). */
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
                 };
             };
-            /** @description Keine Berechtigung, z. B. Komponente nicht gebucht (KEIN_ZUGRIFF). */
+            /** @description Forbidden: KEIN_ZUGRIFF. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEIN_ZUGRIFF";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
                 };
             };
         };
@@ -893,31 +1139,52 @@ export interface operations {
                     "application/json": components["schemas"]["VertragAntwort"];
                 };
             };
-            /** @description Ungültige Anfrage (VALIDIERUNG mit felder, ANFRAGE_UNGUELTIG). */
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
                 };
             };
-            /** @description Nicht angemeldet (NICHT_ANGEMELDET). */
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
                 };
             };
-            /** @description Keine Berechtigung, z. B. Komponente nicht gebucht (KEIN_ZUGRIFF), oder CSRF-Token fehlt (CSRF_TOKEN_UNGUELTIG). */
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG" | "KEIN_ZUGRIFF";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
                 };
             };
         };
@@ -940,22 +1207,40 @@ export interface operations {
                     "application/json": components["schemas"]["VertragKategorieAntwort"][];
                 };
             };
-            /** @description Nicht angemeldet (NICHT_ANGEMELDET). */
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
                 };
             };
-            /** @description Keine Berechtigung, z. B. Komponente nicht gebucht (KEIN_ZUGRIFF). */
+            /** @description Forbidden: KEIN_ZUGRIFF. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEIN_ZUGRIFF";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
                 };
             };
         };
@@ -978,22 +1263,40 @@ export interface operations {
                     "application/json": components["schemas"]["VertragsuebersichtAntwort"];
                 };
             };
-            /** @description Nicht angemeldet (NICHT_ANGEMELDET). */
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
                 };
             };
-            /** @description Keine Berechtigung, z. B. Komponente nicht gebucht (KEIN_ZUGRIFF). */
+            /** @description Forbidden: KEIN_ZUGRIFF. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEIN_ZUGRIFF";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
                 };
             };
         };
@@ -1020,31 +1323,52 @@ export interface operations {
                     "application/json": components["schemas"]["VertragVorschauAntwort"];
                 };
             };
-            /** @description Ungültige Anfrage (VALIDIERUNG mit felder, ANFRAGE_UNGUELTIG). */
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
                 };
             };
-            /** @description Nicht angemeldet (NICHT_ANGEMELDET). */
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
                 };
             };
-            /** @description Keine Berechtigung, z. B. Komponente nicht gebucht (KEIN_ZUGRIFF), oder CSRF-Token fehlt (CSRF_TOKEN_UNGUELTIG). */
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG" | "KEIN_ZUGRIFF";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
                 };
             };
         };
@@ -1069,40 +1393,64 @@ export interface operations {
                     "application/json": components["schemas"]["VertragAntwort"];
                 };
             };
-            /** @description Ungültige Anfrage, z. B. ID kein UUID-Format (ANFRAGE_UNGUELTIG). */
+            /** @description Bad Request: ANFRAGE_UNGUELTIG. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG";
+                    };
                 };
             };
-            /** @description Nicht angemeldet (NICHT_ANGEMELDET). */
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
                 };
             };
-            /** @description Keine Berechtigung, z. B. Komponente nicht gebucht (KEIN_ZUGRIFF). */
+            /** @description Forbidden: KEIN_ZUGRIFF. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEIN_ZUGRIFF";
+                    };
                 };
             };
-            /** @description Nicht gefunden, auch Daten eines fremden Haushalts (NICHT_GEFUNDEN). */
+            /** @description Not Found: NICHT_GEFUNDEN. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
                 };
             };
         };
@@ -1131,49 +1479,76 @@ export interface operations {
                     "application/json": components["schemas"]["VertragAntwort"];
                 };
             };
-            /** @description Ungültige Anfrage (VALIDIERUNG mit felder, ANFRAGE_UNGUELTIG, z. B. ID kein UUID-Format). */
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
                 };
             };
-            /** @description Nicht angemeldet (NICHT_ANGEMELDET). */
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
                 };
             };
-            /** @description Keine Berechtigung, z. B. Komponente nicht gebucht (KEIN_ZUGRIFF), oder CSRF-Token fehlt (CSRF_TOKEN_UNGUELTIG). */
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG" | "KEIN_ZUGRIFF";
+                    };
                 };
             };
-            /** @description Nicht gefunden, auch Daten eines fremden Haushalts (NICHT_GEFUNDEN). */
+            /** @description Not Found: NICHT_GEFUNDEN. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
                 };
             };
-            /** @description Inzwischen von jemand anderem geändert, version veraltet (KONFLIKT). */
+            /** @description Conflict: KONFLIKT. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KONFLIKT";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
                 };
             };
         };
@@ -1198,49 +1573,76 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Ungültige Anfrage, z. B. ID kein UUID-Format (ANFRAGE_UNGUELTIG). */
+            /** @description Bad Request: ANFRAGE_UNGUELTIG. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG";
+                    };
                 };
             };
-            /** @description Nicht angemeldet (NICHT_ANGEMELDET). */
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
                 };
             };
-            /** @description Keine Berechtigung, z. B. Komponente nicht gebucht (KEIN_ZUGRIFF), oder CSRF-Token fehlt (CSRF_TOKEN_UNGUELTIG). */
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG" | "KEIN_ZUGRIFF";
+                    };
                 };
             };
-            /** @description Nicht gefunden, auch Daten eines fremden Haushalts (NICHT_GEFUNDEN). */
+            /** @description Not Found: NICHT_GEFUNDEN. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
                 };
             };
-            /** @description Inzwischen von jemand anderem geändert, version veraltet (KONFLIKT). */
+            /** @description Conflict: KONFLIKT. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KONFLIKT";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
                 };
             };
         };
@@ -1269,40 +1671,76 @@ export interface operations {
                     "application/json": components["schemas"]["VertragAntwort"];
                 };
             };
-            /** @description Ungültige Anfrage (VALIDIERUNG mit felder, ANFRAGE_UNGUELTIG, z. B. ID kein UUID-Format). */
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
                 };
             };
-            /** @description Nicht angemeldet (NICHT_ANGEMELDET). */
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
                 };
             };
-            /** @description Keine Berechtigung, z. B. Komponente nicht gebucht (KEIN_ZUGRIFF), oder CSRF-Token fehlt (CSRF_TOKEN_UNGUELTIG). */
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG" | "KEIN_ZUGRIFF";
+                    };
                 };
             };
-            /** @description Nicht gefunden, auch Daten eines fremden Haushalts (NICHT_GEFUNDEN). */
+            /** @description Not Found: NICHT_GEFUNDEN. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["Problem"];
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
+                };
+            };
+            /** @description Conflict: KONFLIKT, WIEDERAUFNAHME_NICHT_MOEGLICH. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KONFLIKT" | "WIEDERAUFNAHME_NICHT_MOEGLICH";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
                 };
             };
         };
