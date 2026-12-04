@@ -10,7 +10,6 @@ import {
   inject,
   Injector,
   input,
-  linkedSignal,
   LOCALE_ID,
   OnInit,
   output,
@@ -26,9 +25,13 @@ import {
   VertragKategorieAntwort,
   VertragVorschauAntwort,
 } from '../../../core/api/api';
-import { problemFelder } from '../../../core/fehler/problem';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import { waehrungZeichen } from '../../../shared/format/betrag.pipe';
+import {
+  fehlerFokussieren,
+  Formularfehler,
+  nachDemKlick,
+} from '../../../shared/formular/formularfehler';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { Tabliste } from '../../../shared/tabliste/tabliste';
 import { vertragName } from '../vertrag-texte';
@@ -37,29 +40,29 @@ import { VertragTabAllgemein } from './tab-allgemein/tab-allgemein';
 import { VertragTabKosten } from './tab-kosten/tab-kosten';
 import { VertragTabLaufzeit } from './tab-laufzeit/tab-laufzeit';
 import { VertragTabPreise } from './tab-preise/tab-preise';
-import { einmalkostenZeile, ohneZeile, preisZeile, vertragGruppe } from './vertrag-gruppe';
+import { einmalkostenZeile, preisZeile, vertragGruppe, zeileEntfernt } from './vertrag-gruppe';
 import {
   anfrageAus,
   EinmalkostenWerte,
   einmalkostenFeld,
   EinzelFeld,
-  feldfehlerTexte,
+  formularFeld,
   PreisEingabeFeld,
   preisFeld,
   VertragFeld,
+  vertragFehlerText,
   vertragPruefen,
   VertragSpeichern,
   vorschauAus,
   werteAus,
 } from './vertrag-pruefung';
 import { PreissteigerungZustand } from './preissteigerung-zustand';
-import { TabKey, TABS, tabVon } from './vertrag-tabs';
+import { verbleibendeUnterbrechungen } from './unterbrechungen';
+import { feldAnId, TabKey, TABS, tabVon } from './vertrag-tabs';
 import {
   uebersichtAus,
   VertragZusammenfassung,
 } from './vertrag-zusammenfassung/vertrag-zusammenfassung';
-
-const FEHLER_FELDER = 'Bitte prüfe die markierten Felder.';
 
 const FEHLER_SPEICHERN =
   'Der Vertrag konnte nicht gespeichert werden. Bitte versuche es später erneut.';
@@ -78,7 +81,8 @@ let letztesFormular = 0;
 /**
  * Felder eines Vertrags in den Tabs Allgemein, Kosten, Preisverlauf und Laufzeit (je eine Komponente);
  * das Formular hält Werte, Fehler und Vorschau. Jeder Tab zählt seine Fehler, und Fehler beim Speichern
- * führen zum ersten Tab mit Fehler. Prüft nur Pflichtfelder und meldet dann
+ * führen zum ersten Tab mit Fehler. Fehler wie in allen Formularen ({@link Formularfehler}): Feldregeln aus der
+ * OpenAPI, geprüft beim Verlassen eines Felds und beim Absenden; ohne Fehler meldet es
  * {@link speichern}; das Speichern und die Antwort darauf liegen bei der Seite, die Fehler zurückgibt
  * über {@link fehlerAntwort}. Mit {@link vertrag} bearbeitet es diesen Vertrag, sonst legt es einen
  * neuen an.
@@ -172,14 +176,18 @@ export class VertragFormular implements OnInit {
     this.vorschau,
   );
 
-  protected readonly feldFehler = linkedSignal<ReadonlyMap<VertragFeld, string>>(() =>
-    feldfehlerTexte(problemFelder(this.fehlerAntwort()), this.vertrag(), untracked(this.werte)),
-  );
+  private readonly fehler = new Formularfehler<VertragFeld>({
+    pruefen: () => vertragPruefen(this.formular.getRawValue(), this.vertrag()),
+    feld: formularFeld,
+    text: (feld, fehler) =>
+      vertragFehlerText(
+        feld,
+        fehler,
+        verbleibendeUnterbrechungen(this.vertrag(), this.werte().entfernteUnterbrechungen),
+      ),
+  });
 
-  /** Fehler, der sich keinem Feld zuordnen lässt, z. B. Serverfehler oder keine Verbindung. */
-  private readonly allgemeinerFehler = linkedSignal(
-    () => !!this.fehlerAntwort() && !feldfehlerTexte(problemFelder(this.fehlerAntwort())).size,
-  );
+  protected readonly feldFehler = this.fehler.texte;
 
   protected readonly tabs = computed(() => {
     const anzahl = new Map<TabKey, number>();
@@ -193,21 +201,18 @@ export class VertragFormular implements OnInit {
     uebersichtAus(this.werte(), this.vorschau(), this.kategorien(), this.locale),
   );
 
-  protected readonly hinweis = computed(() => {
-    if (this.feldFehler().size) {
-      return FEHLER_FELDER;
-    }
-    return this.allgemeinerFehler() ? FEHLER_SPEICHERN : null;
-  });
+  protected readonly hinweis = computed(() => this.fehler.hinweis(FEHLER_SPEICHERN));
 
   constructor() {
-    // Nur der Fehler des geänderten Feldes verschwindet, die übrigen bleiben als Orientierung.
     // Die Zeilen der Preisliste und der Einmalkosten melden sich selbst ({@link preisGeaendert},
-    // {@link einmalkostenGeaendert}); bei {@code einmalkosten} geht nur der Fehler an der Liste.
+    // {@link einmalkostenGeaendert}); {@code einmalkosten} steht für die Liste.
     const felder = Object.keys(this.formular.controls).filter((feld) => feld !== 'preise');
     for (const feld of felder as EinzelFeld[]) {
       const control: AbstractControl = this.formular.controls[feld];
-      control.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.fehlerEntfernen(feld));
+      control.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+        this.fehler.geaendert(feld);
+        this.fehler.entfernen(BLENDET_AUS[feld] ?? []);
+      });
     }
     this.formular.valueChanges
       .pipe(
@@ -221,9 +226,12 @@ export class VertragFormular implements OnInit {
       .subscribe(() => this.werte.set(this.formular.getRawValue()));
     this.destroyRef.onDestroy(() => this.ungespeichert.melden(false));
     effect(() => {
-      if (this.fehlerAntwort()) {
-        // Nur bei einer neuen Antwort, nicht jedes Mal, wenn danach ein Fehler verschwindet.
-        untracked(() => this.fehlerZeigen());
+      const antwort = this.fehlerAntwort();
+      if (antwort) {
+        untracked(() => {
+          this.fehler.antwort(antwort);
+          this.fehlerZeigen();
+        });
       }
     });
   }
@@ -279,8 +287,7 @@ export class VertragFormular implements OnInit {
 
   protected preisEntfernen(index: number): void {
     this.formular.controls.preise.removeAt(index);
-    this.allgemeinerFehler.set(false);
-    this.feldFehler.update((fehler) => ohneZeile(fehler, 'preise', index));
+    this.fehler.umbenennen(zeileEntfernt('preise', index));
     // Der Fokus ginge mit dem Knopf verloren: zur nächsten Zeile, sonst zu „Preis hinzufügen“.
     const preise = this.formular.controls.preise;
     const ziel =
@@ -289,7 +296,7 @@ export class VertragFormular implements OnInit {
   }
 
   protected preisGeaendert(index: number, feld: PreisEingabeFeld): void {
-    this.fehlerEntfernen(preisFeld(index, feld));
+    this.fehler.geaendert(preisFeld(index, feld));
   }
 
   protected einmalkostenHinzufuegen(): void {
@@ -301,8 +308,7 @@ export class VertragFormular implements OnInit {
 
   protected einmalkostenEntfernen(index: number): void {
     this.formular.controls.einmalkosten.removeAt(index);
-    this.allgemeinerFehler.set(false);
-    this.feldFehler.update((fehler) => ohneZeile(fehler, 'einmalkosten', index));
+    this.fehler.umbenennen(zeileEntfernt('einmalkosten', index));
     // Der Fokus ginge mit dem Knopf verloren: zur nächsten Zeile, sonst zu „Einmalkosten hinzufügen“.
     const einmalkosten = this.formular.controls.einmalkosten;
     const ziel =
@@ -313,7 +319,7 @@ export class VertragFormular implements OnInit {
   }
 
   protected einmalkostenGeaendert(index: number, feld: keyof EinmalkostenWerte): void {
-    this.fehlerEntfernen(einmalkostenFeld(index, feld));
+    this.fehler.geaendert(einmalkostenFeld(index, feld));
   }
 
   /**
@@ -354,23 +360,20 @@ export class VertragFormular implements OnInit {
     if (this.sendet()) {
       return;
     }
-    const werte = this.formular.getRawValue();
-    const fehler = vertragPruefen(werte);
-    this.allgemeinerFehler.set(false);
-    this.feldFehler.set(fehler);
-    if (fehler.size) {
+    if (!this.fehler.absenden()) {
       this.fehlerZeigen();
       return;
     }
-    this.speichern.emit(anfrageAus(werte, this.vertrag()));
+    this.speichern.emit(anfrageAus(this.formular.getRawValue(), this.vertrag()));
   }
 
-  private fehlerEntfernen(feld: VertragFeld): void {
-    const entfernt = [feld, ...(BLENDET_AUS[feld as EinzelFeld] ?? [])];
-    this.allgemeinerFehler.set(false);
-    this.feldFehler.update(
-      (fehler) => new Map([...fehler].filter(([name]) => !entfernt.includes(name))),
-    );
+  /** Ein Feld verliert den Fokus (auch die Zeilen der Listen, über ihre ID). */
+  protected feldVerlassen(event: FocusEvent): void {
+    const feld =
+      event.target instanceof HTMLElement ? feldAnId(event.target.id, this.idPrefix) : undefined;
+    if (feld) {
+      nachDemKlick(() => this.fehler.verlassen(feld));
+    }
   }
 
   /**
@@ -384,15 +387,8 @@ export class VertragFormular implements OnInit {
     if (tab) {
       this.tab.set(tab.key);
     }
-    afterNextRender(
-      () => {
-        const formular = this.formularElement().nativeElement;
-        const ziel =
-          formular.querySelector<HTMLElement>('[aria-invalid="true"]') ??
-          formular.querySelector<HTMLElement>('.hinweis');
-        ziel?.focus();
-      },
-      { injector: this.injector },
-    );
+    afterNextRender(() => fehlerFokussieren(this.formularElement().nativeElement), {
+      injector: this.injector,
+    });
   }
 }

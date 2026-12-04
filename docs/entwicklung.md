@@ -215,6 +215,35 @@ Felder prüft sie, wie sie sind, auch das Passwort (`x-unbereinigt`). Felder ein
 Nicht geprüft werden Enums (ein unbekannter Wert ist im Backend `ANFRAGE_UNGUELTIG`, kein Feldfehler;
 die Formulare bieten nur gültige Werte an) und Regeln über mehrere Felder; die meldet nur das Backend.
 
+### Formularfehler
+
+Alle Formulare zeigen Fehler gleich (ADR 0025 im Backend); den Zustand hält `Formularfehler`
+(`shared/formular/formularfehler.ts`), das Formular sagt ihm nur, wie es prüft (meist
+`anfragePruefen()` mit der Anfrage, die es senden würde), welches Feld zu welchem Pfad gehört und
+welche Texte es selbst hat.
+
+- **Wann geprüft wird:** Ein Feld wird geprüft, wenn man es nach einer Änderung verlässt; Felder,
+  die man nur mit Tab durchläuft, bleiben ohne Fehler. Hat ein Feld einen Fehler, prüft jede
+  Änderung es sofort neu: Der Fehler verschwindet, sobald es passt, und wechselt den Text bei einer
+  anderen Regel. Beim Absenden werden alle Felder geprüft. Verlässt man ein Feld mit gedrückter Maus- oder
+  Fingertaste, prüft `nachDemKlick()` erst nach dem Klick; sonst verschöbe der Fehlertext das Layout, und der Klick
+  auf „Speichern“ ginge daneben.
+- **Anzeige:** Text am Feld (`aria-invalid`, `aria-describedby`). Erst nach dem Absenden steht über
+  dem Formular die Hinweis-Box „Bitte prüfe die markierten Felder.“, solange ein Feld einen Fehler
+  hat; der Fokus geht aufs erste Feld mit Fehler (`fehlerFokussieren()`), bei Tabs auf den ersten
+  Tab mit Fehler. Ein Fehler ohne Feld (Serverfehler, keine Verbindung) steht mit eigenem Text nur in
+  der Box (`data-fehlerbox`), die den Fokus bekommt.
+- **Fehler des Backends:** `antwort(error)` ordnet `felder` über ihren Pfad den Feldern zu, auch mit
+  Index (`preise[2].gueltigAb`), und zeigt sie sofort, auch Regeln über mehrere Felder. Sie gehen
+  dem eigenen Fehler am Feld vor und verschwinden, sobald man das Feld ändert.
+- **Texte:** je `code` allgemein in `core/fehler/feldfehler-texte.ts`, Werte wie Grenzen aus den
+  `parameter`n des Feldfehlers. Ein Formular überschreibt einen Text für ein Feld nur, wo der
+  allgemeine nicht passt (z.&nbsp;B. „Bitte gib den Anbieter ein.“), und hat die Texte zu Regeln
+  über mehrere Felder.
+- **Was das Formular selbst prüft:** nur, was sonst still verloren ginge: Eingaben, die sich nicht
+  lesen lassen (z.&nbsp;B. „abc“ als Anteil), und der Wert zu einem Schalter, den es nur in der SPA
+  gibt („Gekündigt“ braucht „Gekündigt zum“).
+
 ## Arbeitsweise mit Git
 
 Auf `main` wird nicht direkt committet. Jede Änderung entsteht auf einem eigenen Branch und

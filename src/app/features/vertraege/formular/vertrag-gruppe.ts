@@ -53,19 +53,16 @@ export function einmalkostenZeile(fb: NonNullableFormBuilder): EinmalkostenZeile
 type Liste = 'preise' | 'einmalkosten';
 
 /**
- * Fehler der Zeilen ab {@code index} rücken nach dem Entfernen dieser Zeile eine Zeile nach oben;
- * die der anderen Liste bleiben.
+ * Nach dem Entfernen der Zeile {@code index}: Felder dieser Zeile fallen weg, die der Zeilen danach rücken
+ * eine Zeile nach oben, die der anderen Liste bleiben (für {@code Formularfehler.umbenennen}).
  */
-export function ohneZeile(fehler: ReadonlyMap<VertragFeld, string>, liste: Liste, index: number) {
-  const neu = new Map<VertragFeld, string>();
-  for (const [feld, text] of fehler) {
+export function zeileEntfernt(liste: Liste, index: number) {
+  return (feld: VertragFeld): VertragFeld | null => {
     const zeile = /^(\w+)\.(\d+)\.(\w+)$/.exec(feld);
     if (!zeile || zeile[1] !== liste) {
-      neu.set(feld, text);
-    } else if (Number(zeile[2]) !== index) {
-      const i = Number(zeile[2]);
-      neu.set(`${liste}.${i > index ? i - 1 : i}.${zeile[3]}` as VertragFeld, text);
+      return feld;
     }
-  }
-  return neu;
+    const i = Number(zeile[2]);
+    return i === index ? null : (`${liste}.${i > index ? i - 1 : i}.${zeile[3]}` as VertragFeld);
+  };
 }

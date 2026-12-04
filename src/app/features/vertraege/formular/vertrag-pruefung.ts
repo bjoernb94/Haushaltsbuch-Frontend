@@ -21,6 +21,7 @@ import {
   unterbrechungFehlerText,
   verbleibendeUnterbrechungen,
 } from './unterbrechungen';
+import { anfragePruefen } from '../../../core/pruefung/pruefung';
 
 /** Eine Zeile der Liste „Preise“ nach dem Betrag ab Vertragsbeginn. */
 export interface PreisWerte {
@@ -173,57 +174,46 @@ const GUELTIG_AB_TEXT = 'Bitte gib an, ab wann dieser Preis gilt.';
 
 const ERSTER_PREIS_TEXT = 'Der früheste Preis muss ab Vertragsbeginn gelten.';
 
-/** Leer oder nicht eindeutig lesbar: Das Backend bekäme {@code betrag: null}. */
-function betragFehlt(eingabe: string): boolean {
-  return betragLesen(eingabe) === null;
+/** Für Eingaben, die das Formular nicht lesen kann (z. B. „abc“ als Anteil); nur in der SPA. */
+const UNLESBAR = 'Unlesbar';
+
+function unlesbar(
+  feld: string,
+  eingabe: string,
+  lesen: (eingabe: string) => number | null,
+): Feldfehler[] {
+  return eingabe.trim() && lesen(eingabe) === null ? [{ feld, code: UNLESBAR, parameter: {} }] : [];
 }
 
 /**
- * Nur Pflichtfelder und lesbare Beträge, zur Bedienung; alles Weitere entscheidet das Backend
- * (ADR 0010). Jeder spätere Preis braucht ein Datum, der erste gilt ab Vertragsbeginn.
+ * Feldfehler vor dem Absenden, Pfade wie im Backend: die Feldregeln der Anfrage (ADR 0025 im Backend) und was
+ * sonst still fehlte: Eingaben, die sich nicht lesen lassen (Anteil, Erhöhung), und der Wert zu einem Schalter,
+ * den es nur im Formular gibt („Gekündigt“, „Preis steigt regelmäßig“). Ein Betrag, der sich nicht lesen lässt,
+ * fehlt in der Anfrage und verletzt so schon {@code NotNull}. Regeln über mehrere Felder prüft nur das Backend.
  */
-export function vertragPruefen(w: VertragWerte): ReadonlyMap<VertragFeld, string> {
-  const leer = (Object.keys(PFLICHT_TEXT) as (keyof typeof PFLICHT_TEXT)[]).filter((feld) =>
-    feld === 'betrag'
-      ? betragFehlt(w.betrag)
-      : !w[feld].trim() && (feld !== 'gekuendigtZum' || w.gekuendigt),
-  );
-  const fehler = new Map<VertragFeld, string>(leer.map((feld) => [feld, PFLICHT_TEXT[feld]]));
-  if (w.anteilProzent.trim() && prozentLesen(w.anteilProzent) === null) {
-    fehler.set('anteilProzent', ANTEIL_TEXT);
-  }
-  w.preise.forEach((preis, i) => {
-    if (!preis.gueltigAb) {
-      fehler.set(preisFeld(i, 'gueltigAb'), GUELTIG_AB_TEXT);
-    }
-    if (betragFehlt(preis.betrag)) {
-      fehler.set(preisFeld(i, 'betrag'), PFLICHT_TEXT.betrag);
-    }
-  });
-  if (w.steigt) {
-    for (const feld of Object.keys(
-      STEIGERUNG_PFLICHT_TEXT,
-    ) as (keyof typeof STEIGERUNG_PFLICHT_TEXT)[]) {
-      if (!w[feld].trim()) {
-        fehler.set(feld, STEIGERUNG_PFLICHT_TEXT[feld]);
-      }
-    }
-    if (
-      w.steigerungsart === 'BETRAG' &&
-      w.steigerungswert.trim() &&
-      betragFehlt(w.steigerungswert)
-    ) {
-      fehler.set('steigerungswert', PFLICHT_TEXT.betrag);
-    }
-  }
-  w.einmalkosten.forEach((zeile, i) => {
-    for (const feld of Object.keys(EINMALKOSTEN_PFLICHT_TEXT) as (keyof EinmalkostenWerte)[]) {
-      if (feld === 'betrag' ? betragFehlt(zeile.betrag) : !zeile[feld].trim()) {
-        fehler.set(einmalkostenFeld(i, feld), EINMALKOSTEN_PFLICHT_TEXT[feld]);
-      }
-    }
-  });
-  return fehler;
+export function vertragPruefen(
+  w: VertragWerte,
+  gespeichert: VertragAntwort | null = null,
+): Feldfehler[] {
+  const steigerung = w.steigerungsart === 'BETRAG' ? 'betrag' : 'prozent';
+  const fehlt = (feld: string, eingabe: string, an: boolean): Feldfehler[] =>
+    an && !eingabe.trim() ? [{ feld, code: 'NotNull', parameter: {} }] : [];
+  return [
+    ...fehlt('gekuendigtZum', w.gekuendigtZum, w.gekuendigt),
+    ...fehlt(`preissteigerung.${steigerung}`, w.steigerungswert, w.steigt),
+    ...anfragePruefen(
+      gespeichert ? 'VertragAenderung' : 'VertragAnfrage',
+      anfrageAus(w, gespeichert),
+    ),
+    ...unlesbar('anteilProzent', w.anteilProzent, prozentLesen),
+    ...(w.steigt
+      ? unlesbar(
+          `preissteigerung.${steigerung}`,
+          w.steigerungswert,
+          steigerung === 'betrag' ? betragLesen : prozentLesen,
+        )
+      : []),
+  ];
 }
 
 /** Wie das Backend ihn speichert, mit Komma und zwei Stellen. */
@@ -488,7 +478,7 @@ const EINMALKOSTEN_MUSTER = /^einmalkosten\[(\d+)\]\.(bezeichnung|betrag|faellig
  * {@code preise[0]} ist der Betrag, sein Datum der Vertragsbeginn; {@code preise[i]} sonst die Zeile
  * i − 1 der Liste. {@code einmalkosten[i]} ist die Zeile i.
  */
-function formularFeld(apiFeld: string): VertragFeld | undefined {
+export function formularFeld(apiFeld: string): VertragFeld | undefined {
   if (UNTERBRECHUNG_MUSTER.test(apiFeld)) {
     return 'entfernteUnterbrechungen';
   }
@@ -517,11 +507,15 @@ function einmalkostenTeil(feld: VertragFeld): keyof EinmalkostenWerte | null {
   return feld.startsWith('einmalkosten.') ? (feld.split('.')[2] as keyof EinmalkostenWerte) : null;
 }
 
-function feldfehlerText(
+/**
+ * Eigener Text des Formulars für einen Fehler an diesem Feld; {@code undefined}, wenn der allgemeine aus
+ * {@code core/fehler} passt. Die Texte zu den Unterbrechungen nennen die übrigen {@code unterbrechungen}.
+ */
+export function vertragFehlerText(
   feld: VertragFeld,
   { feld: apiFeld, code, parameter }: Feldfehler,
   unterbrechungen: VertragAntwort['unterbrechungen'],
-): string {
+): string | undefined {
   const einmal = einmalkostenTeil(feld);
   if (feld === 'entfernteUnterbrechungen') {
     return UNTERBRECHUNG_UNBEKANNT_TEXT;
@@ -530,40 +524,38 @@ function feldfehlerText(
   if (zuUnterbrechungen) {
     return zuUnterbrechungen;
   }
-  if (feld === 'anteilProzent' && ['DecimalMin', 'DecimalMax', 'Digits'].includes(code)) {
+  const zahl = ['DecimalMin', 'DecimalMax', 'Digits', UNLESBAR].includes(code);
+  if (feld === 'anteilProzent' && zahl) {
     return ANTEIL_TEXT;
   }
-  if (
-    apiFeld === 'preissteigerung.prozent' &&
-    ['DecimalMin', 'DecimalMax', 'Digits'].includes(code)
-  ) {
+  if (apiFeld === 'preissteigerung.prozent' && zahl) {
     return ERHOEHUNG_TEXT;
+  }
+  if (apiFeld === 'preissteigerung.betrag' && code === UNLESBAR) {
+    return PFLICHT_TEXT.betrag;
   }
   switch (code) {
     case 'NotNull':
     case 'NotEmpty':
+    case UNLESBAR:
       if (einmal) {
         return EINMALKOSTEN_PFLICHT_TEXT[einmal];
-      }
-      if (feld in STEIGERUNG_PFLICHT_TEXT) {
-        return STEIGERUNG_PFLICHT_TEXT[feld as keyof typeof STEIGERUNG_PFLICHT_TEXT];
       }
       if (istBetrag(feld)) {
         return PFLICHT_TEXT.betrag;
       }
+      if (feld in STEIGERUNG_PFLICHT_TEXT) {
+        return STEIGERUNG_PFLICHT_TEXT[feld as keyof typeof STEIGERUNG_PFLICHT_TEXT];
+      }
       if (feld.endsWith('.gueltigAb')) {
         return GUELTIG_AB_TEXT;
       }
-      return feld in PFLICHT_TEXT
-        ? PFLICHT_TEXT[feld as keyof typeof PFLICHT_TEXT]
-        : 'Bitte fülle dieses Feld aus.';
+      return feld in PFLICHT_TEXT ? PFLICHT_TEXT[feld as keyof typeof PFLICHT_TEXT] : undefined;
     case 'Size':
       if (apiFeld === 'preise') {
         return `Höchstens ${parameter['max']} Preise.`;
       }
-      return apiFeld === 'einmalkosten'
-        ? `Höchstens ${parameter['max']} Einmalkosten.`
-        : `Höchstens ${parameter['max']} Zeichen.`;
+      return apiFeld === 'einmalkosten' ? `Höchstens ${parameter['max']} Einmalkosten.` : undefined;
     case 'ErsterPreisAbBeginn':
       return ERSTER_PREIS_TEXT;
     case 'GueltigAbEindeutig':
@@ -579,46 +571,15 @@ function feldfehlerText(
         : 'Alle Preise brauchen dieselbe Währung.';
     case 'PassenderWert':
       return STEIGERUNG_PFLICHT_TEXT.steigerungswert;
-    case 'PositiverBetrag':
-      return 'Der Betrag muss größer als 0 sein.';
-    case 'Digits':
-      return `Höchstens ${parameter['fraction']} Nachkommastellen.`;
-    case 'ErlaubteWaehrung':
-      return 'Diese Währung ist nicht möglich.';
     case 'Unbekannt':
       return 'Diese Kategorie gibt es nicht mehr. Bitte wähle eine andere.';
     case 'LaufzeitendeNachBeginn':
       return 'Das Laufzeitende liegt vor dem Vertragsbeginn.';
-    case 'PlausiblesDatum':
-      return 'Bitte gib ein Datum zwischen dem 01.01.1900 und dem 31.12.2199 ein.';
     case 'Min':
       return `Mindestens ${parameter['value']} Monate.`;
     case 'Max':
       return `Höchstens ${parameter['value']} Monate.`;
     default:
-      return 'Bitte prüfe diese Eingabe.';
+      return undefined;
   }
-}
-
-/**
- * Texte je Formularfeld; Fehler ohne passendes Feld fehlen. Hat ein Feld mehrere, gilt der erste.
- * Die Texte zu den Unterbrechungen nennen die, die nach den Werten {@code w} bleiben.
- */
-export function feldfehlerTexte(
-  felder: Feldfehler[],
-  gespeichert: VertragAntwort | null = null,
-  w?: Pick<VertragWerte, 'entfernteUnterbrechungen'>,
-): ReadonlyMap<VertragFeld, string> {
-  const unterbrechungen = verbleibendeUnterbrechungen(
-    gespeichert,
-    w?.entfernteUnterbrechungen ?? [],
-  );
-  const texte = new Map<VertragFeld, string>();
-  for (const fehler of felder) {
-    const feld = fehler.feld ? formularFeld(fehler.feld) : undefined;
-    if (feld && !texte.has(feld)) {
-      texte.set(feld, feldfehlerText(feld, fehler, unterbrechungen));
-    }
-  }
-  return texte;
 }

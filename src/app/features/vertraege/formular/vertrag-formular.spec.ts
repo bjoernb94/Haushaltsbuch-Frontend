@@ -22,6 +22,11 @@ const KEINE: Kuendigung = {
   zum: null,
 };
 
+/** Derselbe Vertrag in Euro: Andere Währungen nimmt das Backend nicht an (Feldregel ErlaubteWaehrung). */
+function inEuro(vertrag: VertragAntwort): VertragAntwort {
+  return JSON.parse(JSON.stringify(vertrag).replaceAll('"USD"', '"EUR"'));
+}
+
 const KATEGORIEN: VertragKategorieAntwort[] = [
   { id: 'k1', schluessel: 'VERSICHERUNG', name: null },
   { id: 'k2', schluessel: null, name: 'Eigene Kategorie' },
@@ -77,12 +82,17 @@ function info(el: HTMLElement, beschriftung: string): (string | null)[] | null {
   return saetze;
 }
 
+/** Parameter wie vom Backend, soweit die Texte sie brauchen. */
+const PARAMETER: Record<string, Record<string, unknown>> = {
+  PlausiblesDatum: { von: '1900-01-01', bis: '2199-12-31' },
+};
+
 function validierung(...felder: [string, string][]): HttpErrorResponse {
   return new HttpErrorResponse({
     status: 400,
     error: {
       code: 'VALIDIERUNG',
-      felder: felder.map(([feld, code]) => ({ feld, code, parameter: {} })),
+      felder: felder.map(([feld, code]) => ({ feld, code, parameter: PARAMETER[code] ?? {} })),
     },
   });
 }
@@ -484,6 +494,50 @@ describe('VertragFormular', () => {
     expect(feld('anbieter').getAttribute('aria-invalid')).toBe('true');
     expect(feld('bezeichnung').getAttribute('aria-invalid')).toBe('false');
     expect(document.activeElement).toBe(feld('anbieter'));
+  });
+
+  it('prüft ein geändertes Feld beim Verlassen, ohne Box; mit Fehler sofort bei jeder Änderung', async () => {
+    const { fixture, feld, setzen, fehlerText, box } = await erstellen();
+    const verlassen = async (name: string) => {
+      feld(name).dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      await fixture.whenStable();
+    };
+    await verlassen('anbieter');
+    expect(fehlerText('anbieter')).toBeUndefined();
+
+    setzen('betrag', 'abc');
+    await fixture.whenStable();
+    expect(fehlerText('betrag')).toBeUndefined();
+    await verlassen('betrag');
+    expect(fehlerText('betrag')).toBe('Bitte gib einen gültigen Betrag ein, z. B. 19,99.');
+    expect(fehlerText('anbieter')).toBeUndefined();
+    expect(box()).toBeUndefined();
+
+    setzen('betrag', '0');
+    await fixture.whenStable();
+    expect(fehlerText('betrag')).toBe('Der Betrag muss größer als 0 sein.');
+    setzen('betrag', '19,99');
+    await fixture.whenStable();
+    expect(fehlerText('betrag')).toBeUndefined();
+  });
+
+  it('prüft auch Zeilen der Listen beim Verlassen, über ihre ID', async () => {
+    const { fixture, el } = await erstellen();
+    el.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1].click();
+    await fixture.whenStable();
+    [...el.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Einmalkosten hinzufügen'))!
+      .click();
+    await fixture.whenStable();
+    const betrag = el.querySelector<HTMLInputElement>('[id$="-einmalkosten-0-betrag"]')!;
+    betrag.value = '0';
+    betrag.dispatchEvent(new Event('input', { bubbles: true }));
+    betrag.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await fixture.whenStable();
+    expect(el.querySelector('.zeile .feldfehler')?.textContent?.trim()).toBe(
+      'Der Betrag muss größer als 0 sein.',
+    );
+    expect(betrag.getAttribute('aria-invalid')).toBe('true');
   });
 
   it('bildet Feldfehler des Backends auf die Felder ab und fokussiert das erste', async () => {
@@ -1434,7 +1488,11 @@ describe('VertragFormular', () => {
           error: {
             code: 'VALIDIERUNG',
             felder: [
-              { feld: 'einmalkosten[1].faelligAm', code: 'PlausiblesDatum', parameter: {} },
+              {
+                feld: 'einmalkosten[1].faelligAm',
+                code: 'PlausiblesDatum',
+                parameter: { von: '1900-01-01', bis: '2199-12-31' },
+              },
               { feld: 'einmalkosten', code: 'Size', parameter: { max: 100 } },
             ],
           },
@@ -1656,14 +1714,24 @@ describe('VertragFormular', () => {
     });
 
     it('schickt ohne Änderung die gespeicherten Werte', async () => {
-      const { fixture, el, host } = await offen();
+      const { fixture, el, host } = await offen(inEuro(VERTRAG));
       el.querySelector('form')!.dispatchEvent(new Event('submit'));
       await fixture.whenStable();
       expect(host.gespeichert[0]).toMatchObject({
         beginn: '2026-01-31',
         kuendigungsfristMonate: 4,
-        preise: [{ gueltigAb: '2026-01-31', betrag: { wert: 586.8, waehrung: 'USD' } }],
+        preise: [{ gueltigAb: '2026-01-31', betrag: { wert: 586.8, waehrung: 'EUR' } }],
       });
+    });
+
+    it('schickt keine Währung, die das Backend nicht annimmt (Feldregel ErlaubteWaehrung)', async () => {
+      const { fixture, el, host } = await offen();
+      el.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+      expect(host.gespeichert).toEqual([]);
+      expect(el.querySelector('.feldfehler')?.textContent?.trim()).toBe(
+        'Diese Währung ist nicht möglich.',
+      );
     });
 
     it('meldet ungespeicherte Eingaben, auch wenn sie zurückgenommen werden', async () => {
@@ -1681,7 +1749,10 @@ describe('VertragFormular', () => {
     });
 
     it('belegt den Anteil vor und schickt ihn geändert zurück', async () => {
-      const { fixture, el, feld, setzen, host } = await offen({ ...VERTRAG, anteilProzent: 50 });
+      const { fixture, el, feld, setzen, host } = await offen({
+        ...inEuro(VERTRAG),
+        anteilProzent: 50,
+      });
       expect(feld('anteilProzent').value).toBe('50');
       await setzen('anteilProzent', '33,3');
       el.querySelector('form')!.dispatchEvent(new Event('submit'));
@@ -1728,7 +1799,8 @@ describe('VertragFormular', () => {
         );
 
       it('der erste Preis steht unter „Betrag“, die übrigen in der Liste, in dieser Reihenfolge', async () => {
-        const { fixture, el, feld, host } = await offen(MIT_PREISEN);
+        const EUR = (wert: number) => ({ wert, waehrung: 'EUR' });
+        const { fixture, el, feld, host } = await offen(inEuro(MIT_PREISEN));
         expect(feld('betrag').value).toBe('10,00');
         expect(zeilen(el)).toEqual([
           ['2026-06-01', '20,00'],
@@ -1737,9 +1809,9 @@ describe('VertragFormular', () => {
         el.querySelector('form')!.dispatchEvent(new Event('submit'));
         await fixture.whenStable();
         expect(host.gespeichert[0].preise).toEqual([
-          { gueltigAb: '2026-01-31', betrag: USD(10) },
-          { gueltigAb: '2026-06-01', betrag: USD(20) },
-          { gueltigAb: '2027-01-01', betrag: USD(25) },
+          { gueltigAb: '2026-01-31', betrag: EUR(10) },
+          { gueltigAb: '2026-06-01', betrag: EUR(20) },
+          { gueltigAb: '2027-01-01', betrag: EUR(25) },
         ]);
       });
 

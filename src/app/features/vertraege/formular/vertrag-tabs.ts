@@ -46,6 +46,25 @@ export function tabVon(feld: VertragFeld): TabKey {
   return feld.startsWith('einmalkosten.') ? 'kosten' : TAB_VON[feld as EinzelFeld];
 }
 
+const ZEILE =
+  /^(preise\.\d+\.(gueltigAb|betrag)|einmalkosten\.\d+\.(bezeichnung|betrag|faelligAm))$/;
+
+/**
+ * Das Feld zur ID eines Eingabefelds ({@code <idPrefix>-<feld>}, Punkte als Bindestriche), sonst
+ * {@code undefined}. Der Betrag steht auch als erste Zeile im Preisverlauf.
+ */
+export function feldAnId(id: string, idPrefix: string): VertragFeld | undefined {
+  if (!id.startsWith(`${idPrefix}-`)) {
+    return undefined;
+  }
+  const name = id.slice(idPrefix.length + 1);
+  if (name === 'preise-erster-betrag') {
+    return 'betrag';
+  }
+  const feld = name.replaceAll('-', '.');
+  return Object.hasOwn(TAB_VON, feld) || ZEILE.test(feld) ? (feld as VertragFeld) : undefined;
+}
+
 /** Auswahl aus den Texten einer Aufzählung, in deren Reihenfolge. */
 export function optionen<T extends string>(texte: Record<T, string>): { wert: T; text: string }[] {
   return (Object.keys(texte) as T[]).map((wert) => ({ wert, text: texte[wert] }));

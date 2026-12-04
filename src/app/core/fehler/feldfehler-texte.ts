@@ -1,0 +1,74 @@
+import { Feldfehler } from '../api/api';
+import { RegelCode } from '../api/pruefregeln.generated';
+
+/**
+ * Texte zu Feldfehlern je {@code code} (ADR 0007, ADR 0025 im Backend), für alle Formulare. Werte wie Grenzen
+ * kommen aus den {@code parameter}n des Feldfehlers, nie aus der SPA. Ein Formular kann einen Text für ein Feld
+ * überschreiben (z. B. „Bitte gib den Anbieter ein.“ statt des allgemeinen Pflichttexts).
+ */
+
+type Parameter = Feldfehler['parameter'];
+
+/** Zahl aus einem Parameter mit Komma, z. B. {@code "0.01"} → „0,01“. */
+function zahl(wert: unknown): string {
+  return String(wert).replace('.', ',');
+}
+
+/** ISO-Datum als „TT.MM.JJJJ“ (wie {@code datumText} in {@code shared/format}). */
+function datum(wert: unknown): string {
+  return String(wert).split('-').reverse().join('.');
+}
+
+const ALLGEMEIN = 'Bitte prüfe diese Eingabe.';
+
+const PFLICHT = 'Bitte fülle dieses Feld aus.';
+
+/**
+ * Für jede Feldregel aus der OpenAPI ein Text; ein neuer {@code code} im Backend ist ein Typfehler, bis er hier
+ * steht.
+ */
+const TEXTE: Readonly<Record<RegelCode, (p: Parameter) => string>> = {
+  NotNull: () => PFLICHT,
+  NotEmpty: () => PFLICHT,
+  Size: (p) =>
+    p['min'] != null && Number(p['min']) > 0
+      ? p['max'] != null
+        ? `Bitte ${p['min']} bis ${p['max']} Zeichen.`
+        : `Mindestens ${p['min']} Zeichen.`
+      : `Höchstens ${p['max']} Zeichen.`,
+  Email: () => 'Bitte gib eine gültige E-Mail-Adresse ein.',
+  Min: (p) => `Mindestens ${zahl(p['value'])}.`,
+  Max: (p) => `Höchstens ${zahl(p['value'])}.`,
+  DecimalMin: (p) =>
+    p['inclusive'] === false
+      ? `Bitte eine Zahl größer als ${zahl(p['value'])}.`
+      : `Mindestens ${zahl(p['value'])}.`,
+  DecimalMax: (p) =>
+    p['inclusive'] === false
+      ? `Bitte eine Zahl kleiner als ${zahl(p['value'])}.`
+      : `Höchstens ${zahl(p['value'])}.`,
+  Digits: (p) =>
+    Number(p['fraction']) === 0
+      ? 'Bitte ohne Nachkommastellen.'
+      : `Höchstens ${p['fraction']} Nachkommastellen.`,
+  PlausiblesDatum: (p) =>
+    `Bitte gib ein Datum zwischen dem ${datum(p['von'])} und dem ${datum(p['bis'])} ein.`,
+  PositiverBetrag: () => 'Der Betrag muss größer als 0 sein.',
+  ErlaubteWaehrung: () => 'Diese Währung ist nicht möglich.',
+};
+
+function istRegelCode(code: string): code is RegelCode {
+  return Object.hasOwn(TEXTE, code);
+}
+
+/**
+ * Allgemeiner Text zu einem Feldfehler. Codes von Regeln über mehrere Felder (z. B.
+ * {@code LaufzeitendeNachBeginn}) gehören zum Formular, das sie zeigt; ohne eigenen Text dort steht
+ * „Bitte prüfe diese Eingabe.“.
+ */
+export function feldfehlerText({
+  code,
+  parameter,
+}: Pick<Feldfehler, 'code' | 'parameter'>): string {
+  return istRegelCode(code) ? TEXTE[code](parameter ?? {}) : ALLGEMEIN;
+}

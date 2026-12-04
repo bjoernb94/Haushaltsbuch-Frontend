@@ -1,0 +1,204 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Feldfehler } from '../../core/api/api';
+import { anfragePruefen } from '../../core/pruefung/pruefung';
+import { FEHLER_FELDER, fehlerFokussieren, Formularfehler, nachDemKlick } from './formularfehler';
+
+type Feld = 'datum' | 'betrag' | 'zeile.0' | 'zeile.1';
+
+/** Formular mit Datum und Betrag der Wiederaufnahme, Pfade wie im Backend. */
+function formular(text?: (feld: Feld, fehler: Feldfehler) => string | undefined) {
+  const werte = { datum: '', betrag: '' };
+  const zusatz: Feldfehler[] = [];
+  const fehler = new Formularfehler<Feld>({
+    pruefen: () => [
+      ...anfragePruefen('VertragWiederaufnahme', {
+        version: 1,
+        datum: werte.datum || null,
+        betrag: werte.betrag ? { wert: Number(werte.betrag), waehrung: 'EUR' } : null,
+      }),
+      ...zusatz,
+    ],
+    feld: (pfad) => {
+      if (pfad === 'datum' || pfad.startsWith('betrag')) {
+        return pfad.startsWith('betrag') ? 'betrag' : 'datum';
+      }
+      const zeile = /^zeilen\[(\d)\]$/.exec(pfad);
+      return zeile ? (`zeile.${zeile[1]}` as Feld) : undefined;
+    },
+    text,
+  });
+  return { werte, zusatz, fehler };
+}
+
+function antwort(...felder: Partial<Feldfehler>[]): HttpErrorResponse {
+  return new HttpErrorResponse({
+    status: 400,
+    error: { code: 'VALIDIERUNG', felder: felder.map((f) => ({ parameter: {}, ...f })) },
+  });
+}
+
+describe('Formularfehler', () => {
+  it('prüft ein Feld beim Verlassen nur, wenn es geändert wurde', () => {
+    const { fehler } = formular();
+    fehler.verlassen('datum');
+    expect(fehler.texte().size).toBe(0);
+
+    fehler.geaendert('datum');
+    fehler.verlassen('datum');
+    expect(fehler.text('datum')).toBe('Bitte fülle dieses Feld aus.');
+    expect(fehler.text('betrag')).toBeNull();
+  });
+
+  it('prüft ein Feld mit Fehler bei jeder Änderung neu, eins ohne erst beim Verlassen', () => {
+    const { werte, fehler } = formular();
+    werte.betrag = '0';
+    fehler.geaendert('betrag');
+    expect(fehler.text('betrag')).toBeNull();
+    fehler.verlassen('betrag');
+    expect(fehler.text('betrag')).toBe('Der Betrag muss größer als 0 sein.');
+
+    werte.betrag = '1.234';
+    fehler.geaendert('betrag');
+    expect(fehler.text('betrag')).toBe('Höchstens 2 Nachkommastellen.');
+
+    werte.betrag = '12';
+    fehler.geaendert('betrag');
+    expect(fehler.text('betrag')).toBeNull();
+
+    werte.betrag = '0';
+    fehler.geaendert('betrag');
+    expect(fehler.text('betrag')).toBeNull();
+  });
+
+  it('prüft beim Absenden alle Felder; erst dann erscheint die Fehlerbox', () => {
+    const { werte, fehler } = formular();
+    werte.betrag = '0';
+    fehler.geaendert('betrag');
+    fehler.verlassen('betrag');
+    expect(fehler.hinweis('Allgemein')).toBeNull();
+
+    expect(fehler.absenden()).toBe(false);
+    expect(Object.fromEntries(fehler.texte())).toEqual({
+      datum: 'Bitte fülle dieses Feld aus.',
+      betrag: 'Der Betrag muss größer als 0 sein.',
+    });
+    expect(fehler.hinweis('Allgemein')).toBe(FEHLER_FELDER);
+
+    werte.datum = '2026-05-01';
+    fehler.geaendert('datum');
+    werte.betrag = '';
+    fehler.geaendert('betrag');
+    expect(fehler.texte().size).toBe(0);
+    expect(fehler.hinweis('Allgemein')).toBeNull();
+    expect(fehler.absenden()).toBe(true);
+  });
+
+  it('nimmt eigene Texte des Formulars, sonst die allgemeinen', () => {
+    const { fehler } = formular((feld, { code }) =>
+      feld === 'datum' && code === 'NotNull' ? 'Bitte gib das Datum ein.' : undefined,
+    );
+    fehler.antwort(
+      antwort({ feld: 'datum', code: 'NotNull' }, { feld: 'betrag', code: 'NotNull' }),
+    );
+    expect(fehler.text('datum')).toBe('Bitte gib das Datum ein.');
+    expect(fehler.text('betrag')).toBe('Bitte fülle dieses Feld aus.');
+  });
+
+  it('ordnet Fehler des Backends über den Pfad zu, auch mit Index; je Feld gilt der erste', () => {
+    const { fehler } = formular();
+    fehler.antwort(
+      antwort(
+        { feld: 'zeilen[1]', code: 'GueltigAbEindeutig' },
+        { feld: 'betrag.wert', code: 'Digits', parameter: { fraction: 2 } },
+        { feld: 'betrag', code: 'PositiverBetrag' },
+        { feld: 'unbekannt', code: 'NotNull' },
+      ),
+    );
+    expect(Object.fromEntries(fehler.texte())).toEqual({
+      'zeile.1': 'Bitte prüfe diese Eingabe.',
+      betrag: 'Höchstens 2 Nachkommastellen.',
+    });
+    expect(fehler.hinweis('Allgemein')).toBe(FEHLER_FELDER);
+  });
+
+  it('Fehler des Backends geht dem eigenen vor, bis man das Feld ändert', () => {
+    const { werte, fehler } = formular();
+    fehler.antwort(antwort({ feld: 'datum', code: 'NachVertragsende' }));
+    fehler.geaendert('betrag');
+    expect(fehler.text('datum')).toBe('Bitte prüfe diese Eingabe.');
+
+    fehler.geaendert('datum');
+    expect(fehler.text('datum')).toBeNull();
+
+    werte.datum = '2026-05-01';
+    fehler.antwort(antwort({ feld: 'datum', code: 'NachVertragsende' }));
+    werte.datum = '';
+    expect(fehler.absenden()).toBe(false);
+    expect(fehler.text('datum')).toBe('Bitte prüfe diese Eingabe.');
+    fehler.geaendert('datum');
+    expect(fehler.text('datum')).toBe('Bitte fülle dieses Feld aus.');
+  });
+
+  it('zeigt einen Fehler ohne passendes Feld in der Box, bis man etwas ändert', () => {
+    const { fehler } = formular();
+    fehler.antwort(new HttpErrorResponse({ status: 500 }));
+    expect(fehler.texte().size).toBe(0);
+    expect(fehler.hinweis('Speichern ging nicht.')).toBe('Speichern ging nicht.');
+    fehler.geaendert('betrag');
+    expect(fehler.hinweis('Speichern ging nicht.')).toBeNull();
+  });
+
+  it('entfernt Fehler ausgeblendeter Felder und benennt Zeilen um', () => {
+    const { fehler } = formular();
+    fehler.antwort(
+      antwort(
+        { feld: 'zeilen[0]', code: 'A' },
+        { feld: 'zeilen[1]', code: 'B' },
+        { feld: 'datum', code: 'C' },
+      ),
+    );
+    fehler.umbenennen((feld) =>
+      feld === 'zeile.0' ? null : feld === 'zeile.1' ? 'zeile.0' : feld,
+    );
+    expect([...fehler.texte().keys()]).toEqual(['zeile.0', 'datum']);
+    fehler.entfernen(['datum']);
+    expect([...fehler.texte().keys()]).toEqual(['zeile.0']);
+  });
+});
+
+describe('fehlerFokussieren', () => {
+  it('fokussiert das erste Feld mit Fehler, sonst die Fehlerbox', () => {
+    const wurzel = document.createElement('form');
+    wurzel.innerHTML = `
+      <div data-fehlerbox tabindex="-1"></div>
+      <input id="a" />
+      <input id="b" aria-invalid="true" />
+      <input id="c" aria-invalid="true" />`;
+    document.body.append(wurzel);
+    fehlerFokussieren(wurzel);
+    expect(document.activeElement?.id).toBe('b');
+
+    wurzel
+      .querySelectorAll('[aria-invalid]')
+      .forEach((feld) => feld.removeAttribute('aria-invalid'));
+    fehlerFokussieren(wurzel);
+    expect(document.activeElement?.hasAttribute('data-fehlerbox')).toBe(true);
+    wurzel.remove();
+  });
+});
+
+describe('nachDemKlick', () => {
+  it('ruft sofort auf, bei gedrückter Taste erst nach dem Klick', async () => {
+    const aufrufe: string[] = [];
+    nachDemKlick(() => aufrufe.push('sofort'));
+    expect(aufrufe).toEqual(['sofort']);
+
+    document.dispatchEvent(new Event('pointerdown'));
+    nachDemKlick(() => aufrufe.push('verlassen'));
+    expect(aufrufe).toEqual(['sofort']);
+    document.dispatchEvent(new Event('pointerup'));
+    aufrufe.push('klick');
+    await new Promise((fertig) => setTimeout(fertig));
+    expect(aufrufe).toEqual(['sofort', 'klick', 'verlassen']);
+  });
+});

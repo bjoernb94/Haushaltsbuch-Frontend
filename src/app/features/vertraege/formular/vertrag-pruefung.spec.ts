@@ -1,15 +1,56 @@
-import { VertragAntwort } from '../../../core/api/api';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Feldfehler, VertragAntwort } from '../../../core/api/api';
+import { Formularfehler } from '../../../shared/formular/formularfehler';
+import { verbleibendeUnterbrechungen } from './unterbrechungen';
 import {
   anfrageAus,
   prozentLesen,
   vorschauAus,
   betragLesen,
-  feldfehlerTexte,
+  formularFeld,
   OHNE_STEIGERUNG,
-  vertragPruefen,
+  vertragFehlerText,
+  VertragFeld,
+  vertragPruefen as feldfehlerVorab,
   VertragWerte,
   werteAus,
 } from './vertrag-pruefung';
+
+/** Der Baustein, wie das Formular ihn einrichtet. */
+function formularfehler(
+  pruefen: () => Feldfehler[],
+  gespeichert: VertragAntwort | null = null,
+  w?: Pick<VertragWerte, 'entfernteUnterbrechungen'>,
+) {
+  return new Formularfehler<VertragFeld>({
+    pruefen,
+    feld: formularFeld,
+    text: (feld, fehler) =>
+      vertragFehlerText(
+        feld,
+        fehler,
+        verbleibendeUnterbrechungen(gespeichert, w?.entfernteUnterbrechungen ?? []),
+      ),
+  });
+}
+
+/** Texte je Feld, wenn das Formular mit diesen Werten abgesendet wird. */
+function vertragPruefen(w: VertragWerte, gespeichert: VertragAntwort | null = null) {
+  const fehler = formularfehler(() => feldfehlerVorab(w, gespeichert), gespeichert);
+  fehler.absenden();
+  return fehler.texte();
+}
+
+/** Texte je Feld zu den Feldfehlern einer Antwort VALIDIERUNG. */
+function feldfehlerTexte(
+  felder: Feldfehler[],
+  gespeichert: VertragAntwort | null = null,
+  w?: Pick<VertragWerte, 'entfernteUnterbrechungen'>,
+) {
+  const fehler = formularfehler(() => [], gespeichert, w);
+  fehler.antwort(new HttpErrorResponse({ status: 400, error: { code: 'VALIDIERUNG', felder } }));
+  return fehler.texte();
+}
 
 const LEER: VertragWerte = {
   anbieter: '',
@@ -99,16 +140,21 @@ describe('vertragPruefen', () => {
       'Bitte eine Zahl von 1 bis 100 mit höchstens einer Nachkommastelle.',
     );
     expect(vertragPruefen({ ...PFLICHT, anteilProzent: '' }).size).toBe(0);
-    expect(vertragPruefen({ ...PFLICHT, anteilProzent: '150' }).size).toBe(0);
+  });
+
+  it('prüft die Feldregeln der Anfrage, z. B. den Anteil bis 100 %', () => {
+    expect(vertragPruefen({ ...PFLICHT, anteilProzent: '150' }).get('anteilProzent')).toBe(
+      'Bitte eine Zahl von 1 bis 100 mit höchstens einer Nachkommastelle.',
+    );
   });
 
   it('meldet alle leeren Pflichtfelder, Text bei Leerzeichen genügt nicht', () => {
-    expect([...vertragPruefen({ ...LEER, anbieter: '  ' }).keys()]).toEqual([
+    expect([...vertragPruefen({ ...LEER, anbieter: '  ' }).keys()].sort()).toEqual([
       'anbieter',
-      'kategorieId',
-      'betrag',
-      'zahlweise',
       'beginn',
+      'betrag',
+      'kategorieId',
+      'zahlweise',
     ]);
   });
 
@@ -128,11 +174,11 @@ describe('vertragPruefen', () => {
           { gueltigAb: '2026-06-01', betrag: '12.50', automatisch: false },
         ],
       });
-      expect([...fehler.entries()]).toEqual([
-        ['preise.0.gueltigAb', 'Bitte gib an, ab wann dieser Preis gilt.'],
-        ['preise.0.betrag', 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.'],
-        ['preise.1.betrag', 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.'],
-      ]);
+      expect(Object.fromEntries(fehler)).toEqual({
+        'preise.0.gueltigAb': 'Bitte gib an, ab wann dieser Preis gilt.',
+        'preise.0.betrag': 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.',
+        'preise.1.betrag': 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.',
+      });
     });
 
     it('der Betrag braucht kein Datum, er gilt ab Vertragsbeginn', () => {
@@ -144,10 +190,10 @@ describe('vertragPruefen', () => {
   describe('Preissteigerung', () => {
     it('verlangt Wert und Datum nur mit eingeschaltetem Schalter', () => {
       expect(vertragPruefen(PFLICHT).size).toBe(0);
-      expect([...vertragPruefen({ ...PFLICHT, steigt: true }).entries()]).toEqual([
-        ['steigerungswert', 'Bitte gib an, um wie viel der Preis steigt.'],
-        ['naechsteErhoehungAm', 'Bitte gib an, wann der Preis zum ersten Mal steigt.'],
-      ]);
+      expect(Object.fromEntries(vertragPruefen({ ...PFLICHT, steigt: true }))).toEqual({
+        steigerungswert: 'Bitte gib an, um wie viel der Preis steigt.',
+        naechsteErhoehungAm: 'Bitte gib an, wann der Preis zum ersten Mal steigt.',
+      });
       const regel = { steigerungswert: '2,5', naechsteErhoehungAm: '2027-01-01' };
       expect(vertragPruefen({ ...PFLICHT, steigt: true, ...regel }).size).toBe(0);
     });
@@ -163,7 +209,7 @@ describe('vertragPruefen', () => {
   });
 
   describe('Einmalkosten', () => {
-    it('verlangt in jeder Zeile Wofür, Betrag und Fällig am', () => {
+    it('verlangt in jeder Zeile Wofür, Fällig am und einen Betrag größer 0', () => {
       const fehler = vertragPruefen({
         ...PFLICHT,
         einmalkosten: [
@@ -172,23 +218,22 @@ describe('vertragPruefen', () => {
           { bezeichnung: 'Anschluss', betrag: 'abc', faelligAm: '2026-03-01' },
         ],
       });
-      expect([...fehler.entries()]).toEqual([
-        ['einmalkosten.0.bezeichnung', 'Bitte gib an, wofür die Kosten anfallen.'],
-        ['einmalkosten.0.betrag', 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.'],
-        ['einmalkosten.0.faelligAm', 'Bitte gib an, wann die Kosten fällig sind.'],
-        ['einmalkosten.2.betrag', 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.'],
-      ]);
+      expect(Object.fromEntries(fehler)).toEqual({
+        'einmalkosten.0.bezeichnung': 'Bitte gib an, wofür die Kosten anfallen.',
+        'einmalkosten.0.betrag': 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.',
+        'einmalkosten.0.faelligAm': 'Bitte gib an, wann die Kosten fällig sind.',
+        'einmalkosten.1.betrag': 'Der Betrag muss größer als 0 sein.',
+        'einmalkosten.2.betrag': 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.',
+      });
     });
   });
 
-  it('überlässt fachliche Regeln dem Backend, auch Beträge nicht größer 0', () => {
-    const werte = {
-      ...PFLICHT,
-      betrag: '-1',
-      beginn: '2027-01-01',
-      laufzeitende: '2026-01-01',
-    };
+  it('prüft Feldregeln wie Beträge größer 0, Regeln über mehrere Felder nur das Backend', () => {
+    const werte = { ...PFLICHT, beginn: '2027-01-01', laufzeitende: '2026-01-01' };
     expect(vertragPruefen(werte).size).toBe(0);
+    expect(Object.fromEntries(vertragPruefen({ ...werte, betrag: '-1' }))).toEqual({
+      betrag: 'Der Betrag muss größer als 0 sein.',
+    });
   });
 
   it.each(['abc', '12.50', '1,2,3'])('meldet den nicht lesbaren Betrag „%s“', (betrag) => {
@@ -448,7 +493,7 @@ describe('feldfehlerTexte', () => {
     [
       'einmalkosten[0].faelligAm',
       'PlausiblesDatum',
-      {},
+      { von: '1900-01-01', bis: '2199-12-31' },
       'einmalkosten.0.faelligAm',
       'Bitte gib ein Datum zwischen dem 01.01.1900 und dem 31.12.2199 ein.',
     ],
@@ -498,7 +543,7 @@ describe('feldfehlerTexte', () => {
     [
       'preisgarantieBis',
       'PlausiblesDatum',
-      {},
+      { von: '1900-01-01', bis: '2199-12-31' },
       'preisgarantieBis',
       'Bitte gib ein Datum zwischen dem 01.01.1900 und dem 31.12.2199 ein.',
     ],
@@ -522,7 +567,7 @@ describe('feldfehlerTexte', () => {
     [
       'beginn',
       'PlausiblesDatum',
-      {},
+      { von: '1900-01-01', bis: '2199-12-31' },
       'beginn',
       'Bitte gib ein Datum zwischen dem 01.01.1900 und dem 31.12.2199 ein.',
     ],

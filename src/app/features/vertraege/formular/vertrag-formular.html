@@ -7,6 +7,7 @@
   [attr.aria-label]="name() && name() + ' bearbeiten'"
   [formGroup]="formular"
   (ngSubmit)="absenden()"
+  (focusout)="feldVerlassen($event)"
   novalidate
 >
   <app-tabliste
@@ -20,7 +21,7 @@
   />
 
   @if (hinweis(); as text) {
-    <div class="hinweis" tabindex="-1">
+    <div class="hinweis" tabindex="-1" data-fehlerbox>
       <app-hinweis-box [text]="text" />
     </div>
   }
