@@ -9,6 +9,7 @@ import {
   VertragVorschauAnfrage,
   VertragVorschauAntwort,
 } from '../../../core/api/api';
+import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import { INFO_RUNDUNG, INFO_RUNDUNG_PROGNOSE } from '../vertrag-texte';
 import { VertragEingabe, VertragService } from '../vertrag.service';
@@ -171,12 +172,17 @@ async function erstellen() {
 
 describe('VertragFormular', () => {
   const vorschau = vi.fn<(a: VertragVorschauAnfrage) => unknown>();
+  const melden = vi.fn();
 
   beforeEach(() => {
     vorschau.mockReset();
     vorschau.mockReturnValue(NEVER);
+    melden.mockReset();
     TestBed.configureTestingModule({
-      providers: [{ provide: VertragService, useValue: { vorschau } }],
+      providers: [
+        { provide: VertragService, useValue: { vorschau } },
+        { provide: Benachrichtigungen, useValue: { melden } },
+      ],
     });
   });
   afterEach(() => document.body.replaceChildren());
@@ -572,21 +578,34 @@ describe('VertragFormular', () => {
   });
 
   it.each([
-    ['Serverfehler', new HttpErrorResponse({ status: 500, error: { code: 'INTERNER_FEHLER' } })],
-    ['keine Verbindung', new HttpErrorResponse({ status: 0 })],
-    ['Fehler ohne passendes Feld', validierung(['unbekannt', 'Regel'])],
-  ])('%s: allgemeiner Text, Fokus auf der Box', async (_, fehler) => {
-    const { host, fixture, el, setzen, box } = await erstellen();
+    [
+      'Serverfehler',
+      new HttpErrorResponse({ status: 500, error: { code: 'INTERNER_FEHLER' } }),
+      'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+    ],
+    [
+      'keine Verbindung',
+      new HttpErrorResponse({ status: 0 }),
+      'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+    ],
+    [
+      'Fehler ohne passendes Feld',
+      validierung(['unbekannt', 'Regel']),
+      'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+    ],
+  ])('%s: Fehler-Toast statt Box, der Fokus bleibt', async (_, fehler, text) => {
+    const { host, fixture, el, box } = await erstellen();
+    const vorher = document.activeElement;
     host.fehler.set(fehler);
     await fixture.whenStable();
-    expect(box()).toBe(
-      'Der Vertrag konnte nicht gespeichert werden. Bitte versuche es später erneut.',
-    );
-    expect(document.activeElement).toBe(el.querySelector('.hinweis'));
-
-    setzen('notiz', 'x');
-    await fixture.whenStable();
+    expect(melden).toHaveBeenCalledExactlyOnceWith({
+      art: 'fehler',
+      titel: 'Der Vertrag konnte nicht gespeichert werden.',
+      text,
+    });
     expect(box()).toBeUndefined();
+    expect(el.querySelector('[aria-invalid="true"]')).toBeNull();
+    expect(document.activeElement).toBe(vorher);
   });
 
   it('Schalter wie im Design System: die ganze Zeile schaltet, der Name ist nur der Titel', async () => {

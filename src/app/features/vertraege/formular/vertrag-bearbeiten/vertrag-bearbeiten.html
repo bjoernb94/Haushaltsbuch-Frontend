@@ -21,9 +21,9 @@
 
   <div class="inhalt">
     <p class="name">{{ name() }}</p>
-    @if (ladefehler()) {
+    @if (ladefehler(); as grund) {
       <app-hinweis-box
-        text="Die Kategorien konnten nicht geladen werden."
+        [text]="'Die Kategorien konnten nicht geladen werden. ' + grund"
         aktionText="Erneut versuchen"
         (aktion)="laden()"
       />

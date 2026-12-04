@@ -154,8 +154,11 @@ test.describe('Vertrag löschen', () => {
     );
     await loeschenBestaetigen(page);
     // Fehler bleiben stehen, bis man sie schließt.
-    await expect(toasts(page).getByRole('alert')).toHaveText(
-      'Fehler: Der Vertrag konnte nicht gelöscht werden. Bitte versuche es später erneut.',
+    await expect(toasts(page).getByRole('alert')).toContainText(
+      'Fehler: Der Vertrag konnte nicht gelöscht werden.',
+    );
+    await expect(toasts(page).getByRole('alert')).toContainText(
+      'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
     );
     await expect(page.getByText('English detail')).toHaveCount(0);
 

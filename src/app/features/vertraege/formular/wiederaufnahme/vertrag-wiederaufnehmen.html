@@ -30,9 +30,9 @@
         }
       </div>
 
-      @if (seite.fehler()) {
+      @if (seite.fehler(); as grund) {
         <app-hinweis-box
-          text="Der Vertrag konnte nicht geladen werden."
+          [text]="'Der Vertrag konnte nicht geladen werden. ' + grund"
           aktionText="Erneut versuchen"
           (aktion)="seite.laden()"
         />
@@ -41,7 +41,6 @@
           [formular]="formular"
           [vertrag]="v"
           [fehler]="fehler()"
-          [allgemeinerFehler]="allgemeinerFehler()"
           [sendet]="sendet()"
           (absenden)="absenden()"
           (abbrechen)="abbrechen()"

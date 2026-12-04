@@ -1,8 +1,8 @@
 <h1 class="nur-mobil">Verträge</h1>
 
-@if (fehler()) {
+@if (fehler(); as grund) {
   <app-hinweis-box
-    text="Die Verträge konnten nicht geladen werden."
+    [text]="'Die Verträge konnten nicht geladen werden. ' + grund"
     aktionText="Erneut versuchen"
     (aktion)="laden()"
   />

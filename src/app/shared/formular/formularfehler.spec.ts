@@ -75,21 +75,21 @@ describe('Formularfehler', () => {
     werte.betrag = '0';
     fehler.geaendert('betrag');
     fehler.verlassen('betrag');
-    expect(fehler.hinweis('Allgemein')).toBeNull();
+    expect(fehler.hinweis()).toBeNull();
 
     expect(fehler.absenden()).toBe(false);
     expect(Object.fromEntries(fehler.texte())).toEqual({
       datum: 'Bitte fülle dieses Feld aus.',
       betrag: 'Der Betrag muss größer als 0 sein.',
     });
-    expect(fehler.hinweis('Allgemein')).toBe(FEHLER_FELDER);
+    expect(fehler.hinweis()).toBe(FEHLER_FELDER);
 
     werte.datum = '2026-05-01';
     fehler.geaendert('datum');
     werte.betrag = '';
     fehler.geaendert('betrag');
     expect(fehler.texte().size).toBe(0);
-    expect(fehler.hinweis('Allgemein')).toBeNull();
+    expect(fehler.hinweis()).toBeNull();
     expect(fehler.absenden()).toBe(true);
   });
 
@@ -118,7 +118,7 @@ describe('Formularfehler', () => {
       'zeile.1': 'Bitte prüfe diese Eingabe.',
       betrag: 'Höchstens 2 Nachkommastellen.',
     });
-    expect(fehler.hinweis('Allgemein')).toBe(FEHLER_FELDER);
+    expect(fehler.hinweis()).toBe(FEHLER_FELDER);
   });
 
   it('Fehler des Backends geht dem eigenen vor, bis man das Feld ändert', () => {
@@ -139,13 +139,13 @@ describe('Formularfehler', () => {
     expect(fehler.text('datum')).toBe('Bitte fülle dieses Feld aus.');
   });
 
-  it('zeigt einen Fehler ohne passendes Feld in der Box, bis man etwas ändert', () => {
+  it('lässt einen Fehler ohne passendes Feld der Seite (Toast) und zeigt keine Box', () => {
     const { fehler } = formular();
-    fehler.antwort(new HttpErrorResponse({ status: 500 }));
+    expect(fehler.antwort(new HttpErrorResponse({ status: 500 }))).toBe(false);
+    expect(fehler.antwort(antwort({ feld: 'unbekannt', code: 'NotNull' }))).toBe(false);
     expect(fehler.texte().size).toBe(0);
-    expect(fehler.hinweis('Speichern ging nicht.')).toBe('Speichern ging nicht.');
-    fehler.geaendert('betrag');
-    expect(fehler.hinweis('Speichern ging nicht.')).toBeNull();
+    expect(fehler.hinweis()).toBeNull();
+    expect(fehler.antwort(antwort({ feld: 'datum', code: 'NotNull' }))).toBe(true);
   });
 
   it('entfernt Fehler ausgeblendeter Felder und benennt Zeilen um', () => {

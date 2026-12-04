@@ -29,6 +29,8 @@ export interface FormularfehlerOptionen<F extends string> {
  *   Satz; die Texte stehen an den Feldern, den Fokus setzt {@link fehlerFokussieren}.</li>
  *   <li>Fehler des Backends ({@link antwort}) werden über ihren Pfad den Feldern zugeordnet, auch Regeln über
  *   mehrere Felder; sie verschwinden, wenn man das Feld ändert.</li>
+ *   <li>Ein Fehler ohne Feld (z. B. Server nicht erreichbar) kommt nicht ins Formular: Die Seite meldet ihn als
+ *   Fehler-Toast mit {@code fehlerText()} aus {@code core/fehler}.</li>
  * </ul>
  * Geprüft werden nur Feldregeln aus der OpenAPI und was das Formular selbst nicht lesen kann; Regeln über mehrere
  * Felder meldet nur das Backend.
@@ -38,8 +40,6 @@ export class Formularfehler<F extends string> {
   private readonly bearbeitet = new Set<F>();
   private readonly eigene = signal<ReadonlyMap<F, Feldfehler>>(new Map());
   private readonly vomServer = signal<ReadonlyMap<F, Feldfehler>>(new Map());
-  /** Fehler der letzten Antwort, der zu keinem Feld gehört (z. B. Serverfehler, keine Verbindung). */
-  private readonly allgemein = signal(false);
   private readonly abgesendet = signal(false);
 
   constructor(private readonly optionen: FormularfehlerOptionen<F>) {}
@@ -57,16 +57,10 @@ export class Formularfehler<F extends string> {
     return texte;
   });
 
-  /**
-   * Text der Fehlerbox: nach dem Absenden {@link FEHLER_FELDER}, solange Felder Fehler haben, sonst
-   * {@code allgemeinText} bei einem Fehler ohne Feld; {@code null} ohne Fehler.
-   */
-  hinweis(allgemeinText: string): string | null {
-    if (this.abgesendet() && this.texte().size) {
-      return FEHLER_FELDER;
-    }
-    return this.allgemein() ? allgemeinText : null;
-  }
+  /** Text der Fehlerbox: nach dem Absenden {@link FEHLER_FELDER}, solange Felder Fehler haben, sonst {@code null}. */
+  readonly hinweis = computed(() =>
+    this.abgesendet() && this.texte().size ? FEHLER_FELDER : null,
+  );
 
   text(feld: F): string | null {
     return this.texte().get(feld) ?? null;
@@ -75,7 +69,6 @@ export class Formularfehler<F extends string> {
   /** Das Feld hat sich geändert: Fehler des Backends daran verschwindet, ein eigener wird neu geprüft. */
   geaendert(feld: F): void {
     this.bearbeitet.add(feld);
-    this.allgemein.set(false);
     if (this.vomServer().has(feld)) {
       this.vomServer.update((fehler) => ohne(fehler, [feld]));
     }
@@ -94,26 +87,24 @@ export class Formularfehler<F extends string> {
   /** Prüft alle Felder; {@code true}, wenn keines einen Fehler hat und das Formular senden darf. */
   absenden(): boolean {
     this.abgesendet.set(true);
-    this.allgemein.set(false);
     const fehler = this.zuordnen(this.optionen.pruefen());
     this.eigene.set(fehler);
     return fehler.size === 0;
   }
 
   /**
-   * Fehlerantwort des Backends: {@code felder} an die Felder, sonst ein allgemeiner Fehler (auch wenn kein
-   * Feldfehler zu einem Feld passt).
+   * Fehlerantwort des Backends: {@code felder} an die Felder. {@code false}, wenn kein Fehler zu einem Feld passt;
+   * dann meldet die Seite ihn als Fehler-Toast.
    */
-  antwort(error: unknown): void {
+  antwort(error: unknown): boolean {
     const fehler = this.zuordnen(problemFelder(error));
     this.abgesendet.set(true);
     this.vomServer.set(fehler);
-    this.allgemein.set(fehler.size === 0);
+    return fehler.size > 0;
   }
 
   /** Felder, die nicht mehr zu sehen sind, verlieren ihre Fehler. */
   entfernen(felder: readonly F[]): void {
-    this.allgemein.set(false);
     for (const feld of felder) {
       this.bearbeitet.delete(feld);
     }
@@ -126,7 +117,6 @@ export class Formularfehler<F extends string> {
    * {@code null} entfernt das Feld.
    */
   umbenennen(neu: (feld: F) => F | null): void {
-    this.allgemein.set(false);
     const bearbeitet = [...this.bearbeitet];
     this.bearbeitet.clear();
     for (const feld of bearbeitet) {
@@ -181,8 +171,8 @@ function umbenannt<F, W>(fehler: ReadonlyMap<F, W>, neu: (feld: F) => F | null):
 }
 
 /**
- * Fokus aufs erste Feld mit Fehler ({@code aria-invalid="true"}) in {@code wurzel}; gibt es keines (Fehler ohne
- * Feld), auf die Fehlerbox ({@code data-fehlerbox}, mit {@code tabindex="-1"}).
+ * Fokus aufs erste Feld mit Fehler ({@code aria-invalid="true"}) in {@code wurzel}; gibt es keines (z. B. ein Fehler
+ * an einem Feld, das ausgeblendet ist), auf die Fehlerbox ({@code data-fehlerbox}, mit {@code tabindex="-1"}).
  */
 export function fehlerFokussieren(wurzel: HTMLElement): void {
   const ziel =

@@ -4,6 +4,7 @@ import { Location } from '@angular/common';
 import { provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { Systemstatus, SystemstatusService } from '../../../core/systemstatus/systemstatus.service';
 import { LoginSeite } from './login-seite';
 
@@ -13,9 +14,11 @@ describe('LoginSeite', () => {
   let anmelden: ReturnType<typeof vi.fn>;
   let navigiert: ReturnType<typeof vi.spyOn>;
   let systemstatus: BehaviorSubject<Systemstatus>;
+  const melden = vi.fn();
 
   beforeEach(async () => {
     anmelden = vi.fn(() => of(undefined));
+    melden.mockReset();
     systemstatus = new BehaviorSubject<Systemstatus>({
       backend: true,
       datenbank: true,
@@ -29,6 +32,7 @@ describe('LoginSeite', () => {
           { path: 'impressum', children: [] },
         ]),
         { provide: AuthService, useValue: { anmelden } },
+        { provide: Benachrichtigungen, useValue: { melden } },
         { provide: SystemstatusService, useValue: { beobachten: () => systemstatus } },
       ],
     }).compileComponents();
@@ -159,11 +163,14 @@ describe('LoginSeite', () => {
     expect(fehlertext()).toBeUndefined();
   });
 
-  it('bittet bei nicht erreichbarem Keycloak, es später erneut zu versuchen', async () => {
+  it('meldet nicht erreichbares Keycloak als Fehler-Toast', async () => {
     await ablehnen(503, { code: 'KEYCLOAK_NICHT_ERREICHBAR' });
-    expect(fehlertext()).toBe(
-      'Die Anmeldung ist gerade nicht möglich. Bitte versuche es später erneut.',
-    );
+    expect(fehlertext()).toBeUndefined();
+    expect(melden).toHaveBeenCalledExactlyOnceWith({
+      art: 'fehler',
+      titel: 'Die Anmeldung ist fehlgeschlagen.',
+      text: 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+    });
     expect(felderMarkiert()).toEqual([false, false]);
   });
 
@@ -172,17 +179,27 @@ describe('LoginSeite', () => {
     expect(fehlertext()).toBe('Bitte gib E-Mail-Adresse und Passwort ein.');
   });
 
-  it('zeigt bei unbekanntem oder fehlendem Code den allgemeinen Text, nie detail', async () => {
-    const allgemein = 'Die Anmeldung ist gerade nicht möglich. Bitte versuche es später erneut.';
-
-    await ablehnen(500, { code: 'INTERNER_FEHLER', detail: 'Unexpected error.' });
-    expect(fehlertext()).toBe(allgemein);
-
-    await ablehnen(401, { detail: 'Invalid credentials.' });
-    expect(fehlertext()).toBe(allgemein);
-
-    await ablehnen(502, '<html>');
-    expect(fehlertext()).toBe(allgemein);
+  it.each([
+    [
+      500,
+      { code: 'INTERNER_FEHLER', detail: 'Unexpected error.' },
+      'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+    ],
+    [
+      401,
+      { detail: 'Invalid credentials.' },
+      'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+    ],
+    [502, '<html>', 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.'],
+    [0, null, 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.'],
+  ])('meldet %s ohne bekannten Code als Fehler-Toast, nie detail', async (status, error, text) => {
+    await ablehnen(status, error);
+    expect(fehlertext()).toBeUndefined();
+    expect(melden).toHaveBeenCalledExactlyOnceWith({
+      art: 'fehler',
+      titel: 'Die Anmeldung ist fehlgeschlagen.',
+      text,
+    });
   });
 
   it('markiert die Felder nur, wenn es an den Eingaben liegt', async () => {

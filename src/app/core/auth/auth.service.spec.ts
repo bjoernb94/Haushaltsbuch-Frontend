@@ -140,12 +140,18 @@ describe('AuthService', () => {
     expect(angemeldet).toBe(true);
     expect(auth.komponenten()).toEqual([]);
     expect(auth.komponentenFehler()).toBe(true);
+    expect(auth.komponentenFehlerGrund()).toBe('Es ist ein unerwarteter Fehler aufgetreten.');
+
+    auth.komponentenLaden().subscribe();
+    http.expectOne(KOMPONENTEN_URL).flush(null, { status: 502, statusText: 'Bad Gateway' });
+    expect(auth.komponentenFehlerGrund()).toBe('Der Server ist gerade nicht erreichbar.');
 
     auth.komponentenLaden().subscribe();
     http.expectOne(KOMPONENTEN_URL).flush({ komponenten: ['VERTRAGSUEBERSICHT'], version: 0 });
 
     expect(auth.komponenten()).toEqual(['VERTRAGSUEBERSICHT']);
     expect(auth.komponentenFehler()).toBe(false);
+    expect(auth.komponentenFehlerGrund()).toBeNull();
   });
 
   it('vergisst die Komponenten, wenn die Session endet', () => {

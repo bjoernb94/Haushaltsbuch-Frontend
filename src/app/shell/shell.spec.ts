@@ -32,6 +32,9 @@ describe('Shell', () => {
           useValue: {
             komponenten,
             komponentenFehler,
+            komponentenFehlerGrund: computed(() =>
+              komponentenFehler() ? 'Der Server ist gerade nicht erreichbar.' : null,
+            ),
             komponentenLaden,
             nutzer: signal({ vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' }),
             angemeldet: computed(() => true),
@@ -164,8 +167,8 @@ describe('Shell', () => {
   it('bietet nach einem Ladefehler einen neuen Versuch an', async () => {
     komponentenFehler.set(true);
     const element = await shell();
-    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
-      'Deine Bereiche konnten nicht geladen werden.',
+    expect(element.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+      'Deine Bereiche konnten nicht geladen werden. Der Server ist gerade nicht erreichbar.',
     );
 
     element.querySelector<HTMLButtonElement>('.ladefehler button')!.click();

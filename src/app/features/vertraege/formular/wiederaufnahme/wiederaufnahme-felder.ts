@@ -11,7 +11,6 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Verlaengerung, VertragAntwort } from '../../../../core/api/api';
 import { waehrungZeichen } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
-import { HinweisBox } from '../../../../shared/hinweis-box/hinweis-box';
 import { fristenMit, VERLAENGERUNGEN } from '../tab-laufzeit/tab-laufzeit';
 import { betragEingabe } from '../vertrag-pruefung';
 import { WiederaufnahmeFeld } from './wiederaufnahme-pruefung';
@@ -32,9 +31,6 @@ export type WiederaufnahmeGruppe = ReturnType<typeof wiederaufnahmeGruppe>;
 /** Für Absende-Knöpfe außerhalb des Formulars ({@code form}-Attribut). */
 export const WIEDERAUFNAHME_FORMULAR_ID = 'wieder-formular';
 
-const FEHLER_SENDEN =
-  'Der Vertrag konnte nicht wieder aufgenommen werden. Bitte versuche es später erneut.';
-
 /**
  * Formular des Dialogs „Wieder aufnehmen“: Datum, „Laufzeit ab dann“ (nur bei kündbaren Verträgen)
  * und „Preis“, dazu die Knöpfe (bis 900 px in der Leiste des Dialogs). Werte und Fehler hält der
@@ -42,7 +38,7 @@ const FEHLER_SENDEN =
  */
 @Component({
   selector: 'app-wiederaufnahme-felder',
-  imports: [ReactiveFormsModule, HinweisBox],
+  imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './wiederaufnahme-felder.html',
   styleUrl: './wiederaufnahme-felder.scss',
@@ -53,15 +49,12 @@ export class WiederaufnahmeFelder {
   readonly formular = input.required<WiederaufnahmeGruppe>();
   readonly vertrag = input.required<VertragAntwort>();
   readonly fehler = input.required<ReadonlyMap<WiederaufnahmeFeld, string>>();
-  /** Fehler ohne Feld, z. B. Serverfehler oder keine Verbindung. */
-  readonly allgemeinerFehler = input(false);
   readonly sendet = input(false);
 
   readonly absenden = output();
   readonly abbrechen = output();
 
   protected readonly formularId = WIEDERAUFNAHME_FORMULAR_ID;
-  protected readonly fehlerSenden = FEHLER_SENDEN;
   protected readonly verlaengerungen = VERLAENGERUNGEN;
 
   protected readonly fruehestens = computed(() =>

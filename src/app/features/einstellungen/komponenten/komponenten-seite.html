@@ -13,7 +13,7 @@
     }
     @case ('fehler') {
       <app-hinweis-box
-        text="Deine Komponenten konnten nicht geladen werden."
+        [text]="'Deine Komponenten konnten nicht geladen werden. ' + ladefehler()"
         aktionText="Erneut versuchen"
         (aktion)="laden()"
       />

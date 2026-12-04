@@ -485,14 +485,17 @@ describe('Vertrag wieder aufnehmen', () => {
       expect(document.activeElement).toBe(feld('datum'));
     });
 
-    it('500: Hinweis im Dialog, er bleibt offen', async () => {
-      wiederaufnehmen.mockReturnValue(fehler(500, 'INTERN'));
+    it('500: Fehler-Toast, der Dialog bleibt offen', async () => {
+      wiederaufnehmen.mockReturnValue(fehler(500, 'INTERNER_FEHLER'));
       const { absenden, dialog, url } = await seite('/vertraege/stream/wiederaufnehmen');
       await absenden();
       expect(url()).toBe('/vertraege/stream/wiederaufnehmen');
-      expect(text(dialog()!.querySelector('.hinweis'))).toBe(
-        'Der Vertrag konnte nicht wieder aufgenommen werden. Bitte versuche es später erneut.',
-      );
+      expect(melden).toHaveBeenCalledExactlyOnceWith({
+        art: 'fehler',
+        titel: 'Der Vertrag konnte nicht wieder aufgenommen werden.',
+        text: 'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+      });
+      expect(dialog()!.querySelector('app-hinweis-box')).toBeNull();
     });
 
     it('409 KONFLIKT: schließt, lädt neu, Info wie beim Bearbeiten', async () => {

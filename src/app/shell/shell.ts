@@ -24,7 +24,7 @@ import { Hauptmenue } from './hauptmenue/hauptmenue';
 export class Shell {
   private readonly auth = inject(AuthService);
 
-  protected readonly komponentenFehler = this.auth.komponentenFehler;
+  protected readonly komponentenFehler = this.auth.komponentenFehlerGrund;
   protected readonly aktionen = inject(Seitenaktionen).aktionen;
 
   protected komponentenLaden(): void {

@@ -10,6 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Komponente, KomponentenAntwort } from '../../../core/api/api';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { fehlerGrund, fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
 import { KOMPONENTEN } from '../../../core/komponenten/komponente';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
@@ -41,6 +42,8 @@ export class KomponentenSeite {
   protected readonly komponenten = KOMPONENTEN;
 
   protected readonly zustand = signal<'laedt' | 'fehler' | 'da'>('laedt');
+  /** Grund des Ladefehlers ({@code fehlerGrund()}). */
+  protected readonly ladefehler = signal('');
   /** Der gespeicherte Stand samt {@code version}. */
   private readonly gespeichert = signal<KomponentenAntwort | null>(null);
   /** Was die Schalter zeigen: der gespeicherte Stand, während einer Anfrage schon mit der Änderung. */
@@ -66,7 +69,10 @@ export class KomponentenSeite {
           this.uebernehmen(antwort);
           this.zustand.set('da');
         },
-        error: () => this.zustand.set('fehler'),
+        error: (error: unknown) => {
+          this.ladefehler.set(fehlerGrund(error));
+          this.zustand.set('fehler');
+        },
       });
   }
 
@@ -130,11 +136,11 @@ export class KomponentenSeite {
       this.auth.komponentenLaden().subscribe();
       return;
     }
-    this.benachrichtigungen.melden({
-      art: 'fehler',
-      titel: `${eintrag.kurz} konnte nicht ${an ? 'eingeschaltet' : 'ausgeschaltet'} werden.`,
-      text: 'Bitte versuche es später erneut.',
-    });
+    fehlerMelden(
+      this.benachrichtigungen,
+      `${eintrag.kurz} konnte nicht ${an ? 'eingeschaltet' : 'ausgeschaltet'} werden.`,
+      error,
+    );
   }
 
   private uebernehmen(antwort: KomponentenAntwort): void {

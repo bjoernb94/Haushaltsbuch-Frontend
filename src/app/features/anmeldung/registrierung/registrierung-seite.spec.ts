@@ -208,20 +208,23 @@ describe('RegistrierungSeite', () => {
     expect(ungueltig('reg-email')).toBe(false);
   });
 
-  it('zeigt ohne Code den allgemeinen Text, auch bei Status 409', async () => {
+  it('meldet einen Fehler ohne Code als Fehler-Toast, auch bei Status 409', async () => {
     registrieren.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 409, error: { detail: 'x' } })),
     );
     await gueltigAusfuellen();
     await absenden();
 
-    expect(hinweis()).toBe(
-      'Die Registrierung ist gerade nicht möglich. Bitte versuche es später erneut.',
-    );
+    expect(hinweis()).toBeUndefined();
+    expect(melden).toHaveBeenCalledExactlyOnceWith({
+      art: 'fehler',
+      titel: 'Das Konto konnte nicht angelegt werden.',
+      text: 'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+    });
     expect(ungueltig('reg-email')).toBe(false);
   });
 
-  it('bittet bei nicht erreichbarem Keycloak, es später erneut zu versuchen', async () => {
+  it('meldet nicht erreichbares Keycloak als Fehler-Toast', async () => {
     registrieren.mockReturnValue(
       throwError(
         () => new HttpErrorResponse({ status: 503, error: { code: 'KEYCLOAK_NICHT_ERREICHBAR' } }),
@@ -230,9 +233,12 @@ describe('RegistrierungSeite', () => {
     await gueltigAusfuellen();
     await absenden();
 
-    expect(hinweis()).toBe(
-      'Die Registrierung ist gerade nicht möglich. Bitte versuche es später erneut.',
-    );
+    expect(hinweis()).toBeUndefined();
+    expect(melden).toHaveBeenCalledExactlyOnceWith({
+      art: 'fehler',
+      titel: 'Das Konto konnte nicht angelegt werden.',
+      text: 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+    });
     expect(ungueltig('reg-email')).toBe(false);
   });
 

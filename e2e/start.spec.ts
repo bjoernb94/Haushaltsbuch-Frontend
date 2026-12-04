@@ -208,7 +208,7 @@ test.describe('Vertragskachel', () => {
     await page.goto('/start');
 
     await expect(kachel(page).getByRole('alert')).toHaveText(
-      'Die Vertragsübersicht konnte nicht geladen werden.',
+      'Die Vertragsübersicht konnte nicht geladen werden. Es ist ein unerwarteter Fehler aufgetreten.',
     );
 
     scheitert = false;

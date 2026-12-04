@@ -9,6 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { VertragsuebersichtAntwort } from '../../../core/api/api';
+import { fehlerGrund } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
 import { Chip } from '../../../shared/chip/chip';
 import { BetraegePipe, BetragPipe } from '../../../shared/format/betrag.pipe';
@@ -38,7 +39,8 @@ export class VertragKachel {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly uebersicht = signal<VertragsuebersichtAntwort | null>(null);
-  protected readonly fehler = signal(false);
+  /** Grund des Ladefehlers ({@code fehlerGrund()}), sonst {@code null}. */
+  protected readonly fehler = signal<string | null>(null);
   /** Komponente inzwischen abbestellt: keine Fehlermeldung, die Kachel verschwindet. */
   protected readonly keinZugriff = signal(false);
 
@@ -65,7 +67,7 @@ export class VertragKachel {
   }
 
   protected laden(): void {
-    this.fehler.set(false);
+    this.fehler.set(null);
     this.vertraege
       .uebersicht()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -74,7 +76,7 @@ export class VertragKachel {
         error: (error: unknown) =>
           problemCode(error) === 'KEIN_ZUGRIFF'
             ? this.keinZugriff.set(true)
-            : this.fehler.set(true),
+            : this.fehler.set(fehlerGrund(error)),
       });
   }
 }

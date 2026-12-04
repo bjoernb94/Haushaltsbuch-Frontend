@@ -5,12 +5,6 @@
   (ngSubmit)="absenden.emit()"
   novalidate
 >
-  @if (allgemeinerFehler()) {
-    <div class="hinweis" tabindex="-1">
-      <app-hinweis-box [text]="fehlerSenden" />
-    </div>
-  }
-
   <div class="feld">
     <label for="wieder-datum">Wieder aufgenommen am *</label>
     <input
