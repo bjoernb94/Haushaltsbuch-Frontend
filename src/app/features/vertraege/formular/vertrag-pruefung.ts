@@ -6,7 +6,6 @@ import {
   VertragAenderung,
   Verlaengerung,
   VertragAntwort,
-  VertragVorschauAnfrage,
   Zahlungsweg,
   Zahlweise,
 } from '../../../core/api/api';
@@ -125,15 +124,6 @@ export function betragLesen(eingabe: string): number | null {
 // Mit Komma wie im Design; was sich nicht lesen lässt, darf nicht still zu 100 % werden.
 const PROZENT_MUSTER = /^\d+(,\d+)?$/;
 
-// Wie das Backend (1 bis 100, höchstens eine Nachkommastelle); nur damit die Vorschau nicht scheitert.
-const ANTEIL_VORSCHAU = /^\d{1,3}(,\d)?$/;
-
-function anteilFuerVorschau(eingabe: string, anteil: number | null): number | null {
-  return ANTEIL_VORSCHAU.test(eingabe.trim()) && anteil !== null && anteil >= 1 && anteil <= 100
-    ? anteil
-    : null;
-}
-
 const ANTEIL_TEXT = 'Bitte eine Zahl von 1 bis 100 mit höchstens einer Nachkommastelle.';
 
 /**
@@ -144,9 +134,6 @@ export function prozentLesen(eingabe: string): number | null {
   const text = eingabe.trim();
   return PROZENT_MUSTER.test(text) ? Number(text.replace(',', '.')) : null;
 }
-
-// Wie das Backend (größer 0, höchstens 100, zwei Nachkommastellen); nur damit die Vorschau nicht scheitert.
-const ERHOEHUNG_VORSCHAU = /^\d{1,3}(,\d{1,2})?$/;
 
 const ERHOEHUNG_TEXT = 'Bitte eine Zahl größer 0 bis 100 mit höchstens zwei Nachkommastellen.';
 
@@ -378,66 +365,6 @@ export function anfrageAus(
     preissteigerung: steigerungEingabe(w, waehrung),
     preisgarantieBis: w.preisgarantieBis || null,
     erinnerungSonderkuendigung: w.erinnerungSonderkuendigung,
-  };
-}
-
-/** Ein Wert, den das Backend sicher ablehnt, fehlt; die Vorschau übergeht die Regel dann. */
-function steigerungFuerVorschau(
-  w: VertragWerte,
-  regel: PreissteigerungEingabe | null,
-): PreissteigerungEingabe | null {
-  if (!regel) {
-    return null;
-  }
-  const prozent =
-    regel.prozent != null &&
-    ERHOEHUNG_VORSCHAU.test(w.steigerungswert.trim()) &&
-    regel.prozent > 0 &&
-    regel.prozent <= 100
-      ? regel.prozent
-      : null;
-  const betrag = regel.betrag && regel.betrag.wert > 0 ? regel.betrag : null;
-  return { ...regel, prozent, betrag };
-}
-
-/**
- * Das ganze Formular für die Vorschau. Preise, Einmalkosten, ein Anteil und eine Erhöhung, die das
- * Backend sicher ablehnt (ohne Betrag, Betrag nicht größer 0, ein Preis vor dem Beginn; Anteil nicht
- * wie „33,3“, Prozent nicht wie „2,75“ oder über 100), fehlen, damit die übrigen Werte beim Tippen
- * bleiben. Fehlt der erste Preis, fehlen alle: Sonst wäre ein späterer der früheste und verstieße
- * gegen {@code ErsterPreisAbBeginn}. Unvollständige Zeilen (auch ohne Datum) und Regeln ignoriert die
- * Vorschau selbst.
- */
-export function vorschauAus(
-  w: VertragWerte,
-  gespeichert: VertragAntwort | null = null,
-): VertragVorschauAnfrage {
-  const a = anfrageAus(w, gespeichert);
-  const brauchbar = ({ betrag }: PreisEingabe) => !!betrag && betrag.wert > 0;
-  const preise = brauchbar(a.preise[0])
-    ? a.preise.filter(
-        (preis) => brauchbar(preis) && !(preis.gueltigAb && a.beginn && preis.gueltigAb < a.beginn),
-      )
-    : [];
-  return {
-    kuendbar: !w.nichtKuendbar,
-    preise,
-    anteilProzent: anteilFuerVorschau(w.anteilProzent, a.anteilProzent),
-    einmalkosten: a.einmalkosten.filter(({ betrag }) => !betrag || betrag.wert > 0),
-    preissteigerung: steigerungFuerVorschau(w, a.preissteigerung),
-    preisgarantieBis: a.preisgarantieBis,
-    zahlweise: a.zahlweise,
-    beginn: a.beginn,
-    laufzeitende: a.laufzeitende,
-    verlaengerung: a.verlaengerung,
-    kuendigungsfristMonate: a.kuendigungsfristMonate,
-    gekuendigtZum: a.gekuendigtZum,
-    // Unverändert aus der Antwort, damit gelöschte Stufen in der Vorschau nicht wieder entstehen.
-    preissteigerungBetrachtetBis: gespeichert?.preissteigerungBetrachtetBis ?? null,
-    // Status und Kündigung zählen ab dem aktuellen Beginn, also nach der letzten verbleibenden.
-    unterbrechungen: verbleibendeUnterbrechungen(gespeichert, w.entfernteUnterbrechungen).map(
-      ({ von, bis, art }) => ({ von, bis, art }),
-    ),
   };
 }
 

@@ -21,12 +21,14 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { catchError, distinctUntilChanged, map, of, startWith, switchMap, timer } from 'rxjs';
 import {
+  Feldfehler,
   VertragAntwort,
   VertragKategorieAntwort,
   VertragVorschauAntwort,
 } from '../../../core/api/api';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
+import { problemCode, problemFelder } from '../../../core/fehler/problem';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import { waehrungZeichen } from '../../../shared/format/betrag.pipe';
 import {
@@ -55,9 +57,9 @@ import {
   vertragFehlerText,
   vertragPruefen,
   VertragSpeichern,
-  vorschauAus,
   werteAus,
 } from './vertrag-pruefung';
+import { vorschauAuswahl, vorschauFelder } from './vertrag-vorschau';
 import { PreissteigerungZustand } from './preissteigerung-zustand';
 import { verbleibendeUnterbrechungen } from './unterbrechungen';
 import { feldAnId, TabKey, TABS, tabVon } from './vertrag-tabs';
@@ -326,26 +328,48 @@ export class VertragFormular implements OnInit {
 
   /**
    * Beim Öffnen sofort, danach verzögert. Die Verzögerung liegt im {@code switchMap}, damit eine neue
-   * Eingabe auch eine laufende Anfrage abbricht. Fehler zeigen nur keine Werte, Speichern bleibt möglich.
+   * Eingabe auch eine laufende Anfrage abbricht. Mit Fehlern zeigt die Zusammenfassung keine Werte, Speichern
+   * bleibt möglich. Feldfehler ({@code VALIDIERUNG}) stehen an den Feldern ({@link Formularfehler.vorschau});
+   * andere Fehler lassen die bisherigen stehen, sie sagen nichts über die Eingaben.
    */
   private vorschauBeobachten(): void {
     this.formular.valueChanges
       .pipe(
         startWith(null),
-        map(() => vorschauAus(this.formular.getRawValue(), this.vertrag())),
+        // Mit den Positionen: Entfernt man eine Zeile, die nicht mitgeht, verschieben sich die Pfade.
+        map(() => vorschauAuswahl(this.formular.getRawValue(), this.vertrag())),
         distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
-        switchMap((anfrage, index) =>
+        switchMap((auswahl, index) =>
           timer(index ? VORSCHAU_VERZOEGERUNG_MS : 0).pipe(
-            switchMap(() => this.vertraege.vorschau(anfrage)),
-            catchError(() => of(null)),
+            switchMap(() => this.vertraege.vorschau(auswahl.anfrage)),
+            map((antwort) => ({ antwort, felder: [] as Feldfehler[] | null })),
+            catchError((error: unknown) =>
+              of({
+                antwort: null,
+                felder:
+                  problemCode(error) === 'VALIDIERUNG'
+                    ? vorschauFelder(problemFelder(error), auswahl)
+                    : null,
+              }),
+            ),
           ),
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((vorschau) => {
-        this.vorschau.set(vorschau);
-        this.steigerung.anwenden(vorschau);
+      .subscribe(({ antwort, felder }) => {
+        this.vorschau.set(antwort);
+        this.steigerung.anwenden(antwort);
+        if (felder) {
+          // Wie beim Verlassen: Ein Fehlertext verschiebt das Layout nicht unter einem Klick.
+          nachDemKlick(() => this.fehler.vorschau(felder, this.fokussiertesFeld()));
+        }
       });
+  }
+
+  /** Das Feld mit dem Fokus, in dem man womöglich gerade tippt. */
+  private fokussiertesFeld(): VertragFeld | undefined {
+    const aktiv = this.formularElement().nativeElement.ownerDocument.activeElement;
+    return aktiv instanceof HTMLElement ? feldAnId(aktiv.id, this.idPrefix) : undefined;
   }
 
   protected tabWaehlen(tab: string): void {

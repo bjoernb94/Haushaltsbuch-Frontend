@@ -267,6 +267,16 @@ welche Texte es selbst hat.
 - **Fehler des Backends:** `antwort(error)` ordnet `felder` über ihren Pfad den Feldern zu, auch mit
   Index (`preise[2].gueltigAb`), und zeigt sie sofort, auch Regeln über mehrere Felder. Sie gehen
   dem eigenen Fehler am Feld vor und verschwinden, sobald man das Feld ändert.
+- **Fehler der Vorschau:** Prüft das Backend schon beim Tippen (Vertragsformular:
+  `POST /api/vertraege/vorschau`), gibt das Formular die `felder` einer 400 `VALIDIERUNG` an
+  `vorschau(felder, fokus)`; jede Antwort ersetzt die Fehler der vorigen, eine erfolgreiche nimmt sie
+  weg. Sie stehen wie die des Backends am Feld (nach denen beim Speichern, vor den eigenen), ohne
+  Fehlerbox. Hat das Feld mit dem Fokus sich seit dem letzten Verlassen geändert, tippt man noch: Neue
+  Fehler warten, bis man es verlässt, weggefallene verschwinden sofort. Andere Fehler der Vorschau
+  (500, keine Verbindung) lassen die bisherigen stehen, die Zusammenfassung zeigt dann keine Werte.
+  Was schon an einem einzelnen Feld scheitert, schickt das Vertragsformular gar nicht erst mit
+  (`vorschauAuswahl()`), damit die übrigen Werte stehen bleiben; die Positionen der übrigen Zeilen merkt
+  es sich, `vorschauFelder()` legt die Pfade der Antwort auf die Zeilen im Formular zurück.
 - **Texte:** je `code` allgemein in `core/fehler/feldfehler-texte.ts`, Werte wie Grenzen aus den
   `parameter`n des Feldfehlers. Ein Formular überschreibt einen Text für ein Feld nur, wo der
   allgemeine nicht passt (z.&nbsp;B. „Bitte gib den Anbieter ein.“), und hat die Texte zu Regeln

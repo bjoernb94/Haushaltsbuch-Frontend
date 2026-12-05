@@ -541,6 +541,45 @@ test.describe('Neuer Vertrag', () => {
       });
     }
 
+    test('400 mit felder: Fehler am Feld, sobald man es verlässt, ohne Fehlerbox', async ({
+      page,
+    }) => {
+      await page.route(VORSCHAU, async (route) => {
+        const anfrage = route.request().postDataJSON() as { laufzeitende: string | null };
+        if (anfrage.laufzeitende !== '2020-12-31') {
+          return route.fallback();
+        }
+        return route.fulfill({
+          status: 400,
+          contentType: 'application/problem+json',
+          json: {
+            code: 'VALIDIERUNG',
+            felder: [{ feld: 'laufzeitende', code: 'LaufzeitendeNachBeginn', parameter: {} }],
+          },
+        });
+      });
+      await page.goto('/vertraege/neu');
+      await pflichtfelderFuellen(page);
+      await tab(page, 'Laufzeit');
+      const ende = page.getByLabel('Laufzeitende');
+      const text = 'Das Laufzeitende liegt vor dem Vertragsbeginn.';
+      const antwort = page.waitForResponse(
+        (r) => r.url().endsWith('/vorschau') && r.status() === 400,
+      );
+      await ende.fill('2020-12-31');
+      await antwort;
+      await expect(ende).toHaveAccessibleDescription('');
+      await ende.blur();
+      await expect(ende).toHaveAccessibleDescription(text);
+      await expect(ende).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByRole('alert')).toHaveCount(0);
+      await expect(zeile(page)).toHaveText(/Nächster Kündigungstermin:\s*–/);
+
+      await ende.fill('2027-12-31');
+      await expect(ende).not.toHaveAttribute('aria-invalid', 'true');
+      await expect(zeile(page)).toContainText('Kündbar bis 31.12.2027');
+    });
+
     test('401: Es geht zum Login, wie bei jeder anderen Anfrage', async ({ page }) => {
       await page.goto('/vertraege/neu');
       await tab(page, 'Laufzeit');

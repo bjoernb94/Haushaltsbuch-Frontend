@@ -5,7 +5,6 @@ import { verbleibendeUnterbrechungen } from './unterbrechungen';
 import {
   anfrageAus,
   prozentLesen,
-  vorschauAus,
   betragLesen,
   formularFeld,
   OHNE_STEIGERUNG,
@@ -15,6 +14,7 @@ import {
   VertragWerte,
   werteAus,
 } from './vertrag-pruefung';
+import { vorschauAus, vorschauAuswahl, vorschauFelder } from './vertrag-vorschau';
 
 /** Der Baustein, wie das Formular ihn einrichtet. */
 function formularfehler(
@@ -831,8 +831,8 @@ describe('Bearbeiten', () => {
       expect(vorschauAus({ ...PFLICHT, anteilProzent: eingabe }).anteilProzent).toBe(erwartet);
     });
 
-    it('lässt Preise weg, die das Backend sicher ablehnt; ohne Datum ignoriert es sie selbst', () => {
-      const anfrage = vorschauAus({
+    it('lässt Preise ohne brauchbaren Betrag weg und merkt sich die Positionen der übrigen', () => {
+      const { anfrage, preise } = vorschauAuswahl({
         ...PFLICHT,
         preise: [
           { gueltigAb: '2027-06-01', betrag: '25', automatisch: false },
@@ -846,7 +846,10 @@ describe('Bearbeiten', () => {
         { gueltigAb: '2027-01-01', betrag: { wert: 19.99, waehrung: 'EUR' } },
         { gueltigAb: '2027-06-01', betrag: { wert: 25, waehrung: 'EUR' } },
         { gueltigAb: null, betrag: { wert: 30, waehrung: 'EUR' } },
+        // Vor dem Beginn: eine Regel über mehrere Felder, die meldet die Vorschau.
+        { gueltigAb: '2026-12-31', betrag: { wert: 15, waehrung: 'EUR' } },
       ]);
+      expect(preise).toEqual([0, 1, 2, 5]);
     });
 
     it.each(['', '0', '12.50'])(
@@ -858,7 +861,7 @@ describe('Bearbeiten', () => {
     );
 
     it('lässt Einmalkosten mit Betrag nicht größer 0 weg, unvollständige bleiben', () => {
-      const anfrage = vorschauAus({
+      const { anfrage, einmalkosten } = vorschauAuswahl({
         ...PFLICHT,
         einmalkosten: [
           { bezeichnung: 'Gutschrift', betrag: '-5', faelligAm: '2026-03-01' },
@@ -874,6 +877,23 @@ describe('Bearbeiten', () => {
           faelligAm: '2026-03-01',
         },
       ]);
+      expect(einmalkosten).toEqual([1, 2]);
+    });
+
+    it('legt Feldfehler der Vorschau auf die Zeilen der Anfrage zum Speichern', () => {
+      const fehler = (feld: string | null): Feldfehler => ({ feld, code: 'X', parameter: {} });
+      expect(
+        vorschauFelder(
+          [
+            fehler('preise[1].gueltigAb'),
+            fehler('preise[3].betrag.waehrung'),
+            fehler('einmalkosten[0].faelligAm'),
+            fehler('laufzeitende'),
+            fehler(null),
+          ],
+          { preise: [0, 2], einmalkosten: [4] },
+        ).map(({ feld }) => feld),
+      ).toEqual(['preise[2].gueltigAb', null, 'einmalkosten[4].faelligAm', 'laufzeitende', null]);
     });
 
     it('lässt Werte der Erhöhung weg, die das Backend sicher ablehnt', () => {
