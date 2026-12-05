@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Feldfehler } from '../../core/api/api';
+import { feldfehlerText } from '../../core/fehler/feldfehler-texte';
 import { anfragePruefen } from '../../core/pruefung/pruefung';
 import {
   FEHLER_FELDER,
@@ -180,6 +181,88 @@ describe('Formularfehler', () => {
     expect([...fehler.texte().keys()]).toEqual(['zeile.0', 'datum']);
     fehler.entfernen(['datum']);
     expect([...fehler.texte().keys()]).toEqual(['zeile.0']);
+  });
+
+  describe('Fehler der Vorschau', () => {
+    const fehlerAn = (feld: string, code = 'LaufzeitendeNachBeginn'): Feldfehler => ({
+      feld,
+      code,
+      parameter: {},
+    });
+
+    it('zeigt sie an den Feldern ohne Fehlerbox; die nächste Vorschau ersetzt sie', () => {
+      const { fehler } = formular();
+      fehler.vorschau([fehlerAn('datum'), fehlerAn('zeilen[1]')]);
+      expect([...fehler.texte().keys()]).toEqual(['datum', 'zeile.1']);
+      expect(fehler.hinweis()).toBeNull();
+
+      fehler.vorschau([fehlerAn('zeilen[1]')]);
+      expect([...fehler.texte().keys()]).toEqual(['zeile.1']);
+      fehler.vorschau([]);
+      expect(fehler.texte().size).toBe(0);
+    });
+
+    it('verschwinden, wenn man das Feld ändert', () => {
+      const { fehler } = formular();
+      fehler.vorschau([fehlerAn('datum')]);
+      fehler.geaendert('datum');
+      expect(fehler.text('datum')).toBeNull();
+    });
+
+    it('warten, solange man im geänderten Feld tippt; weggefallene verschwinden sofort', () => {
+      const { werte, fehler } = formular();
+      werte.datum = '2026-05-01';
+      fehler.vorschau([fehlerAn('zeilen[0]')]);
+      fehler.geaendert('datum');
+
+      fehler.vorschau([fehlerAn('betrag')], 'datum');
+      expect(fehler.texte().size).toBe(0);
+
+      fehler.verlassen('datum');
+      expect([...fehler.texte().keys()]).toEqual(['betrag']);
+    });
+
+    it('kommen sofort, wenn das Feld mit dem Fokus seit dem Verlassen nicht geändert wurde', () => {
+      const { fehler } = formular();
+      fehler.geaendert('datum');
+      fehler.verlassen('datum');
+      fehler.vorschau([fehlerAn('betrag')], 'datum');
+      expect(fehler.text('betrag')).not.toBeNull();
+    });
+
+    it('ein wartender Fehler am geänderten Feld verfällt; die nächste Vorschau meldet ihn neu', () => {
+      const { werte, fehler } = formular();
+      werte.datum = '2026-05-01';
+      fehler.geaendert('datum');
+      fehler.vorschau([fehlerAn('datum'), fehlerAn('betrag')], 'datum');
+      fehler.geaendert('datum');
+      fehler.verlassen('datum');
+      expect([...fehler.texte().keys()]).toEqual(['betrag']);
+    });
+
+    it('Fehler beim Speichern gehen vor, eigene kommen danach', () => {
+      const { werte, fehler } = formular();
+      fehler.antwort(antwort({ feld: 'datum', code: 'NachVertragsende' }));
+      fehler.vorschau([fehlerAn('datum', 'Unbekannt'), fehlerAn('betrag', 'Unbekannt')]);
+      expect(fehler.text('datum')).toBe('Bitte prüfe diese Eingabe.');
+
+      werte.betrag = '0';
+      fehler.absenden();
+      expect(fehler.text('betrag')).toBe(feldfehlerText(fehlerAn('betrag', 'Unbekannt')));
+    });
+
+    it('folgen umbenannten und ausgeblendeten Feldern, auch wartende', () => {
+      const { werte, fehler } = formular();
+      werte.datum = '2026-05-01';
+      fehler.vorschau([fehlerAn('zeilen[1]')]);
+      fehler.geaendert('datum');
+      fehler.vorschau([fehlerAn('zeilen[1]'), fehlerAn('betrag')], 'datum');
+      fehler.umbenennen((feld) => (feld === 'zeile.1' ? 'zeile.0' : feld));
+      fehler.entfernen(['betrag']);
+      expect([...fehler.texte().keys()]).toEqual(['zeile.0']);
+      fehler.verlassen('datum');
+      expect([...fehler.texte().keys()]).toEqual(['zeile.0']);
+    });
   });
 });
 

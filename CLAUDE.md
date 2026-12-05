@@ -83,7 +83,9 @@ always does this, on :4302).
   several fields and enums are checked only by the backend.
 - Form errors: one building block for all forms, `Formularfehler` (`shared/formular/formularfehler.ts`). A changed
   field is checked when it loses focus, a field with an error on every change, all fields on submit; only then the
-  error box („Bitte prüfe die markierten Felder.“) appears and focus goes to the first invalid field. Backend
+  error box („Bitte prüfe die markierten Felder.“) appears and focus goes to the first invalid field. The contract
+  preview's 400 `felder` go in via `vorschau(felder, fokus)` (no error box; new ones wait while the focused field
+  has been changed since it was last left; paths mapped back to form rows by `vorschauFelder()`). Backend
   `felder` map to fields by path (with index), win over the own error and vanish when the field changes. Texts per
   `code` with `parameter` in `core/fehler/feldfehler-texte.ts`; a form overrides only where needed. An error
   without a field never goes into the form: `antwort()` returns `false` and the page shows an error toast. Docs:

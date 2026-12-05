@@ -350,6 +350,78 @@ describe('VertragFormular', () => {
       expect(host.gespeichert).toHaveLength(1);
     });
 
+    it('zeigt Feldfehler der Vorschau am Feld, ohne Fehlerbox; die nächste Antwort nimmt sie weg', async () => {
+      const { setzen, fehlerText, box, antworten, el } = await offen();
+      setzen('beginn', '2027-01-01');
+      setzen('laufzeitende', '2026-01-01');
+      vi.advanceTimersByTime(400);
+      anfragen[1].error(fehler400());
+      TestBed.tick();
+      expect(fehlerText('laufzeitende')).toBe('Das Laufzeitende liegt vor dem Vertragsbeginn.');
+      expect(box()).toBeUndefined();
+      expect(el.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain(
+        'Allgemein',
+      );
+
+      setzen('beginn', '2025-01-01');
+      vi.advanceTimersByTime(400);
+      antworten(2, ERGEBNIS);
+      TestBed.tick();
+      expect(fehlerText('laufzeitende')).toBeUndefined();
+    });
+
+    it('hält neue Fehler zurück, solange man im geänderten Feld tippt', async () => {
+      const { el, feld, setzen, fehlerText } = await offen();
+      el.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1].click();
+      TestBed.tick();
+      feld('beginn').focus();
+      expect(document.activeElement).toBe(feld('beginn'));
+      setzen('beginn', '2027-01-01');
+      vi.advanceTimersByTime(400);
+      anfragen[1].error(fehler400());
+      TestBed.tick();
+      expect(fehlerText('laufzeitende')).toBeUndefined();
+
+      feld('beginn').blur();
+      TestBed.tick();
+      expect(fehlerText('laufzeitende')).toBe('Das Laufzeitende liegt vor dem Vertragsbeginn.');
+    });
+
+    it('ordnet Fehler an Preisen der Zeile im Formular zu, auch wenn davor eine nicht mitging', async () => {
+      const { el, setzen, fehlerText } = await offen();
+      setzen('betrag', '10');
+      setzen('beginn', '2026-01-01');
+      const hinzufuegen = el.querySelector<HTMLButtonElement>('[id$="-preis-hinzufuegen"]')!;
+      hinzufuegen.click();
+      hinzufuegen.click();
+      TestBed.tick();
+      const zeile = (i: number, teil: string) =>
+        el.querySelector<HTMLInputElement>(`[id$="-preise-${i}-${teil}"]`)!;
+      // Zeile 0 ohne Betrag geht nicht mit, Zeile 1 gilt vor dem Beginn.
+      zeile(0, 'gueltigAb').value = '2026-03-01';
+      zeile(0, 'gueltigAb').dispatchEvent(new Event('input'));
+      zeile(1, 'gueltigAb').value = '2025-06-01';
+      zeile(1, 'gueltigAb').dispatchEvent(new Event('input'));
+      zeile(1, 'betrag').value = '12';
+      zeile(1, 'betrag').dispatchEvent(new Event('input'));
+      vi.advanceTimersByTime(400);
+      expect(vorschau).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          preise: [
+            { gueltigAb: '2026-01-01', betrag: { wert: 10, waehrung: 'EUR' } },
+            { gueltigAb: '2025-06-01', betrag: { wert: 12, waehrung: 'EUR' } },
+          ],
+        }),
+      );
+      anfragen.at(-1)!.error(validierung(['preise[1].gueltigAb', 'PreisNichtVorBeginn']));
+      TestBed.tick();
+      expect(
+        document.getElementById(`${zeile(1, 'gueltigAb').id}-fehler`)?.textContent?.trim(),
+      ).toBe('Ein Preis kann nicht vor dem Vertragsbeginn gelten.');
+      expect(document.getElementById(`${zeile(0, 'gueltigAb').id}-fehler`)).toBeNull();
+      expect(fehlerText('laufzeitende')).toBeUndefined();
+    });
+
     it('„Nicht kündbar“ blendet die Zeile aus und fragt ohne Kündigung weiter', async () => {
       const { feld, zeile, antworten } = await offen();
       antworten(0, ERGEBNIS);
