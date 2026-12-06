@@ -117,6 +117,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sitzung/verlaengern": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sitzungVerlaengern"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vertraege": {
         parameters: {
             query?: never;
@@ -632,7 +648,12 @@ export interface components {
     responses: never;
     parameters: never;
     requestBodies: never;
-    headers: never;
+    headers: {
+        /** @description Sekunden bis zum festen Ende der Sitzung (SSO Session Max), lässt sich nicht verlängern. Nur mit angemeldeter Session. */
+        "Sitzung-Max-Rest": number;
+        /** @description Sekunden bis zum Ablauf der Sitzung wegen Inaktivität; jeder Request auf /api/** und POST /api/sitzung/verlaengern lassen die Zeit neu beginnen. Nur mit angemeldeter Session. */
+        "Sitzung-Rest": number;
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
@@ -695,6 +716,8 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -702,6 +725,8 @@ export interface operations {
             /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
             400: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -726,6 +751,8 @@ export interface operations {
             /** @description Forbidden: ANMELDUNG_GESPERRT, ANMELDUNG_NICHT_EINGERICHTET, CSRF_TOKEN_UNGUELTIG, KONTO_UNVOLLSTAENDIG. */
             403: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -738,6 +765,8 @@ export interface operations {
             /** @description Internal Server Error: INTERNER_FEHLER. */
             500: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -750,6 +779,8 @@ export interface operations {
             /** @description Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR. */
             503: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -773,6 +804,8 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -794,6 +827,8 @@ export interface operations {
             /** @description Internal Server Error: INTERNER_FEHLER. */
             500: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -817,6 +852,8 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -838,6 +875,8 @@ export interface operations {
             /** @description Not Found: NICHT_GEFUNDEN. */
             404: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -850,6 +889,8 @@ export interface operations {
             /** @description Internal Server Error: INTERNER_FEHLER. */
             500: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -877,6 +918,8 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -886,6 +929,8 @@ export interface operations {
             /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
             400: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -910,6 +955,8 @@ export interface operations {
             /** @description Forbidden: CSRF_TOKEN_UNGUELTIG. */
             403: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -922,6 +969,8 @@ export interface operations {
             /** @description Not Found: NICHT_GEFUNDEN. */
             404: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -934,6 +983,8 @@ export interface operations {
             /** @description Conflict: KONFLIKT. */
             409: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -946,6 +997,8 @@ export interface operations {
             /** @description Internal Server Error: INTERNER_FEHLER. */
             500: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -973,6 +1026,8 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -982,6 +1037,8 @@ export interface operations {
             /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
             400: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1006,6 +1063,8 @@ export interface operations {
             /** @description Forbidden: ANMELDUNG_GESPERRT, CSRF_TOKEN_UNGUELTIG. */
             403: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1018,6 +1077,8 @@ export interface operations {
             /** @description Internal Server Error: INTERNER_FEHLER. */
             500: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1030,6 +1091,8 @@ export interface operations {
             /** @description Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR. */
             503: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1053,6 +1116,8 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1062,6 +1127,8 @@ export interface operations {
             /** @description Internal Server Error: INTERNER_FEHLER. */
             500: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1074,6 +1141,8 @@ export interface operations {
             /** @description Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR. */
             503: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1101,6 +1170,8 @@ export interface operations {
             /** @description Created */
             201: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -1108,6 +1179,8 @@ export interface operations {
             /** @description Bad Request: ANFRAGE_UNGUELTIG, REGISTRIERUNG_ABGELEHNT, VALIDIERUNG. */
             400: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1120,6 +1193,8 @@ export interface operations {
             /** @description Forbidden: CSRF_TOKEN_UNGUELTIG. */
             403: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1132,6 +1207,8 @@ export interface operations {
             /** @description Conflict: EMAIL_BEREITS_VERGEBEN. */
             409: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1144,6 +1221,8 @@ export interface operations {
             /** @description Internal Server Error: INTERNER_FEHLER. */
             500: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1156,6 +1235,82 @@ export interface operations {
             /** @description Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR. */
             503: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEYCLOAK_NICHT_ERREICHBAR";
+                    };
+                };
+            };
+        };
+    };
+    sitzungVerlaengern: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+            /** @description Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR. */
+            503: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1179,6 +1334,8 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1200,6 +1357,8 @@ export interface operations {
             /** @description Forbidden: KEIN_ZUGRIFF. */
             403: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1212,6 +1371,8 @@ export interface operations {
             /** @description Internal Server Error: INTERNER_FEHLER. */
             500: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1239,6 +1400,8 @@ export interface operations {
             /** @description Created */
             201: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1248,6 +1411,8 @@ export interface operations {
             /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
             400: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1272,6 +1437,8 @@ export interface operations {
             /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF. */
             403: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1284,6 +1451,8 @@ export interface operations {
             /** @description Internal Server Error: INTERNER_FEHLER. */
             500: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1307,6 +1476,8 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1328,6 +1499,8 @@ export interface operations {
             /** @description Forbidden: KEIN_ZUGRIFF. */
             403: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1340,6 +1513,8 @@ export interface operations {
             /** @description Internal Server Error: INTERNER_FEHLER. */
             500: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1363,6 +1538,8 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1384,6 +1561,8 @@ export interface operations {
             /** @description Forbidden: KEIN_ZUGRIFF. */
             403: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1396,6 +1575,8 @@ export interface operations {
             /** @description Internal Server Error: INTERNER_FEHLER. */
             500: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1423,6 +1604,8 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1432,6 +1615,8 @@ export interface operations {
             /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
             400: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1456,6 +1641,8 @@ export interface operations {
             /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF. */
             403: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1468,6 +1655,8 @@ export interface operations {
             /** @description Internal Server Error: INTERNER_FEHLER. */
             500: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1493,6 +1682,8 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1502,6 +1693,8 @@ export interface operations {
             /** @description Bad Request: ANFRAGE_UNGUELTIG. */
             400: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1526,6 +1719,8 @@ export interface operations {
             /** @description Forbidden: KEIN_ZUGRIFF. */
             403: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1538,6 +1733,8 @@ export interface operations {
             /** @description Not Found: NICHT_GEFUNDEN. */
             404: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1550,6 +1747,8 @@ export interface operations {
             /** @description Internal Server Error: INTERNER_FEHLER. */
             500: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1579,6 +1778,8 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1588,6 +1789,8 @@ export interface operations {
             /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
             400: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1612,6 +1815,8 @@ export interface operations {
             /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF. */
             403: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1624,6 +1829,8 @@ export interface operations {
             /** @description Not Found: NICHT_GEFUNDEN. */
             404: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1636,6 +1843,8 @@ export interface operations {
             /** @description Conflict: KONFLIKT. */
             409: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1648,6 +1857,8 @@ export interface operations {
             /** @description Internal Server Error: INTERNER_FEHLER. */
             500: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1675,6 +1886,8 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -1682,6 +1895,8 @@ export interface operations {
             /** @description Bad Request: ANFRAGE_UNGUELTIG. */
             400: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1706,6 +1921,8 @@ export interface operations {
             /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF. */
             403: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1718,6 +1935,8 @@ export interface operations {
             /** @description Not Found: NICHT_GEFUNDEN. */
             404: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1730,6 +1949,8 @@ export interface operations {
             /** @description Conflict: KONFLIKT. */
             409: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1742,6 +1963,8 @@ export interface operations {
             /** @description Internal Server Error: INTERNER_FEHLER. */
             500: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1771,6 +1994,8 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1780,6 +2005,8 @@ export interface operations {
             /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
             400: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1804,6 +2031,8 @@ export interface operations {
             /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF. */
             403: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1816,6 +2045,8 @@ export interface operations {
             /** @description Not Found: NICHT_GEFUNDEN. */
             404: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1828,6 +2059,8 @@ export interface operations {
             /** @description Conflict: KONFLIKT, WIEDERAUFNAHME_NICHT_MOEGLICH. */
             409: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1840,6 +2073,8 @@ export interface operations {
             /** @description Internal Server Error: INTERNER_FEHLER. */
             500: {
                 headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
                     [name: string]: unknown;
                 };
                 content: {

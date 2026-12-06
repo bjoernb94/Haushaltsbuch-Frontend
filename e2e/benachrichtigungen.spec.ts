@@ -196,7 +196,7 @@ test.describe('Benachrichtigungen', () => {
     await expect(center(page)).toContainText('Keine Benachrichtigungen');
   });
 
-  test('abgelaufene Sitzung: Hinweis bleibt auf dem Login, bis die Anmeldung gelingt', async ({
+  test('abgelaufene Sitzung: Hinweis auf dem Login statt Toast, das Center kommt zurück', async ({
     page,
   }) => {
     await loeschen(page, 'Rundfunkbeitrag');
@@ -207,16 +207,11 @@ test.describe('Benachrichtigungen', () => {
       .getByRole('navigation', { name: 'Hauptmenü' })
       .getByRole('link', { name: 'Übersicht' })
       .click();
-    await expect(page).toHaveURL(/\/login\?returnUrl=/);
+    await expect(page).toHaveURL(/\/login\?returnUrl=.*&grund=sitzung$/);
 
-    // Was dem Nutzer gehörte (der Toast zu „Internet“), ist weg; der Hinweis steht, ohne Zeitbalken.
-    const hinweis = toasts(page).getByRole('status');
-    await expect(hinweis).toHaveCount(1);
-    await expect(hinweis).toContainText('Deine Sitzung ist abgelaufen.');
-    await expect(hinweis).toContainText('Bitte melde dich erneut an.');
-    await expect(hinweis.locator('.zeit')).toHaveCount(0);
-    // Ohne Kopfzeile oben auf dem Login; nach dem Seitenwechsel und dem Einblenden, die Lage folgt jeden Frame.
-    await expect.poll(async () => (await hinweis.boundingBox())!.y).toBeLessThan(60);
+    // Was dem Nutzer gehörte (der Toast zu „Internet“), ist weg; der Hinweis steht auf der Seite.
+    await expect(toasts(page).getByRole('status')).toHaveCount(0);
+    await expect(page.getByRole('main')).toContainText('Deine Sitzung ist abgelaufen.');
 
     await page.unroute('/api/**');
     await anmelden(page);

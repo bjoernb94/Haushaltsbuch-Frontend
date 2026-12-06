@@ -33,12 +33,16 @@ function nichtErreichbar(error: unknown): boolean {
 
 /**
  * Meldet einen Fehler nach einer Aktion als Fehler-Toast: {@code titel} von der Seite (z. B. „Der Vertrag konnte
- * nicht gelöscht werden.“), darunter {@link fehlerText}.
+ * nicht gelöscht werden.“), darunter {@link fehlerText}. Nicht bei {@code NICHT_ANGEMELDET}, das behandelt der Ablauf der Sitzung.
  */
 export function fehlerMelden(
   benachrichtigungen: Benachrichtigungen,
   titel: string,
   error: unknown,
 ): void {
+  // Die Sitzung ist fort; darum kümmert sich der Ablauf der Sitzung (Dialog oder Login), kein Fehler-Toast.
+  if (problemCode(error) === 'NICHT_ANGEMELDET') {
+    return;
+  }
   benachrichtigungen.melden({ art: 'fehler', titel, text: fehlerText(error) });
 }

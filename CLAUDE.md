@@ -94,9 +94,19 @@ always does this, on :4302).
   login keeps its own box for codes without a field (wrong credentials, locked or incomplete account).
 - Auth (see backend CLAUDE.md): the SPA posts email/password to `POST /api/anmeldung` and only ever holds the
   session cookie; `AuthService` asks `GET /api/nutzer/ich` once (401 = logged out, other errors = logged out
-  but not cached). `authInterceptor` redirects 401 under `/api/**` to `/login?returnUrl=…` unless the request
-  sets the `OHNE_ANMELDE_UMLEITUNG` context token or the user is already on `/login` (keeps the `returnUrl`).
-  Never redirect to Keycloak.
+  but not cached). `authInterceptor` hands the session headers of every `/api/**` response to `core/sitzung` and
+  treats 401 like the session running out, unless the request sets the `OHNE_ANMELDE_UMLEITUNG` context token or
+  the user is already on `/login` (keeps the `returnUrl`). Never redirect to Keycloak.
+- Session expiry (`core/sitzung`, ADR 0029 in the backend): every `/api/**` response carries `Sitzung-Rest`
+  (inactivity) and `Sitzung-Max-Rest` (SSO Session Max) in seconds; there is no query endpoint because every
+  request extends the session, so never poll `/api/**` without user action (`/actuator/**` extends nothing). The
+  clock runs in the shell on timestamps: clicks and keys call `POST /api/sitzung/verlaengern` throttled (last call
+  over 5 min ago or less left); 2 min before expiry the warning dialog (`shell/sitzung`, countdown, „Angemeldet
+  bleiben“ also on Esc), only while extending helps (`Sitzung-Rest` < `Sitzung-Max-Rest`), otherwise two
+  `warnung` toasts 10 and 2 min before the fixed end. At 0 the SPA logs out; without unsaved input to
+  `/login?returnUrl=…&grund=sitzung` (info box, no toast), with unsaved input the page stays and a dialog with
+  fixed email and password logs in again (no time limit, page behind blurred and inert, input kept in memory).
+  Tabs sync via `BroadcastChannel`. `fehlerMelden()` ignores `NICHT_ANGEMELDET`.
 - Booked components: `AuthService` loads them with the user (`GET /api/nutzer/ich/komponenten`). The navigation
   links booked, available areas only; switched off and not yet available ones (`verfuegbar` in `core/komponenten`)
   stay without a link; `bereichGuard` sends everything else to `/start`. A failed load keeps the user logged in,
@@ -143,8 +153,8 @@ always does this, on :4302).
   a form, load errors with "Erneut versuchen", the 409 hint on the components page.
 - Unsaved input: a form reports changes to `core/ungespeichert`. Leaving asks via the dialog in the shell:
   `ungespeichertGuard` (`canDeactivate`) on routes with a form, `bestaetigen()` for anything else that leaves or
-  closes one (logout must ask before the session ends). Redirects that must happen (401, 403) and a successful save
-  call `vergessen()` first. Tab close and reload only get the browser's own dialog.
+  closes one (logout must ask before the session ends). Redirects that must happen (403, 401 without unsaved input) and a
+  successful save call `vergessen()` first. Tab close and reload only get the browser's own dialog.
 - Settings subpages (`/einstellungen/profil`, `/einstellungen/komponenten`, routes in `einstellungen.routes.ts`)
   are not part of the settings for `herkunft`: their "Zurück" (from 901 px the path "Einstellungen ›") always
   leads to `/einstellungen` via `zurueckZuEinstellungen()`, going back in history (`shared/zurueck-link`) when

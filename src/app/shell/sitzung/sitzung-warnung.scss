@@ -1,0 +1,13 @@
+@use '../../shared/formular/formular';
+@use 'dialog';
+
+@include formular.knoepfe;
+@include formular.knopf-abbrechen;
+@include dialog.dialog;
+
+// Die Restzeit in einer Zeile, Ziffern gleich breit, damit der Text beim Herunterzählen nicht springt.
+strong {
+  color: var(--app-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

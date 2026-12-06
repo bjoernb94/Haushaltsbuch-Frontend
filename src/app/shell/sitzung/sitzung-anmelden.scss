@@ -1,0 +1,30 @@
+@use '../../shared/formular/formular';
+@use 'dialog';
+@use 'masse' as *;
+
+@include formular.felder;
+@include formular.feldtexte;
+@include formular.knoepfe;
+@include formular.knopf-abbrechen;
+@include dialog.dialog;
+
+// Die Seite dahinter ist nicht lesbar (unbeaufsichtigter Rechner); Unschärfe wie die Kopfzeile, ein Layoutmaß.
+dialog.verdeckt::backdrop {
+  backdrop-filter: blur(20px);
+}
+
+// Mit Feldern bleibt der Dialog auch als Blatt linksbündig (Design System: Dialog mit Feld).
+dialog {
+  text-align: left;
+}
+
+.feld {
+  margin-bottom: $abstand-5;
+}
+
+// Die feste E-Mail-Adresse: nur lesen, wie im Design System.
+.feld input[readonly] {
+  border-color: var(--app-trenner);
+  background: transparent;
+  color: var(--app-text-gedaempft);
+}

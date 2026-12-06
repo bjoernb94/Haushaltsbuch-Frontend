@@ -1,0 +1,347 @@
+import { HttpHeaders } from '@angular/common/http';
+import {
+  DestroyRef,
+  DOCUMENT,
+  effect,
+  inject,
+  Injectable,
+  LOCALE_ID,
+  signal,
+  untracked,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import { tap } from 'rxjs';
+import { AuthService } from '../auth/auth.service';
+import { Benachrichtigungen } from '../benachrichtigungen/benachrichtigungen';
+import { fehlerMelden } from '../fehler/allgemeiner-fehler';
+import { UngespeicherteEingaben } from '../ungespeichert/ungespeicherte-eingaben';
+
+/**
+ * {@code aktiv}: läuft. {@code warnung}: läuft wegen Inaktivität bald ab, Dialog mit Countdown. {@code neu-anmelden}:
+ * abgelaufen mit ungespeicherten Eingaben, Dialog mit Passwort über der stehengebliebenen Seite. {@code beendet}:
+ * abgelaufen oder abgemeldet, auf dem Weg zum Login.
+ */
+export type SitzungZustand = 'aktiv' | 'warnung' | 'neu-anmelden' | 'beendet';
+
+/** So lange vor dem Ablauf wegen Inaktivität warnt der Dialog. */
+export const WARNUNG_MS = 2 * 60_000;
+/** Eine Eingabe verlängert, wenn der letzte Aufruf so lange her ist oder weniger als das bleibt. */
+export const DROSSEL_MS = 5 * 60_000;
+/** Scheitert das Verlängern, frühestens danach wieder. */
+const NEUER_VERSUCH_MS = 30_000;
+/** Vor dem festen Ende (SSO Session Max) je ein Toast, so lange vorher; der letzte bleibt stehen. */
+export const ENDE_HINWEISE_MS = [10 * 60_000, 2 * 60_000] as const;
+const KANAL = 'haushaltsbuch.sitzung';
+
+type Nachricht =
+  | { typ: 'stand'; ablauf: number; ende: number; zeit: number }
+  | { typ: 'beendet' }
+  | { typ: 'angemeldet' }
+  | { typ: 'angekuendigt'; ende: number; stufe: number };
+
+/**
+ * Ablauf der Sitzung (WCAG 2.2.1, 2.2.5, 2.2.6): Das Backend nennt die Restzeit in den Headern {@code Sitzung-Rest}
+ * (bis zum Ablauf wegen Inaktivität) und {@code Sitzung-Max-Rest} (bis zum festen Ende) jeder Antwort unter
+ * {@code /api/**}; der {@code authInterceptor} reicht sie her (ADR 0029 im Backend). Abfragen gibt es nicht, jeder
+ * Request verlängert. Die Uhr rechnet mit Zeitstempeln, so stimmt sie auch nach dem Standby.
+ *
+ * Lässt sich verlängern, warnt die Shell zwei Minuten vorher; Klicken und Tippen verlängern gedrosselt. Sonst kündigen
+ * zwei Toasts das feste Ende an. Bei 0 meldet die App ab: mit ungespeicherten Eingaben bleibt die Seite stehen und
+ * der Dialog fragt das Passwort ab, ohne zum Login zu wechseln, sonst geht es zum Login mit Hinweis. Die Tabs stimmen
+ * sich per {@code BroadcastChannel} ab. Hält keine Fachdaten.
+ */
+@Injectable({ providedIn: 'root' })
+export class Sitzung {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly ungespeichert = inject(UngespeicherteEingaben);
+  private readonly benachrichtigungen = inject(Benachrichtigungen);
+  private readonly dokument = inject(DOCUMENT);
+  private readonly uhrzeit = new Intl.DateTimeFormat(inject(LOCALE_ID), { timeStyle: 'short' });
+
+  private readonly _zustand = signal<SitzungZustand>('aktiv');
+  private readonly _restSekunden = signal(0);
+  private readonly _verlaengert = signal(false);
+
+  readonly zustand = this._zustand.asReadonly();
+  /** Sekunden bis zum Ablauf, solange gewarnt wird. */
+  readonly restSekunden = this._restSekunden.asReadonly();
+  /** „Angemeldet bleiben“ läuft. */
+  readonly verlaengert = this._verlaengert.asReadonly();
+
+  /** Zeitstempel (ms) des Ablaufs wegen Inaktivität und des festen Endes; {@code null}, solange keiner bekannt ist. */
+  private ablauf: number | null = null;
+  private ende: number | null = null;
+  private letzterAufruf = 0;
+  private letzterVersuch = 0;
+  /** Welcher Toast vor dem festen Ende schon kam (Stufe 1 bzw. 2), auch in einem anderen Tab. */
+  private angekuendigt = { ende: 0, stufe: 0 };
+  private email: string | null = null;
+  private readonly kanal =
+    typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(KANAL);
+
+  constructor() {
+    this.kanal?.addEventListener('message', ({ data }: MessageEvent<Nachricht>) =>
+      this.empfangen(data),
+    );
+    inject(DestroyRef).onDestroy(() => this.kanal?.close());
+    // Angemeldet (auch in einem anderen Tab nach dem Ablauf): Die Uhr läuft wieder.
+    effect(() => {
+      const email = this.auth.nutzer()?.email ?? null;
+      untracked(() => {
+        if (email && !this.email) {
+          this._zustand.set('aktiv');
+          this.senden({ typ: 'angemeldet' });
+        }
+        this.email = email;
+      });
+    });
+  }
+
+  /** Restzeit aus einer Antwort unter {@code /api/**}; ohne Session fehlen die Header. */
+  kopf(headers: HttpHeaders): void {
+    const rest = Number(headers.get('Sitzung-Rest') ?? NaN);
+    const maxRest = Number(headers.get('Sitzung-Max-Rest') ?? NaN);
+    if (!Number.isFinite(rest) || !Number.isFinite(maxRest)) {
+      return;
+    }
+    const jetzt = Date.now();
+    this.stand(jetzt + rest * 1000, jetzt + maxRest * 1000, jetzt);
+    this.senden({ typ: 'stand', ablauf: this.ablauf!, ende: this.ende!, zeit: jetzt });
+  }
+
+  /**
+   * Startet die Uhr der Shell: jede Sekunde prüfen, Klicken und Tippen als Aktivität. Endet mit der Shell (Login,
+   * Impressum ohne Shell warnen nicht).
+   */
+  ueberwachen(destroyRef: DestroyRef): void {
+    const takt = setInterval(() => this.pruefen(), 1000);
+    const aktiv = () => this.aktivitaet();
+    const sichtbar = () => this.pruefen();
+    this.dokument.addEventListener('pointerdown', aktiv, { capture: true, passive: true });
+    this.dokument.addEventListener('keydown', aktiv, { capture: true, passive: true });
+    this.dokument.addEventListener('visibilitychange', sichtbar);
+    this.pruefen();
+    destroyRef.onDestroy(() => {
+      clearInterval(takt);
+      this.dokument.removeEventListener('pointerdown', aktiv, { capture: true });
+      this.dokument.removeEventListener('keydown', aktiv, { capture: true });
+      this.dokument.removeEventListener('visibilitychange', sichtbar);
+    });
+  }
+
+  /** Stellt den Zustand nach der Uhr: Warnung, Ablauf oder Toast vor dem festen Ende. */
+  pruefen(): void {
+    const zustand = this._zustand();
+    if (
+      zustand === 'neu-anmelden' ||
+      zustand === 'beendet' ||
+      this.ablauf === null ||
+      this.ende === null
+    ) {
+      return;
+    }
+    const jetzt = Date.now();
+    if (this.verlaengerbar()) {
+      const rest = this.ablauf - jetzt;
+      if (rest <= 0) {
+        this.ablaufen(true);
+      } else if (rest <= WARNUNG_MS) {
+        this._restSekunden.set(Math.ceil(rest / 1000));
+        this._zustand.set('warnung');
+      } else {
+        this._zustand.set('aktiv');
+      }
+      return;
+    }
+    this._zustand.set('aktiv');
+    const rest = this.ende - jetzt;
+    if (rest <= 0) {
+      this.ablaufen(true);
+    } else {
+      this.endeAnkuendigen(rest);
+    }
+  }
+
+  /** Klicken oder Tippen: verlängert gedrosselt, solange das hilft und kein Dialog offen ist. */
+  aktivitaet(): void {
+    if (this._zustand() !== 'aktiv' || this.ablauf === null || !this.verlaengerbar()) {
+      return;
+    }
+    const jetzt = Date.now();
+    const faellig = jetzt - this.letzterAufruf > DROSSEL_MS || this.ablauf - jetzt < DROSSEL_MS;
+    if (faellig && jetzt - this.letzterVersuch > NEUER_VERSUCH_MS) {
+      this.letzterVersuch = jetzt;
+      this.auth.sitzungVerlaengern().subscribe({ error: () => undefined });
+    }
+  }
+
+  /** „Angemeldet bleiben“ in der Warnung; der Dialog schließt, sobald die neue Restzeit da ist. */
+  bleiben(): void {
+    if (this._verlaengert()) {
+      return;
+    }
+    this._verlaengert.set(true);
+    this.auth
+      .sitzungVerlaengern()
+      .pipe(tap({ finalize: () => this._verlaengert.set(false) }))
+      .subscribe({
+        next: () => this.pruefen(),
+        error: (error: unknown) =>
+          fehlerMelden(
+            this.benachrichtigungen,
+            'Deine Sitzung konnte nicht verlängert werden.',
+            error,
+          ),
+      });
+  }
+
+  /**
+   * Abmelden über das Nutzermenü oder die Warnung: erst nach Rückfrage bei ungespeicherten Eingaben, das Center des
+   * Nutzers geleert, dann zum Login. Die anderen Tabs gehen mit.
+   */
+  async abmelden(): Promise<void> {
+    if (!(await this.ungespeichert.bestaetigen())) {
+      return;
+    }
+    // Solange die Sitzung besteht: Meldungen des Nutzers vergessen, nichts bleibt für den nächsten.
+    this.benachrichtigungen.leeren();
+    this._zustand.set('beendet');
+    this.senden({ typ: 'beendet' });
+    // Auch wenn das Backend nicht antwortet, ist der Nutzer im Frontend abgemeldet.
+    const zumLogin = () => this.abgemeldetZumLogin();
+    this.auth.abmelden().subscribe({ complete: zumLogin, error: zumLogin });
+  }
+
+  /** „Abmelden“ im Dialog nach dem Ablauf: Die Session ist schon fort, die Eingaben gehen verloren. */
+  abmeldenNachAblauf(): void {
+    this.ungespeichert.vergessen();
+    this.benachrichtigungen.leeren();
+    this._zustand.set('beendet');
+    this.auth.zuruecksetzen();
+    this.abgemeldetZumLogin();
+  }
+
+  /** Im Dialog nach dem Ablauf wieder angemeldet: Die Seite geht weiter, die anderen Tabs auch. */
+  wiederAngemeldet(): void {
+    this._zustand.set('aktiv');
+    this.senden({ typ: 'angemeldet' });
+    this.pruefen();
+  }
+
+  /** Das Backend kennt die Session nicht mehr (401 ohne erwartete Antwort): wie der Ablauf, ohne abzumelden. */
+  verloren(): void {
+    if (this.router.url.split('?')[0] === '/login') {
+      // Ein weiteres 401 paralleler Aufrufe darf die returnUrl auf dem Login nicht überschreiben.
+      this.auth.zuruecksetzen();
+      return;
+    }
+    this.ablaufen(false);
+  }
+
+  private verlaengerbar(): boolean {
+    return this.ablauf !== null && this.ende !== null && this.ablauf < this.ende;
+  }
+
+  private stand(ablauf: number, ende: number, zeit: number): void {
+    this.ablauf = ablauf;
+    this.ende = ende;
+    this.letzterAufruf = Math.max(this.letzterAufruf, zeit);
+    this.pruefen();
+  }
+
+  /**
+   * Bei 0 (abmelden: die Session im Backend sicher beenden, die Uhr hier geht nur ungefähr), nach 401 oder weil ein
+   * anderer Tab es meldet. Mit ungespeicherten Eingaben der Dialog, sonst zum Login.
+   */
+  private ablaufen(abmelden: boolean, senden = true): void {
+    const zustand = this._zustand();
+    if (zustand === 'neu-anmelden' || zustand === 'beendet') {
+      return;
+    }
+    if (senden) {
+      this.senden({ typ: 'beendet' });
+    }
+    if (this.ungespeichert.vorhanden() && this.auth.angemeldet()) {
+      // Eine offene Rückfrage (z. B. „Abmelden“ in der Warnung) endet ohne Verwerfen.
+      this.ungespeichert.antworten(false);
+      this._zustand.set('neu-anmelden');
+      if (abmelden) {
+        this.auth.sitzungBeenden().subscribe({ error: () => undefined });
+      }
+      return;
+    }
+    this._zustand.set('beendet');
+    const zumLogin = () => this.abgelaufenZumLogin();
+    if (abmelden) {
+      this.auth.abmelden().subscribe({ complete: zumLogin, error: zumLogin });
+    } else {
+      this.auth.zuruecksetzen();
+      zumLogin();
+    }
+  }
+
+  /** Zum Login mit Hinweis; danach zurück zur Seite von vorher. Das Center bleibt für dieselbe Person. */
+  private abgelaufenZumLogin(): void {
+    this.ungespeichert.vergessen();
+    const url = this.router.url;
+    if (url.split('?')[0] !== '/login') {
+      void this.router.navigate(['/login'], { queryParams: { returnUrl: url, grund: 'sitzung' } });
+    }
+  }
+
+  private abgemeldetZumLogin(): void {
+    void this.router
+      .navigateByUrl('/login')
+      .then(() =>
+        this.benachrichtigungen.melden({ art: 'erfolg', titel: 'Du wurdest abgemeldet.' }),
+      );
+  }
+
+  /** Toast 10 und 2 Minuten vor dem festen Ende, je einmal für alle Tabs, gemeldet vom sichtbaren. */
+  private endeAnkuendigen(rest: number): void {
+    const stufe = ENDE_HINWEISE_MS.filter((vorher) => rest <= vorher).length;
+    if (Math.abs(this.angekuendigt.ende - this.ende!) > 5000) {
+      this.angekuendigt = { ende: this.ende!, stufe: 0 };
+    }
+    if (stufe <= this.angekuendigt.stufe || this.dokument.visibilityState !== 'visible') {
+      return;
+    }
+    this.angekuendigt = { ende: this.ende!, stufe };
+    this.senden({ typ: 'angekuendigt', ...this.angekuendigt });
+    this.benachrichtigungen.melden({
+      art: 'warnung',
+      titel: `Deine Sitzung endet um ${this.uhrzeit.format(this.ende!)}.`,
+      text: 'Speichere deine Eingaben. Danach meldest du dich einmal neu an.',
+      dauerhaft: stufe === ENDE_HINWEISE_MS.length,
+    });
+  }
+
+  private empfangen(nachricht: Nachricht): void {
+    switch (nachricht.typ) {
+      case 'stand':
+        this.stand(nachricht.ablauf, nachricht.ende, nachricht.zeit);
+        break;
+      case 'beendet':
+        this.ablaufen(false, false);
+        break;
+      case 'angemeldet':
+        if (this._zustand() === 'neu-anmelden') {
+          this._zustand.set('aktiv');
+        }
+        break;
+      case 'angekuendigt':
+        if (
+          nachricht.stufe > this.angekuendigt.stufe ||
+          nachricht.ende !== this.angekuendigt.ende
+        ) {
+          this.angekuendigt = { ende: nachricht.ende, stufe: nachricht.stufe };
+        }
+        break;
+    }
+  }
+
+  private senden(nachricht: Nachricht): void {
+    this.kanal?.postMessage(nachricht);
+  }
+}

@@ -25,6 +25,11 @@
         <a routerLink="/impressum" fragment="kontakt" [state]="impressumState()">Support</a>, er
         kann es entfernen. Danach kannst du dich neu registrieren.
       </app-hinweis-box>
+    } @else if (sitzungHinweis()) {
+      <app-hinweis-box
+        art="info"
+        text="Deine Sitzung ist abgelaufen. Melde dich erneut an, um weiterzumachen."
+      />
     }
 
     <div class="feld">

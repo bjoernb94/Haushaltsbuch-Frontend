@@ -93,6 +93,26 @@ function problem(route: Route, status: number, code: string, detail: string) {
   });
 }
 
+/** Restzeit der Sitzung in Sekunden, wie in den Headern `Sitzung-Rest` und `Sitzung-Max-Rest`. */
+export interface SitzungStand {
+  rest: number;
+  maxRest: number;
+}
+
+/** Antwortet mit den Headern der Sitzung, wie das Backend bei bestehender Session auf alles unter /api/**. */
+function mitSitzungKopf(route: Route, kopf: () => Record<string, string>): Route {
+  return new Proxy(route, {
+    get(ziel, name) {
+      if (name === 'fulfill') {
+        return (antwort: Parameters<Route['fulfill']>[0] = {}) =>
+          ziel.fulfill({ ...antwort, headers: { ...kopf(), ...antwort.headers } });
+      }
+      const wert = Reflect.get(ziel, name);
+      return typeof wert === 'function' ? wert.bind(ziel) : wert;
+    },
+  });
+}
+
 const ALLE_KOMPONENTEN = [
   'FINANZUEBERSICHT',
   'VERTRAGSUEBERSICHT',
@@ -106,6 +126,9 @@ const ALLE_KOMPONENTEN = [
  * Keycloak laufen. Gültig ist nur max@beispiel.de / geheim123; die Registrierung klappt für
  * jede E-Mail-Adresse außer {@link VERGEBEN} und {@link ABGELEHNT}. Konto löschen: mit geheim123,
  * {@link PASSWORT_KONTO_BLEIBT} oder {@link PASSWORT_KONTO_GESPERRT}; jedes andere Passwort ist falsch.
+ *
+ * Mit Session trägt jede Antwort unter /api die Restzeit der Sitzung (`sitzung`, Sekunden ab der Antwort; jeder
+ * Aufruf verlängert wie im Backend). Der zurückgegebene Stand lässt sich im Test ändern.
  */
 export async function backendSimulieren(
   page: Page,
@@ -117,9 +140,26 @@ export async function backendSimulieren(
     vertraege = [] as VertragAntwort[],
     stage = 'PROD',
     instanz = INSTANZ as object | null,
+    sitzung: sitzungStart = { rest: 1800, maxRest: 36000 } as SitzungStand,
   } = {},
 ) {
   let session = angemeldet;
+  const sitzung = { ...sitzungStart };
+  const kopf = (): Record<string, string> =>
+    session
+      ? { 'Sitzung-Rest': String(sitzung.rest), 'Sitzung-Max-Rest': String(sitzung.maxRest) }
+      : {};
+  // Wie page, aber jede Antwort unter /api trägt die Header der Sitzung.
+  const api = new Proxy(page, {
+    get(ziel, name) {
+      if (name === 'route') {
+        return (muster: string | RegExp, handler: (route: Route) => unknown) =>
+          ziel.route(muster, (route) => handler(mitSitzungKopf(route, kopf)));
+      }
+      const wert = Reflect.get(ziel, name);
+      return typeof wert === 'function' ? wert.bind(ziel) : wert;
+    },
+  });
   // Wie im Backend: ändert sich die Auswahl, steigt die Version; eine veraltete gibt 409.
   let komponenten = [...gebucht];
   let komponentenVersion = 0;
@@ -145,12 +185,12 @@ export async function backendSimulieren(
   await page.route('/instanz.json', (route) =>
     instanz ? route.fulfill({ json: instanz }) : route.fulfill({ status: 404, body: '' }),
   );
-  await page.route('/api/nutzer/ich', (route) =>
+  await api.route('/api/nutzer/ich', (route) =>
     session
       ? route.fulfill({ json: MAX })
       : problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.'),
   );
-  await page.route('/api/nutzer/ich/komponenten', (route) => {
+  await api.route('/api/nutzer/ich/komponenten', (route) => {
     if (!session) {
       return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');
     }
@@ -170,7 +210,7 @@ export async function backendSimulieren(
     }
     return route.fulfill({ json: { komponenten, version: komponentenVersion } });
   });
-  await page.route('/api/anmeldung', async (route) => {
+  await api.route('/api/anmeldung', async (route) => {
     const { email, passwort } = route.request().postDataJSON();
     if (email === MAX.email && passwort === 'geheim123') {
       session = true;
@@ -184,12 +224,12 @@ export async function backendSimulieren(
     }
     return problem(route, 401, 'ANMELDUNG_UNGUELTIG', 'Invalid email or password.');
   });
-  await page.route('/api/nutzer/passwortrichtlinie', (route) =>
+  await api.route('/api/nutzer/passwortrichtlinie', (route) =>
     keycloak
       ? route.fulfill({ json: { regeln: PASSWORTRICHTLINIE } })
       : problem(route, 503, 'KEYCLOAK_NICHT_ERREICHBAR', 'Keycloak timed out.'),
   );
-  await page.route('/api/registrierung', (route) => {
+  await api.route('/api/registrierung', (route) => {
     const { email } = route.request().postDataJSON();
     if (email === PASSWORT_GESPERRT) {
       return route.fulfill({
@@ -211,7 +251,7 @@ export async function backendSimulieren(
     session = true;
     return route.fulfill({ status: 201 });
   });
-  await page.route('/api/nutzer/ich/loeschung', (route) => {
+  await api.route('/api/nutzer/ich/loeschung', (route) => {
     if (!session) {
       return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');
     }
@@ -236,14 +276,24 @@ export async function backendSimulieren(
     session = false;
     return route.fulfill({ json: { kontoGeloescht: passwort === 'geheim123' } });
   });
-  await page.route('/api/abmeldung', (route) => {
+  await api.route('/api/abmeldung', (route) => {
     session = false;
     return route.fulfill({ status: 204 });
   });
-  await vertraegeSimulieren(page, vertraege, problem, () => {
+  await api.route('/api/sitzung/verlaengern', (route) => {
+    if (!session) {
+      return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');
+    }
+    if (!keycloak) {
+      return problem(route, 503, 'KEYCLOAK_NICHT_ERREICHBAR', 'Keycloak timed out.');
+    }
+    return route.fulfill({ status: 204 });
+  });
+  await vertraegeSimulieren(api, vertraege, problem, () => {
     if (!session) {
       return 'abgemeldet';
     }
     return komponenten.includes('VERTRAGSUEBERSICHT') ? 'ok' : 'nicht-gebucht';
   });
+  return { sitzung };
 }

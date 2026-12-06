@@ -148,6 +148,45 @@ export const SZENARIEN: Record<string, Szenario> = {
       await toasts(page).getByText('Deine Daten wurden gelöscht.').waitFor();
     },
   },
+  'sitzung-warnung': {
+    beschreibung: 'Warnung „Du wirst gleich abgemeldet“ mit Countdown',
+    pfad: '/vertraege',
+    backend: { ...STANDARD_BACKEND, sitzung: { rest: 122, maxRest: 36_000 } },
+    schritte: async (page) => {
+      const dialog = page.getByRole('alertdialog', { name: 'Du wirst gleich abgemeldet' });
+      await dialog.waitFor({ timeout: 10_000 });
+      await dialog.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+    },
+  },
+  'sitzung-abgelaufen': {
+    beschreibung: 'Sitzung beim Bearbeiten abgelaufen: neu anmelden, die Seite weichgezeichnet',
+    pfad: '/vertraege/kfz/bearbeiten',
+    backend: { ...STANDARD_BACKEND, sitzung: { rest: 6, maxRest: 36_000 } },
+    schritte: async (page) => {
+      await page.getByLabel('Anbieter *').fill('Muster Versicherung AG');
+      const dialog = page.getByRole('alertdialog', { name: 'Deine Sitzung ist abgelaufen' });
+      await dialog.waitFor({ timeout: 15_000 });
+      await dialog.getByLabel('Passwort', { exact: true }).fill('falsch');
+      await dialog.getByRole('button', { name: 'Anmelden' }).click();
+      await dialog.getByText('Das Passwort ist falsch.').waitFor();
+      await dialog.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+    },
+  },
+  'sitzung-ende': {
+    beschreibung: 'Toast vor dem festen Ende der Sitzung',
+    pfad: '/vertraege',
+    backend: { ...STANDARD_BACKEND, sitzung: { rest: 601, maxRest: 601 } },
+    schritte: async (page) => {
+      await toasts(page)
+        .getByText(/Deine Sitzung endet um/)
+        .waitFor({ timeout: 10_000 });
+    },
+  },
+  'login-sitzung': {
+    beschreibung: 'Login nach Ablauf der Sitzung mit Hinweis',
+    pfad: '/login?returnUrl=%2Fvertraege&grund=sitzung',
+    backend: {},
+  },
   komponenten: {
     beschreibung: 'Komponenten, nur eine eingeschaltet',
     pfad: '/einstellungen/komponenten',

@@ -114,6 +114,24 @@ describe('LoginSeite', () => {
     expect(navigiert).toHaveBeenCalledWith('/vertraege');
   });
 
+  it('weist nach Ablauf der Sitzung darauf hin, ohne Fehler; eine Fehlerbox geht vor', async () => {
+    fixture.componentRef.setInput('grund', 'sitzung');
+    await fixture.whenStable();
+    const hinweis = () =>
+      [...element.querySelectorAll('[role="status"]')]
+        .map((e) => e.textContent?.trim())
+        .find((text) => text?.includes('Sitzung'));
+    expect(hinweis()).toBe(
+      'Deine Sitzung ist abgelaufen. Melde dich erneut an, um weiterzumachen.',
+    );
+    expect(fehlertext()).toBeUndefined();
+
+    await eingeben('', '');
+    await absenden();
+    expect(fehlertext()).toBe('Bitte prüfe die markierten Felder.');
+    expect(hinweis()).toBeUndefined();
+  });
+
   async function ablehnen(status: number, error: unknown) {
     anmelden.mockReturnValue(throwError(() => new HttpErrorResponse({ status, error })));
     await eingeben('max@beispiel.de', 'falsch');
