@@ -6,6 +6,8 @@ import { Benachrichtigungen } from '../benachrichtigungen/benachrichtigungen';
 import { OHNE_ANMELDE_UMLEITUNG } from './auth-context';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService, KOMPONENTEN_URL } from './auth.service';
+import { Sitzung } from '../sitzung/sitzung';
+import { UngespeicherteEingaben } from '../ungespeichert/ungespeicherte-eingaben';
 
 describe('authInterceptor', () => {
   let http: HttpClient;
@@ -28,23 +30,41 @@ describe('authInterceptor', () => {
     navigiert = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   });
 
-  it('leitet bei 401 zum Login um', () => {
+  it('leitet bei 401 zum Login um, mit Hinweis auf die abgelaufene Sitzung', () => {
     http.get('/api/buchungen').subscribe({ error: () => undefined });
     backend.expectOne('/api/buchungen').flush(null, { status: 401, statusText: 'Unauthorized' });
 
-    expect(navigiert).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/' } });
+    expect(navigiert).toHaveBeenCalledWith(['/login'], {
+      queryParams: { returnUrl: '/', grund: 'sitzung' },
+    });
+    // Statt eines Toasts steht der Hinweis auf dem Login.
+    expect(melden).not.toHaveBeenCalled();
   });
 
-  it('meldet bei 401 einmal, dass die Sitzung abgelaufen ist', () => {
+  it('bleibt bei 401 mit ungespeicherten Eingaben auf der Seite: neu anmelden im Dialog', () => {
+    TestBed.inject(UngespeicherteEingaben).melden(true);
+    vi.spyOn(TestBed.inject(AuthService), 'angemeldet').mockReturnValue(true);
+
     http.get('/api/buchungen').subscribe({ error: () => undefined });
     backend.expectOne('/api/buchungen').flush(null, { status: 401, statusText: 'Unauthorized' });
 
-    expect(melden).toHaveBeenCalledExactlyOnceWith({
-      art: 'info',
-      titel: 'Deine Sitzung ist abgelaufen.',
-      text: 'Bitte melde dich erneut an.',
-      dauerhaft: true,
-    });
+    expect(navigiert).not.toHaveBeenCalled();
+    expect(TestBed.inject(Sitzung).zustand()).toBe('neu-anmelden');
+    expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(true);
+  });
+
+  it('gibt die Restzeit aus den Headern an die Sitzung, auch bei Fehlern', () => {
+    const kopf = vi.spyOn(TestBed.inject(Sitzung), 'kopf');
+    const headers = { 'Sitzung-Rest': '1800', 'Sitzung-Max-Rest': '36000' };
+    http.get('/api/buchungen').subscribe();
+    backend.expectOne('/api/buchungen').flush([], { headers });
+    http.get('/api/vertraege').subscribe({ error: () => undefined });
+    backend
+      .expectOne('/api/vertraege')
+      .flush(null, { status: 500, statusText: 'Server Error', headers });
+
+    expect(kopf).toHaveBeenCalledTimes(2);
+    expect(kopf.mock.calls.map(([h]) => h.get('Sitzung-Rest'))).toEqual(['1800', '1800']);
   });
 
   it('erhält die returnUrl, wenn ein weiteres 401 auf dem Login ankommt', () => {

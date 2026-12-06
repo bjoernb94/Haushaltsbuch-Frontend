@@ -87,9 +87,23 @@ export class AuthService {
   }
 
   abmelden(): Observable<void> {
-    return this.http
-      .post<void>('/api/abmeldung', null, { context: OHNE_UMLEITUNG() })
-      .pipe(tap({ finalize: () => this.zuruecksetzen() }));
+    return this.sitzungBeenden().pipe(tap({ finalize: () => this.zuruecksetzen() }));
+  }
+
+  /**
+   * Beendet die Session im Backend, ohne den Nutzer hier zu vergessen: Nach Ablauf der Sitzung bleibt die Seite mit
+   * ungespeicherten Eingaben stehen, bis er sich im Dialog neu anmeldet.
+   */
+  sitzungBeenden(): Observable<void> {
+    return this.http.post<void>('/api/abmeldung', null, { context: OHNE_UMLEITUNG() });
+  }
+
+  /**
+   * Erneuert die Sitzung sofort (204, die neue Restzeit steht in den Headern). 401 behandelt der
+   * {@code authInterceptor} wie jedes andere.
+   */
+  sitzungVerlaengern(): Observable<void> {
+    return this.http.post<void>('/api/sitzung/verlaengern', null);
   }
 
   /**

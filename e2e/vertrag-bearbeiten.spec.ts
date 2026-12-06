@@ -512,7 +512,9 @@ test.describe('Vertrag bearbeiten', () => {
       await expect(sheet(page)).toHaveCount(0);
     });
 
-    test('abgelaufene Sitzung leitet ohne Dialog zum Login', async ({ page }) => {
+    test('abgelaufene Sitzung: neu anmelden im Dialog, ohne Rückfrage, die Änderung bleibt', async ({
+      page,
+    }) => {
       await mitAenderung(page);
       await page.route('/api/vertraege/kfz', (route) =>
         route.fulfill({
@@ -522,7 +524,10 @@ test.describe('Vertrag bearbeiten', () => {
         }),
       );
       await sheet(page).getByRole('button', { name: 'Sichern' }).click();
-      await expect(page).toHaveURL(/\/login\?returnUrl=/);
+      await expect(
+        page.getByRole('alertdialog', { name: 'Deine Sitzung ist abgelaufen' }),
+      ).toBeVisible();
+      await expect(page).toHaveURL(/\/vertraege\/kfz\/bearbeiten$/);
       await expect(dialog(page)).toHaveCount(0);
     });
 

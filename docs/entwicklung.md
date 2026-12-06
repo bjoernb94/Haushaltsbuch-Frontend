@@ -17,6 +17,7 @@ Backend, die Gründe in den
 | `POST /api/anmeldung`               | Login mit E-Mail und Passwort, Backend setzt Session |
 | `POST /api/registrierung`           | Konto anlegen, danach direkt angemeldet              |
 | `POST /api/abmeldung`               | Abmelden                                             |
+| `POST /api/sitzung/verlaengern`     | Sitzung sofort verlängern (204)                      |
 | `GET /api/nutzer/ich`               | Status: angemeldet (Profil) oder 401                 |
 | `GET /api/nutzer/ich/komponenten`   | Gebuchte Komponenten                                 |
 | `POST /api/nutzer/ich/loeschung`    | Konto löschen, bestätigt mit dem Passwort            |
@@ -25,9 +26,10 @@ Backend, die Gründe in den
 - `AuthService` (`core/auth`) hält den angemeldeten Nutzer als Signal. Die Guards schicken
   Abgemeldete zum Login (mit `returnUrl`) und Angemeldete von Login und Registrierung zur
   Startseite.
-- Der `authInterceptor` leitet bei 401 unter `/api/**` zum Login um. Aufrufe, bei denen 401
-  erwartet ist (Login, Statusabfrage), setzen dafür `OHNE_ANMELDE_UMLEITUNG`. Auf `/login` leitet
-  er nicht erneut um, damit ein weiteres 401 die `returnUrl` nicht überschreibt.
+- Der `authInterceptor` gibt die Restzeit der Sitzung aus jeder Antwort unter `/api/**` an `core/sitzung`
+  (siehe „Ablauf der Sitzung“). Bei 401 läuft derselbe Ablauf wie bei 0. Aufrufe, bei denen 401 erwartet ist
+  (Login, Statusabfrage), setzen dafür `OHNE_ANMELDE_UMLEITUNG`. Auf `/login` leitet er nicht erneut um, damit
+  ein weiteres 401 die `returnUrl` nicht überschreibt.
 - `AuthService` lädt mit dem Nutzer auch die gebuchten Komponenten. Die Navigation zeigt nur
   gebuchte Bereiche, noch nicht verfügbare ausgegraut ohne Link; `bereichGuard` leitet alles
   andere zur Startseite um. Scheitert das Laden, zeigt die Shell einen Hinweis mit „Erneut
@@ -35,6 +37,41 @@ Backend, die Gründe in den
   Startseite.
 - CSRF: Angular schickt den Header `X-XSRF-TOKEN` aus dem Cookie `XSRF-TOKEN` mit (nur bei
   relativen URLs, deshalb laufen alle Aufrufe über `/api`).
+
+### Ablauf der Sitzung
+
+Eine Sitzung läuft nach 30&nbsp;Minuten ohne Aktivität ab (das Kürzere aus Session-Timeout und _SSO Session Idle_)
+und spätestens nach _SSO Session Max_ (10&nbsp;h), siehe `docs/api.md` und ADR&nbsp;0029 im Backend. Jede Antwort
+unter `/api/**` mit Session trägt die Restzeit in Sekunden: `Sitzung-Rest` (Inaktivität) und `Sitzung-Max-Rest`
+(festes Ende). Einen Abfrage-Endpunkt gibt es nicht, jeder Request verlängert die Sitzung. Deshalb macht die SPA
+**keine `/api/**`-Abfragen ohne Zutun des Nutzers** (kein regelmäßiges Nachladen); `/actuator/**` verlängert nichts.
+
+`Sitzung` (`core/sitzung`) rechnet mit Zeitstempeln (stimmt auch nach dem Standby), die Uhr läuft in der Shell
+(Login, Impressum und Datenschutz warnen nicht):
+
+- **Verlängern:** Klicken und Tippen rufen `POST /api/sitzung/verlaengern`, wenn der letzte Aufruf über
+  5&nbsp;Minuten her ist oder weniger als das bleibt (frühestens alle 30&nbsp;s ein neuer Versuch).
+- **Warnung** (`shell/sitzung/sitzung-warnung`): 2&nbsp;Minuten vor dem Ablauf „Du wirst gleich abgemeldet“
+  (`alertdialog`) mit Countdown, vorgelesen nur beim Öffnen. „Angemeldet bleiben“ (Fokus, auch Esc) verlängert;
+  „Abmelden“ fragt bei ungespeicherten Eingaben nach. Nur, solange Verlängern hilft (`Sitzung-Rest` <
+  `Sitzung-Max-Rest`).
+- **Festes Ende:** keine Warnung, stattdessen Toasts `warnung` 10 und 2&nbsp;Minuten vorher („Deine Sitzung endet
+  um 18:42.“, der zweite `dauerhaft`), je einmal für alle Tabs, gemeldet vom sichtbaren.
+- **Bei 0** meldet die SPA ab (`POST /api/abmeldung`), denn ihre Uhr geht nur ungefähr; ein späterer Request würde
+  die Sitzung sonst verlängern. Ohne ungespeicherte Eingaben geht es zu `/login?returnUrl=…&grund=sitzung` mit der
+  Info-Box „Deine Sitzung ist abgelaufen. …“ (kein Toast), danach zurück. Das Center wird nur ausgeblendet.
+- **Mit ungespeicherten Eingaben** bleibt die Seite stehen: Dialog „Deine Sitzung ist abgelaufen“
+  (`shell/sitzung/sitzung-anmelden`) mit fester E-Mail-Adresse (`autocomplete="username"`) und Passwort, ohne
+  Zeitlimit. Die Seite dahinter ist weichgezeichnet (`::backdrop`, `blur(20px)`) und inert; die Eingaben bleiben
+  im Speicher, kein `sessionStorage`. Fehler am Feld, Fehler ohne Feld als Toast. „Abmelden“ verwirft ohne
+  Rückfrage.
+- **Mehrere Tabs** stimmen sich per `BroadcastChannel` ab: neue Restzeit, Abmelden bzw. Ablauf und erneutes
+  Anmelden gelten in allen Tabs desselben Browsers.
+- **401** ohne erwartete Antwort löst denselben Ablauf aus; `fehlerMelden()` zeigt für `NICHT_ANGEMELDET` keinen
+  Fehler-Toast.
+
+Im E2E-Mock trägt jede Antwort unter `/api` die Header (`backendSimulieren(page, { sitzung: { rest, maxRest } })`);
+die Tests steuern die Zeit mit `page.clock`, die für den ganzen Browser-Kontext gilt.
 
 ### Systemstatus
 
@@ -63,10 +100,11 @@ nach dem Löschen), setzt die Seite ihn sinnvoll neu.
   Eintrag gelesen markieren und entfernen, Zeitangabe („Vor 5 Min.“). Bis 640&nbsp;px ein Blatt von unten.
 - **Speicher:** Das Center liegt im `sessionStorage` des Tabs, gebunden an die E-Mail-Adresse des Nutzers
   (ein anderer Nutzer verwirft es). Es übersteht Neuladen und Seitenwechsel; Abmelden leert es vorher
-  (`leeren()`), eine abgelaufene Sitzung blendet es aus, bis sich derselbe Nutzer wieder anmeldet. Das ist
+  (`leeren()`), eine abgelaufene Sitzung blendet es aus, bis sich derselbe Nutzer wieder anmeldet (nach dem
+  neu Anmelden im Dialog bleibt es stehen). Das ist
   neben `AuthService` und Systemstatus die Ausnahme zu ADR&nbsp;0018 und steht in der Datenschutzerklärung.
-- **Vor dem Login** nur Toasts, jeweils 8&nbsp;s: abgemeldet, abgelaufene Sitzung (dauerhaft, verschwindet
-  mit der Anmeldung), Konto angelegt ohne automatische Anmeldung.
+- **Vor dem Login** nur Toasts, jeweils 8&nbsp;s: abgemeldet, Konto angelegt ohne automatische Anmeldung. Die
+  abgelaufene Sitzung steht als Hinweis-Box auf dem Login.
 - **Was am Ort bleibt:** Feldfehler am Feld, die Fehlerbox über dem Formular, Ladefehler mit „Erneut
   versuchen“, der 409-Hinweis auf der Seite Komponenten.
 
@@ -95,8 +133,9 @@ deshalb keinen automatischen neuen Versuch.
 
 Ein Formular meldet Änderungen an `core/ungespeichert`. Wer es verlässt, wird im Dialog der Shell
 gefragt: `ungespeichertGuard` (`canDeactivate`) auf Routen mit Formular, `bestaetigen()` für alles andere,
-das ein Formular schließt oder verlässt, etwa das Abmelden. Umleitungen, die passieren müssen (401, 403),
-und erfolgreiches Speichern rufen vorher `vergessen()` auf. Beim Schließen des Tabs und beim Neuladen
+das ein Formular schließt oder verlässt, etwa das Abmelden. Umleitungen, die passieren müssen (403, 401 ohne
+ungespeicherte Eingaben), und erfolgreiches Speichern rufen vorher `vergessen()` auf. Läuft die Sitzung mit
+ungespeicherten Eingaben ab, bleiben sie: neu anmelden im Dialog (siehe „Ablauf der Sitzung“). Beim Schließen des Tabs und beim Neuladen
 erscheint nur der Standarddialog des Browsers.
 
 ### Passwortregeln

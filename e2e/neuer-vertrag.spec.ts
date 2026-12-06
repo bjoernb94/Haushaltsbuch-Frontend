@@ -580,7 +580,9 @@ test.describe('Neuer Vertrag', () => {
       await expect(zeile(page)).toContainText('Kündbar bis 31.12.2027');
     });
 
-    test('401: Es geht zum Login, wie bei jeder anderen Anfrage', async ({ page }) => {
+    test('401: neu anmelden im Dialog wie bei jeder anderen Anfrage, die Eingaben bleiben', async ({
+      page,
+    }) => {
       await page.goto('/vertraege/neu');
       await tab(page, 'Laufzeit');
       await expect(zeile(page)).toBeVisible();
@@ -588,7 +590,11 @@ test.describe('Neuer Vertrag', () => {
         route.fulfill({ status: 401, contentType: 'application/problem+json', json: {} }),
       );
       await page.getByLabel('Laufzeitende').fill('2027-12-31');
-      await expect(page).toHaveURL(/\/login\?returnUrl=/);
+      await expect(
+        page.getByRole('alertdialog', { name: 'Deine Sitzung ist abgelaufen' }),
+      ).toBeVisible();
+      await expect(page).toHaveURL(/\/vertraege\/neu$/);
+      await expect(page.getByLabel('Laufzeitende')).toHaveValue('2027-12-31');
       await expect(page.getByRole('dialog')).toHaveCount(0);
     });
   });

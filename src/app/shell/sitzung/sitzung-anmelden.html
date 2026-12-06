@@ -1,0 +1,60 @@
+<dialog
+  #dialog
+  class="verdeckt"
+  role="alertdialog"
+  aria-labelledby="sitzung-anmelden-titel"
+  aria-describedby="sitzung-anmelden-text"
+  (cancel)="esc($event)"
+>
+  <!-- Inhalt nur, solange offen: Sonst stünde sein Text auf jeder Seite im DOM. -->
+  @if (offen()) {
+    <form [formGroup]="formular" (ngSubmit)="anmelden()" novalidate>
+      <h2 id="sitzung-anmelden-titel">Deine Sitzung ist abgelaufen</h2>
+      <p id="sitzung-anmelden-text">
+        Melde dich erneut an, um weiterzumachen. Deine Eingaben auf dieser Seite bleiben erhalten.
+      </p>
+
+      <div class="feld">
+        <label for="sitzung-email">E-Mail-Adresse</label>
+        <input id="sitzung-email" type="email" autocomplete="username" readonly [value]="email()" />
+      </div>
+
+      <div class="feld">
+        <label for="sitzung-passwort">Passwort</label>
+        <input
+          #feld
+          id="sitzung-passwort"
+          type="password"
+          autocomplete="current-password"
+          placeholder="Dein Passwort"
+          formControlName="passwort"
+          [attr.aria-invalid]="!!fehlerText()"
+          [attr.aria-describedby]="fehlerText() ? 'sitzung-passwort-fehler' : null"
+          (blur)="verlassen()"
+        />
+        @if (fehlerText(); as text) {
+          <p class="feldfehler" id="sitzung-passwort-fehler">{{ text }}</p>
+        }
+      </div>
+
+      <div class="aktionen">
+        <button
+          class="knopf knopf-abbrechen"
+          type="button"
+          [disabled]="sendet()"
+          (click)="abmelden()"
+        >
+          Abmelden
+        </button>
+        <button
+          class="knopf knopf-primaer"
+          type="submit"
+          [disabled]="sendet()"
+          [attr.aria-busy]="sendet()"
+        >
+          {{ sendet() ? 'Anmeldung läuft …' : 'Anmelden' }}
+        </button>
+      </div>
+    </form>
+  }
+</dialog>

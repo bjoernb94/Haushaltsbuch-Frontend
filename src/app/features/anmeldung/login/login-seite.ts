@@ -75,6 +75,9 @@ export class LoginSeite {
   /** Seite, auf die der Nutzer vor der Anmeldung wollte (Query-Parameter). */
   readonly returnUrl = input<string>();
 
+  /** {@code sitzung}: hierher, weil die Sitzung abgelaufen ist (Query-Parameter). */
+  readonly grund = input<string>();
+
   protected readonly formular = inject(NonNullableFormBuilder).group({
     email: [''],
     passwort: [''],
@@ -111,6 +114,11 @@ export class LoginSeite {
   /** Hinweis auf den Support; gesperrt und Fehler an den Feldern gehen vor. */
   protected readonly supportHinweis = computed(
     () => !this.fehlerHinweis() && this.kontoUnvollstaendig(),
+  );
+
+  /** Nach Ablauf der Sitzung ein Hinweis, kein Fehler; nur ohne andere Meldung. */
+  protected readonly sitzungHinweis = computed(
+    () => this.grund() === 'sitzung' && !this.fehlerHinweis() && !this.supportHinweis(),
   );
 
   /** „Zurück“ im Impressum führt wieder hierher, mit returnUrl. */
