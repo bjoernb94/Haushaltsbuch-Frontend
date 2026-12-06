@@ -20,6 +20,7 @@ export type RegelCode =
 export type Anfrage =
   | 'AnmeldungAnfrage'
   | 'KomponentenAenderung'
+  | 'KontoLoeschungAnfrage'
   | 'RegistrierungAnfrage'
   | 'VertragAenderung'
   | 'VertragAnfrage'
@@ -61,6 +62,13 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     'version': {
       regeln: [
         { code: 'NotNull', parameter: {} },
+      ],
+    },
+  },
+  KontoLoeschungAnfrage: {
+    'passwort': {
+      regeln: [
+        { code: 'NotEmpty', parameter: {} },
       ],
     },
   },

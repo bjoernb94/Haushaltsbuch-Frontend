@@ -65,9 +65,13 @@
             <div class="fuss">
               <span class="wann">{{ wann(eintrag) }}</span>
               @if (eintrag.link; as link) {
-                <a class="link" [routerLink]="link.ziel" (click)="oeffnen(eintrag)">{{
-                  link.text
-                }}</a>
+                <a
+                  class="link"
+                  [routerLink]="link.ziel"
+                  [fragment]="link.abschnitt"
+                  (click)="oeffnen(eintrag)"
+                  >{{ link.text }}</a
+                >
               }
             </div>
           </div>

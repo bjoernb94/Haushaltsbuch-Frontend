@@ -21,7 +21,7 @@
       </div>
     } @else if (supportHinweis()) {
       <app-hinweis-box>
-        Dein Konto wurde nicht vollständig angelegt. Bitte wende dich an den
+        Dein Konto ist nicht vollständig. Bitte wende dich an den
         <a routerLink="/impressum" fragment="kontakt" [state]="impressumState()">Support</a>, er
         kann es entfernen. Danach kannst du dich neu registrieren.
       </app-hinweis-box>
@@ -61,7 +61,7 @@
       }
     </div>
 
-    <div class="aktionen">
+    <div class="abschluss">
       <button
         class="knopf knopf-primaer"
         type="submit"
@@ -71,9 +71,11 @@
         {{ sendet() ? 'Anmeldung läuft …' : 'Login' }}
       </button>
       @if (systemstatus.gesperrt()) {
-        <button class="knopf knopf-sekundaer" type="button" disabled>Registrieren</button>
+        <p class="wechsel">
+          Noch kein Konto? <strong>Registrieren ist gerade nicht möglich.</strong>
+        </p>
       } @else {
-        <a class="knopf knopf-sekundaer" routerLink="/registrierung">Registrieren</a>
+        <p class="wechsel">Noch kein Konto? <a routerLink="/registrierung">Registrieren</a></p>
       }
     </div>
   </form>

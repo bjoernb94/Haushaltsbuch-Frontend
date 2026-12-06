@@ -19,6 +19,7 @@ Backend, die Gründe in den
 | `POST /api/abmeldung`               | Abmelden                                             |
 | `GET /api/nutzer/ich`               | Status: angemeldet (Profil) oder 401                 |
 | `GET /api/nutzer/ich/komponenten`   | Gebuchte Komponenten                                 |
+| `POST /api/nutzer/ich/loeschung`    | Konto löschen, bestätigt mit dem Passwort            |
 | `GET /actuator/health/systemstatus` | Erreichbarkeit von Datenbank und Anmeldeserver       |
 
 - `AuthService` (`core/auth`) hält den angemeldeten Nutzer als Signal. Die Guards schicken
@@ -183,6 +184,21 @@ eingeschaltet.“; maßgeblich ist aber `VALIDIERUNG` aus dem Backend. Danach l�
 neu, damit Hauptmenü und Startseite sofort passen; wer die Seite vorher verlässt, bricht den `PUT` nicht ab. Bei
 409 `KONFLIKT` lädt sie den aktuellen Stand und weist in einer Hinweis-Box „Info“ darauf hin, bis zur nächsten
 Änderung.
+
+Das Profil zeigt die Angaben aus `AuthService` und „Konto löschen“. Der Knopf öffnet die Rückfrage „Konto
+endgültig löschen?“ (`profil/konto-loeschen-dialog`, Design System: Dialog mit Feld) mit dem Passwort; der Fokus
+liegt im Feld. Fehler stehen am Feld, ohne Fehlerbox, und der Dialog bleibt offen: leer „Gib dein Passwort ein.“,
+falsch (400 `VALIDIERUNG`, Feldcode `PasswortFalsch`) „Das Passwort stimmt nicht. …“. `ANMELDUNG_GESPERRT` und
+alles andere kommen als Fehler-Toast „Dein Konto konnte nicht gelöscht werden.“; nichts ist gelöscht, die Session
+gilt weiter. Während das Backend löscht, sind beide Knöpfe gesperrt und Esc schließt nicht. Auf 200 ist die
+Session beendet: wie beim Abmelden `leeren()`, `zuruecksetzen()`, `vergessen()`, dann zum Login mit einem Toast,
+„Dein Konto wurde gelöscht.“ oder bei `kontoGeloescht: false` (Daten gelöscht, Konto in Keycloak nicht) eine
+dauerhafte Warnung mit Link zum Kontakt im Impressum. Meldet sich der Nutzer dann an, kommt
+`KONTO_UNVOLLSTAENDIG` mit demselben Verweis auf den Support. Fehlt ein Dienst, ist „Konto löschen“ gesperrt
+(„Löschen ist gerade nicht möglich.“).
+
+Dialoge nutzen das Mixin `dialog` aus `src/styles/_dialog.scss` (natives `dialog`, höchstens 420 px, bis 900 px
+als Blatt von unten mit der Handlung über „Abbrechen“), wie `bausteine.css` im Canvas.
 
 ## Tests und CI
 

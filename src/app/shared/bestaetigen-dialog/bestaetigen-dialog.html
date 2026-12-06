@@ -7,7 +7,7 @@
   <h2 [id]="id + '-titel'">{{ titel() }}</h2>
   <p [id]="id + '-text'">{{ text() }}</p>
   <div class="aktionen">
-    <button class="knopf knopf-sekundaer" type="button" (click)="beantworten(false)">
+    <button class="knopf knopf-abbrechen" type="button" (click)="beantworten(false)">
       {{ neinText() }}
     </button>
     <button class="knopf knopf-gefahr" type="button" (click)="beantworten(true)">

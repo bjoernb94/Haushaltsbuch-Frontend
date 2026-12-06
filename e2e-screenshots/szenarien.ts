@@ -1,5 +1,10 @@
 import { Page } from '@playwright/test';
-import { backendSimulieren, BEISPIEL_VERTRAEGE, toasts } from '../e2e/backend-mock';
+import {
+  backendSimulieren,
+  BEISPIEL_VERTRAEGE,
+  PASSWORT_KONTO_BLEIBT,
+  toasts,
+} from '../e2e/backend-mock';
 
 type Backend = NonNullable<Parameters<typeof backendSimulieren>[1]>;
 
@@ -100,7 +105,49 @@ export const SZENARIEN: Record<string, Szenario> = {
       await toasts(page).getByRole('status').waitFor();
     },
   },
+  'vertrag-loeschen-frage': {
+    beschreibung: 'Rückfrage „Vertrag löschen?“ (bis 900 px als Blatt)',
+    pfad: '/vertraege/kfz',
+    schritte: async (page) => {
+      await page
+        .getByRole('complementary', { name: 'Kfz-Versicherung' })
+        .getByRole('button', { name: 'Vertrag löschen' })
+        .click();
+      const dialog = page.getByRole('dialog');
+      await dialog.waitFor();
+      await dialog.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+    },
+  },
   einstellungen: { beschreibung: 'Einstellungen', pfad: '/einstellungen' },
+  profil: { beschreibung: 'Profil mit „Konto löschen“', pfad: '/einstellungen/profil' },
+  'profil-gesperrt': {
+    beschreibung: 'Profil, „Konto löschen“ gesperrt, weil ein Dienst fehlt',
+    pfad: '/einstellungen/profil',
+    backend: { angemeldet: true, keycloak: false },
+  },
+  'konto-loeschen': {
+    beschreibung: 'Rückfrage „Konto endgültig löschen?“ mit falschem Passwort',
+    pfad: '/einstellungen/profil',
+    schritte: async (page) => {
+      await page.getByRole('button', { name: 'Konto löschen' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Konto endgültig löschen?' });
+      await dialog.getByLabel('Passwort', { exact: true }).fill('falsch');
+      await dialog.getByRole('button', { name: 'Konto löschen' }).click();
+      await dialog.getByText('Das Passwort stimmt nicht.').waitFor();
+      await dialog.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+    },
+  },
+  'konto-geloescht': {
+    beschreibung: 'Login mit der Warnung, wenn das Konto in Keycloak bleibt',
+    pfad: '/einstellungen/profil',
+    schritte: async (page) => {
+      await page.getByRole('button', { name: 'Konto löschen' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Konto endgültig löschen?' });
+      await dialog.getByLabel('Passwort', { exact: true }).fill(PASSWORT_KONTO_BLEIBT);
+      await dialog.getByRole('button', { name: 'Konto löschen' }).click();
+      await toasts(page).getByText('Deine Daten wurden gelöscht.').waitFor();
+    },
+  },
   komponenten: {
     beschreibung: 'Komponenten, nur eine eingeschaltet',
     pfad: '/einstellungen/komponenten',

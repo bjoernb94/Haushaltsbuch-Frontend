@@ -9,8 +9,11 @@ export interface Meldung {
   art: MeldungArt;
   titel: string;
   text?: string;
-  /** Optionaler Link, z. B. „Vertrag ansehen“; ihm zu folgen markiert die Meldung als gelesen. */
-  link?: { ziel: string; text: string };
+  /**
+   * Optionaler Link, z. B. „Vertrag ansehen“; ihm zu folgen markiert die Meldung als gelesen. {@code abschnitt} ist
+   * das Fragment der Seite (z. B. {@code kontakt} im Impressum).
+   */
+  link?: { ziel: string; text: string; abschnitt?: string };
   /** Bleibt wie ein Fehler stehen, bis man sie schließt. */
   dauerhaft?: boolean;
 }
