@@ -75,6 +75,12 @@ export const PASSWORTRICHTLINIE = [
 /** E-Mail-Adresse eines gesperrten Kontos. */
 export const GESPERRT = 'gesperrt@beispiel.de';
 
+/** Passwort beim Löschen des Kontos: Daten gelöscht, das Konto in Keycloak nicht (`kontoGeloescht: false`). */
+export const PASSWORT_KONTO_BLEIBT = 'keycloak-fehlt';
+
+/** Passwort beim Löschen des Kontos: Keycloak hat das Konto nach zu vielen Fehlversuchen gesperrt. */
+export const PASSWORT_KONTO_GESPERRT = 'zu-oft';
+
 /** Konto nur in Keycloak, ohne Haushalt im Backend (z. B. nach abgebrochener Registrierung). */
 export const UNVOLLSTAENDIG = 'unvollstaendig@beispiel.de';
 
@@ -98,7 +104,8 @@ const ALLE_KOMPONENTEN = [
  * Simuliert die Anmelde-Endpunkte, den Systemstatus, Version und Umgebung des Backends sowie die
  * `instanz.json` im Browser, damit die Tests ohne Backend und
  * Keycloak laufen. Gültig ist nur max@beispiel.de / geheim123; die Registrierung klappt für
- * jede E-Mail-Adresse außer {@link VERGEBEN} und {@link ABGELEHNT}.
+ * jede E-Mail-Adresse außer {@link VERGEBEN} und {@link ABGELEHNT}. Konto löschen: mit geheim123,
+ * {@link PASSWORT_KONTO_BLEIBT} oder {@link PASSWORT_KONTO_GESPERRT}; jedes andere Passwort ist falsch.
  */
 export async function backendSimulieren(
   page: Page,
@@ -203,6 +210,31 @@ export async function backendSimulieren(
     }
     session = true;
     return route.fulfill({ status: 201 });
+  });
+  await page.route('/api/nutzer/ich/loeschung', (route) => {
+    if (!session) {
+      return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');
+    }
+    if (!keycloak) {
+      return problem(route, 503, 'KEYCLOAK_NICHT_ERREICHBAR', 'Keycloak timed out.');
+    }
+    const { passwort } = route.request().postDataJSON();
+    if (passwort === PASSWORT_KONTO_GESPERRT) {
+      return problem(route, 403, 'ANMELDUNG_GESPERRT', 'Account is locked.');
+    }
+    if (passwort !== 'geheim123' && passwort !== PASSWORT_KONTO_BLEIBT) {
+      return route.fulfill({
+        status: 400,
+        contentType: 'application/problem+json',
+        json: {
+          code: 'VALIDIERUNG',
+          detail: 'Wrong password.',
+          felder: [{ feld: 'passwort', code: 'PasswortFalsch', parameter: {} }],
+        },
+      });
+    }
+    session = false;
+    return route.fulfill({ json: { kontoGeloescht: passwort === 'geheim123' } });
   });
   await page.route('/api/abmeldung', (route) => {
     session = false;

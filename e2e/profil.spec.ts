@@ -1,5 +1,12 @@
 import { expect, Page, test } from '@playwright/test';
-import { backendSimulieren, MAX, nutzerKnopf } from './backend-mock';
+import {
+  backendSimulieren,
+  MAX,
+  nutzerKnopf,
+  PASSWORT_KONTO_BLEIBT,
+  PASSWORT_KONTO_GESPERRT,
+  toasts,
+} from './backend-mock';
 
 const kontomenue = (page: Page) => page.getByRole('dialog', { name: 'Dein Konto' });
 
@@ -95,5 +102,114 @@ test(
     await expect(page).toHaveURL(/\/einstellungen$/);
     await page.getByRole('banner').getByRole('link', { name: 'Zurück zu Verträge' }).click();
     await expect(page).toHaveURL(/\/vertraege$/);
+  },
+);
+
+const loeschenKnopf = (page: Page) => page.getByRole('button', { name: 'Konto löschen' });
+
+const rueckfrage = (page: Page) => page.getByRole('dialog', { name: 'Konto endgültig löschen?' });
+
+/** Öffnet die Rückfrage, gibt das Passwort ein und schickt sie ab. */
+async function loeschen(page: Page, passwort: string) {
+  await loeschenKnopf(page).click();
+  await rueckfrage(page).getByLabel('Passwort', { exact: true }).fill(passwort);
+  await rueckfrage(page).getByRole('button', { name: 'Konto löschen' }).click();
+}
+
+test('Konto löschen: Rückfrage mit Passwort, Fehler am Feld, danach zum Login mit Meldung', async ({
+  page,
+}) => {
+  await backendSimulieren(page, { angemeldet: true });
+  await page.goto('/einstellungen/profil');
+
+  await loeschenKnopf(page).click();
+  const passwort = rueckfrage(page).getByLabel('Passwort', { exact: true });
+  await expect(passwort).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(rueckfrage(page)).toBeHidden();
+  await expect(loeschenKnopf(page)).toBeFocused();
+
+  await loeschenKnopf(page).click();
+  await rueckfrage(page).getByRole('button', { name: 'Konto löschen' }).click();
+  await expect(rueckfrage(page).getByText('Gib dein Passwort ein.')).toBeVisible();
+  await expect(passwort).toBeFocused();
+  await expect(rueckfrage(page).getByText('Bitte prüfe die markierten Felder.')).toHaveCount(0);
+
+  await passwort.fill('falsch');
+  await passwort.press('Enter');
+  await expect(
+    rueckfrage(page).getByText('Das Passwort stimmt nicht. Versuch es noch einmal.'),
+  ).toBeVisible();
+  await expect(passwort).toHaveAttribute('aria-invalid', 'true');
+
+  await passwort.fill('geheim123');
+  await expect(rueckfrage(page).getByText('Das Passwort stimmt nicht.')).toHaveCount(0);
+  await rueckfrage(page).getByRole('button', { name: 'Konto löschen' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(toasts(page)).toContainText('Dein Konto wurde gelöscht.');
+});
+
+test('Konto löschen: bleibt das Konto in Keycloak, bittet eine Warnung, sich an den Support zu wenden', async ({
+  page,
+}) => {
+  await backendSimulieren(page, { angemeldet: true });
+  await page.goto('/einstellungen/profil');
+  await loeschen(page, PASSWORT_KONTO_BLEIBT);
+
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(toasts(page)).toContainText('Deine Daten wurden gelöscht.');
+  await expect(toasts(page)).toContainText(
+    'Bitte wende dich an den Support, er kann ihn entfernen.',
+  );
+  await toasts(page).getByRole('link', { name: 'Zum Kontakt' }).click();
+  await expect(page).toHaveURL(/\/impressum#kontakt$/);
+});
+
+test('Konto löschen: gesperrtes Konto meldet einen Fehler, die Rückfrage bleibt offen', async ({
+  page,
+}) => {
+  await backendSimulieren(page, { angemeldet: true });
+  await page.goto('/einstellungen/profil');
+  await loeschen(page, PASSWORT_KONTO_GESPERRT);
+
+  await expect(toasts(page)).toContainText('Dein Konto konnte nicht gelöscht werden.');
+  await expect(toasts(page)).toContainText('Das Konto ist gesperrt.');
+  await expect(rueckfrage(page)).toBeVisible();
+  await expect(page).toHaveURL(/\/einstellungen\/profil$/);
+});
+
+test('Konto löschen ist gesperrt, solange ein Dienst nicht erreichbar ist', async ({ page }) => {
+  await backendSimulieren(page, { angemeldet: true, keycloak: false });
+  await page.goto('/einstellungen/profil');
+  await expect(loeschenKnopf(page)).toBeDisabled();
+  await expect(page.getByText('Löschen ist gerade nicht möglich.')).toBeVisible();
+});
+
+test(
+  'auf dem Handy: die Rückfrage kommt als Blatt von unten, „Konto löschen“ über „Abbrechen“',
+  { tag: '@mobil' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await backendSimulieren(page, { angemeldet: true });
+    await page.goto('/einstellungen/profil');
+    await loeschenKnopf(page).click();
+    // Erst messen, wenn das Blatt hochgefahren ist.
+    await rueckfrage(page).evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+
+    const blatt = (await rueckfrage(page).boundingBox())!;
+    expect(blatt.x).toBe(8);
+    expect(blatt.width).toBe(390 - 16);
+    expect(Math.round(blatt.y + blatt.height)).toBeGreaterThanOrEqual(844 - 8 - 1);
+    const loeschen = (await rueckfrage(page)
+      .getByRole('button', { name: 'Konto löschen' })
+      .boundingBox())!;
+    const abbrechen = (await rueckfrage(page)
+      .getByRole('button', { name: 'Abbrechen' })
+      .boundingBox())!;
+    expect(loeschen.y).toBeLessThan(abbrechen.y);
+    expect(loeschen.width).toBe(abbrechen.width);
+
+    await rueckfrage(page).getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(rueckfrage(page)).toBeHidden();
   },
 );

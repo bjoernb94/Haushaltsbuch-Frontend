@@ -51,8 +51,8 @@ const FEHLERTEXTE: Record<string, string> = {
 const FEHLER_ALLGEMEIN = 'Die Anmeldung ist fehlgeschlagen.';
 
 /**
- * Konto nur in Keycloak, ohne Haushalt (z. B. nach einem Abbruch bei der Registrierung): Erneutes Anmelden
- * hilft nicht, nur der Support. Der Text mit Link steht im Template.
+ * Konto nur in Keycloak, ohne Haushalt (nach einem Abbruch bei der Registrierung oder wenn beim Löschen des Kontos
+ * nur die Daten gelöscht wurden): Erneutes Anmelden hilft nicht, nur der Support. Der Text mit Link steht im Template.
  */
 const KONTO_UNVOLLSTAENDIG = 'KONTO_UNVOLLSTAENDIG';
 

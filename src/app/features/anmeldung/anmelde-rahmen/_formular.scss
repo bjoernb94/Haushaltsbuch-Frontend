@@ -33,6 +33,30 @@
     }
   }
 
+  // Knopf und darunter der Wechsel zur anderen Seite („Noch kein Konto? Registrieren“).
+  .abschluss {
+    display: flex;
+    flex-direction: column;
+    gap: $abstand-4;
+
+    // In der Spalte wirkte die Basis der Knöpfe (160 px) auf die Höhe.
+    .knopf {
+      flex: none;
+    }
+  }
+
+  .wechsel {
+    margin: 0;
+    font-size: $schrift-text;
+    color: var(--app-text-gedaempft);
+    text-align: center;
+
+    a,
+    strong {
+      font-weight: 700;
+    }
+  }
+
   @include bausteine.felder;
   @include bausteine.feldtexte;
   @include bausteine.knoepfe;

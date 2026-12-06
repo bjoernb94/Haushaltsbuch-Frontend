@@ -146,7 +146,7 @@ describe('LoginSeite', () => {
     await ablehnen(403, { code: 'KONTO_UNVOLLSTAENDIG' });
 
     expect(fehlertext()).toBe(
-      'Dein Konto wurde nicht vollständig angelegt. Bitte wende dich an den Support, er kann es ' +
+      'Dein Konto ist nicht vollständig. Bitte wende dich an den Support, er kann es ' +
         'entfernen. Danach kannst du dich neu registrieren.',
     );
     expect(fehlertext()).not.toContain('Das Konto ist noch nicht vollständig eingerichtet.');
@@ -304,10 +304,9 @@ describe('LoginSeite', () => {
 
     expect(fehlertext()).toBe('Login gerade nicht möglich.');
     expect(element.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
-    const registrieren = [...element.querySelectorAll('button')].find(
-      (b) => b.textContent?.trim() === 'Registrieren',
+    expect(element.querySelector('.wechsel')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Noch kein Konto? Registrieren ist gerade nicht möglich.',
     );
-    expect(registrieren?.disabled).toBe(true);
     expect(element.querySelector('a[href="/registrierung"]')).toBeNull();
     expect(element.textContent).toContain('Datenbank nicht erreichbar');
 

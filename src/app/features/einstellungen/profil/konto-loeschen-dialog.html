@@ -1,0 +1,52 @@
+<dialog
+  #dialog
+  aria-labelledby="konto-loeschen-titel"
+  aria-describedby="konto-loeschen-text"
+  (cancel)="abbrechenPerTaste($event)"
+  (close)="geschlossen.emit()"
+>
+  <form [formGroup]="formular" (ngSubmit)="loeschen()" novalidate>
+    <h2 id="konto-loeschen-titel">Konto endgültig löschen?</h2>
+    <p id="konto-loeschen-text">
+      Dein Konto und alle deine Daten im Haushaltsbuch werden gelöscht. Das lässt sich nicht
+      rückgängig machen. Gib zur Bestätigung dein Passwort ein.
+    </p>
+
+    <div class="feld">
+      <label for="konto-loeschen-passwort">Passwort</label>
+      <input
+        #feld
+        id="konto-loeschen-passwort"
+        type="password"
+        autocomplete="current-password"
+        placeholder="Dein Passwort"
+        formControlName="passwort"
+        [attr.aria-invalid]="!!fehlerText()"
+        [attr.aria-describedby]="fehlerText() ? 'konto-loeschen-passwort-fehler' : null"
+        (blur)="verlassen()"
+      />
+      @if (fehlerText(); as text) {
+        <p class="feldfehler" id="konto-loeschen-passwort-fehler">{{ text }}</p>
+      }
+    </div>
+
+    <div class="aktionen">
+      <button
+        class="knopf knopf-abbrechen"
+        type="button"
+        [disabled]="sendet()"
+        (click)="schliessen()"
+      >
+        Abbrechen
+      </button>
+      <button
+        class="knopf knopf-gefahr"
+        type="submit"
+        [disabled]="sendet() || systemstatus.gesperrt()"
+        [attr.aria-busy]="sendet()"
+      >
+        {{ sendet() ? 'Konto wird gelöscht …' : 'Konto löschen' }}
+      </button>
+    </div>
+  </form>
+</dialog>

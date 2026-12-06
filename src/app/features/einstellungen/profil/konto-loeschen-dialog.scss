@@ -1,0 +1,19 @@
+@use '../../../shared/formular/formular';
+@use 'dialog';
+@use 'masse' as *;
+
+@include formular.felder;
+@include formular.feldtexte;
+@include formular.knoepfe;
+@include formular.knopf-abbrechen;
+@include formular.knopf-gefahr;
+@include dialog.dialog;
+
+// Mit Feld bleibt der Dialog auch als Blatt linksbündig (Design System: Dialog mit Feld).
+dialog {
+  text-align: left;
+}
+
+.feld {
+  margin-bottom: $abstand-5;
+}

@@ -232,3 +232,33 @@
     }
   }
 }
+
+// Gefahr im Design System: die Handlung in einer Rückfrage vor Endgültigem (z. B. „Löschen“).
+@mixin knopf-gefahr {
+  .knopf-gefahr {
+    border-color: var(--app-fehler);
+    background: var(--app-fehler);
+    color: var(--app-flaeche);
+
+    &:hover:not(:disabled) {
+      border-color: var(--app-fehler-text);
+      background: var(--app-fehler-text);
+    }
+  }
+}
+
+// Entfernen im Design System: öffnet etwas Endgültiges (z. B. „Konto löschen“), rot umrandet.
+@mixin knopf-entfernen {
+  .knopf-entfernen {
+    gap: $abstand-2;
+    border-color: var(--app-fehler-rand);
+    background: var(--app-flaeche);
+    color: var(--app-fehler);
+    font-size: $schrift-text;
+
+    &:hover:not(:disabled) {
+      background: var(--app-fehler-grund);
+      color: var(--app-fehler-text);
+    }
+  }
+}

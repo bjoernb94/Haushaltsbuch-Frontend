@@ -1,9 +1,11 @@
 import { signal } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { ProfilAntwort } from '../../../core/api/api';
 import { AuthService } from '../../../core/auth/auth.service';
+import { Systemstatus, SystemstatusService } from '../../../core/systemstatus/systemstatus.service';
 import { Seitenaktionen } from '../../../shared/seitenaktionen/seitenaktionen';
 import { UNTERSEITE_STATE } from '../unterseite';
 import { ProfilSeite } from './profil-seite';
@@ -11,6 +13,19 @@ import { ProfilSeite } from './profil-seite';
 const MAX: ProfilAntwort = { vorname: 'Max', name: 'Mustermann', email: 'max@beispiel.de' };
 
 describe('ProfilSeite', () => {
+  let systemstatus: BehaviorSubject<Systemstatus>;
+
+  beforeEach(() => {
+    systemstatus = new BehaviorSubject<Systemstatus>({
+      backend: true,
+      datenbank: true,
+      anmeldeserver: true,
+    });
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+  });
+
   async function seite(state: Record<string, unknown> = {}) {
     TestBed.configureTestingModule({
       providers: [
@@ -19,6 +34,7 @@ describe('ProfilSeite', () => {
           { path: 'einstellungen/profil', component: ProfilSeite },
         ]),
         { provide: AuthService, useValue: { nutzer: signal(MAX) } },
+        { provide: SystemstatusService, useValue: { beobachten: () => systemstatus } },
       ],
     });
     const harness = await RouterTestingHarness.create();
@@ -65,5 +81,27 @@ describe('ProfilSeite', () => {
     const aktionen = TestBed.inject(Seitenaktionen).aktionen();
     expect(aktionen.zurueck?.verlauf).toBe(true);
     expect(aktionen.pfad?.verlauf).toBe(true);
+  });
+
+  it('„Konto löschen“ öffnet die Rückfrage', async () => {
+    const element = await seite();
+    const konto = element.querySelector('section[aria-labelledby="profil-konto"]')!;
+    expect(konto.querySelector('h2')?.textContent).toBe('Konto');
+    const knopf = konto.querySelector<HTMLButtonElement>('.knopf-entfernen')!;
+    expect(knopf.textContent?.trim()).toBe('Konto löschen');
+    expect(element.querySelector('app-konto-loeschen-dialog')).toBeNull();
+    knopf.click();
+    await TestBed.inject(Router).navigated;
+    await new Promise((r) => setTimeout(r));
+    expect(element.querySelector('app-konto-loeschen-dialog dialog')).not.toBeNull();
+  });
+
+  it('fehlt ein Dienst, ist „Konto löschen“ gesperrt, mit Hinweis', async () => {
+    systemstatus.next({ backend: true, datenbank: false, anmeldeserver: true });
+    const element = await seite();
+    expect(element.querySelector<HTMLButtonElement>('.knopf-entfernen')!.disabled).toBe(true);
+    expect(element.querySelector('.gesperrt')?.textContent).toBe(
+      'Löschen ist gerade nicht möglich.',
+    );
   });
 });

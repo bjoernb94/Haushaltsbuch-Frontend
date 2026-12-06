@@ -1,5 +1,9 @@
 @use 'masse' as *;
 @use '../seite';
+@use '../../../shared/formular/formular';
+
+@include formular.knoepfe;
+@include formular.knopf-entfernen;
 
 .person {
   min-width: 0;
@@ -77,4 +81,48 @@
       text-align: left;
     }
   }
+}
+
+// „Konto löschen“: Erklärung und Knopf in einer Karte, bei wenig Platz untereinander.
+.karte {
+  box-sizing: border-box;
+  padding: $abstand-4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $abstand-4;
+  border: 1px solid var(--app-trenner);
+  border-radius: $radius-karte;
+  background: var(--app-flaeche);
+}
+
+.erklaerung {
+  // Layoutmaß wie im Design: darunter rutscht der Knopf unter den Text.
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-1;
+}
+
+.karte-titel {
+  font-size: $schrift-eingabe;
+  font-weight: 700;
+  line-height: 1.4; // Zeilenhöhe
+}
+
+.karte-text {
+  font-size: $schrift-beschriftung;
+  line-height: 1.45; // Zeilenhöhe
+  color: var(--app-text-gedaempft);
+}
+
+.gesperrt {
+  font-weight: 700;
+}
+
+.knopf-entfernen {
+  flex: none;
+  padding: 0 $abstand-5;
 }

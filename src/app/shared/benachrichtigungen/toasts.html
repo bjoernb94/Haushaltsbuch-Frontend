@@ -22,6 +22,7 @@
             <a
               class="link"
               [routerLink]="link.ziel"
+              [fragment]="link.abschnitt"
               (click)="benachrichtigungen.schliessen(toast.id)"
               >{{ link.text }}</a
             >

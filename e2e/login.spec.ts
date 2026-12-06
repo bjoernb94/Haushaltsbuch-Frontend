@@ -69,7 +69,7 @@ test('unvollständiges Konto verweist auf den Support im Impressum', async ({ pa
 
   const hinweis = page.getByRole('alert');
   await expect(hinweis).toHaveText(
-    'Dein Konto wurde nicht vollständig angelegt. Bitte wende dich an den Support, er kann es ' +
+    'Dein Konto ist nicht vollständig. Bitte wende dich an den Support, er kann es ' +
       'entfernen. Danach kannst du dich neu registrieren.',
   );
   await expect(page.getByLabel('Passwort', { exact: true })).toHaveAttribute(
@@ -103,7 +103,8 @@ test('ohne Datenbank sind Login und Registrierung gesperrt', async ({ page }) =>
 
   await expect(page.getByRole('alert')).toHaveText('Login gerade nicht möglich.');
   await expect(page.getByRole('button', { name: 'Login' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Registrieren' })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'Registrieren' })).toHaveCount(0);
+  await expect(page.getByText('Registrieren ist gerade nicht möglich.')).toBeVisible();
   await expect(page.getByRole('status', { name: 'Systemstatus' })).toContainText(
     'Datenbank nicht erreichbar',
   );
