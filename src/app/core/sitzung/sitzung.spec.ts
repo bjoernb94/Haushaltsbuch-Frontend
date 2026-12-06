@@ -196,6 +196,9 @@ describe('Sitzung', () => {
     antwort(100);
     vi.advanceTimersByTime(DROSSEL_MS + 1000);
     document.dispatchEvent(new Event('pointerdown'));
+    // Loslassen: Sonst bliebe der Zeiger für nachDemKlick() in späteren Tests gedrückt.
+    document.dispatchEvent(new Event('pointerup'));
+    vi.runOnlyPendingTimers();
     expect(auth.sitzungVerlaengern).not.toHaveBeenCalled();
   });
 

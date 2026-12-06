@@ -1,4 +1,4 @@
-import { DOCUMENT, inject, Injectable, signal } from '@angular/core';
+import { DestroyRef, DOCUMENT, inject, Injectable, signal } from '@angular/core';
 
 /**
  * Weiß, ob ein offenes Formular ungespeicherte Eingaben hat, und fragt vor dem Verlassen nach. Hält
@@ -17,11 +17,15 @@ export class UngespeicherteEingaben {
 
   constructor() {
     // Tab schließen oder neu laden: Hier geht nur der Standarddialog des Browsers.
-    inject(DOCUMENT).defaultView?.addEventListener('beforeunload', (event) => {
+    const fenster = inject(DOCUMENT).defaultView;
+    const verlassen = (event: BeforeUnloadEvent) => {
       if (this._vorhanden()) {
         event.preventDefault();
       }
-    });
+    };
+    fenster?.addEventListener('beforeunload', verlassen);
+    // Sonst bliebe der Listener eines zerstörten Injectors (z. B. in Tests) am Fenster hängen.
+    inject(DestroyRef).onDestroy(() => fenster?.removeEventListener('beforeunload', verlassen));
   }
 
   melden(vorhanden: boolean): void {
