@@ -33,4 +33,4 @@ exec podman run --rm --init --network host --security-opt label=disable --ipc ho
   -v "$ORDNER:/w" -v haushaltsbuch-webkit-node-modules:/w/node_modules \
   -v haushaltsbuch-webkit-angular-cache:/w/.angular/cache -w /w \
   -e E2E_WEBKIT=1 -e HOME=/root -e DEBUG -e E2E_PORT \
-  "mcr.microsoft.com/playwright:v$VERSION-noble" bash -c "$IM_CONTAINER" bash "${PROJEKTE[@]}" "$@"
+  "mcr.microsoft.com/playwright:v$VERSION-noble" bash -c "$IM_CONTAINER" bash ${PROJEKTE[@]+"${PROJEKTE[@]}"} "$@"
