@@ -173,7 +173,9 @@ test.describe('Seite Verträge', () => {
     const werte = details(page, lang).locator('dd');
     await expect(werte.getByText(lang, { exact: true })).toHaveCount(3);
     const notiz = werte.getByText(lang, { exact: true }).last();
-    expect(await notiz.evaluate((e) => e.scrollHeight <= e.clientHeight)).toBe(true);
+    // Glyphen können die letzte Zeile um Bruchteile eines Pixels überragen (Firefox unter macOS: +1 px);
+    // abgeschnitten wäre mindestens eine ganze Zeile.
+    expect(await notiz.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
   });
 
   test('Notiz nimmt in den Details die volle Breite und behält Zeilenumbrüche', async ({
