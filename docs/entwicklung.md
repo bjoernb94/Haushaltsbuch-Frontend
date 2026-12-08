@@ -255,7 +255,12 @@ WebKit unterstützt Playwright nur unter Ubuntu und Debian. `npm run e2e:webkit`
 deshalb per Podman im offiziellen Playwright-Image in der Version aus `package-lock.json`, mit dem Netz
 des Hosts, nutzt also einen laufenden Dev-Server. Argumente gehen an Playwright, z. B.
 `--project=webkit`. Ohne `CI` oder `E2E_WEBKIT` fehlen die WebKit-Projekte, damit `npm run e2e`
-auch ohne installiertes WebKit läuft.
+auch ohne installiertes WebKit läuft. `node_modules` und `.angular/cache` liegen dabei in eigenen
+Podman-Volumes (`haushaltsbuch-webkit-node-modules`, `haushaltsbuch-webkit-angular-cache`), denn das
+`node_modules` des Hosts hat die nativen Pakete seines Systems; unter macOS fehlen dem Container sonst
+die für Linux. Der erste Lauf und jeder nach einer Änderung an `package-lock.json` führt im Container
+`npm ci` aus und dauert länger. Unter macOS ist das Netz des Hosts das der Podman-VM, der Dev-Server
+startet dort also immer im Container. Bei Problemen hilft `podman volume rm` der beiden Volumes.
 
 Die CI (`.github/workflows/build.yml`) führt Lint, Formatprüfung, Production-Build,
 `npm audit` für die Laufzeit-Abhängigkeiten, Unit- und E2E-Tests aus. Die E2E-Tests verteilt sie

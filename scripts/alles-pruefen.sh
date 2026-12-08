@@ -60,9 +60,9 @@ zusammenfassen() {
     lint) sauber "$log" | grep -E 'All files pass linting|problems? \(' | tail -1 ;;
     format) sauber "$log" | grep -E 'Prettier code style|Code style issues' | tail -1 ;;
     unit) sauber "$log" | grep -E '^\s*Tests ' | tail -1 | sed -E 's/^\s*Tests\s+//' ;;
-    build) sauber "$log" | grep -E 'Initial total|ERROR|bundle initial exceeded' | head -2 | tr -s ' ' | paste -sd ';' ;;
+    build) sauber "$log" | grep -E 'Initial total|ERROR|bundle initial exceeded' | head -2 | tr -s ' ' | paste -sd ';' - ;;
     e2e | webkit | image-pruefen)
-      sauber "$log" | grep -E '^\s+[0-9]+ (passed|failed|flaky|skipped|did not run)' | tr -s ' ' | paste -sd ',' ;;
+      sauber "$log" | grep -E '^\s+[0-9]+ (passed|failed|flaky|skipped|did not run)' | tr -s ' ' | paste -sd ',' - ;;
     image) sauber "$log" | grep -E 'Successfully tagged|COMMIT|Error' | tail -1 ;;
     design) sauber "$log" | tail -1 ;;
   esac
