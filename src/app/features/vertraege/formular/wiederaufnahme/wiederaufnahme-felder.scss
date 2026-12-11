@@ -39,6 +39,17 @@ legend {
   gap: $abstand-4;
 }
 
+// Das Datum steht im selben Raster wie „Laufzeitende“ darunter: höchstens zwei Spalten (auto-fill, damit
+// es allein halb breit bleibt), eine, sobald zwei keine 180 px mehr hätten (Layoutmaß wie im Design).
+.raster-datum {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(180px, calc((100% - #{$abstand-4}) / 2))), 1fr)
+  );
+  gap: $abstand-4;
+}
+
 // Schmal wie im Design (Layoutmaß).
 .betrag input {
   max-width: 240px;
