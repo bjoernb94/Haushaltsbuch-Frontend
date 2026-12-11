@@ -25,6 +25,7 @@ import {
   zeitraumText,
 } from '../../vertrag-texte';
 import { optionen, VertragTab } from '../vertrag-tabs';
+import { Auswahl } from '../../../../shared/formular/auswahl';
 
 const FRISTEN = [
   { wert: '0', text: 'Keine Frist' },
@@ -56,7 +57,7 @@ export const VERLAENGERUNGEN = optionen<Verlaengerung>({
  */
 @Component({
   selector: 'app-vertrag-tab-laufzeit',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Auswahl],
   viewProviders: [{ provide: ControlContainer, useExisting: FormGroupDirective }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tab-laufzeit.html',

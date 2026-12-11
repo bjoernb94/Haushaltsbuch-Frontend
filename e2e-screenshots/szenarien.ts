@@ -92,6 +92,27 @@ export const SZENARIEN: Record<string, Szenario> = {
   },
   'vertrag-details': { beschreibung: 'Details eines Vertrags', pfad: '/vertraege/kfz' },
   'vertrag-neu': { beschreibung: 'Formular „Neuer Vertrag“', pfad: '/vertraege/neu' },
+  'auswahl-kosten': {
+    beschreibung: 'Auswahlfelder mit eigenem Pfeil: „Neuer Vertrag“, Tab Kosten',
+    pfad: '/vertraege/neu',
+    schritte: async (page) => {
+      await page.getByRole('tab', { name: /^Kosten/ }).click();
+      await page.getByLabel('Zahlweise *').waitFor();
+    },
+  },
+  'auswahl-erhoehung': {
+    beschreibung: 'Auswahlfelder mit eigenem Pfeil: „Erhöhung um“ (schmal) und Rhythmus',
+    pfad: '/vertraege/kfz/bearbeiten',
+    schritte: async (page) => {
+      await page
+        .getByRole('tablist', { name: 'Bereiche des Vertrags' })
+        .getByRole('tab', { name: /^Preisverlauf/ })
+        .click();
+      await page.getByRole('switch', { name: 'Preis steigt regelmäßig' }).click();
+      await page.getByLabel('Einheit der Erhöhung').selectOption('BETRAG');
+      await page.getByLabel('Rhythmus').waitFor();
+    },
+  },
   'vertrag-neu-kosten': {
     beschreibung: 'Formular „Neuer Vertrag“, Tab Kosten: Währung neben dem Betrag auf einer Höhe',
     pfad: '/vertraege/neu',

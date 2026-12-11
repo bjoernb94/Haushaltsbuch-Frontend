@@ -22,10 +22,15 @@
     min-width: 0;
   }
 
-  select {
+  app-auswahl {
     // Layoutmaß des Designs für „%“ oder ein Währungszeichen.
     flex: 0 0 88px;
     width: 88px;
+  }
+
+  // Schmal: weniger Innenabstand, damit auch „ISK“ neben den Pfeil passt.
+  app-auswahl select {
+    padding: 0 $abstand-10 0 $abstand-3;
   }
 }
 

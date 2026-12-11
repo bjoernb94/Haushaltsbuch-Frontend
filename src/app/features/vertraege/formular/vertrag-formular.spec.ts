@@ -1319,7 +1319,10 @@ describe('VertragFormular', () => {
       const art = feld<HTMLSelectElement>('steigerungsart');
       expect(el.querySelector(`label[for="${wert.id}"]`)?.textContent).toBe('Erhöhung um *');
       expect(art.getAttribute('aria-label')).toBe('Einheit der Erhöhung');
-      expect(art.parentElement).toBe(wert.parentElement);
+      // Nebeneinander; die Einheit in der Hülle mit dem Symbol „aufklappen“ statt dem Pfeil des Browsers.
+      expect(art.closest('.wert-und-einheit')).toBe(wert.parentElement);
+      expect(art.parentElement?.tagName).toBe('APP-AUSWAHL');
+      expect(art.parentElement?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
       expect([...art.options].map((o) => o.text)).toEqual(['%', '€']);
       expect(wert.placeholder).toBe('z. B. 2,5');
       setzen('steigerungsart', 'BETRAG');

@@ -6,6 +6,7 @@
 @mixin feldtexte {
   @include formular.felder($hoehe: 52px);
   @include formular.einheit;
+  @include formular.auswahl;
 
   :host {
     display: flex;

@@ -454,7 +454,8 @@ versuchen"` und `(aktion)`; der Knopf steht dann neben der Box.
   `strictTemplates` sind an.
 - **Oberfläche ohne UI-Bibliothek** (ADR 0016): Markup nach Design, Icons als Inline-SVG, die Schrift
   Manrope lokal aus `@fontsource-variable/manrope`, Formularfelder und Buttons als Mixins in
-  `shared/formular/_formular.scss`.
+  `shared/formular/_formular.scss`. Jedes `<select>` steht in `app-auswahl` (`shared/formular/auswahl.ts`): Sie zeichnet
+  das Symbol „aufklappen“ statt des Pfeils des Browsers, der je Browser dicht am Rand sitzt (Mixin `auswahl`).
 - **Design zuerst** (ADR 0020): Seiten und Verhalten entstehen im
   [Canvas „Haushaltsbuch“](https://claude.ai/artifact/1MUUwCGUPdDSQ15Ab5QzWb), der Code folgt daraus.
   Die Farb-Tokens `--app-*` in `src/styles.scss` sind genau die Farben des

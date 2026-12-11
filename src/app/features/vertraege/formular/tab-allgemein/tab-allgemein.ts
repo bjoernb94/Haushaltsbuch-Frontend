@@ -3,11 +3,12 @@ import { ControlContainer, FormGroupDirective, ReactiveFormsModule } from '@angu
 import { VertragKategorieAntwort } from '../../../../core/api/api';
 import { kategorieText } from '../../vertrag-texte';
 import { VertragTab } from '../vertrag-tabs';
+import { Auswahl } from '../../../../shared/formular/auswahl';
 
 /** Tab Allgemein des Vertragsformulars: Anbieter, Bezeichnung, Kategorie, Nummer und Notiz. */
 @Component({
   selector: 'app-vertrag-tab-allgemein',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Auswahl],
   viewProviders: [{ provide: ControlContainer, useExisting: FormGroupDirective }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tab-allgemein.html',
