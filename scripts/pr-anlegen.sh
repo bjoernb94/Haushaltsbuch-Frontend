@@ -62,7 +62,7 @@ case "$praefix" in
   fix) label=bug ;;
   docs) label=documentation ;;
   chore) label=technisch ;;
-  *) echo "Branch „$branch“ beginnt nicht mit feature/, fix/, docs/ oder chore/." >&2; exit 1 ;;
+  *) echo "Branch „${branch}“ beginnt nicht mit feature/, fix/, docs/ oder chore/." >&2; exit 1 ;;
 esac
 
 issue=""
@@ -94,15 +94,15 @@ while IFS= read -r zeile; do
   [[ "$zeile" == '- [ ] '* ]] || continue
   haken=0
   [[ "$zeile" == *'Label und Milestone'* ]] && haken=1
-  for wort in "${stichworte[@]}"; do
+  for wort in ${stichworte[@]+"${stichworte[@]}"}; do
     [[ "$zeile" == *"$wort"* ]] && haken=1
   done
   [ $haken -eq 1 ] && zeile="- [x] ${zeile#- \[ \] }"
   checkliste+="$zeile"$'\n'
 done <"$VORLAGE"
 
-for wort in "${stichworte[@]}"; do
-  grep -qF -- "$wort" <<<"$checkliste" || { echo "Kein Punkt der Checkliste enthält „$wort“." >&2; exit 1; }
+for wort in ${stichworte[@]+"${stichworte[@]}"}; do
+  grep -qF -- "$wort" <<<"$checkliste" || { echo "Kein Punkt der Checkliste enthält „${wort}“." >&2; exit 1; }
 done
 
 text="## Worum geht es?"$'\n\n'"$(cat "$datei")"$'\n\n'

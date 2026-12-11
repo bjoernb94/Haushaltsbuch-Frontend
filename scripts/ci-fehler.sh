@@ -96,20 +96,22 @@ mkdir -p "$AUSGABE"
 for id in "${fehlgeschlagen[@]}"; do
   echo
   echo "════ Lauf $id ════"
-  declare -A schritte=()
+  # Zwei Listen statt declare -A: Die Bash von macOS (3.2) kennt keine assoziativen Arrays.
   jobs=()
+  schritte=()
   while IFS=$'\t' read -r job namen; do
-    schritte[$job]=$namen
     jobs+=("$job")
+    schritte+=("$namen")
   done < <(gh run view "$id" --json jobs -q '.jobs[] | select(.conclusion == "failure") |
       "\(.name)\t\([.steps[] | select(.conclusion == "failure") | .name] | join(", "))"')
   log="$AUSGABE/$id.log"
   gh run view "$id" --log-failed >"$log" 2>/dev/null || true
   vorige=""
   vorige_jobs=""
-  for job in "${jobs[@]}"; do
+  for ((i = 0; i < ${#jobs[@]}; i++)); do
+    job=${jobs[i]}
     echo
-    echo "── $job (Schritt: ${schritte[$job]:-?})"
+    echo "── $job (Schritt: ${schritte[i]:-?})"
     text=$(awk -F'\t' -v j="$job" '$1 == j' "$log" | cut -f3- |
       sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z ?//; s/(\x1b|\^\[)\[[0-9;]*[A-Za-z]//g')
     if [ -z "$text" ]; then
@@ -130,7 +132,6 @@ for id in "${fehlgeschlagen[@]}"; do
     head -n "$MAX" <<<"$zeilen" | sed 's/^/  /'
     [ "$anzahl" -gt "$MAX" ] && echo "  … $((anzahl - MAX)) weitere Zeilen (-n für mehr)"
   done
-  unset schritte
   echo
   echo "Vollständiges Log: $log"
 done

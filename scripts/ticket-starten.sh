@@ -67,13 +67,13 @@ fi
 
 typ=$1
 if ! [[ "$typ" =~ ^($TYPEN)$ ]]; then
-  echo "Typ muss $TYPEN sein, nicht „$typ“." >&2
+  echo "Typ muss $TYPEN sein, nicht „${typ}“." >&2
   exit 2
 fi
 if [ $# -eq 3 ]; then
   issue=$2
   kurzname=$3
-  [[ "$issue" =~ ^[0-9]+$ ]] || { echo "Issue-Nummer „$issue“ ist keine Zahl." >&2; exit 2; }
+  [[ "$issue" =~ ^[0-9]+$ ]] || { echo "Issue-Nummer „${issue}“ ist keine Zahl." >&2; exit 2; }
   branch="$typ/$issue-$kurzname"
 else
   issue=""
@@ -81,7 +81,7 @@ else
   branch="$typ/$kurzname"
 fi
 [[ "$kurzname" =~ ^[a-z0-9][a-z0-9-]*$ ]] || {
-  echo "Kurzname nur aus Kleinbuchstaben, Ziffern und Bindestrichen: „$kurzname“." >&2
+  echo "Kurzname nur aus Kleinbuchstaben, Ziffern und Bindestrichen: „${kurzname}“." >&2
   exit 2
 }
 
