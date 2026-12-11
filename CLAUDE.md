@@ -174,7 +174,9 @@ always does this, on :4302).
 - Styling: design colours as CSS custom properties `--app-*` in `src/styles.scss`; no UI library (ADR 0016), custom
   markup per design, icons as inline SVG, font Manrope from `@fontsource-variable/manrope` (no requests to third
   parties). Form fields and buttons as mixins in `shared/formular/_formular.scss`; every `<select>` sits in
-  `app-auswahl` (`shared/formular/auswahl.ts`: symbol „aufklappen“ instead of the browser's arrow, mixin `auswahl`).
+  `app-auswahl` (`shared/formular/auswahl.ts`: symbol „aufklappen“ instead of the browser's arrow, mixin `auswahl`);
+  from 901 px, where supported, its open menu is a customizable select (`appearance: base-select`) styled like the
+  menu building block, once globally (`auswahl-menue` in `styles.scss`), else and up to 900 px the system's picker.
   Font sizes, radii and spacing (gap, padding, margin) only via the SCSS variables in `src/styles/_masse.scss`
   (`@use 'masse' as *;`, include path `src/styles`), named like the design system (`$abstand-4`, `$radius-feld`, `$schrift-text`); exceptions (1px, line
   heights, layout sizes) stay fixed values with a comment.

@@ -1,3 +1,5 @@
+@use 'app/shared/formular/formular';
+
 html {
   height: 100%;
   // Scrollleiste immer zeigen, sonst springen Kopfzeile und Inhalt zwischen kurzen und langen Seiten zur
@@ -119,3 +121,6 @@ a {
     display: none !important;
   }
 }
+
+// Aufgeklapptes Menü der Auswahlfelder (app-auswahl), einmal für alle Formulare.
+@include formular.auswahl-menue;
