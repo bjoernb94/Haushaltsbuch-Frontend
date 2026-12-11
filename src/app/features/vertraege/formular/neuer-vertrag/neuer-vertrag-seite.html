@@ -6,7 +6,7 @@
     type="submit"
     class="leiste-knopf sichern"
     [attr.form]="formularId"
-    [disabled]="!kategorien() || sendet()"
+    [disabled]="!daten() || sendet()"
     [attr.aria-busy]="sendet()"
   >
     Sichern
@@ -19,13 +19,14 @@
 
 @if (ladefehler(); as grund) {
   <app-hinweis-box
-    [text]="'Die Kategorien konnten nicht geladen werden. ' + grund"
+    [text]="'Das Formular konnte nicht geladen werden. ' + grund"
     aktionText="Erneut versuchen"
     (aktion)="laden()"
   />
-} @else if (kategorien(); as liste) {
+} @else if (daten(); as geladen) {
   <app-vertrag-formular
-    [kategorien]="liste"
+    [kategorien]="geladen.kategorien"
+    [vorgabeWaehrung]="geladen.waehrung"
     [sendet]="sendet()"
     [fehlerAntwort]="speicherfehler()"
     [formularId]="formularId"

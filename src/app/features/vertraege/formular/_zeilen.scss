@@ -5,6 +5,7 @@
 // Felder mit Bezeichnung, Hinweis und Fehler; auch für Teile des Formulars außerhalb der Zeilen.
 @mixin feldtexte {
   @include formular.felder($hoehe: 52px);
+  @include formular.einheit;
 
   :host {
     display: flex;

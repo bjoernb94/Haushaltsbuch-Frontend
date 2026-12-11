@@ -3,12 +3,11 @@ import { TestBed } from '@angular/core/testing';
 import { Preispunkt } from '../../../../core/api/api';
 import { VertragPreisverlauf } from './vertrag-preisverlauf';
 
-const EUR = (wert: number) => ({ wert, waehrung: 'EUR' });
-
 @Component({
   imports: [VertragPreisverlauf],
   template: `<app-vertrag-preisverlauf
     [punkte]="punkte()"
+    waehrung="EUR"
     [heute]="heute()"
     [unterbrechungen]="unterbrechungen()"
   />`,
@@ -40,15 +39,12 @@ async function zeichnen(
 
 describe('VertragPreisverlauf', () => {
   const ZWEI: Preispunkt[] = [
-    { ab: '2025-01-01', betrag: EUR(10), art: 'GEZAHLT' },
-    { ab: '2027-01-01', betrag: EUR(12.5), art: 'ANGEKUENDIGT' },
+    { ab: '2025-01-01', betrag: 10, art: 'GEZAHLT' },
+    { ab: '2027-01-01', betrag: 12.5, art: 'ANGEKUENDIGT' },
   ];
 
   it('beschreibt alle Punkte als Textalternative', async () => {
-    const { el } = await zeichnen([
-      ...ZWEI,
-      { ab: '2028-01-01', betrag: EUR(12.81), art: 'PROGNOSE' },
-    ]);
+    const { el } = await zeichnen([...ZWEI, { ab: '2028-01-01', betrag: 12.81, art: 'PROGNOSE' }]);
     const label = el.querySelector('[role="img"]')?.getAttribute('aria-label');
     expect(label?.replace(/\s/g, ' ')).toBe(
       'Preisverlauf: ab 01.01.2025 10,00 €, ab 01.01.2027 12,50 € (angekündigt), ' +
@@ -72,8 +68,8 @@ describe('VertragPreisverlauf', () => {
 
   it('gleiche Preise: flache Linie in der Mitte, Achse mit Abstand darüber und darunter', async () => {
     const { text, pfad } = await zeichnen([
-      { ab: '2025-01-01', betrag: EUR(10), art: 'GEZAHLT' },
-      { ab: '2026-01-01', betrag: EUR(10), art: 'GEZAHLT' },
+      { ab: '2025-01-01', betrag: 10, art: 'GEZAHLT' },
+      { ab: '2026-01-01', betrag: 10, art: 'GEZAHLT' },
     ]);
     expect(text('.achse')).toEqual(['11,00 €', '9,00 €']);
     expect(pfad('linie:not(.zukunft)')).toContain(' 77.5');
@@ -82,7 +78,7 @@ describe('VertragPreisverlauf', () => {
   it('viele Punkte über Jahre: höchstens sechs Jahre an der Achse, alle Punkte gezeichnet', async () => {
     const punkte: Preispunkt[] = Array.from({ length: 40 }, (_, i) => ({
       ab: `${2000 + Math.floor(i / 2)}-0${(i % 2) * 6 + 1}-01`,
-      betrag: EUR(10 + i),
+      betrag: 10 + i,
       art: i < 38 ? 'GEZAHLT' : 'PROGNOSE',
     }));
     const { text, el } = await zeichnen(punkte, '2019-03-01');
@@ -97,9 +93,9 @@ describe('VertragPreisverlauf', () => {
     // Die Uhr des Browsers geht nach: Die Linie springt nicht vor den gezahlten Punkt.
     const { el, links } = await zeichnen(
       [
-        { ab: '2025-01-01', betrag: EUR(10), art: 'GEZAHLT' },
-        { ab: '2026-11-16', betrag: EUR(11), art: 'GEZAHLT' },
-        { ab: '2027-01-01', betrag: EUR(12), art: 'PROGNOSE' },
+        { ab: '2025-01-01', betrag: 10, art: 'GEZAHLT' },
+        { ab: '2026-11-16', betrag: 11, art: 'GEZAHLT' },
+        { ab: '2027-01-01', betrag: 12, art: 'PROGNOSE' },
       ],
       '2026-11-15',
     );
@@ -109,9 +105,9 @@ describe('VertragPreisverlauf', () => {
 
   it('errechnete Stufen liegen auf der durchgezogenen Linie, mit offenem Punkt und Legende', async () => {
     const { el, text, pfad } = await zeichnen([
-      { ab: '2024-11-12', betrag: EUR(100), art: 'GEZAHLT' },
-      { ab: '2025-11-12', betrag: EUR(102), art: 'ERRECHNET' },
-      { ab: '2027-11-12', betrag: EUR(104.04), art: 'PROGNOSE' },
+      { ab: '2024-11-12', betrag: 100, art: 'GEZAHLT' },
+      { ab: '2025-11-12', betrag: 102, art: 'ERRECHNET' },
+      { ab: '2027-11-12', betrag: 104.04, art: 'PROGNOSE' },
     ]);
     const label = el.querySelector('[role="img"]')?.getAttribute('aria-label');
     expect(label?.replace(/\s/g, ' ')).toContain('ab 12.11.2025 102,00 € (errechnet)');

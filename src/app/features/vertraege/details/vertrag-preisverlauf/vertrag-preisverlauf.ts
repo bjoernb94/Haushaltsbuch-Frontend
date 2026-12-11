@@ -7,7 +7,7 @@ import {
   LOCALE_ID,
 } from '@angular/core';
 import { Preispunkt, VertragUnterbrechungAntwort } from '../../../../core/api/api';
-import { betragText } from '../../../../shared/format/betrag.pipe';
+import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 
 type Preispunktart = Preispunkt['art'];
@@ -88,6 +88,8 @@ export class VertragPreisverlauf {
 
   /** Mindestens zwei, sortiert nach {@code ab}. */
   readonly punkte = input.required<Preispunkt[]>();
+  /** Die des Vertrags; die Beträge der Punkte sind Zahlen darin. */
+  readonly waehrung = input.required<string>();
   readonly heute = input<string>(heuteIso());
   readonly unterbrechungen = input<Pick<VertragUnterbrechungAntwort, 'von' | 'bis'>[]>([]);
 
@@ -100,7 +102,7 @@ export class VertragPreisverlauf {
       this.punkte()
         .map(
           ({ ab, betrag, art }) =>
-            `ab ${datumText(ab)} ${betragText(betrag, this.locale)}` + ZUSATZ[art],
+            `ab ${datumText(ab)} ${geldText(betrag, this.waehrung(), this.locale)}` + ZUSATZ[art],
         )
         .join(', '),
   );
@@ -112,7 +114,7 @@ export class VertragPreisverlauf {
     const t1 = plusMonate(Math.max(punkte[punkte.length - 1].zeit, heute), 6);
     const spanne = t1 - t0 || 1;
 
-    const werte = punkte.map(({ betrag }) => betrag.wert);
+    const werte = punkte.map(({ betrag }) => betrag);
     let min = Math.min(...werte);
     let max = Math.max(...werte);
     if (max - min < 0.01) {
@@ -128,7 +130,7 @@ export class VertragPreisverlauf {
     const grenze = Math.min(Math.max(heute, letzterGezahlt), ersterKuenftig);
 
     const preisAm = (zeit: number) =>
-      punkte.reduce((wert, p) => (p.zeit <= zeit ? p.betrag.wert : wert), punkte[0].betrag.wert);
+      punkte.reduce((wert, p) => (p.zeit <= zeit ? p.betrag : wert), punkte[0].betrag);
     const treppe = (von: number, bis: number) => {
       if (bis <= von) {
         return '';
@@ -137,8 +139,8 @@ export class VertragPreisverlauf {
       let pfad = `M${x(von)} ${y(wert)}`;
       for (const p of punkte) {
         if (p.zeit > von && p.zeit <= bis) {
-          pfad += ` L${x(p.zeit)} ${y(wert)} L${x(p.zeit)} ${y(p.betrag.wert)}`;
-          wert = p.betrag.wert;
+          pfad += ` L${x(p.zeit)} ${y(wert)} L${x(p.zeit)} ${y(p.betrag)}`;
+          wert = p.betrag;
         }
       }
       return `${pfad} L${x(bis)} ${y(wert)}`;
@@ -170,7 +172,7 @@ export class VertragPreisverlauf {
       zukunft: treppe(grenze, t1),
       punkte: punkte.map((p) => ({
         x: x(p.zeit),
-        y: y(p.betrag.wert),
+        y: y(p.betrag),
         gezahlt: p.art === 'GEZAHLT',
         errechnet: p.art === 'ERRECHNET',
       })),
@@ -179,7 +181,7 @@ export class VertragPreisverlauf {
       jahre,
       achse: [max, min].map((wert) => ({
         y: runden(RAND + y(wert)),
-        text: betragText({ wert, waehrung: punkte[0].betrag.waehrung }, this.locale),
+        text: geldText(wert, this.waehrung(), this.locale),
       })),
     };
   });

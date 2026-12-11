@@ -10,10 +10,13 @@ import { VertragKachel } from './vertrag-kachel';
 
 const UEBERSICHT: VertragsuebersichtAntwort = {
   laufendeVertraege: 9,
-  kostenProMonat: [{ wert: 202.08, waehrung: 'EUR' }],
-  kostenImJahr: [{ wert: 2424.96, waehrung: 'EUR' }],
+  kostenProMonat: { wert: 202.08, waehrung: 'EUR' },
+  kostenImJahr: { wert: 2424.96, waehrung: 'EUR' },
   kostenImJahrMitPrognose: false,
-  einmalkostenImJahr: [],
+  einmalkostenImJahr: { wert: 0, waehrung: 'EUR' },
+  umgerechnet: false,
+  unvollstaendig: false,
+  kursVom: null,
   hatAnteile: false,
   hatNichtBegonnene: false,
   jahr: 2026,
@@ -117,23 +120,12 @@ describe('VertragKachel', () => {
     ]);
   });
 
-  it('zeigt jede Währung und bei leerer Liste 0,00 €', async () => {
+  it('zeigt die Summe in der Währung des Haushalts', async () => {
     uebersicht.mockReturnValue(
-      of({
-        ...UEBERSICHT,
-        kostenProMonat: [
-          { wert: 10, waehrung: 'EUR' },
-          { wert: 5, waehrung: 'USD' },
-        ],
-      }),
+      of({ ...UEBERSICHT, kostenProMonat: { wert: 12500, waehrung: 'ISK' } }),
     );
     expect(text((await kachel()).element.querySelectorAll('.kennzahl')[1])).toBe(
-      'Kosten pro Monat10,00 € · 5,00 $',
-    );
-
-    uebersicht.mockReturnValue(of({ ...UEBERSICHT, kostenProMonat: [] }));
-    expect(text((await kachel()).element.querySelectorAll('.kennzahl')[1])).toBe(
-      'Kosten pro Monat0,00 €',
+      'Kosten pro Monat12.500 ISK',
     );
   });
 

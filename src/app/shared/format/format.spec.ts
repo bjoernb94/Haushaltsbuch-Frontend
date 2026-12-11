@@ -1,6 +1,7 @@
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { BetraegePipe, BetragPipe } from './betrag.pipe';
+import { Waehrung } from '../../core/api/api';
+import { BetragPipe } from './betrag.pipe';
 import { datumText, DatumPipe } from './datum.pipe';
 import { vergangenText } from './vergangen';
 import { zeitpunktText } from './zeitpunkt';
@@ -8,7 +9,7 @@ import { zeitpunktText } from './zeitpunkt';
 describe('Formatierung', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [{ provide: LOCALE_ID, useValue: 'de-DE' }, BetragPipe, BetraegePipe],
+      providers: [{ provide: LOCALE_ID, useValue: 'de-DE' }, BetragPipe],
     });
   });
 
@@ -16,7 +17,7 @@ describe('Formatierung', () => {
   const text = (wert: string) => wert.replaceAll(' ', ' ');
 
   describe('BetragPipe', () => {
-    const betrag = (wert: number, waehrung: string) =>
+    const betrag = (wert: number, waehrung: Waehrung) =>
       text(TestBed.inject(BetragPipe).transform({ wert, waehrung }));
 
     it('zeigt deutsche Schreibweise mit Währung', () => {
@@ -30,22 +31,12 @@ describe('Formatierung', () => {
     });
 
     it('nutzt die Nachkommastellen der Währung', () => {
-      expect(betrag(1200, 'JPY')).toBe('1.200 ¥');
-    });
-  });
-
-  describe('BetraegePipe', () => {
-    const betraege = (...liste: { wert: number; waehrung: string }[]) =>
-      text(TestBed.inject(BetraegePipe).transform(liste));
-
-    it('zeigt eine leere Liste als 0,00 €', () => {
-      expect(betraege()).toBe('0,00 €');
+      expect(betrag(12500, 'ISK')).toBe('12.500 ISK');
     });
 
-    it('zeigt jede Währung und rechnet nichts zusammen', () => {
-      expect(betraege({ wert: 202.08, waehrung: 'EUR' }, { wert: 15, waehrung: 'USD' })).toBe(
-        '202,08 € · 15,00 $',
-      );
+    it('formatiert eine Zahl mit der Währung als Argument (Betrag eines Vertrags)', () => {
+      expect(text(TestBed.inject(BetragPipe).transform(12500, 'ISK'))).toBe('12.500 ISK');
+      expect(text(TestBed.inject(BetragPipe).transform(9.5, 'USD'))).toBe('9,50 $');
     });
   });
 

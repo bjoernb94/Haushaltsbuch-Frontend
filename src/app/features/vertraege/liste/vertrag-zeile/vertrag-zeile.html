@@ -22,7 +22,7 @@
     }
   </div>
   <div class="kosten">
-    <span class="betrag">{{ vertrag().betrag | betrag }}</span>
+    <span class="betrag">{{ vertrag().betrag | betrag: vertrag().waehrung }}</span>
     <span class="klein">{{ zahlweise() }}</span>
     <span class="klein">{{ laufzeit() }}</span>
   </div>

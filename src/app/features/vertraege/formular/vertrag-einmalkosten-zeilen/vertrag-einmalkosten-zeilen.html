@@ -18,17 +18,20 @@
         />
       </div>
       <div class="feld">
-        <label [for]="id(i, 'betrag')">Betrag in {{ waehrung() }} *</label>
-        <input
-          [id]="id(i, 'betrag')"
-          type="text"
-          inputmode="decimal"
-          placeholder="0,00"
-          formControlName="betrag"
-          [attr.aria-invalid]="!!fehlerText(i, 'betrag')"
-          [attr.aria-describedby]="zeilenFehler(i) ? id(i, 'bezeichnung') + '-fehler' : null"
-          (input)="geaendert.emit({ index: i, feld: 'betrag' })"
-        />
+        <label [for]="id(i, 'betrag')">Betrag *</label>
+        <div class="mit-einheit">
+          <input
+            [id]="id(i, 'betrag')"
+            type="text"
+            inputmode="decimal"
+            [placeholder]="platzhalter()"
+            formControlName="betrag"
+            [attr.aria-invalid]="!!fehlerText(i, 'betrag')"
+            [attr.aria-describedby]="zeilenFehler(i) ? id(i, 'bezeichnung') + '-fehler' : null"
+            (input)="geaendert.emit({ index: i, feld: 'betrag' })"
+          />
+          <span class="einheit" aria-hidden="true">{{ einheit() }}</span>
+        </div>
       </div>
       <div class="feld">
         <label [for]="id(i, 'faelligAm')">Fällig am *</label>

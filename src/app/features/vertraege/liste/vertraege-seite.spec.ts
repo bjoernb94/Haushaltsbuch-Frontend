@@ -21,9 +21,8 @@ import {
   INFO_RUNDUNG_DETAILS,
   INFO_RUNDUNG_PROGNOSE,
 } from '../vertrag-texte';
+import { HaushaltService } from '../../../core/haushalt/haushalt.service';
 import { VertragService } from '../vertrag.service';
-
-const EUR = (wert: number) => ({ wert, waehrung: 'EUR' });
 
 const LEER = {
   betragErrechnet: false,
@@ -41,9 +40,10 @@ const LEER = {
   version: 0,
   kategorie: { id: 'k', schluessel: 'VERSICHERUNG', name: null },
   zahlweise: 'MONATLICH',
-  betrag: EUR(10),
+  waehrung: 'EUR',
+  betrag: 10,
   preise: [
-    { gueltigAb: '2025-01-01', betrag: EUR(10), art: 'AKTUELL', automatisch: false },
+    { gueltigAb: '2025-01-01', betrag: 10, art: 'AKTUELL', automatisch: false },
   ] as VertragAntwort['preise'],
   anteilProzent: null,
   einmalkosten: [] as VertragAntwort['einmalkosten'],
@@ -61,7 +61,7 @@ const BERECHNET: Omit<
   kostenImJahrMitPrognose: false,
   jahr: 2026,
   eigenerAnteil: null,
-  einmalkosten: EUR(0),
+  einmalkosten: 0,
   naechstePreisaenderung: null,
   preisverlauf: [],
   prognose: [],
@@ -90,14 +90,14 @@ const JAEHRLICH: VertragAntwort = {
   kuendigungsfristMonate: 1,
   notiz: 'Wichtig',
   zahlweise: 'JAEHRLICH',
-  betrag: EUR(586.8),
-  preise: [{ gueltigAb: '2023-01-01', betrag: EUR(586.8), art: 'AKTUELL', automatisch: false }],
+  betrag: 586.8,
+  preise: [{ gueltigAb: '2023-01-01', betrag: 586.8, art: 'AKTUELL', automatisch: false }],
   berechnet: {
     ...BERECHNET,
     aktuellerBeginn: '2023-01-01',
     status: 'AKTIV',
-    kostenProMonat: EUR(48.9),
-    kostenImJahr: EUR(586.8),
+    kostenProMonat: 48.9,
+    kostenImJahr: 586.8,
     kuendigung: {
       art: 'KUENDIGEN_BIS',
       dringend: true,
@@ -116,8 +116,8 @@ const BEENDET: VertragAntwort = {
     ...BERECHNET,
     aktuellerBeginn: '2025-01-01',
     status: 'BEENDET',
-    kostenProMonat: EUR(10),
-    kostenImJahr: EUR(120),
+    kostenProMonat: 10,
+    kostenImJahr: 120,
     kuendigung: { ...KEINE_KUENDIGUNG, art: 'BEENDET' },
     vertragsende: '2025-12-31',
   },
@@ -132,8 +132,8 @@ const PFLICHT: VertragAntwort = {
     ...BERECHNET,
     aktuellerBeginn: '2025-01-01',
     status: 'AKTIV',
-    kostenProMonat: EUR(10),
-    kostenImJahr: EUR(120),
+    kostenProMonat: 10,
+    kostenImJahr: 120,
     kuendigung: { ...KEINE_KUENDIGUNG, art: 'NICHT_KUENDBAR' },
   },
 };
@@ -150,8 +150,8 @@ const SPAETER: VertragAntwort = {
     ...BERECHNET,
     aktuellerBeginn: '2027-03-01',
     status: 'NICHT_BEGONNEN',
-    kostenProMonat: EUR(10),
-    kostenImJahr: EUR(0),
+    kostenProMonat: 10,
+    kostenImJahr: 0,
     kuendigung: { ...KEINE_KUENDIGUNG, art: 'ENDET', zum: '2028-02-29' },
     vertragsende: '2028-02-29',
   },
@@ -168,8 +168,8 @@ const STORNIERT: VertragAntwort = {
     ...BERECHNET,
     aktuellerBeginn: '2027-03-01',
     status: 'STORNIERT',
-    kostenProMonat: EUR(10),
-    kostenImJahr: EUR(0),
+    kostenProMonat: 10,
+    kostenImJahr: 0,
     kuendigung: { ...KEINE_KUENDIGUNG, art: 'STORNIERT' },
     vertragsende: '2027-02-28',
   },
@@ -180,16 +180,16 @@ const MIT_PREISEN: VertragAntwort = {
   ...JAEHRLICH,
   id: 'strom',
   bezeichnung: 'Strom',
-  betrag: EUR(600),
+  betrag: 600,
   preise: [
-    { gueltigAb: '2023-01-01', betrag: EUR(549), art: 'FRUEHER', automatisch: false },
-    { gueltigAb: '2026-01-01', betrag: EUR(600), art: 'AKTUELL', automatisch: false },
-    { gueltigAb: '2027-01-01', betrag: EUR(620), art: 'ANGEKUENDIGT', automatisch: false },
+    { gueltigAb: '2023-01-01', betrag: 549, art: 'FRUEHER', automatisch: false },
+    { gueltigAb: '2026-01-01', betrag: 600, art: 'AKTUELL', automatisch: false },
+    { gueltigAb: '2027-01-01', betrag: 620, art: 'ANGEKUENDIGT', automatisch: false },
   ],
   berechnet: {
     ...JAEHRLICH.berechnet,
-    naechstePreisaenderung: { ab: '2027-01-01', betrag: EUR(620), art: 'ANGEKUENDIGT' },
-    prognose: [{ ab: '2028-01-01', betrag: EUR(635.5) }],
+    naechstePreisaenderung: { ab: '2027-01-01', betrag: 620, art: 'ANGEKUENDIGT' },
+    prognose: [{ ab: '2028-01-01', betrag: 635.5 }],
   },
 };
 
@@ -201,16 +201,19 @@ const GETEILT: VertragAntwort = {
   anteilProzent: 33.3,
   berechnet: {
     ...JAEHRLICH.berechnet,
-    eigenerAnteil: { betrag: EUR(195.4), kostenProMonat: EUR(16.28), kostenImJahr: EUR(195.4) },
+    eigenerAnteil: { betrag: 195.4, kostenProMonat: 16.28, kostenImJahr: 195.4 },
   },
 };
 
 const UEBERSICHT: VertragsuebersichtAntwort = {
   laufendeVertraege: 2,
-  kostenProMonat: [EUR(58.9), { wert: 5, waehrung: 'USD' }],
-  kostenImJahr: [EUR(706.8)],
+  kostenProMonat: { wert: 58.9, waehrung: 'EUR' },
+  kostenImJahr: { wert: 706.8, waehrung: 'EUR' },
   kostenImJahrMitPrognose: false,
-  einmalkostenImJahr: [],
+  einmalkostenImJahr: { wert: 0, waehrung: 'EUR' },
+  umgerechnet: false,
+  unvollstaendig: false,
+  kursVom: null,
   hatAnteile: false,
   hatNichtBegonnene: false,
   jahr: 2026,
@@ -256,6 +259,10 @@ describe('VertraegeSeite', () => {
         provideLocationMocks(),
         { provide: LOCALE_ID, useValue: 'de-DE' },
         { provide: Benachrichtigungen, useValue: { melden } },
+        {
+          provide: HaushaltService,
+          useValue: { lesen: () => of({ version: 0, waehrung: 'EUR' }) },
+        },
         {
           provide: VertragService,
           useValue: { auflisten, uebersicht, aendern, kategorien, loeschen, vorschau: () => NEVER },
@@ -327,11 +334,11 @@ describe('VertraegeSeite', () => {
     );
 
   describe('Liste', () => {
-    it('zeigt die Kennzahlen je Währung vollständig, ohne Hinweiszeilen', async () => {
+    it('zeigt die Kennzahlen des Backends, ohne Hinweiszeilen', async () => {
       const { element } = await seite();
       const kennzahlen = element.querySelectorAll('.kennzahl');
       expect(text(kennzahlen[0])).toBe('Laufende Verträge2');
-      expect(text(kennzahlen[1])).toBe('Kosten pro Monat58,90 € · 5,00 $');
+      expect(text(kennzahlen[1])).toBe('Kosten pro Monat58,90 €');
       expect(text(kennzahlen[2])).toBe('Kosten 2026706,80 €');
       expect(text(kennzahlen[3])).toBe('Einmalkosten 20260,00 €');
       expect(element.querySelector('.kennzahl small')).toBeNull();
@@ -350,16 +357,16 @@ describe('VertraegeSeite', () => {
       expect(await info('Kosten 2026')).toEqual([INFO_KALENDERJAHR_MIT_PROGNOSE, INFO_RUNDUNG]);
     });
 
-    it('zeigt die Einmalkosten im Jahr des Backends je Währung', async () => {
+    it('zeigt die Einmalkosten im Jahr des Backends', async () => {
       uebersicht.mockReturnValue(
         of({
           ...UEBERSICHT,
           jahr: 2027,
-          einmalkostenImJahr: [EUR(149.9), { wert: 20, waehrung: 'USD' }],
+          einmalkostenImJahr: { wert: 149.9, waehrung: 'EUR' },
         }),
       );
       const kennzahlen = (await seite()).element.querySelectorAll('.kennzahl');
-      expect(text(kennzahlen[3])).toBe('Einmalkosten 2027149,90 € · 20,00 $');
+      expect(text(kennzahlen[3])).toBe('Einmalkosten 2027149,90 €');
     });
 
     it('nennt bei „Kosten pro Monat“, dass später beginnende fehlen', async () => {
@@ -611,10 +618,10 @@ describe('VertraegeSeite', () => {
               ...MIT_PREISEN.berechnet,
               kostenImJahrMitPrognose: true,
               preisverlauf: [
-                { ab: '2023-01-01', betrag: EUR(549), art: 'GEZAHLT' },
-                { ab: '2026-01-01', betrag: EUR(600), art: 'GEZAHLT' },
-                { ab: '2027-01-01', betrag: EUR(620), art: 'ANGEKUENDIGT' },
-                { ab: '2028-01-01', betrag: EUR(635.5), art: 'PROGNOSE' },
+                { ab: '2023-01-01', betrag: 549, art: 'GEZAHLT' },
+                { ab: '2026-01-01', betrag: 600, art: 'GEZAHLT' },
+                { ab: '2027-01-01', betrag: 620, art: 'ANGEKUENDIGT' },
+                { ab: '2028-01-01', betrag: 635.5, art: 'PROGNOSE' },
               ],
             },
           },
@@ -660,10 +667,10 @@ describe('VertraegeSeite', () => {
           {
             ...GETEILT,
             einmalkosten: [
-              { bezeichnung: 'Router', betrag: EUR(99), faelligAm: '2026-01-15' },
-              { bezeichnung: 'Anschluss', betrag: EUR(49.9), faelligAm: '2026-02-01' },
+              { bezeichnung: 'Router', betrag: 99, faelligAm: '2026-01-15' },
+              { bezeichnung: 'Anschluss', betrag: 49.9, faelligAm: '2026-02-01' },
             ],
-            berechnet: { ...GETEILT.berechnet, einmalkosten: EUR(148.9) },
+            berechnet: { ...GETEILT.berechnet, einmalkosten: 148.9 },
           },
         ]),
       );
@@ -687,6 +694,31 @@ describe('VertraegeSeite', () => {
       );
     });
 
+    it('Beträge in der Währung des Vertrags; „Währung“ nur, wenn sie von der des Haushalts abweicht', async () => {
+      const stellplatz: VertragAntwort = {
+        ...JAEHRLICH,
+        id: 'isk',
+        waehrung: 'ISK',
+        zahlweise: 'MONATLICH',
+        betrag: 12500,
+        berechnet: { ...JAEHRLICH.berechnet, kostenProMonat: 12500, kostenImJahr: 150000 },
+      };
+      auflisten.mockReturnValue(of([JAEHRLICH, stellplatz]));
+      const { element, stabil } = await seite('/vertraege/isk?tab=kosten');
+      expect(eintraege(element)).toMatchObject({
+        Währung: 'ISK – Isländische Krone',
+        'Aktueller Betrag': '12.500 ISK monatlich',
+        'Pro Monat': '12.500 ISK',
+        'Kosten 2026': '150.000 ISK',
+      });
+      expect(text(element.querySelector('[data-vertrag="isk"] .betrag'))).toBe('12.500 ISK');
+
+      await TestBed.inject(Router).navigateByUrl('/vertraege/kfz?tab=kosten');
+      await stabil();
+      expect(eintraege(element)['Aktueller Betrag']).toBe('586,80 € jährlich');
+      expect(eintraege(element)['Währung']).toBeUndefined();
+    });
+
     it('ohne Anteil kein Untertitel und keine Zeile „Dein Anteil“', async () => {
       const { element } = await seite('/vertraege/kfz?tab=kosten');
       expect(text(element.querySelectorAll('.kachel')[0])).toBe('Pro Monat48,90 €');
@@ -698,7 +730,7 @@ describe('VertraegeSeite', () => {
         ...MIT_PREISEN,
         berechnet: {
           ...MIT_PREISEN.berechnet,
-          naechstePreisaenderung: { ab: '2027-01-01', betrag: EUR(500), art: 'ANGEKUENDIGT' },
+          naechstePreisaenderung: { ab: '2027-01-01', betrag: 500, art: 'ANGEKUENDIGT' },
         },
       } satisfies VertragAntwort;
       const prognose = {
@@ -706,7 +738,7 @@ describe('VertraegeSeite', () => {
         id: 'prognose',
         berechnet: {
           ...MIT_PREISEN.berechnet,
-          naechstePreisaenderung: { ab: '2028-01-01', betrag: EUR(635.5), art: 'PROGNOSE' },
+          naechstePreisaenderung: { ab: '2028-01-01', betrag: 635.5, art: 'PROGNOSE' },
         },
       } satisfies VertragAntwort;
       auflisten.mockReturnValue(of([guenstiger, prognose]));
@@ -719,7 +751,7 @@ describe('VertraegeSeite', () => {
     it('Tab Preisverlauf: automatische Preise zusammengeklappt, errechnete Stufe als aktuell', async () => {
       const stufe = (jahr: number, wert: number) => ({
         gueltigAb: `${jahr}-11-12`,
-        betrag: EUR(wert),
+        betrag: wert,
         art: 'FRUEHER' as const,
         automatisch: true,
       });
@@ -727,10 +759,10 @@ describe('VertraegeSeite', () => {
         ...JAEHRLICH,
         id: 'auto',
         bezeichnung: 'Automatisch',
-        betrag: EUR(110.4),
+        betrag: 110.4,
         betragErrechnet: true,
         preise: [
-          { gueltigAb: '2020-11-12', betrag: EUR(100), art: 'FRUEHER', automatisch: false },
+          { gueltigAb: '2020-11-12', betrag: 100, art: 'FRUEHER', automatisch: false },
           stufe(2021, 102),
           stufe(2022, 104.04),
           stufe(2023, 106.12),
@@ -740,10 +772,10 @@ describe('VertraegeSeite', () => {
         berechnet: {
           ...JAEHRLICH.berechnet,
           preisverlauf: [
-            { ab: '2020-11-12', betrag: EUR(100), art: 'GEZAHLT' },
-            { ab: '2026-11-12', betrag: EUR(110.4), art: 'ERRECHNET' },
+            { ab: '2020-11-12', betrag: 100, art: 'GEZAHLT' },
+            { ab: '2026-11-12', betrag: 110.4, art: 'ERRECHNET' },
           ],
-          prognose: [{ ab: '2027-11-12', betrag: EUR(112.61) }],
+          prognose: [{ ab: '2027-11-12', betrag: 112.61 }],
         },
       };
       auflisten.mockReturnValue(of([automatisch]));

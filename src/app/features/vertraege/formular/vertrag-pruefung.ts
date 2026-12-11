@@ -1,11 +1,11 @@
 import {
-  Betrag,
   Erhoehungsrhythmus,
   Feldfehler,
   Steigerungsart,
   VertragAenderung,
   Verlaengerung,
   VertragAntwort,
+  Waehrung,
   Zahlungsweg,
   Zahlweise,
 } from '../../../core/api/api';
@@ -20,7 +20,8 @@ import {
   unterbrechungFehlerText,
   verbleibendeUnterbrechungen,
 } from './unterbrechungen';
-import { anfragePruefen } from '../../../core/pruefung/pruefung';
+import { anfragePruefen, nachkommastellenPruefen } from '../../../core/pruefung/pruefung';
+import { waehrungStellen } from '../../../core/waehrung/waehrung';
 
 /** Eine Zeile der Liste „Preise“ nach dem Betrag ab Vertragsbeginn. */
 export interface PreisWerte {
@@ -49,6 +50,8 @@ export interface VertragWerte {
   bezeichnung: string;
   kategorieId: string;
   vertragsnummer: string;
+  /** Gilt für alle Beträge des Vertrags; neu mit der Währung des Haushalts vorbelegt. */
+  waehrung: Waehrung | '';
   /** Der erste Preis; er gilt ab {@link beginn}. */
   betrag: string;
   /** Alle späteren Preise, in der Reihenfolge der Antwort bzw. der Eingabe. */
@@ -140,6 +143,7 @@ const ERHOEHUNG_TEXT = 'Bitte eine Zahl größer 0 bis 100 mit höchstens zwei N
 const PFLICHT_TEXT = {
   anbieter: 'Bitte gib den Anbieter ein.',
   kategorieId: 'Bitte wähle eine Kategorie.',
+  waehrung: 'Bitte wähle die Währung.',
   betrag: 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.',
   zahlweise: 'Bitte wähle die Zahlweise.',
   beginn: 'Bitte gib an, wann der Vertrag beginnt.',
@@ -158,6 +162,9 @@ const STEIGERUNG_PFLICHT_TEXT = {
 } as const;
 
 const GUELTIG_AB_TEXT = 'Bitte gib an, ab wann dieser Preis gilt.';
+
+/** Für {@code Positive} an einem Betrag, wie im Design; allgemein heißt es „Der Wert …“. */
+export const BETRAG_POSITIV_TEXT = 'Der Betrag muss größer als 0 sein.';
 
 const ERSTER_PREIS_TEXT = 'Der früheste Preis muss ab Vertragsbeginn gelten.';
 
@@ -185,13 +192,11 @@ export function vertragPruefen(
   const steigerung = w.steigerungsart === 'BETRAG' ? 'betrag' : 'prozent';
   const fehlt = (feld: string, eingabe: string, an: boolean): Feldfehler[] =>
     an && !eingabe.trim() ? [{ feld, code: 'NotNull', parameter: {} }] : [];
-  return [
+  const anfrage = anfrageAus(w, gespeichert);
+  const fehler = [
     ...fehlt('gekuendigtZum', w.gekuendigtZum, w.gekuendigt),
     ...fehlt(`preissteigerung.${steigerung}`, w.steigerungswert, w.steigt),
-    ...anfragePruefen(
-      gespeichert ? 'VertragAenderung' : 'VertragAnfrage',
-      anfrageAus(w, gespeichert),
-    ),
+    ...anfragePruefen(gespeichert ? 'VertragAenderung' : 'VertragAnfrage', anfrage),
     ...unlesbar('anteilProzent', w.anteilProzent, prozentLesen),
     ...(w.steigt
       ? unlesbar(
@@ -201,11 +206,40 @@ export function vertragPruefen(
         )
       : []),
   ];
+  // Nur, wo das Feld nicht schon einen Fehler hat (z. B. Digits bei mehr als 2 Stellen).
+  const belegt = new Set(fehler.map(({ feld }) => feld));
+  return [
+    ...fehler,
+    ...betraege(anfrage)
+      .filter(([feld]) => !belegt.has(feld))
+      .flatMap(([feld, wert]) => nachkommastellenPruefen(feld, wert, anfrage.waehrung)),
+  ];
 }
 
-/** Wie das Backend ihn speichert, mit Komma und zwei Stellen. */
-export function betragEingabe({ wert }: Betrag): string {
-  return wert.toFixed(2).replace('.', ',');
+/**
+ * Alle Beträge der Anfrage mit ihrem Pfad wie im Backend: Preise, Einmalkosten und der Betrag der Preissteigerung.
+ * Die Regel {@code Nachkommastellen} gilt für das ganze Objekt; das Formular prüft sie mit der gewählten Währung
+ * immer, auch nach einem Wechsel beim Bearbeiten (dann rundete das Backend still).
+ */
+function betraege(a: VertragSpeichern): [string, number | null][] {
+  return [
+    ...a.preise.map((preis, i): [string, number | null] => [`preise[${i}].betrag`, preis.betrag]),
+    ...a.einmalkosten.map((zeile, i): [string, number | null] => [
+      `einmalkosten[${i}].betrag`,
+      zeile.betrag,
+    ]),
+    ['preissteigerung.betrag', a.preissteigerung?.betrag ?? null],
+  ];
+}
+
+/** Platzhalter der Betragsfelder mit den Nachkommastellen der Währung: „0,00“, ohne (ISK) „0“. */
+export function betragPlatzhalter(waehrung: string): string {
+  return waehrung && waehrungStellen(waehrung) === 0 ? '0' : '0,00';
+}
+
+/** Wie das Backend ihn speichert, mit Komma und den Stellen der Währung (EUR „12,50“, ISK „12500“). */
+export function betragEingabe(wert: number, waehrung: string): string {
+  return wert.toFixed(waehrungStellen(waehrung)).replace('.', ',');
 }
 
 function textOderNull(eingabe: string): string | null {
@@ -218,15 +252,17 @@ function textOderNull(eingabe: string): string | null {
  */
 export function werteAus(v: VertragAntwort): VertragWerte {
   const [erster, ...spaetere] = v.preise;
+  const betrag = (wert: number) => betragEingabe(wert, v.waehrung);
   return {
     anbieter: v.anbieter,
     bezeichnung: v.bezeichnung ?? '',
     kategorieId: v.kategorie.id,
     vertragsnummer: v.vertragsnummer ?? '',
-    betrag: betragEingabe(erster?.betrag ?? v.betrag),
+    waehrung: v.waehrung,
+    betrag: betrag(erster?.betrag ?? v.betrag),
     preise: spaetere.map((preis) => ({
       gueltigAb: preis.gueltigAb,
-      betrag: betragEingabe(preis.betrag),
+      betrag: betrag(preis.betrag),
       automatisch: preis.automatisch,
     })),
     anteilProzent: v.anteilProzent?.toString().replace('.', ',') ?? '',
@@ -242,11 +278,11 @@ export function werteAus(v: VertragAntwort): VertragWerte {
     notiz: v.notiz ?? '',
     einmalkosten: v.einmalkosten.map((zeile) => ({
       bezeichnung: zeile.bezeichnung,
-      betrag: betragEingabe(zeile.betrag),
+      betrag: betrag(zeile.betrag),
       faelligAm: zeile.faelligAm,
     })),
     preisgarantieBis: v.preisgarantieBis ?? '',
-    ...steigerungWerte(v.preissteigerung),
+    ...steigerungWerte(v.preissteigerung, v.waehrung),
     erinnerungSonderkuendigung: v.erinnerungSonderkuendigung,
     entfernteUnterbrechungen: [],
   };
@@ -266,7 +302,10 @@ export const OHNE_STEIGERUNG: SteigerungWerte = {
   naechsteErhoehungAm: '',
 };
 
-function steigerungWerte(regel: VertragAntwort['preissteigerung']): SteigerungWerte {
+function steigerungWerte(
+  regel: VertragAntwort['preissteigerung'],
+  waehrung: Waehrung,
+): SteigerungWerte {
   if (!regel) {
     return OHNE_STEIGERUNG;
   }
@@ -277,47 +316,39 @@ function steigerungWerte(regel: VertragAntwort['preissteigerung']): SteigerungWe
       regel.art === 'PROZENT'
         ? (regel.prozent?.toString().replace('.', ',') ?? '')
         : regel.betrag
-          ? betragEingabe(regel.betrag)
+          ? betragEingabe(regel.betrag, waehrung)
           : '',
     rhythmus: regel.rhythmus,
     naechsteErhoehungAm: regel.naechsteAm,
   };
 }
 
-function preisEingabe(
-  gueltigAb: string,
-  betrag: string,
-  waehrung: string,
-  automatisch = false,
-): PreisEingabe {
-  const wert = betragLesen(betrag);
+function preisEingabe(gueltigAb: string, betrag: string, automatisch = false): PreisEingabe {
   return {
     gueltigAb: gueltigAb || null,
-    betrag: wert === null ? null : { wert, waehrung },
+    betrag: betragLesen(betrag),
     // Nur gesetzt, wenn die Antwort es so lieferte; fehlt es, zählt es als eingetragen.
     ...(automatisch && { automatisch }),
   };
 }
 
-function einmalkostenEingabe(zeile: EinmalkostenWerte, waehrung: string): EinmalkostenEingabe {
-  const wert = betragLesen(zeile.betrag);
+function einmalkostenEingabe(zeile: EinmalkostenWerte): EinmalkostenEingabe {
   return {
     bezeichnung: textOderNull(zeile.bezeichnung),
-    betrag: wert === null ? null : { wert, waehrung },
+    betrag: betragLesen(zeile.betrag),
     faelligAm: zeile.faelligAm || null,
   };
 }
 
 /** Zur Art nur der passende Wert, der andere {@code null} (sonst {@code PassenderWert}). */
-function steigerungEingabe(w: VertragWerte, waehrung: string): PreissteigerungEingabe | null {
+function steigerungEingabe(w: VertragWerte): PreissteigerungEingabe | null {
   if (!w.steigt) {
     return null;
   }
-  const betrag = w.steigerungsart === 'BETRAG' ? betragLesen(w.steigerungswert) : null;
   return {
     art: w.steigerungsart,
     prozent: w.steigerungsart === 'PROZENT' ? prozentLesen(w.steigerungswert) : null,
-    betrag: betrag === null ? null : { wert: betrag, waehrung },
+    betrag: w.steigerungsart === 'BETRAG' ? betragLesen(w.steigerungswert) : null,
     rhythmus: w.rhythmus,
     naechsteAm: w.naechsteErhoehungAm || null,
   };
@@ -325,7 +356,7 @@ function steigerungEingabe(w: VertragWerte, waehrung: string): PreissteigerungEi
 
 /**
  * Anfrage aus den Formularwerten. Leere Felder gehen als {@code null}, denn {@code ""} wäre bei Enums
- * und Datum {@code ANFRAGE_UNGUELTIG} ohne Bezug zum Feld, ebenso {@code { wert: null }} beim Betrag.
+ * und Datum {@code ANFRAGE_UNGUELTIG} ohne Bezug zum Feld. Beträge sind Zahlen in {@code waehrung}.
  * Der Betrag ist der erste Preis und gilt ab Vertragsbeginn, die Liste folgt ({@code preise[i]} der
  * Feldfehler).
  */
@@ -333,7 +364,6 @@ export function anfrageAus(
   w: VertragWerte,
   gespeichert: VertragAntwort | null = null,
 ): VertragSpeichern {
-  const waehrung = gespeichert?.betrag.waehrung ?? 'EUR';
   return {
     ...(gespeichert && {
       unterbrechungIds: verbleibendeUnterbrechungen(gespeichert, w.entfernteUnterbrechungen).map(
@@ -344,11 +374,10 @@ export function anfrageAus(
     bezeichnung: textOderNull(w.bezeichnung),
     kategorieId: textOderNull(w.kategorieId),
     vertragsnummer: textOderNull(w.vertragsnummer),
+    waehrung: w.waehrung || null,
     preise: [
-      preisEingabe(w.beginn, w.betrag, waehrung),
-      ...w.preise.map((preis) =>
-        preisEingabe(preis.gueltigAb, preis.betrag, waehrung, preis.automatisch),
-      ),
+      preisEingabe(w.beginn, w.betrag),
+      ...w.preise.map((preis) => preisEingabe(preis.gueltigAb, preis.betrag, preis.automatisch)),
     ],
     zahlweise: w.zahlweise || null,
     beginn: w.beginn || null,
@@ -361,8 +390,8 @@ export function anfrageAus(
     gekuendigtZum: w.gekuendigt ? w.gekuendigtZum || null : null,
     notiz: textOderNull(w.notiz),
     anteilProzent: prozentLesen(w.anteilProzent),
-    einmalkosten: w.einmalkosten.map((zeile) => einmalkostenEingabe(zeile, waehrung)),
-    preissteigerung: steigerungEingabe(w, waehrung),
+    einmalkosten: w.einmalkosten.map(einmalkostenEingabe),
+    preissteigerung: steigerungEingabe(w),
     preisgarantieBis: w.preisgarantieBis || null,
     erinnerungSonderkuendigung: w.erinnerungSonderkuendigung,
   };
@@ -373,6 +402,7 @@ const FELD_ZUM_API_FELD: Readonly<Record<string, VertragFeld>> = {
   bezeichnung: 'bezeichnung',
   kategorieId: 'kategorieId',
   vertragsnummer: 'vertragsnummer',
+  waehrung: 'waehrung',
   preise: 'betrag',
   zahlweise: 'zahlweise',
   beginn: 'beginn',
@@ -389,8 +419,6 @@ const FELD_ZUM_API_FELD: Readonly<Record<string, VertragFeld>> = {
   'preissteigerung.art': 'steigerungsart',
   'preissteigerung.prozent': 'steigerungswert',
   'preissteigerung.betrag': 'steigerungswert',
-  'preissteigerung.betrag.wert': 'steigerungswert',
-  'preissteigerung.betrag.waehrung': 'steigerungswert',
   'preissteigerung.rhythmus': 'rhythmus',
   'preissteigerung.naechsteAm': 'naechsteErhoehungAm',
 };
@@ -483,19 +511,16 @@ export function vertragFehlerText(
         return `Höchstens ${parameter['max']} Preise.`;
       }
       return apiFeld === 'einmalkosten' ? `Höchstens ${parameter['max']} Einmalkosten.` : undefined;
+    case 'Positive':
+      return istBetrag(feld) || apiFeld === 'preissteigerung.betrag'
+        ? BETRAG_POSITIV_TEXT
+        : undefined;
     case 'ErsterPreisAbBeginn':
       return ERSTER_PREIS_TEXT;
     case 'GueltigAbEindeutig':
       return 'Für dieses Datum gibt es schon einen Preis.';
     case 'PreisNichtVorBeginn':
       return 'Ein Preis kann nicht vor dem Vertragsbeginn gelten.';
-    case 'GleicheWaehrung':
-      if (feld === 'steigerungswert') {
-        return 'Die Erhöhung braucht dieselbe Währung wie die Preise.';
-      }
-      return einmal
-        ? 'Einmalkosten brauchen dieselbe Währung wie die Preise.'
-        : 'Alle Preise brauchen dieselbe Währung.';
     case 'PassenderWert':
       return STEIGERUNG_PFLICHT_TEXT.steigerungswert;
     case 'Unbekannt':

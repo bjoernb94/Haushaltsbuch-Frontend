@@ -3,7 +3,6 @@ import { Component, LOCALE_ID, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import {
-  Betrag,
   Kuendigung,
   VertragAntwort,
   VertragKategorieAntwort,
@@ -26,8 +25,6 @@ const KATEGORIEN: VertragKategorieAntwort[] = [
   { id: 'k1', schluessel: 'VERSICHERUNG', name: null },
 ];
 
-const EUR = (wert: number): Betrag => ({ wert, waehrung: 'EUR' });
-
 function antwort(mehr: Partial<VertragVorschauAntwort> = {}): VertragVorschauAntwort {
   return {
     betrag: null,
@@ -49,7 +46,7 @@ function preis(
   automatisch = false,
   art: VertragPreisAntwort['art'] = 'FRUEHER',
 ): VertragPreisAntwort {
-  return { gueltigAb, betrag: EUR(wert), art, automatisch };
+  return { gueltigAb, betrag: wert, art, automatisch };
 }
 
 /** Vertrag ab 2021 mit jährlich 2 % und den automatischen Stufen bis 2026. */
@@ -57,10 +54,11 @@ const VERTRAG: VertragAntwort = {
   id: 'v1',
   version: 1,
   anbieter: 'Versicherung',
+  waehrung: 'EUR',
   bezeichnung: null,
   kategorie: KATEGORIEN[0],
   vertragsnummer: null,
-  betrag: EUR(110.4),
+  betrag: 110.4,
   betragErrechnet: false,
   preise: [
     preis('2021-03-01', 100),
@@ -96,12 +94,12 @@ const VERTRAG: VertragAntwort = {
     aktuellerBeginn: '2021-03-01',
     wiederaufnahme: null,
     status: 'AKTIV',
-    kostenProMonat: EUR(110.4),
-    kostenImJahr: EUR(1324.8),
+    kostenProMonat: 110.4,
+    kostenImJahr: 1324.8,
     kostenImJahrMitPrognose: false,
     jahr: 2026,
     eigenerAnteil: null,
-    einmalkosten: EUR(0),
+    einmalkosten: 0,
     naechstePreisaenderung: null,
     preisverlauf: [],
     prognose: [],
@@ -115,6 +113,7 @@ const VERTRAG: VertragAntwort = {
   template: `<app-vertrag-formular
     [vertrag]="vertrag()"
     [kategorien]="kategorien"
+    vorgabeWaehrung="EUR"
     [fehlerAntwort]="fehler()"
     (speichern)="gespeichert.push($event)"
   />`,
@@ -260,12 +259,12 @@ describe('VertragFormular: Preissteigerung und automatische Preise', () => {
       el.querySelector('form')!.dispatchEvent(new Event('submit'));
       await fixture.whenStable();
       expect(host.gespeichert[0].preise).toEqual([
-        { gueltigAb: '2021-03-01', betrag: EUR(100) },
-        { gueltigAb: '2022-03-01', betrag: EUR(102), automatisch: true },
-        { gueltigAb: '2023-03-01', betrag: EUR(104.04), automatisch: true },
-        { gueltigAb: '2024-03-01', betrag: EUR(106.12), automatisch: true },
-        { gueltigAb: '2025-03-01', betrag: EUR(108.24), automatisch: true },
-        { gueltigAb: '2026-03-01', betrag: EUR(110.4), automatisch: true },
+        { gueltigAb: '2021-03-01', betrag: 100 },
+        { gueltigAb: '2022-03-01', betrag: 102, automatisch: true },
+        { gueltigAb: '2023-03-01', betrag: 104.04, automatisch: true },
+        { gueltigAb: '2024-03-01', betrag: 106.12, automatisch: true },
+        { gueltigAb: '2025-03-01', betrag: 108.24, automatisch: true },
+        { gueltigAb: '2026-03-01', betrag: 110.4, automatisch: true },
       ]);
     });
 

@@ -7,7 +7,7 @@ import {
   LOCALE_ID,
 } from '@angular/core';
 import { VertragAntwort } from '../../../../core/api/api';
-import { betragText } from '../../../../shared/format/betrag.pipe';
+import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 
 /**
@@ -28,11 +28,12 @@ export class VertragEinmalkosten {
   protected readonly zeilen = computed(() =>
     this.vertrag().einmalkosten.map(({ bezeichnung, betrag, faelligAm }) => ({
       text: `${bezeichnung} · fällig am ${datumText(faelligAm)}`,
-      betrag: betragText(betrag, this.locale),
+      betrag: geldText(betrag, this.vertrag().waehrung, this.locale),
     })),
   );
 
   protected readonly gesamt = computed(
-    () => `Gesamt ${betragText(this.vertrag().berechnet.einmalkosten, this.locale)}`,
+    () =>
+      `Gesamt ${geldText(this.vertrag().berechnet.einmalkosten, this.vertrag().waehrung, this.locale)}`,
   );
 }

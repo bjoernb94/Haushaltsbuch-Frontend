@@ -431,8 +431,12 @@ im Backend.
   Fehlerantwort, die Texte stehen in der Seite, die den Fehler zeigt. `detail` ist nur für Entwickler und wird nie
   angezeigt. Ohne bekannten `code` erscheint der allgemeine Text aus `core/fehler/allgemeiner-fehler.ts`
   (siehe „Allgemeine Fehler“).
-- **Geld:** Immer `Betrag` mit seiner Währung, nie EUR annehmen, Listen je Währung vollständig
-  anzeigen. Einzige Ausnahme: Eine leere Liste zeigt `0,00 €`.
+- **Geld** (ADR 0030 im Backend): nie EUR annehmen. Beträge innerhalb eines Vertrags sind reine Zahlen in seiner
+  `waehrung` (Anzeige mit `geldText()` bzw. `betrag: waehrung`), außerhalb (Summen der Übersicht, anstehende
+  Kündigungen) ein `Betrag` mit Währung. Die Nachkommastellen je Währung kommen aus `Intl` (`core/waehrung`, ISK
+  keine); Formulare prüfen die Regel `Nachkommastellen` des Backends selbst (`nachkommastellenPruefen()`), immer
+  mit der gewählten Währung. Namen der Währungen („EUR – Euro“) stehen in `core/waehrung`, die Währung des
+  Haushalts liefert `GET /api/haushalt` (`core/haushalt`); die Seite, die sie braucht, lädt sie.
 - **Daten:** Fachliche Daten sind ISO-Daten ohne Uhrzeit, und „heute“ bestimmt das Backend.
   Ausnahme ist reine Anzeige ohne fachliche Bedeutung, z.&nbsp;B. der Monat in der Begrüßung: Sie
   darf aus dem Browser kommen.

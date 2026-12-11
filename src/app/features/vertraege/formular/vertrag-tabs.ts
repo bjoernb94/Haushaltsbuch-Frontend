@@ -16,6 +16,7 @@ const TAB_VON: Record<EinzelFeld, TabKey> = {
   kategorieId: 'allgemein',
   vertragsnummer: 'allgemein',
   notiz: 'allgemein',
+  waehrung: 'kosten',
   betrag: 'kosten',
   anteilProzent: 'kosten',
   zahlweise: 'kosten',

@@ -1,4 +1,5 @@
 import { Feldfehler } from '../api/api';
+import { waehrungStellen } from '../waehrung/waehrung';
 import { Anfrage, Feldregeln, PRUEFREGELN, Regel, RegelCode } from '../api/pruefregeln.generated';
 
 /**
@@ -89,10 +90,7 @@ const PRUEFER: Readonly<Record<RegelCode, (wert: unknown, parameter: Parameter) 
   },
   PlausiblesDatum: (wert, p) =>
     typeof wert !== 'string' || (wert >= String(p['von']) && wert <= String(p['bis'])),
-  PositiverBetrag: (wert) => {
-    const betrag = zahl((wert as { wert?: unknown } | null)?.wert);
-    return betrag === null || betrag > 0;
-  },
+  Positive: (wert) => (zahl(wert) ?? 1) > 0,
   ErlaubteWaehrung: (wert, p) =>
     typeof wert !== 'string' || (Array.isArray(p['waehrungen']) && p['waehrungen'].includes(wert)),
 };
@@ -138,4 +136,27 @@ export function anfragePruefen(anfrage: Anfrage, werte: object): Feldfehler[] {
       })),
     ),
   );
+}
+
+/** Code der Regel des Objekts, die keine Feldregel ist und darum nicht in der OpenAPI steht ({@code x-regeln}). */
+export const NACHKOMMASTELLEN = 'Nachkommastellen';
+
+/**
+ * Höchstens so viele Nachkommastellen wie die Währung hat (ISK keine), wie die Regel {@code Nachkommastellen} des
+ * Backends (Parameter {@code stellen}). Sie gilt für das ganze Objekt, weil die Währung ein anderes Feld ist; die
+ * Formulare prüfen damit jedes Betragsfeld selbst. {@code null} und Werte, die {@code Digits} schon ablehnt, prüft
+ * sie wie das Backend trotzdem: Mehr als 2 Stellen hat keine Währung.
+ */
+export function nachkommastellenPruefen(
+  feld: string,
+  wert: number | null,
+  waehrung: string | null,
+): Feldfehler[] {
+  if (wert === null || !waehrung) {
+    return [];
+  }
+  const erlaubt = waehrungStellen(waehrung);
+  return stellen(wert).nachKomma > erlaubt
+    ? [{ feld, code: NACHKOMMASTELLEN, parameter: { stellen: erlaubt } }]
+    : [];
 }

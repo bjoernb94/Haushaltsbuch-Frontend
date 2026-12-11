@@ -13,14 +13,15 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
-import { defer, forkJoin, shareReplay, Subscription } from 'rxjs';
-import { VertragAntwort, VertragsuebersichtAntwort } from '../../../core/api/api';
+import { defer, forkJoin, map, shareReplay, Subscription } from 'rxjs';
+import { VertragAntwort, VertragsuebersichtAntwort, Waehrung } from '../../../core/api/api';
 import { Benachrichtigungen, Meldung } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerGrund, fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
+import { HaushaltService } from '../../../core/haushalt/haushalt.service';
 import { problemCode } from '../../../core/fehler/problem';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import { BestaetigenDialog } from '../../../shared/bestaetigen-dialog/bestaetigen-dialog';
-import { BetraegePipe } from '../../../shared/format/betrag.pipe';
+import { BetragPipe } from '../../../shared/format/betrag.pipe';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { InfoKnopf } from '../../../shared/info-knopf/info-knopf';
 import { inDenBlick } from '../../../shared/in-den-blick/in-den-blick';
@@ -40,6 +41,8 @@ import { VertragService } from '../vertrag.service';
 interface Daten {
   vertraege: VertragAntwort[];
   uebersicht: VertragsuebersichtAntwort;
+  /** Die des Haushalts; die Details nennen die Währung eines Vertrags nur, wenn sie abweicht. */
+  waehrung: Waehrung;
 }
 
 const NEU = '/vertraege/neu';
@@ -57,7 +60,7 @@ const NEU = '/vertraege/neu';
     RouterLink,
     RouterOutlet,
     HinweisBox,
-    BetraegePipe,
+    BetragPipe,
     VertragZeile,
     BestaetigenDialog,
     InfoKnopf,
@@ -70,6 +73,7 @@ const NEU = '/vertraege/neu';
 })
 export class VertraegeSeite {
   private readonly vertraege = inject(VertragService);
+  private readonly haushalt = inject(HaushaltService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -155,7 +159,7 @@ export class VertraegeSeite {
     });
   }
 
-  /** Lädt Liste und Kennzahlen; danach z. B. den Fokus setzen ({@code danach}). */
+  /** Lädt Liste, Kennzahlen und die Währung des Haushalts; danach z. B. den Fokus setzen ({@code danach}). */
   laden(danach?: () => void): void {
     this.fehler.set(null);
     // Ein älterer Stand darf einen neueren nicht überschreiben.
@@ -163,6 +167,7 @@ export class VertraegeSeite {
     this.ladevorgang = forkJoin({
       vertraege: this.vertraege.auflisten(),
       uebersicht: this.vertraege.uebersicht(),
+      waehrung: this.haushalt.lesen().pipe(map(({ waehrung }) => waehrung)),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

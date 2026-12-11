@@ -42,17 +42,17 @@ test.describe('Vertrag bearbeiten', () => {
   }) => {
     const formular = await bearbeiten(page, FITNESS);
     await tab(page, 'Kosten');
-    await expect(formular.getByLabel('Betrag ab Vertragsbeginn in € *')).toHaveValue('29,90');
+    await expect(formular.getByLabel('Betrag ab Vertragsbeginn *')).toHaveValue('29,90');
     await expect(formular.getByText(/Aktuell: 34,90\s€ seit 01\.01\.2026/)).toBeVisible();
 
     await tab(page, 'Preisverlauf');
     const erste = formular.locator('.preis.erster');
     await expect(erste.getByLabel('Gilt ab')).toHaveValue('01.05.2025');
-    await expect(erste.getByLabel('Betrag in € *')).toHaveValue('29,90');
+    await expect(erste.getByLabel('Betrag *')).toHaveValue('29,90');
     const zeilen = formular.locator('.preis:not(.erster)');
     await expect(zeilen).toHaveCount(2);
     await expect(zeilen.nth(0).getByLabel('Gilt ab *')).toHaveValue('2026-01-01');
-    await expect(zeilen.nth(0).getByLabel('Betrag in € *')).toHaveValue('34,90');
+    await expect(zeilen.nth(0).getByLabel('Betrag *')).toHaveValue('34,90');
     await expect(zeilen.nth(1).getByLabel('Gilt ab *')).toHaveValue('2027-03-01');
     // „aktuell“ und „angekündigt“ an der Zeile, keine Infobox „Preisverlauf“.
     await expect(erste.locator('.etikett')).toHaveCount(0);
@@ -65,13 +65,13 @@ test.describe('Vertrag bearbeiten', () => {
     await formular.getByRole('button', { name: 'Preis hinzufügen' }).click();
     await expect(zeilen.nth(1).getByLabel('Gilt ab *')).toBeFocused();
     await zeilen.nth(1).getByLabel('Gilt ab *').fill('2027-06-01');
-    await zeilen.nth(1).getByLabel('Betrag in € *').fill('42');
+    await zeilen.nth(1).getByLabel('Betrag *').fill('42');
     await expect(zeilen.nth(1).locator('.etikett')).toHaveText('angekündigt');
 
     expect((await speichernUndAnfrageLesen(page)).preise).toEqual([
-      { gueltigAb: '2025-05-01', betrag: { wert: 29.9, waehrung: 'EUR' } },
-      { gueltigAb: '2026-01-01', betrag: { wert: 34.9, waehrung: 'EUR' } },
-      { gueltigAb: '2027-06-01', betrag: { wert: 42, waehrung: 'EUR' } },
+      { gueltigAb: '2025-05-01', betrag: 29.9 },
+      { gueltigAb: '2026-01-01', betrag: 34.9 },
+      { gueltigAb: '2027-06-01', betrag: 42 },
     ]);
     await expect(zeile(page, FITNESS).getByText('Preis ↑ ab 01.06.2027')).toBeVisible();
   });
@@ -79,11 +79,11 @@ test.describe('Vertrag bearbeiten', () => {
   test('Anteil: vorbelegt, geändert gespeichert, Chip folgt', async ({ page }) => {
     const formular = await bearbeiten(page, 'Software GmbH');
     await tab(page, 'Kosten');
-    await expect(formular.getByLabel('Mein Anteil in %')).toHaveValue('50');
+    await expect(formular.getByLabel('Mein Anteil')).toHaveValue('50');
     await expect(formular.getByRole('status').filter({ hasText: 'Dein Anteil' })).toHaveText(
       /50 % von 5,00\s€ = 2,50\s€ monatlich/,
     );
-    await formular.getByLabel('Mein Anteil in %').fill('');
+    await formular.getByLabel('Mein Anteil').fill('');
     expect((await speichernUndAnfrageLesen(page)).anteilProzent).toBeNull();
     await expect(zeile(page, 'Software GmbH').getByText('Anteil 50 %')).toHaveCount(0);
   });
@@ -96,7 +96,7 @@ test.describe('Vertrag bearbeiten', () => {
     const zeilen = formular.locator('app-vertrag-einmalkosten-zeilen .zeile');
     await expect(zeilen).toHaveCount(2);
     await expect(zeilen.nth(0).getByLabel('Wofür *')).toHaveValue('Lizenzschlüssel');
-    await expect(zeilen.nth(1).getByLabel('Betrag in € *')).toHaveValue('30,00');
+    await expect(zeilen.nth(1).getByLabel('Betrag *')).toHaveValue('30,00');
     await expect(zeilen.nth(1).getByLabel('Fällig am *')).toHaveValue('2026-02-01');
     const summe = formular.getByRole('status').filter({ hasText: 'Einmalkosten gesamt' });
     await expect(summe).toHaveText(/Einmalkosten gesamt: 50,00\s€/);
@@ -117,16 +117,16 @@ test.describe('Vertrag bearbeiten', () => {
     );
 
     await zeilen.nth(1).getByLabel('Wofür *').fill('Hardware');
-    await zeilen.nth(1).getByLabel('Betrag in € *').fill('99,50');
+    await zeilen.nth(1).getByLabel('Betrag *').fill('99,50');
     await zeilen.nth(1).getByLabel('Fällig am *').fill('2026-01-10');
     await expect(summe).toHaveText(/Einmalkosten gesamt: 129,50\s€/);
     expect((await speichernUndAnfrageLesen(page)).einmalkosten).toEqual([
       {
         bezeichnung: 'Einrichtung',
-        betrag: { wert: 30, waehrung: 'EUR' },
+        betrag: 30,
         faelligAm: '2026-02-01',
       },
-      { bezeichnung: 'Hardware', betrag: { wert: 99.5, waehrung: 'EUR' }, faelligAm: '2026-01-10' },
+      { bezeichnung: 'Hardware', betrag: 99.5, faelligAm: '2026-01-10' },
     ]);
 
     await expect(sheet(page)).toHaveCount(0);
@@ -214,7 +214,7 @@ test.describe('Vertrag bearbeiten', () => {
     await tab(page, 'Preisverlauf');
     await formular.getByRole('button', { name: 'Preis hinzufügen' }).click();
     await formular.locator('.preis:not(.erster)').nth(2).getByLabel('Gilt ab *').fill('2027-03-01');
-    await formular.locator('.preis:not(.erster)').nth(2).getByLabel('Betrag in € *').fill('45');
+    await formular.locator('.preis:not(.erster)').nth(2).getByLabel('Betrag *').fill('45');
     await sheet(page).getByRole('button', { name: 'Sichern' }).click();
 
     await expect(sheet(page).getByRole('tab', { name: /^Preisverlauf.*1 Fehler$/ })).toBeVisible();
@@ -251,9 +251,11 @@ test.describe('Vertrag bearbeiten', () => {
     await expect(formular.getByLabel('Anbieter *')).toHaveValue('Musterversicherung AG');
     await expect(formular.getByLabel('Anbieter *')).toBeFocused();
     await expect(formular.getByLabel('Bezeichnung')).toHaveValue(KFZ);
-    await expect(formular.getByLabel('Betrag ab Vertragsbeginn in € *')).toHaveValue('586,80');
+    await expect(formular.getByLabel('Betrag ab Vertragsbeginn *')).toHaveValue('586,80');
     await expect(formular.getByLabel('Zahlweise *')).toHaveValue('JAEHRLICH');
-    await expect(formular.getByLabel('Vertragsbeginn *')).toHaveValue('2023-01-01');
+    await expect(formular.getByLabel('Vertragsbeginn *', { exact: true })).toHaveValue(
+      '2023-01-01',
+    );
     await expect(formular.getByLabel('Zahlungsweg')).toHaveValue('LASTSCHRIFT');
     await expect(formular.getByLabel('Verlängerung')).toHaveValue('ZWOELF_MONATE');
     await expect(formular.getByLabel('Kündigungsfrist')).toHaveValue('1');
@@ -279,7 +281,8 @@ test.describe('Vertrag bearbeiten', () => {
       bezeichnung: KFZ,
       kategorieId: 'kategorie-2',
       vertragsnummer: 'KFZ-4711-23',
-      preise: [{ gueltigAb: '2023-01-01', betrag: { wert: 586.8, waehrung: 'EUR' } }],
+      waehrung: 'EUR',
+      preise: [{ gueltigAb: '2023-01-01', betrag: 586.8 }],
       zahlweise: 'JAEHRLICH',
       zahlungsweg: 'LASTSCHRIFT',
       kuendbar: true,
@@ -335,7 +338,7 @@ test.describe('Vertrag bearbeiten', () => {
     const formular = await bearbeiten(page);
     await tab(page, 'Kosten');
     await formular.getByLabel('Zahlweise *').selectOption('MONATLICH');
-    await formular.getByLabel('Vertragsbeginn *').fill('2023-02-01');
+    await formular.getByLabel('Vertragsbeginn *', { exact: true }).fill('2023-02-01');
     await expect(formular.getByText('Nächste Abbuchung')).toHaveCount(0);
 
     const anfrage = await speichernUndAnfrageLesen(page);
@@ -379,15 +382,13 @@ test.describe('Vertrag bearbeiten', () => {
   test('Feldfehler: Sheet bleibt offen und zeigt sie am Feld', async ({ page }) => {
     const formular = await bearbeiten(page);
     await tab(page, 'Kosten');
-    await formular.getByLabel('Betrag ab Vertragsbeginn in € *').fill('19,999');
+    await formular.getByLabel('Betrag ab Vertragsbeginn *').fill('19,999');
     await sheet(page).getByRole('button', { name: 'Sichern' }).click();
     await expect(formular.getByRole('alert')).toHaveText('Bitte prüfe die markierten Felder.');
-    await expect(
-      formular.getByLabel('Betrag ab Vertragsbeginn in € *'),
-    ).toHaveAccessibleDescription(
+    await expect(formular.getByLabel('Betrag ab Vertragsbeginn *')).toHaveAccessibleDescription(
       'Höchstens 2 Nachkommastellen. Spätere Preise trägst du unter „Preisverlauf“ ein.',
     );
-    await expect(formular.getByLabel('Betrag ab Vertragsbeginn in € *')).toBeFocused();
+    await expect(formular.getByLabel('Betrag ab Vertragsbeginn *')).toBeFocused();
     await expect(page).toHaveURL(/\/bearbeiten$/);
   });
 
@@ -648,10 +649,9 @@ test.describe('Vertrag bearbeiten', () => {
 test.describe('Vertrag mit automatischen Preisen bearbeiten', () => {
   const jahr = new Date().getFullYear();
   const heute = new Date().toISOString().slice(0, 10);
-  const EUR = (wert: number) => ({ wert, waehrung: 'EUR' });
   const stufe = (j: number, wert: number) => ({
     gueltigAb: `${j}-01-01`,
-    betrag: EUR(wert),
+    betrag: wert,
     art: 'FRUEHER' as const,
     automatisch: true,
   });
@@ -663,9 +663,9 @@ test.describe('Vertrag mit automatischen Preisen bearbeiten', () => {
     bezeichnung: null,
     beginn: `${jahr - 5}-01-01`,
     zahlweise: 'MONATLICH',
-    betrag: EUR(110.4),
+    betrag: 110.4,
     preise: [
-      { gueltigAb: `${jahr - 5}-01-01`, betrag: EUR(100), art: 'FRUEHER', automatisch: false },
+      { gueltigAb: `${jahr - 5}-01-01`, betrag: 100, art: 'FRUEHER', automatisch: false },
       stufe(jahr - 4, 102),
       stufe(jahr - 3, 104.04),
       stufe(jahr - 2, 106.12),
@@ -690,7 +690,7 @@ test.describe('Vertrag mit automatischen Preisen bearbeiten', () => {
   test('Beginn geändert: Hinweis am Termin, „Vorschlag übernehmen“ setzt ihn', async ({ page }) => {
     const formular = await bearbeiten(page, 'Automatisch AG');
     await tab(page, 'Kosten');
-    await formular.getByLabel('Vertragsbeginn *').fill(`${jahr - 5}-02-01`);
+    await formular.getByLabel('Vertragsbeginn *', { exact: true }).fill(`${jahr - 5}-02-01`);
     await tab(page, 'Preisverlauf');
     const termin = formular.getByLabel('Erste Erhöhung am *');
     await expect(termin).toHaveValue(`${jahr - 4}-01-01`);
@@ -722,7 +722,7 @@ test.describe('Vertrag mit automatischen Preisen bearbeiten', () => {
     await gruppe.click();
     await expect(formular.locator('.preis .etikett', { hasText: 'automatisch' })).toHaveCount(5);
     const zweite = formular.locator('.preis:not(.erster)').nth(1);
-    await zweite.getByLabel('Betrag in € *').fill('105,00');
+    await zweite.getByLabel('Betrag *').fill('105,00');
     await expect(formular.locator('.preis .etikett', { hasText: 'automatisch' })).toHaveCount(4);
     await expect(
       zweite.getByText('Spätere automatische Preise bleiben unverändert.'),
@@ -731,7 +731,7 @@ test.describe('Vertrag mit automatischen Preisen bearbeiten', () => {
     const anfrage = await speichernUndAnfrageLesen(page);
     expect(anfrage.preise[2]).toEqual({
       gueltigAb: `${jahr - 3}-01-01`,
-      betrag: EUR(105),
+      betrag: 105,
       automatisch: true,
     });
 

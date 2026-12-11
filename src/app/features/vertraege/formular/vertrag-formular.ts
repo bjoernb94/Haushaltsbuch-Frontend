@@ -25,6 +25,7 @@ import {
   VertragAntwort,
   VertragKategorieAntwort,
   VertragVorschauAntwort,
+  Waehrung,
 } from '../../../core/api/api';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
@@ -47,6 +48,7 @@ import { VertragTabPreise } from './tab-preise/tab-preise';
 import { einmalkostenZeile, preisZeile, vertragGruppe, zeileEntfernt } from './vertrag-gruppe';
 import {
   anfrageAus,
+  betragPlatzhalter,
   EinmalkostenWerte,
   einmalkostenFeld,
   EinzelFeld,
@@ -119,6 +121,8 @@ export class VertragFormular implements OnInit {
   readonly kategorien = input.required<VertragKategorieAntwort[]>();
   /** Der gespeicherte Stand; die Felder belegt er nur beim Öffnen vor. */
   readonly vertrag = input<VertragAntwort | null>(null);
+  /** Neuer Vertrag: die Währung des Haushalts als Vorbelegung (ADR 0030 im Backend). */
+  readonly vorgabeWaehrung = input<Waehrung | null>(null);
   readonly sendet = input(false);
   /** Fehler der letzten Anfrage, {@code null} wenn es keinen gibt. */
   readonly fehlerAntwort = input<unknown>(null);
@@ -143,9 +147,12 @@ export class VertragFormular implements OnInit {
   private readonly formularElement =
     viewChild.required<ElementRef<HTMLFormElement>>('formularElement');
 
-  protected readonly waehrung = computed(() =>
-    waehrungZeichen(this.vertrag()?.betrag.waehrung ?? 'EUR', this.locale),
-  );
+  /** Zeichen der gewählten Währung rechts in den Betragsfeldern; folgt der Auswahl. */
+  protected readonly einheit = computed(() => {
+    const waehrung = this.werte().waehrung;
+    return waehrung ? waehrungZeichen(waehrung, this.locale) : '';
+  });
+  protected readonly platzhalter = computed(() => betragPlatzhalter(this.werte().waehrung));
   protected readonly name = computed(() => {
     const vertrag = this.vertrag();
     return vertrag && vertragName(vertrag);
@@ -248,6 +255,10 @@ export class VertragFormular implements OnInit {
   private vorbelegen(): void {
     const vertrag = this.vertrag();
     if (!vertrag) {
+      // Die Vorgabe zählt nicht als Änderung.
+      this.formular.controls.waehrung.setValue(this.vorgabeWaehrung() ?? '', { emitEvent: false });
+      this.ausgangswerte = JSON.stringify(this.formular.getRawValue());
+      this.werte.set(this.formular.getRawValue());
       return;
     }
     const werte = werteAus(vertrag);

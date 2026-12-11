@@ -14,7 +14,8 @@ import {
 } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { VertragAntwort } from '../../../core/api/api';
-import { betragText } from '../../../shared/format/betrag.pipe';
+import { waehrungText } from '../../../core/waehrung/waehrung';
+import { geldText } from '../../../shared/format/betrag.pipe';
 import { datumText } from '../../../shared/format/datum.pipe';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { InfoKnopf } from '../../../shared/info-knopf/info-knopf';
@@ -159,10 +160,10 @@ export class VertragDetails {
     return [
       {
         label: 'Pro Monat',
-        wert: betragText(kostenProMonat, this.locale),
+        wert: geldText(kostenProMonat, v.waehrung, this.locale),
         zusatz:
           eigenerAnteil && v.anteilProzent !== null
-            ? `Dein Anteil ${betragText(eigenerAnteil.kostenProMonat, this.locale)} (${prozentText(v.anteilProzent, this.locale)} %)`
+            ? `Dein Anteil ${geldText(eigenerAnteil.kostenProMonat, v.waehrung, this.locale)} (${prozentText(v.anteilProzent, this.locale)} %)`
             : '',
         ton: '',
         // „Pro Monat“ steht in jedem Tab; der Satz gilt auch für den Tab Kosten.
@@ -180,7 +181,7 @@ export class VertragDetails {
         ? {
             label: 'Nächste Preisänderung',
             wert: `ab ${datumText(naechstePreisaenderung.ab)}`,
-            zusatz: `${betragText(naechstePreisaenderung.betrag, this.locale)} · ${PREISAENDERUNG_ART_TEXT[naechstePreisaenderung.art]}`,
+            zusatz: `${geldText(naechstePreisaenderung.betrag, v.waehrung, this.locale)} · ${PREISAENDERUNG_ART_TEXT[naechstePreisaenderung.art]}`,
             ton: 'warnung',
             info: [],
           }
@@ -272,24 +273,27 @@ export class VertragDetails {
   private kosten(v: VertragAntwort): Eintrag[] {
     const { kostenProMonat, kostenImJahr, kostenImJahrMitPrognose, jahr, eigenerAnteil } =
       v.berechnet;
+    // Nur, wenn sie von der des Haushalts abweicht; sonst zeigen die Beträge sie.
+    const haushalt = this.seite.daten()?.waehrung;
     return [
+      v.waehrung !== haushalt && { label: 'Währung', wert: waehrungText(v.waehrung) },
       {
         label: 'Aktueller Betrag',
         wert:
-          `${betragText(v.betrag, this.locale)} ${ZAHLWEISE_TEXT[v.zahlweise]}` +
+          `${geldText(v.betrag, v.waehrung, this.locale)} ${ZAHLWEISE_TEXT[v.zahlweise]}` +
           (v.betragErrechnet ? ` · ${ERRECHNET_TEXT}` : ''),
       },
-      { label: 'Pro Monat', wert: betragText(kostenProMonat, this.locale) },
+      { label: 'Pro Monat', wert: geldText(kostenProMonat, v.waehrung, this.locale) },
       {
         label: `Kosten ${jahr}`,
         wert:
-          betragText(kostenImJahr, this.locale) +
+          geldText(kostenImJahr, v.waehrung, this.locale) +
           (kostenImJahrMitPrognose ? ' inkl. Prognose' : ''),
       },
       eigenerAnteil &&
         v.anteilProzent !== null && {
           label: 'Dein Anteil',
-          wert: `${prozentText(v.anteilProzent, this.locale)} % = ${betragText(eigenerAnteil.kostenProMonat, this.locale)} pro Monat`,
+          wert: `${prozentText(v.anteilProzent, this.locale)} % = ${geldText(eigenerAnteil.kostenProMonat, v.waehrung, this.locale)} pro Monat`,
         },
       {
         label: 'Zahlungsweg',
@@ -309,7 +313,9 @@ export class VertragDetails {
       { label: 'Preisgarantie bis', wert: datumText(v.preisgarantieBis) || 'Keine' },
       {
         label: 'Regelmäßige Erhöhung',
-        wert: v.preissteigerung ? steigerungText(v.preissteigerung, this.locale) : 'Nein',
+        wert: v.preissteigerung
+          ? steigerungText(v.preissteigerung, v.waehrung, this.locale)
+          : 'Nein',
       },
       erinnerung && {
         label: 'Erinnerung Sonderkündigungsrecht',

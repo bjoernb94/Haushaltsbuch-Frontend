@@ -17,7 +17,8 @@ const LEER = {
 const VERTRAG = {
   version: 3,
   kuendbar: true,
-  betrag: { wert: 9.99, waehrung: 'EUR' },
+  betrag: 9.99,
+  waehrung: 'EUR',
 } as VertragAntwort;
 
 const fehler = (
@@ -48,13 +49,23 @@ describe('Prüfung „Wieder aufnehmen“', () => {
     expect(unlesbar.map(text)).toEqual(['Bitte gib einen gültigen Betrag ein, z. B. 13,99.']);
   });
 
+  it('prüft die Nachkommastellen der Währung des Vertrags (ISK ohne)', () => {
+    const werte = { ...LEER, datum: '2026-12-01', verlaengerung: 'MONATLICH' } as const;
+    const isk = { ...VERTRAG, waehrung: 'ISK' } as VertragAntwort;
+    expect(wiederaufnahmePruefen({ ...werte, betrag: '13.000' }, isk)).toEqual([]);
+    expect(wiederaufnahmePruefen({ ...werte, betrag: '100,5' }, isk)).toEqual([
+      { feld: 'betrag', code: 'Nachkommastellen', parameter: { stellen: 0 } },
+    ]);
+    expect(wiederaufnahmePruefen({ ...werte, betrag: '100,5' }, VERTRAG)).toEqual([]);
+  });
+
   it('prüft Grenzen aus den Regeln, z. B. das Datum', () => {
     const werte = { ...LEER, datum: '1800-01-01' };
     expect(wiederaufnahmePruefen(werte, VERTRAG).map((f) => f.code)).toEqual(['PlausiblesDatum']);
   });
 
   it('ordnet die Fehler des Backends den Feldern zu, mit eigenen Texten', () => {
-    expect(wiederaufnahmeFeld('betrag.waehrung')).toBe('betrag');
+    expect(wiederaufnahmeFeld('betrag')).toBe('betrag');
     expect(wiederaufnahmeFeld('version')).toBeUndefined();
     expect(text(fehler('datum', 'NachVertragsende', { vertragsende: '2026-05-31' }))).toBe(
       'Das Datum muss nach dem Vertragsende (31.05.2026) liegen.',
@@ -68,16 +79,14 @@ describe('Prüfung „Wieder aufnehmen“', () => {
     expect(text(fehler('kuendigungsfristMonate', 'Max', { value: 24 }))).toBe(
       'Höchstens 24 Monate.',
     );
-    expect(text(fehler('betrag.waehrung', 'GleicheWaehrung'))).toBe(
-      'Der Betrag braucht dieselbe Währung wie die Preise.',
-    );
-    expect(text(fehler('betrag.wert', 'NotNull'))).toBe(
+    expect(text(fehler('betrag', 'Positive'))).toBe('Der Betrag muss größer als 0 sein.');
+    expect(text(fehler('betrag', 'NotNull'))).toBe(
       'Bitte gib einen gültigen Betrag ein, z. B. 13,99.',
     );
   });
 
   it('nimmt sonst den allgemeinen Text', () => {
     expect(text(fehler('datum', 'PlausiblesDatum'))).toBeUndefined();
-    expect(text(fehler('betrag', 'PositiverBetrag'))).toBeUndefined();
+    expect(text(fehler('betrag', 'Nachkommastellen', { stellen: 0 }))).toBeUndefined();
   });
 });
