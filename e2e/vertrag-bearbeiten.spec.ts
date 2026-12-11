@@ -246,7 +246,9 @@ test.describe('Vertrag bearbeiten', () => {
   test('öffnet als Sheet in der Fenstermitte mit den gespeicherten Werten', async ({ page }) => {
     const formular = await bearbeiten(page);
     await expect(page).toHaveURL(/\/vertraege\/kfz\/bearbeiten$/);
-    await expect(sheet(page)).toContainText(KFZ);
+    // Der Name steht nur in den Feldern, nicht noch einmal über den Tabs; Screenreader hören ihn am Formular.
+    await expect(sheet(page).getByRole('form', { name: `${KFZ} bearbeiten` })).toBeVisible();
+    await expect(sheet(page).locator('.name')).toHaveCount(0);
 
     await expect(formular.getByLabel('Anbieter *')).toHaveValue('Musterversicherung AG');
     await expect(formular.getByLabel('Anbieter *')).toBeFocused();
