@@ -3,7 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
 import { NEVER, of, throwError } from 'rxjs';
+import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
 import { Seitenaktionen } from '../../../../shared/seitenaktionen/seitenaktionen';
+import { HaushaltService } from '../../../../core/haushalt/haushalt.service';
 import { VertragService } from '../../vertrag.service';
 import { NeuerVertragSeite } from './neuer-vertrag-seite';
 
@@ -12,11 +14,17 @@ beforeEach(() => melden.mockClear());
 
 const KATEGORIEN = [{ id: 'k1', schluessel: 'VERSICHERUNG', name: null }] as const;
 
-async function erstellen(service: Partial<VertragService>) {
+const HAUSHALT = { version: 0, waehrung: 'USD' } as const;
+
+async function erstellen(
+  service: Partial<VertragService>,
+  haushalt: Partial<HaushaltService> = { lesen: () => of(HAUSHALT) },
+) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: VertragService, useValue: { vorschau: () => NEVER, ...service } },
+      { provide: HaushaltService, useValue: haushalt },
       { provide: Benachrichtigungen, useValue: { melden } },
     ],
   });
@@ -42,8 +50,17 @@ async function erstellen(service: Partial<VertragService>) {
 }
 
 describe('NeuerVertragSeite', () => {
-  it('zeigt den Ladezustand, bis die Kategorien da sind', async () => {
+  it('zeigt den Ladezustand, bis Kategorien und Währung des Haushalts da sind', async () => {
     const { el } = await erstellen({ kategorien: () => NEVER });
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('Wird geladen');
+    expect(el.querySelector('form')).toBeNull();
+  });
+
+  it('wartet auch auf die Währung des Haushalts', async () => {
+    const { el } = await erstellen(
+      { kategorien: () => of([...KATEGORIEN]) },
+      { lesen: () => NEVER },
+    );
     expect(el.querySelector('[role="status"]')?.textContent).toContain('Wird geladen');
     expect(el.querySelector('form')).toBeNull();
   });
@@ -55,11 +72,37 @@ describe('NeuerVertragSeite', () => {
       .mockReturnValue(of(KATEGORIEN));
     const { fixture, el } = await erstellen({ kategorien });
     expect(el.querySelector('form')).toBeNull();
-    expect(el.textContent).toContain('Die Kategorien konnten nicht geladen werden.');
+    expect(el.textContent).toContain('Das Formular konnte nicht geladen werden.');
 
     el.querySelector<HTMLButtonElement>('app-hinweis-box button')!.click();
     await fixture.whenStable();
     expect(el.querySelector('form')).not.toBeNull();
+  });
+
+  it('zeigt den Hinweis auch, wenn die Währung des Haushalts fehlt, und lädt beides erneut', async () => {
+    const lesen = vi
+      .fn()
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })))
+      .mockReturnValue(of(HAUSHALT));
+    const { fixture, el } = await erstellen({ kategorien: () => of([...KATEGORIEN]) }, { lesen });
+    expect(el.querySelector('form')).toBeNull();
+    expect(el.textContent).toContain('Das Formular konnte nicht geladen werden.');
+
+    el.querySelector<HTMLButtonElement>('app-hinweis-box button')!.click();
+    await fixture.whenStable();
+    expect(lesen).toHaveBeenCalledTimes(2);
+    expect(el.querySelector('form')).not.toBeNull();
+  });
+
+  it('belegt die Währung mit der des Haushalts vor, ohne dass es als Änderung zählt', async () => {
+    const anlegen = vi.fn().mockReturnValue(NEVER);
+    const { el, absenden } = await erstellen({ kategorien: () => of([...KATEGORIEN]), anlegen });
+    const waehrung = el.querySelector<HTMLSelectElement>('[formcontrolname="waehrung"]')!;
+    expect(waehrung.value).toBe('USD');
+    expect(waehrung.selectedOptions[0].text).toBe('USD – US-Dollar');
+    expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(false);
+    await absenden();
+    expect(anlegen.mock.calls[0][0]).toMatchObject({ waehrung: 'USD' });
   });
 
   it('meldet das Anlegen und kehrt zur Liste zurück', async () => {

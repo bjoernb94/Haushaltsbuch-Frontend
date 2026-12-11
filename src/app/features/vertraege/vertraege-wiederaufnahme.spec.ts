@@ -10,12 +10,11 @@ import { VertragAntwort, VertragsuebersichtAntwort } from '../../core/api/api';
 import { Benachrichtigungen } from '../../core/benachrichtigungen/benachrichtigungen';
 import { UngespeicherteEingaben } from '../../core/ungespeichert/ungespeicherte-eingaben';
 import { VERTRAEGE_ROUTES } from './vertraege.routes';
+import { HaushaltService } from '../../core/haushalt/haushalt.service';
 import { VertragService } from './vertrag.service';
 
 // Wieder aufnehmen (Dialog als Kind-Route der Details) und die Anzeige von Unterbrechungen in
 // Liste und Details. Alles Berechnete kommt aus den Antworten (ADR 0010).
-
-const EUR = (wert: number) => ({ wert, waehrung: 'EUR' });
 
 const KEINE_KUENDIGUNG = {
   art: 'BEENDET',
@@ -37,12 +36,13 @@ function vertrag(
     id: 'v',
     version: 2,
     anbieter: 'Anbieter',
+    waehrung: 'EUR',
     bezeichnung: null,
     kategorie: { id: 'k', schluessel: 'STREAMING_ABOS', name: null },
     vertragsnummer: null,
-    betrag: EUR(13.99),
+    betrag: 13.99,
     betragErrechnet: false,
-    preise: [{ gueltigAb: beginn, betrag: EUR(13.99), art: 'AKTUELL', automatisch: false }],
+    preise: [{ gueltigAb: beginn, betrag: 13.99, art: 'AKTUELL', automatisch: false }],
     anteilProzent: null,
     einmalkosten: [],
     preissteigerung: null,
@@ -63,12 +63,12 @@ function vertrag(
     berechnet: {
       status: 'AKTIV',
       aktuellerBeginn: beginn,
-      kostenProMonat: EUR(13.99),
-      kostenImJahr: EUR(167.88),
+      kostenProMonat: 13.99,
+      kostenImJahr: 167.88,
       kostenImJahrMitPrognose: false,
       jahr: 2026,
       eigenerAnteil: null,
-      einmalkosten: EUR(0),
+      einmalkosten: 0,
       naechstePreisaenderung: null,
       preisverlauf: [],
       prognose: [],
@@ -129,17 +129,17 @@ const MUSIK = vertrag({
   id: 'musik',
   anbieter: 'Musikdienst',
   beginn: '2023-04-01',
-  betrag: EUR(10.99),
+  betrag: 10.99,
   preise: [
-    { gueltigAb: '2023-04-01', betrag: EUR(9.99), art: 'FRUEHER', automatisch: false },
-    { gueltigAb: '2025-02-01', betrag: EUR(10.99), art: 'AKTUELL', automatisch: false },
+    { gueltigAb: '2023-04-01', betrag: 9.99, art: 'FRUEHER', automatisch: false },
+    { gueltigAb: '2025-02-01', betrag: 10.99, art: 'AKTUELL', automatisch: false },
   ],
   unterbrechungen: [{ id: 'u1', von: '2025-06-01', bis: '2025-08-31', art: 'KUENDIGUNG' }],
   berechnet: {
     aktuellerBeginn: '2025-09-01',
     preisverlauf: [
-      { ab: '2023-04-01', betrag: EUR(9.99), art: 'GEZAHLT' },
-      { ab: '2025-02-01', betrag: EUR(10.99), art: 'GEZAHLT' },
+      { ab: '2023-04-01', betrag: 9.99, art: 'GEZAHLT' },
+      { ab: '2025-02-01', betrag: 10.99, art: 'GEZAHLT' },
     ],
   },
 });
@@ -158,10 +158,13 @@ const UNTERBROCHEN = vertrag({
 
 const UEBERSICHT: VertragsuebersichtAntwort = {
   laufendeVertraege: 1,
-  kostenProMonat: [EUR(10.99)],
-  kostenImJahr: [EUR(100)],
+  kostenProMonat: { wert: 10.99, waehrung: 'EUR' },
+  kostenImJahr: { wert: 100, waehrung: 'EUR' },
   kostenImJahrMitPrognose: false,
-  einmalkostenImJahr: [],
+  einmalkostenImJahr: { wert: 0, waehrung: 'EUR' },
+  umgerechnet: false,
+  unvollstaendig: false,
+  kursVom: null,
   hatAnteile: false,
   hatNichtBegonnene: false,
   jahr: 2026,
@@ -203,6 +206,10 @@ describe('Vertrag wieder aufnehmen', () => {
     wiederaufnehmen.mockReset();
     await TestBed.configureTestingModule({
       providers: [
+        {
+          provide: HaushaltService,
+          useValue: { lesen: () => of({ version: 0, waehrung: 'EUR' }) },
+        },
         provideRouter(
           [{ path: 'vertraege', children: VERTRAEGE_ROUTES }],
           withComponentInputBinding(),
@@ -388,8 +395,9 @@ describe('Vertrag wieder aufnehmen', () => {
       expect(feld('betrag')!.value).toBe('');
       expect(feld('betrag')!.placeholder).toBe('13,99');
       expect(text(dialog()!.querySelector('label[for="wieder-betrag"]'))).toBe(
-        'Neuer Betrag in € (optional)',
+        'Neuer Betrag (optional)',
       );
+      expect(text(feld('betrag')!.parentElement!.querySelector('.einheit'))).toBe('€');
       expect(document.activeElement).toBe(feld('datum'));
       expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(false);
     });
@@ -471,7 +479,7 @@ describe('Vertrag wieder aufnehmen', () => {
         laufzeitende: '2027-11-30',
         verlaengerung: 'ZAHLUNGSINTERVALL',
         kuendigungsfristMonate: 1,
-        betrag: EUR(15.99),
+        betrag: 15.99,
       });
       expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(false);
       expect(url()).toBe('/vertraege/stream');

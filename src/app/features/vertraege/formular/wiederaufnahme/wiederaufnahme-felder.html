@@ -82,18 +82,19 @@
   <fieldset>
     <legend>Preis</legend>
     <div class="feld betrag">
-      <label for="wieder-betrag"
-        >Neuer Betrag in {{ waehrung() }} <span class="optional">(optional)</span></label
-      >
-      <input
-        id="wieder-betrag"
-        type="text"
-        inputmode="decimal"
-        formControlName="betrag"
-        [placeholder]="platzhalter()"
-        [attr.aria-invalid]="!!fehlerText('betrag')"
-        [attr.aria-describedby]="beschreibung('betrag', true)"
-      />
+      <label for="wieder-betrag">Neuer Betrag <span class="optional">(optional)</span></label>
+      <div class="mit-einheit">
+        <input
+          id="wieder-betrag"
+          type="text"
+          inputmode="decimal"
+          formControlName="betrag"
+          [placeholder]="platzhalter()"
+          [attr.aria-invalid]="!!fehlerText('betrag')"
+          [attr.aria-describedby]="beschreibung('betrag', true)"
+        />
+        <span class="einheit" aria-hidden="true">{{ einheit() }}</span>
+      </div>
       @if (fehlerText('betrag'); as text) {
         <p class="feldfehler" id="wieder-betrag-fehler">{{ text }}</p>
       }

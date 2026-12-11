@@ -1,14 +1,19 @@
 import { inject, LOCALE_ID, Pipe, PipeTransform } from '@angular/core';
 import { Betrag } from '../../core/api/api';
 
-/** Nur für eine leere Liste; sonst steht die Währung immer am Betrag. */
-const KEIN_BETRAG: Betrag = { wert: 0, waehrung: 'EUR' };
-
 export function betragText({ wert, waehrung }: Betrag, locale: string): string {
+  return geldText(wert, waehrung, locale);
+}
+
+/**
+ * Eine Zahl in einer Währung, z. B. die Beträge eines Vertrags in dessen {@code waehrung} („12.500 ISK“); die
+ * Nachkommastellen je Währung nach {@code Intl}.
+ */
+export function geldText(wert: number, waehrung: string, locale: string): string {
   return new Intl.NumberFormat(locale, { style: 'currency', currency: waehrung }).format(wert);
 }
 
-/** Zeichen der Währung, z. B. „€“ für eine Feldbezeichnung. */
+/** Zeichen der Währung, z. B. „€“ als Einheit rechts in einem Betragsfeld. */
 export function waehrungZeichen(waehrung: string, locale: string): string {
   return (
     new Intl.NumberFormat(locale, { style: 'currency', currency: waehrung })
@@ -17,23 +22,19 @@ export function waehrungZeichen(waehrung: string, locale: string): string {
   );
 }
 
-/** Betrag mit seiner Währung, z. B. „586,80 €“. */
+/**
+ * Betrag mit seiner Währung, z. B. „586,80 €“; eine Zahl (Betrag eines Vertrags) mit der Währung als Argument:
+ * {@code vertrag.betrag | betrag: vertrag.waehrung}.
+ */
 @Pipe({ name: 'betrag' })
 export class BetragPipe implements PipeTransform {
   private readonly locale = inject(LOCALE_ID);
 
-  transform(betrag: Betrag): string {
-    return betragText(betrag, this.locale);
-  }
-}
-
-/** Liste je Währung, jeder Eintrag sichtbar; leer „0,00 €“. */
-@Pipe({ name: 'betraege' })
-export class BetraegePipe implements PipeTransform {
-  private readonly locale = inject(LOCALE_ID);
-
-  transform(betraege: readonly Betrag[]): string {
-    const anzeige = betraege.length ? betraege : [KEIN_BETRAG];
-    return anzeige.map((betrag) => betragText(betrag, this.locale)).join(' · ');
+  transform(betrag: Betrag): string;
+  transform(wert: number, waehrung: string): string;
+  transform(betrag: Betrag | number, waehrung?: string): string {
+    return typeof betrag === 'number'
+      ? geldText(betrag, waehrung!, this.locale)
+      : betragText(betrag, this.locale);
   }
 }

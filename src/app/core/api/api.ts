@@ -6,6 +6,7 @@ export type AnstehendeKuendigung = Schemas['AnstehendeKuendigung'];
 export type Betrag = Schemas['Betrag'];
 export type Erhoehungsrhythmus = Schemas['Erhoehungsrhythmus'];
 export type Feldfehler = Schemas['Feldfehler'];
+export type HaushaltAntwort = Schemas['HaushaltAntwort'];
 export type Komponente = Schemas['Komponente'];
 export type KomponentenAenderung = Schemas['KomponentenAenderung'];
 export type KomponentenAntwort = Schemas['KomponentenAntwort'];
@@ -42,6 +43,7 @@ export type VertragVorschauAntwort = Schemas['VertragVorschauAntwort'];
 export type VertragVorschauPreisAntwort = Schemas['VertragVorschauPreisAntwort'];
 export type VertragWiederaufnahme = Schemas['VertragWiederaufnahme'];
 export type Zahlungsweg = Schemas['Zahlungsweg'];
+export type Waehrung = Schemas['Waehrung'];
 export type Zahlweise = Schemas['Zahlweise'];
 
 /**

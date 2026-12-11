@@ -33,9 +33,9 @@ describe('registrierungPruefen', () => {
     );
     expect(felder(fehler)).toEqual([
       'email:Email',
-      'komponenten:NotEmpty',
       'name:NotNull',
       'vorname:NotNull',
+      'komponenten:NotEmpty',
     ]);
   });
 

@@ -2,6 +2,7 @@
   @if (vertrag().berechnet.preisverlauf.length > 1) {
     <app-vertrag-preisverlauf
       [punkte]="vertrag().berechnet.preisverlauf"
+      [waehrung]="vertrag().waehrung"
       [unterbrechungen]="vertrag().unterbrechungen"
     />
   }

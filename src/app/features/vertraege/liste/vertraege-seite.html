@@ -15,14 +15,14 @@
       <span class="info-anker"
         >Kosten pro Monat<app-info-knopf beschriftung="Kosten pro Monat" [saetze]="infoMonat()"
       /></span>
-      <b>{{ stand.uebersicht.kostenProMonat | betraege }}</b>
+      <b>{{ stand.uebersicht.kostenProMonat | betrag }}</b>
     </div>
     <div class="kennzahl">
       <span class="info-anker"
         >Kosten {{ stand.uebersicht.jahr
         }}<app-info-knopf [beschriftung]="'Kosten ' + stand.uebersicht.jahr" [saetze]="infoJahr()"
       /></span>
-      <b>{{ stand.uebersicht.kostenImJahr | betraege }}</b>
+      <b>{{ stand.uebersicht.kostenImJahr | betrag }}</b>
     </div>
     <div class="kennzahl">
       <span class="info-anker"
@@ -31,7 +31,7 @@
           [beschriftung]="'Einmalkosten ' + stand.uebersicht.jahr"
           [saetze]="infoEinmal()"
       /></span>
-      <b>{{ stand.uebersicht.einmalkostenImJahr | betraege }}</b>
+      <b>{{ stand.uebersicht.einmalkostenImJahr | betrag }}</b>
     </div>
   </div>
 } @else {

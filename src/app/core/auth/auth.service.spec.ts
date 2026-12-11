@@ -104,7 +104,6 @@ describe('AuthService', () => {
         passwort: 'Geheim12!',
         vorname: 'Max',
         name: 'Muster',
-        komponenten: ['PORTFOLIO'],
       })
       .subscribe((a) => (angemeldet = a));
     http.expectOne('/api/registrierung').flush(null, { status: 201, statusText: 'Created' });

@@ -18,7 +18,7 @@ import {
   Zahlweise,
 } from '../../core/api/api';
 import { ChipTon } from '../../shared/chip/chip';
-import { betragText } from '../../shared/format/betrag.pipe';
+import { geldText } from '../../shared/format/betrag.pipe';
 import { datumText } from '../../shared/format/datum.pipe';
 
 // Texte je Code, wie im Design. Record stellt sicher, dass kein Code vergessen wird.
@@ -181,24 +181,30 @@ export function preisText(
     art,
     automatisch,
   }: Pick<VertragPreisAntwort, 'gueltigAb' | 'betrag' | 'art'> & { automatisch?: boolean },
+  waehrung: string,
   locale: string,
 ): string {
   const kennzeichen = automatisch ? ` · ${AUTOMATISCH_TEXT}` : '';
-  return `ab ${datumText(gueltigAb)}: ${betragText(betrag, locale)}${PREISZEILE_ZUSATZ[art]}${kennzeichen}`;
+  return `ab ${datumText(gueltigAb)}: ${geldText(betrag, waehrung, locale)}${PREISZEILE_ZUSATZ[art]}${kennzeichen}`;
 }
 
 /** „ab 12.11.2026: 110,40 € · aktuell · errechnet“ für einen Punkt {@code ERRECHNET} des Verlaufs. */
 export function errechnetText(
   { ab, betrag }: Prognosepreis,
   aktuell: boolean,
+  waehrung: string,
   locale: string,
 ): string {
-  return `ab ${datumText(ab)}: ${betragText(betrag, locale)}${aktuell ? ' · aktuell' : ''} · ${ERRECHNET_TEXT}`;
+  return `ab ${datumText(ab)}: ${geldText(betrag, waehrung, locale)}${aktuell ? ' · aktuell' : ''} · ${ERRECHNET_TEXT}`;
 }
 
 /** „ab 01.01.2027: 601,47 € · Prognose“. */
-export function prognoseText({ ab, betrag }: Prognosepreis, locale: string): string {
-  return `ab ${datumText(ab)}: ${betragText(betrag, locale)} · Prognose`;
+export function prognoseText(
+  { ab, betrag }: Prognosepreis,
+  waehrung: string,
+  locale: string,
+): string {
+  return `ab ${datumText(ab)}: ${geldText(betrag, waehrung, locale)} · Prognose`;
 }
 
 /**
@@ -288,10 +294,13 @@ export function prozentText(wert: number, locale: string, stellen = 1): string {
 /** „Jährlich um 2,5 %“, ohne Datum: {@code naechsteAm} ist nur der Anker im Rhythmus. */
 export function steigerungText(
   { art, prozent, betrag, rhythmus }: VertragPreissteigerungAntwort,
+  waehrung: string,
   locale: string,
 ): string {
   const um =
-    art === 'PROZENT' ? `${prozentText(prozent ?? 0, locale, 2)} %` : betragText(betrag!, locale);
+    art === 'PROZENT'
+      ? `${prozentText(prozent ?? 0, locale, 2)} %`
+      : geldText(betrag!, waehrung, locale);
   const text = `${RHYTHMUS_TEXT[rhythmus]} um ${um}`;
   return text[0].toUpperCase() + text.slice(1);
 }

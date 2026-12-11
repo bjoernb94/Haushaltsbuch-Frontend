@@ -2,16 +2,42 @@
   <legend>Kosten</legend>
   <div class="raster">
     <div class="feld">
-      <label [for]="id('betrag')">Betrag ab Vertragsbeginn in {{ waehrung() }} *</label>
-      <input
-        [id]="id('betrag')"
-        type="text"
-        inputmode="decimal"
-        placeholder="0,00"
-        formControlName="betrag"
-        [attr.aria-invalid]="!!fehlerText('betrag')"
-        [attr.aria-describedby]="beschreibung('betrag', id('betrag') + '-hinweis')"
-      />
+      <label [for]="id('waehrung')">Währung *</label>
+      <select
+        [id]="id('waehrung')"
+        formControlName="waehrung"
+        [attr.aria-invalid]="!!fehlerText('waehrung')"
+        [attr.aria-describedby]="
+          beschreibung('waehrung', bearbeiten() ? id('waehrung') + '-hinweis' : undefined)
+        "
+      >
+        @for (option of waehrungen; track option.wert) {
+          <option [value]="option.wert">{{ option.text }}</option>
+        }
+      </select>
+      @if (fehlerText('waehrung'); as text) {
+        <p class="feldfehler" [id]="id('waehrung') + '-fehler'">{{ text }}</p>
+      }
+      @if (bearbeiten()) {
+        <span class="feldhinweis" [id]="id('waehrung') + '-hinweis'"
+          >Gilt für alle Beträge dieses Vertrags. Beträge werden nicht umgerechnet.</span
+        >
+      }
+    </div>
+    <div class="feld">
+      <label [for]="id('betrag')">Betrag ab Vertragsbeginn *</label>
+      <div class="mit-einheit">
+        <input
+          [id]="id('betrag')"
+          type="text"
+          inputmode="decimal"
+          [placeholder]="platzhalter()"
+          formControlName="betrag"
+          [attr.aria-invalid]="!!fehlerText('betrag')"
+          [attr.aria-describedby]="beschreibung('betrag', id('betrag') + '-hinweis')"
+        />
+        <span class="einheit" aria-hidden="true">{{ einheit() }}</span>
+      </div>
       @if (fehlerText('betrag'); as text) {
         <p class="feldfehler" [id]="id('betrag') + '-fehler'">{{ text }}</p>
       }
@@ -71,17 +97,20 @@
     </div>
     <div class="feld">
       <label [for]="id('anteilProzent')"
-        >Mein Anteil in % <span class="optional">(optional)</span></label
+        >Mein Anteil <span class="optional">(optional)</span></label
       >
-      <input
-        [id]="id('anteilProzent')"
-        type="text"
-        inputmode="decimal"
-        placeholder="100"
-        formControlName="anteilProzent"
-        [attr.aria-invalid]="!!fehlerText('anteilProzent')"
-        [attr.aria-describedby]="beschreibung('anteilProzent', id('anteilProzent') + '-hinweis')"
-      />
+      <div class="mit-einheit">
+        <input
+          [id]="id('anteilProzent')"
+          type="text"
+          inputmode="decimal"
+          placeholder="100"
+          formControlName="anteilProzent"
+          [attr.aria-invalid]="!!fehlerText('anteilProzent')"
+          [attr.aria-describedby]="beschreibung('anteilProzent', id('anteilProzent') + '-hinweis')"
+        />
+        <span class="einheit" aria-hidden="true">%</span>
+      </div>
       @if (fehlerText('anteilProzent'); as text) {
         <p class="feldfehler" [id]="id('anteilProzent') + '-fehler'">{{ text }}</p>
       }
@@ -107,7 +136,8 @@
   <legend>Einmalkosten <span class="optional">(optional)</span></legend>
   <app-vertrag-einmalkosten-zeilen
     [zeilen]="einmalkosten()"
-    [waehrung]="waehrung()"
+    [einheit]="einheit()"
+    [platzhalter]="platzhalter()"
     [summe]="summe()"
     [fehler]="fehler()"
     [idPrefix]="idPrefix()"

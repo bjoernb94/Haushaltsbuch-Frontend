@@ -22,8 +22,10 @@ describe('feldfehlerText', () => {
       { von: '1900-01-01', bis: '2199-12-31' },
       'Bitte gib ein Datum zwischen dem 01.01.1900 und dem 31.12.2199 ein.',
     ],
-    ['PositiverBetrag', {}, 'Der Betrag muss größer als 0 sein.'],
+    ['Positive', {}, 'Der Wert muss größer als 0 sein.'],
     ['ErlaubteWaehrung', { waehrungen: ['EUR'] }, 'Diese Währung ist nicht möglich.'],
+    ['Nachkommastellen', { stellen: 0 }, 'Bitte ohne Nachkommastellen eingeben, z. B. 12.500.'],
+    ['Nachkommastellen', { stellen: 2 }, 'Höchstens 2 Nachkommastellen.'],
   ])('%s %o', (code, parameter, text) => {
     expect(feldfehlerText({ code, parameter })).toBe(text);
   });

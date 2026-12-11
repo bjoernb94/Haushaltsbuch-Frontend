@@ -3,6 +3,7 @@ import {
   Erhoehungsrhythmus,
   Steigerungsart,
   Verlaengerung,
+  Waehrung,
   Zahlungsweg,
   Zahlweise,
 } from '../../../core/api/api';
@@ -17,6 +18,7 @@ export function vertragGruppe(fb: NonNullableFormBuilder) {
     bezeichnung: [''],
     kategorieId: [''],
     vertragsnummer: [''],
+    waehrung: fb.control<Waehrung | ''>(''),
     betrag: [''],
     preise: fb.array<PreisZeile>([]),
     anteilProzent: [''],

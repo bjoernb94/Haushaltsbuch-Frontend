@@ -24,7 +24,8 @@ function api(page: Page, methode: string, pfad: string, body?: unknown) {
 const ANFRAGE = {
   anbieter: 'Neuer Anbieter',
   kategorieId: KATEGORIEN[0].id,
-  preise: [{ gueltigAb: '2026-01-01', betrag: { wert: 120, waehrung: 'EUR' } }],
+  waehrung: 'EUR',
+  preise: [{ gueltigAb: '2026-01-01', betrag: 120 }],
   einmalkosten: [],
   erinnerungSonderkuendigung: true,
   zahlweise: 'JAEHRLICH',
@@ -47,9 +48,9 @@ test.describe('Simulation der Verträge', () => {
     const uebersicht = (await api(page, 'GET', '/uebersicht')).json;
     expect(uebersicht.laufendeVertraege).toBe(6);
     // „Software GmbH“ zählt nur zur Hälfte.
-    expect(uebersicht.kostenProMonat).toEqual([{ wert: 124.56, waehrung: 'EUR' }]);
+    expect(uebersicht.kostenProMonat).toEqual({ wert: 124.56, waehrung: 'EUR' });
     // Nur die 2026 fällige Einrichtung, zur Hälfte.
-    expect(uebersicht.einmalkostenImJahr).toEqual([{ wert: 15, waehrung: 'EUR' }]);
+    expect(uebersicht.einmalkostenImJahr).toEqual({ wert: 15, waehrung: 'EUR' });
     expect(uebersicht.hatAnteile).toBe(true);
     expect(uebersicht.hatNichtBegonnene).toBe(true);
     // Auch der noch nicht begonnene Vertrag.
@@ -82,7 +83,7 @@ test.describe('Simulation der Verträge', () => {
     expect(angelegt.status).toBe(201);
     const { id, version, berechnet } = angelegt.json;
     expect(angelegt.location).toMatch(new RegExp(`^http.*/api/vertraege/${id}$`));
-    expect(berechnet.kostenProMonat).toEqual({ wert: 10, waehrung: 'EUR' });
+    expect(berechnet.kostenProMonat).toEqual(10);
     expect((await api(page, 'GET', '')).json).toHaveLength(BEISPIEL_VERTRAEGE.length + 1);
 
     const geaendert = await api(page, 'PUT', `/${id}`, { ...ANFRAGE, anbieter: 'Neu', version });

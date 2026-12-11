@@ -88,19 +88,16 @@ test.describe('Vertrag wieder aufnehmen', () => {
     await page.getByRole('menuitem', { name: 'Wieder aufnehmen' }).click();
     const box = dialog(page, ABO);
     await expect(box.getByText('Gekündigt zum 31.12.2026.', { exact: false })).toBeVisible();
-    await expect(box.getByLabel('Neuer Betrag in € (optional)')).toHaveAttribute(
-      'placeholder',
-      '9,90',
-    );
+    await expect(box.getByLabel('Neuer Betrag (optional)')).toHaveAttribute('placeholder', '9,90');
     const anfrage = page.waitForRequest((r) => r.url().endsWith('/wiederaufnahme'));
     await box.getByLabel('Wieder aufgenommen am *').fill('2027-03-01');
-    await box.getByLabel('Neuer Betrag in € (optional)').fill('11,90');
+    await box.getByLabel('Neuer Betrag (optional)').fill('11,90');
     await box.getByRole('button', { name: 'Wieder aufnehmen' }).click();
     expect((await anfrage).postDataJSON()).toMatchObject({
       datum: '2027-03-01',
       verlaengerung: 'ZAHLUNGSINTERVALL',
       kuendigungsfristMonate: 1,
-      betrag: { wert: 11.9, waehrung: 'EUR' },
+      betrag: 11.9,
     });
 
     // In der Zukunft: bis dahin unterbrochen.
@@ -181,6 +178,27 @@ test.describe('Vertrag wieder aufnehmen', () => {
       ).toBeVisible();
     },
   );
+
+  test('Vertrag in ISK: Betrag ohne Nachkommastellen', async ({ page }) => {
+    await page.goto('/vertraege/isk/wiederaufnehmen');
+    const box = dialog(page, 'Stellplatz Wohnmobil');
+    const betrag = box.getByLabel('Neuer Betrag (optional)');
+    await expect(betrag).toHaveAttribute('placeholder', '12500');
+    await expect(box.locator('.einheit')).toHaveText('ISK');
+    await box.getByLabel('Wieder aufgenommen am *').fill('2027-01-01');
+    await box.getByLabel('Verlängerung *').selectOption('ZAHLUNGSINTERVALL');
+    await betrag.fill('100,5');
+    await box.getByRole('button', { name: 'Wieder aufnehmen' }).click();
+    await expect(
+      box.getByText('Bitte ohne Nachkommastellen eingeben, z. B. 12.500.'),
+    ).toBeVisible();
+
+    await betrag.fill('13.000');
+    const anfrage = page.waitForRequest((r) => r.url().endsWith('/wiederaufnahme'));
+    await box.getByRole('button', { name: 'Wieder aufnehmen' }).click();
+    expect((await anfrage).postDataJSON()).toMatchObject({ betrag: 13000 });
+    await expect(box).toBeHidden();
+  });
 
   test('am Desktop ein Dialog in der Fenstermitte, höchstens 480 px breit', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 1000 });

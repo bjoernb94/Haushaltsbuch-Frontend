@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { FormArray } from '@angular/forms';
 import { VertragVorschauAntwort } from '../../../../core/api/api';
-import { betragText } from '../../../../shared/format/betrag.pipe';
+import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { PreisZeile, VertragPreisliste } from '../vertrag-preisliste/vertrag-preisliste';
 import {
@@ -40,8 +40,10 @@ export class VertragTabPreise extends VertragTab {
   private readonly locale = inject(LOCALE_ID);
 
   readonly preise = input.required<FormArray<PreisZeile>>();
-  /** Zeichen der Währung für die Bezeichnungen, z. B. „€“. */
-  readonly waehrung = input.required<string>();
+  /** Zeichen der Währung des Vertrags rechts in den Betragsfeldern, z. B. „€“. */
+  readonly einheit = input.required<string>();
+  /** Platzhalter der Betragsfelder mit den Nachkommastellen der Währung („0,00“, ISK „0“). */
+  readonly platzhalter = input.required<string>();
   readonly werte = input.required<VertragWerte>();
   readonly vorschau = input.required<VertragVorschauAntwort | null>();
   /** Die automatischen Preise des gespeicherten Stands (Kennzeichen in der Liste). */
@@ -68,11 +70,13 @@ export class VertragTabPreise extends VertragTab {
       return { zeilen: [], hinweis: PROGNOSE_UNVOLLSTAENDIG };
     }
     const vorschau = this.vorschau();
-    if (!vorschau) {
+    const waehrung = w.waehrung;
+    if (!vorschau || !waehrung) {
       return { zeilen: [], hinweis: '–' };
     }
     const zeilen = vorschau.prognose.map(
-      ({ ab, betrag }) => `ab ${datumText(ab)} voraussichtlich ${betragText(betrag, this.locale)}`,
+      ({ ab, betrag }) =>
+        `ab ${datumText(ab)} voraussichtlich ${geldText(betrag, waehrung, this.locale)}`,
     );
     return { zeilen, hinweis: zeilen.length ? null : PROGNOSE_KEINE };
   });

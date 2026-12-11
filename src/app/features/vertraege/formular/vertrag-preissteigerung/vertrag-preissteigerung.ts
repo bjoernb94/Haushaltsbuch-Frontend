@@ -33,8 +33,8 @@ const RHYTHMEN = (Object.keys(RHYTHMUS_TEXT) as Erhoehungsrhythmus[]).map((wert)
 export class VertragPreissteigerung {
   readonly idPrefix = input.required<string>();
   readonly fehler = input.required<ReadonlyMap<VertragFeld, string>>();
-  /** Zeichen der Währung für die Einheit der Erhöhung, z. B. „€“. */
-  readonly waehrung = input.required<string>();
+  /** Zeichen der Währung des Vertrags für die Einheit der Erhöhung, z. B. „€“. */
+  readonly einheit = input.required<string>();
   readonly steigt = input.required<boolean>();
   readonly art = input.required<Steigerungsart>();
   readonly prognose = input.required<PrognoseAnzeige>();
@@ -60,7 +60,7 @@ export class VertragPreissteigerung {
   );
 
   protected readonly wertPlatzhalter = computed(() =>
-    this.art() === 'PROZENT' ? 'z. B. 2,5' : 'z. B. 1,00',
+    this.art() === 'PROZENT' ? 'z. B. 2,5' : 'z. B. 100',
   );
 
   protected id(feld: string): string {

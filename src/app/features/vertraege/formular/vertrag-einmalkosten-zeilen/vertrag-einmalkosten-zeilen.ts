@@ -20,7 +20,10 @@ export type EinmalkostenZeile = FormGroup<{
 })
 export class VertragEinmalkostenZeilen {
   readonly zeilen = input.required<FormArray<EinmalkostenZeile>>();
-  readonly waehrung = input.required<string>();
+  /** Zeichen der Währung des Vertrags rechts in den Betragsfeldern, z. B. „€“. */
+  readonly einheit = input.required<string>();
+  /** Platzhalter der Betragsfelder mit den Nachkommastellen der Währung („0,00“, ISK „0“). */
+  readonly platzhalter = input.required<string>();
   /** „Einmalkosten gesamt: …“, {@code null} ohne Summe aus der Vorschau. */
   readonly summe = input.required<string | null>();
   readonly fehler = input.required<ReadonlyMap<VertragFeld, string>>();

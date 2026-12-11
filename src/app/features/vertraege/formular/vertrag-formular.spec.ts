@@ -23,7 +23,7 @@ const KEINE: Kuendigung = {
   zum: null,
 };
 
-/** Derselbe Vertrag in Euro: Andere Währungen nimmt das Backend nicht an (Feldregel ErlaubteWaehrung). */
+/** Derselbe Vertrag in Euro, für Texte mit „€“. */
 function inEuro(vertrag: VertragAntwort): VertragAntwort {
   return JSON.parse(JSON.stringify(vertrag).replaceAll('"USD"', '"EUR"'));
 }
@@ -42,7 +42,7 @@ function vorschauPreis(
 ): VertragVorschauAntwort['preise'][number] {
   return {
     gueltigAb,
-    betrag: { wert, waehrung: 'EUR' },
+    betrag: wert,
     art,
     automatisch: false,
     neu: false,
@@ -103,13 +103,14 @@ function validierung(...felder: [string, string][]): HttpErrorResponse {
   template: `
     <app-vertrag-formular
       [kategorien]="kategorien"
+      vorgabeWaehrung="EUR"
       [sendet]="sendet()"
       [fehlerAntwort]="fehler()"
       (speichern)="gespeichert.push($event)"
       (abbrechen)="abgebrochen = abgebrochen + 1"
     />
     @if (zweites()) {
-      <app-vertrag-formular [kategorien]="kategorien" />
+      <app-vertrag-formular [kategorien]="kategorien" vorgabeWaehrung="EUR" />
     }
   `,
 })
@@ -196,6 +197,7 @@ describe('VertragFormular', () => {
       zum: '2026-12-31',
     };
     const OHNE_EINGABEN = {
+      waehrung: 'EUR',
       kuendbar: true,
       preise: [],
       anteilProzent: null,
@@ -293,14 +295,14 @@ describe('VertragFormular', () => {
       vi.advanceTimersByTime(400);
       expect(vorschau).toHaveBeenLastCalledWith({
         ...OHNE_EINGABEN,
-        preise: [{ gueltigAb: null, betrag: { wert: 19.99, waehrung: 'EUR' } }],
+        preise: [{ gueltigAb: null, betrag: 19.99 }],
       });
       setzen('beginn', '2026-02-01');
       vi.advanceTimersByTime(400);
       expect(vorschau).toHaveBeenLastCalledWith({
         ...OHNE_EINGABEN,
         beginn: '2026-02-01',
-        preise: [{ gueltigAb: '2026-02-01', betrag: { wert: 19.99, waehrung: 'EUR' } }],
+        preise: [{ gueltigAb: '2026-02-01', betrag: 19.99 }],
       });
     });
 
@@ -408,8 +410,8 @@ describe('VertragFormular', () => {
       expect(vorschau).toHaveBeenLastCalledWith(
         expect.objectContaining({
           preise: [
-            { gueltigAb: '2026-01-01', betrag: { wert: 10, waehrung: 'EUR' } },
-            { gueltigAb: '2025-06-01', betrag: { wert: 12, waehrung: 'EUR' } },
+            { gueltigAb: '2026-01-01', betrag: 10 },
+            { gueltigAb: '2025-06-01', betrag: 12 },
           ],
         }),
       );
@@ -440,7 +442,6 @@ describe('VertragFormular', () => {
     it('zeigt „Dein Anteil“ mit den Beträgen der Vorschau, ohne Anteil keine Zeile', async () => {
       TestBed.overrideProvider(LOCALE_ID, { useValue: 'de-DE' });
       const { el, setzen } = await offen();
-      const EUR = (wert: number) => ({ wert, waehrung: 'EUR' });
       const status = () => {
         TestBed.tick();
         const feld = el.querySelector('[formcontrolname="anteilProzent"]')!.closest('.feld')!;
@@ -455,8 +456,8 @@ describe('VertragFormular', () => {
       );
       anfragen.at(-1)!.next(
         vorschauAntwort(ERGEBNIS, {
-          betrag: EUR(586.8),
-          eigenerAnteil: { betrag: EUR(195.4), kostenProMonat: EUR(16.28) },
+          betrag: 586.8,
+          eigenerAnteil: { betrag: 195.4, kostenProMonat: 16.28 },
         }),
       );
       expect(status()).toBe('Dein Anteil: 33,3 % von 586,80 € = 195,40 € jährlich');
@@ -466,7 +467,7 @@ describe('VertragFormular', () => {
 
       setzen('anteilProzent', '');
       vi.advanceTimersByTime(400);
-      anfragen.at(-1)!.next(vorschauAntwort(ERGEBNIS, { betrag: EUR(586.8) }));
+      anfragen.at(-1)!.next(vorschauAntwort(ERGEBNIS, { betrag: 586.8 }));
       expect(status()).toBe('');
       expect(info(el, 'deinem Anteil')).toBeNull();
     });
@@ -474,7 +475,6 @@ describe('VertragFormular', () => {
     it('nennt unter dem Betrag den heutigen Preis der Vorschau, wenn er ein späterer ist', async () => {
       TestBed.overrideProvider(LOCALE_ID, { useValue: 'de-DE' });
       const { el, setzen } = await offen();
-      const EUR = (wert: number) => ({ wert, waehrung: 'EUR' });
       const hinweis = () => {
         TestBed.tick();
         const feld = el.querySelector('[formcontrolname="betrag"]')!.closest('.feld')!;
@@ -487,14 +487,14 @@ describe('VertragFormular', () => {
           preise: [
             {
               gueltigAb: '2013-01-01',
-              betrag: EUR(55.2),
+              betrag: 55.2,
               art: 'FRUEHER',
               automatisch: false,
               neu: false,
             },
             {
               gueltigAb: '2021-07-01',
-              betrag: EUR(52.2),
+              betrag: 52.2,
               art: 'AKTUELL',
               automatisch: false,
               neu: false,
@@ -513,7 +513,7 @@ describe('VertragFormular', () => {
           preise: [
             {
               gueltigAb: '2013-01-01',
-              betrag: EUR(55.21),
+              betrag: 55.21,
               art: 'AKTUELL',
               automatisch: false,
               neu: false,
@@ -556,7 +556,7 @@ describe('VertragFormular', () => {
     expect(host.gespeichert[0]).toMatchObject({
       anbieter: 'Anbieter',
       kategorieId: 'k1',
-      preise: [{ gueltigAb: '2026-01-01', betrag: { wert: 19.99, waehrung: 'EUR' } }],
+      preise: [{ gueltigAb: '2026-01-01', betrag: 19.99 }],
       kuendbar: true,
       notiz: null,
     });
@@ -621,10 +621,7 @@ describe('VertragFormular', () => {
   it('bildet Feldfehler des Backends auf die Felder ab und fokussiert das erste', async () => {
     const { host, fixture, feld, fehlerText, box } = await erstellen();
     host.fehler.set(
-      validierung(
-        ['preise[0].betrag', 'PositiverBetrag'],
-        ['laufzeitende', 'LaufzeitendeNachBeginn'],
-      ),
+      validierung(['preise[0].betrag', 'Positive'], ['laufzeitende', 'LaufzeitendeNachBeginn']),
     );
     await fixture.whenStable();
     expect(box()).toBe('Bitte prüfe die markierten Felder.');
@@ -844,6 +841,7 @@ describe('VertragFormular', () => {
       TestBed.overrideProvider(LOCALE_ID, { useValue: 'de-DE' });
       const fixture = TestBed.createComponent(VertragFormular);
       fixture.componentRef.setInput('kategorien', KATEGORIEN);
+      fixture.componentRef.setInput('vorgabeWaehrung', 'EUR');
       fixture.componentRef.setInput('zusammenfassung', true);
       await fixture.whenStable();
       const el: HTMLElement = fixture.nativeElement;
@@ -903,14 +901,13 @@ describe('VertragFormular', () => {
       const { fixture, el, setzen, zeilen } = await mitZusammenfassung();
       await setzen('zahlweise', 'JAEHRLICH');
       await setzen('beginn', '2026-02-01');
-      const EUR = (wert: number) => ({ wert, waehrung: 'EUR' });
       antwort.next(
         vorschauAntwort(KEINE, {
-          betrag: EUR(586.8),
-          kostenProMonat: EUR(48.9),
-          eigenerAnteil: { betrag: EUR(195.4), kostenProMonat: EUR(16.28) },
-          naechstePreisaenderung: { ab: '2027-06-01', betrag: EUR(601.47), art: 'PROGNOSE' },
-          einmalkosten: EUR(49.9),
+          betrag: 586.8,
+          kostenProMonat: 48.9,
+          eigenerAnteil: { betrag: 195.4, kostenProMonat: 16.28 },
+          naechstePreisaenderung: { ab: '2027-06-01', betrag: 601.47, art: 'PROGNOSE' },
+          einmalkosten: 49.9,
         }),
       );
       await new Promise((fertig) => setTimeout(fertig, 450));
@@ -961,7 +958,7 @@ describe('VertragFormular', () => {
       ];
       vorschau.mockReturnValueOnce(antworten[0]).mockReturnValueOnce(antworten[1]);
       const { fixture, setzen, zeilen } = await mitZusammenfassung();
-      antworten[0].next(vorschauAntwort(KEINE, { betrag: { wert: 10, waehrung: 'EUR' } }));
+      antworten[0].next(vorschauAntwort(KEINE, { betrag: 10 }));
       await new Promise((fertig) => setTimeout(fertig, 5));
       await fixture.whenStable();
       expect(zeilen()['Betrag']).toBe('10,00 €');
@@ -1095,8 +1092,8 @@ describe('VertragFormular', () => {
       pflichtfelderFuellen();
       await absenden();
       expect(host.gespeichert[0].preise).toEqual([
-        { gueltigAb: '2026-01-01', betrag: { wert: 19.99, waehrung: 'EUR' } },
-        { gueltigAb: '2027-01-01', betrag: { wert: 24.99, waehrung: 'EUR' } },
+        { gueltigAb: '2026-01-01', betrag: 19.99 },
+        { gueltigAb: '2027-01-01', betrag: 24.99 },
       ]);
     });
 
@@ -1327,7 +1324,7 @@ describe('VertragFormular', () => {
       expect(wert.placeholder).toBe('z. B. 2,5');
       setzen('steigerungsart', 'BETRAG');
       await fixture.whenStable();
-      expect(wert.placeholder).toBe('z. B. 1,00');
+      expect(wert.placeholder).toBe('z. B. 100');
     });
 
     it('zeigt einen Fehler zur Einheit unter „Erhöhung um“', async () => {
@@ -1406,8 +1403,8 @@ describe('VertragFormular', () => {
       antwort.next(
         vorschauAntwort(KEINE, {
           prognose: [
-            { ab: '2027-01-01', betrag: { wert: 20.49, waehrung: 'EUR' } },
-            { ab: '2028-01-01', betrag: { wert: 21, waehrung: 'EUR' } },
+            { ab: '2027-01-01', betrag: 20.49 },
+            { ab: '2028-01-01', betrag: 21 },
           ],
         }),
       );
@@ -1452,7 +1449,7 @@ describe('VertragFormular', () => {
           preise: [
             {
               gueltigAb: '2027-01-01',
-              betrag: { wert: 25, waehrung: 'EUR' },
+              betrag: 25,
               art: 'ANGEKUENDIGT',
               automatisch: false,
               neu: false,
@@ -1542,7 +1539,7 @@ describe('VertragFormular', () => {
       expect(host.gespeichert[1].einmalkosten).toEqual([
         {
           bezeichnung: 'Anschlussgebühr',
-          betrag: { wert: 49.9, waehrung: 'EUR' },
+          betrag: 49.9,
           faelligAm: '2026-12-01',
         },
       ]);
@@ -1609,10 +1606,7 @@ describe('VertragFormular', () => {
       await hinzufuegen();
       await eingeben(1, 'bezeichnung', 'Router');
       host.fehler.set(
-        validierung(
-          ['einmalkosten[0].betrag', 'NotNull'],
-          ['einmalkosten[1].betrag', 'PositiverBetrag'],
-        ),
+        validierung(['einmalkosten[0].betrag', 'NotNull'], ['einmalkosten[1].betrag', 'Positive']),
       );
       await fixture.whenStable();
       const entfernen = el.querySelectorAll<HTMLButtonElement>('.zeile .entfernen');
@@ -1636,7 +1630,7 @@ describe('VertragFormular', () => {
       const { el, fixture, hinzufuegen } = await imTabKosten();
       const summe = () =>
         el.querySelector('app-vertrag-einmalkosten-zeilen [role="status"]')?.textContent?.trim();
-      antwort.next(vorschauAntwort(KEINE, { einmalkosten: { wert: 49.9, waehrung: 'EUR' } }));
+      antwort.next(vorschauAntwort(KEINE, { einmalkosten: 49.9 }));
       // Die erste Anfrage startet nach timer(0); eine neue Zeile ändert die Anfrage und bräche sie ab.
       await new Promise((fertig) => setTimeout(fertig, 5));
       await fixture.whenStable();
@@ -1669,14 +1663,15 @@ describe('VertragFormular', () => {
       id: 'v1',
       version: 4,
       anbieter: 'Anbieter',
+      waehrung: 'USD',
       bezeichnung: 'Kfz',
       kategorie: KATEGORIEN[1],
       vertragsnummer: null,
-      betrag: { wert: 586.8, waehrung: 'USD' },
+      betrag: 586.8,
       preise: [
         {
           gueltigAb: '2026-01-31',
-          betrag: { wert: 586.8, waehrung: 'USD' },
+          betrag: 586.8,
           art: 'AKTUELL',
           automatisch: false,
         },
@@ -1700,12 +1695,12 @@ describe('VertragFormular', () => {
         aktuellerBeginn: '2026-01-31',
         wiederaufnahme: null,
         status: 'GEKUENDIGT',
-        kostenProMonat: { wert: 586.8, waehrung: 'USD' },
-        kostenImJahr: { wert: 7041.6, waehrung: 'USD' },
+        kostenProMonat: 586.8,
+        kostenImJahr: 7041.6,
         kostenImJahrMitPrognose: false,
         jahr: 2026,
         eigenerAnteil: null,
-        einmalkosten: { wert: 0, waehrung: 'USD' },
+        einmalkosten: 0,
         naechstePreisaenderung: null,
         preisverlauf: [],
         prognose: [],
@@ -1786,9 +1781,23 @@ describe('VertragFormular', () => {
       expect(document.activeElement).toBe(feld('anbieter'));
     });
 
-    it('nennt die Währung des Vertrags in der Bezeichnung', async () => {
-      const { el } = await offen();
-      expect(el.textContent).toContain('Betrag in $ *');
+    it('zeigt die Währung des Vertrags als Auswahl mit Hinweis und als Einheit in den Betragsfeldern', async () => {
+      const { el, feld } = await offen();
+      const waehrung = feld('waehrung') as unknown as HTMLSelectElement;
+      expect(waehrung.value).toBe('USD');
+      expect(waehrung.selectedOptions[0].text).toBe('USD – US-Dollar');
+      const hinweis = document.getElementById(waehrung.getAttribute('aria-describedby')!);
+      expect(hinweis?.textContent?.trim()).toBe(
+        'Gilt für alle Beträge dieses Vertrags. Beträge werden nicht umgerechnet.',
+      );
+      const betrag = feld('betrag');
+      expect(el.querySelector(`label[for="${betrag.id}"]`)?.textContent?.trim()).toBe(
+        'Betrag ab Vertragsbeginn *',
+      );
+      expect(betrag.parentElement?.querySelector('.einheit')?.textContent).toBe('$');
+      expect(betrag.parentElement?.querySelector('.einheit')?.getAttribute('aria-hidden')).toBe(
+        'true',
+      );
     });
 
     it('behält eine Frist außerhalb der Auswahl als eigene Option', async () => {
@@ -1811,18 +1820,29 @@ describe('VertragFormular', () => {
       expect(host.gespeichert[0]).toMatchObject({
         beginn: '2026-01-31',
         kuendigungsfristMonate: 4,
-        preise: [{ gueltigAb: '2026-01-31', betrag: { wert: 586.8, waehrung: 'EUR' } }],
+        preise: [{ gueltigAb: '2026-01-31', betrag: 586.8 }],
       });
     });
 
-    it('schickt keine Währung, die das Backend nicht annimmt (Feldregel ErlaubteWaehrung)', async () => {
-      const { fixture, el, host } = await offen();
+    it('wechselt die Währung: Einheit und Platzhalter folgen, Beträge mit Nachkommastellen muss man anpassen', async () => {
+      const { fixture, el, host, feld, setzen } = await offen();
+      await setzen('waehrung', 'ISK');
+      const betrag = feld('betrag');
+      expect(betrag.parentElement?.querySelector('.einheit')?.textContent).toBe('ISK');
       el.querySelector('form')!.dispatchEvent(new Event('submit'));
       await fixture.whenStable();
       expect(host.gespeichert).toEqual([]);
-      expect(el.querySelector('.feldfehler')?.textContent?.trim()).toBe(
-        'Diese Währung ist nicht möglich.',
+      expect(el.querySelector(`#${betrag.id}-fehler`)?.textContent?.trim()).toBe(
+        'Bitte ohne Nachkommastellen eingeben, z. B. 12.500.',
       );
+
+      await setzen('betrag', '587');
+      el.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+      expect(host.gespeichert[0]).toMatchObject({
+        waehrung: 'ISK',
+        preise: [{ gueltigAb: '2026-01-31', betrag: 587 }],
+      });
     });
 
     it('meldet ungespeicherte Eingaben, auch wenn sie zurückgenommen werden', async () => {
@@ -1859,7 +1879,7 @@ describe('VertragFormular', () => {
         preissteigerung: {
           art: 'BETRAG',
           prozent: null,
-          betrag: { wert: 1.5, waehrung: 'USD' },
+          betrag: 1.5,
           rhythmus: 'HALBJAEHRLICH',
           naechsteAm: '2027-01-01',
         },
@@ -1874,14 +1894,13 @@ describe('VertragFormular', () => {
     });
 
     describe('Preise', () => {
-      const USD = (wert: number) => ({ wert, waehrung: 'USD' });
       const MIT_PREISEN: VertragAntwort = {
         ...VERTRAG,
-        betrag: USD(20),
+        betrag: 20,
         preise: [
-          { gueltigAb: '2026-01-31', betrag: USD(10), art: 'FRUEHER', automatisch: false },
-          { gueltigAb: '2026-06-01', betrag: USD(20), art: 'AKTUELL', automatisch: false },
-          { gueltigAb: '2027-01-01', betrag: USD(25), art: 'ANGEKUENDIGT', automatisch: false },
+          { gueltigAb: '2026-01-31', betrag: 10, art: 'FRUEHER', automatisch: false },
+          { gueltigAb: '2026-06-01', betrag: 20, art: 'AKTUELL', automatisch: false },
+          { gueltigAb: '2027-01-01', betrag: 25, art: 'ANGEKUENDIGT', automatisch: false },
         ],
       };
       const zeilen = (el: HTMLElement) =>
@@ -1890,7 +1909,6 @@ describe('VertragFormular', () => {
         );
 
       it('der erste Preis steht unter „Betrag“, die übrigen in der Liste, in dieser Reihenfolge', async () => {
-        const EUR = (wert: number) => ({ wert, waehrung: 'EUR' });
         const { fixture, el, feld, host } = await offen(inEuro(MIT_PREISEN));
         expect(feld('betrag').value).toBe('10,00');
         expect(zeilen(el)).toEqual([
@@ -1900,9 +1918,9 @@ describe('VertragFormular', () => {
         el.querySelector('form')!.dispatchEvent(new Event('submit'));
         await fixture.whenStable();
         expect(host.gespeichert[0].preise).toEqual([
-          { gueltigAb: '2026-01-31', betrag: EUR(10) },
-          { gueltigAb: '2026-06-01', betrag: EUR(20) },
-          { gueltigAb: '2027-01-01', betrag: EUR(25) },
+          { gueltigAb: '2026-01-31', betrag: 10 },
+          { gueltigAb: '2026-06-01', betrag: 20 },
+          { gueltigAb: '2027-01-01', betrag: 25 },
         ]);
       });
 
