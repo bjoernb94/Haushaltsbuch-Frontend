@@ -5,19 +5,21 @@
   (ngSubmit)="absenden.emit()"
   novalidate
 >
-  <div class="feld">
-    <label for="wieder-datum">Wieder aufgenommen am *</label>
-    <input
-      id="wieder-datum"
-      type="date"
-      formControlName="datum"
-      [attr.aria-invalid]="!!fehlerText('datum')"
-      [attr.aria-describedby]="beschreibung('datum', true)"
-    />
-    @if (fehlerText('datum'); as text) {
-      <p class="feldfehler" id="wieder-datum-fehler">{{ text }}</p>
-    }
-    <span class="feldhinweis" id="wieder-datum-hinweis">Frühestens am {{ fruehestens() }}.</span>
+  <div class="raster-datum">
+    <div class="feld">
+      <label for="wieder-datum">Wieder aufgenommen am *</label>
+      <input
+        id="wieder-datum"
+        type="date"
+        formControlName="datum"
+        [attr.aria-invalid]="!!fehlerText('datum')"
+        [attr.aria-describedby]="beschreibung('datum', true)"
+      />
+      @if (fehlerText('datum'); as text) {
+        <p class="feldfehler" id="wieder-datum-fehler">{{ text }}</p>
+      }
+      <span class="feldhinweis" id="wieder-datum-hinweis">Frühestens am {{ fruehestens() }}.</span>
+    </div>
   </div>
 
   @if (vertrag().kuendbar) {
