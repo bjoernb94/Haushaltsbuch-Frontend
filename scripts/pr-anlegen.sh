@@ -94,14 +94,14 @@ while IFS= read -r zeile; do
   [[ "$zeile" == '- [ ] '* ]] || continue
   haken=0
   [[ "$zeile" == *'Label und Milestone'* ]] && haken=1
-  for wort in "${stichworte[@]}"; do
+  for wort in ${stichworte[@]+"${stichworte[@]}"}; do
     [[ "$zeile" == *"$wort"* ]] && haken=1
   done
   [ $haken -eq 1 ] && zeile="- [x] ${zeile#- \[ \] }"
   checkliste+="$zeile"$'\n'
 done <"$VORLAGE"
 
-for wort in "${stichworte[@]}"; do
+for wort in ${stichworte[@]+"${stichworte[@]}"}; do
   grep -qF -- "$wort" <<<"$checkliste" || { echo "Kein Punkt der Checkliste enthält „$wort“." >&2; exit 1; }
 done
 
