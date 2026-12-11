@@ -24,6 +24,7 @@ import {
 } from '../vertrag-einmalkosten-zeilen/vertrag-einmalkosten-zeilen';
 import { EinmalkostenWerte, VertragWerte } from '../vertrag-pruefung';
 import { optionen, VertragTab } from '../vertrag-tabs';
+import { Auswahl } from '../../../../shared/formular/auswahl';
 
 /**
  * Tab Kosten des Vertragsformulars: Betrag ab Vertragsbeginn, Zahlweise, Beginn, Zahlungsweg, Anteil und
@@ -33,7 +34,7 @@ import { optionen, VertragTab } from '../vertrag-tabs';
  */
 @Component({
   selector: 'app-vertrag-tab-kosten',
-  imports: [ReactiveFormsModule, InfoKnopf, VertragEinmalkostenZeilen],
+  imports: [ReactiveFormsModule, Auswahl, InfoKnopf, VertragEinmalkostenZeilen],
   viewProviders: [{ provide: ControlContainer, useExisting: FormGroupDirective }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tab-kosten.html',

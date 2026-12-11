@@ -14,6 +14,7 @@ import { datumText } from '../../../../shared/format/datum.pipe';
 import { fristenMit, VERLAENGERUNGEN } from '../tab-laufzeit/tab-laufzeit';
 import { betragEingabe } from '../vertrag-pruefung';
 import { WiederaufnahmeFeld } from './wiederaufnahme-pruefung';
+import { Auswahl } from '../../../../shared/formular/auswahl';
 
 /** Die Felder des Dialogs, leer; {@code getRawValue()} ergibt {@code WiederaufnahmeWerte}. */
 export function wiederaufnahmeGruppe(fb: NonNullableFormBuilder) {
@@ -38,7 +39,7 @@ export const WIEDERAUFNAHME_FORMULAR_ID = 'wieder-formular';
  */
 @Component({
   selector: 'app-wiederaufnahme-felder',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Auswahl],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './wiederaufnahme-felder.html',
   styleUrl: './wiederaufnahme-felder.scss',

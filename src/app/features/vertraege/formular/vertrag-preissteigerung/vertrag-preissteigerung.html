@@ -31,16 +31,18 @@
           [attr.aria-invalid]="!!fehlerText('steigerungswert')"
           [attr.aria-describedby]="beschreibung('steigerungswert')"
         />
-        <select
-          [id]="id('steigerungsart')"
-          formControlName="steigerungsart"
-          aria-label="Einheit der Erhöhung"
-          [attr.aria-invalid]="!!fehlerText('steigerungsart')"
-          [attr.aria-describedby]="beschreibung('steigerungsart')"
-        >
-          <option value="PROZENT">%</option>
-          <option value="BETRAG">{{ waehrung() }}</option>
-        </select>
+        <app-auswahl>
+          <select
+            [id]="id('steigerungsart')"
+            formControlName="steigerungsart"
+            aria-label="Einheit der Erhöhung"
+            [attr.aria-invalid]="!!fehlerText('steigerungsart')"
+            [attr.aria-describedby]="beschreibung('steigerungsart')"
+          >
+            <option value="PROZENT">%</option>
+            <option value="BETRAG">{{ waehrung() }}</option>
+          </select>
+        </app-auswahl>
       </div>
       @if (fehlerText('steigerungswert'); as text) {
         <p class="feldfehler" [id]="id('steigerungswert') + '-fehler'">{{ text }}</p>
@@ -51,16 +53,18 @@
     </div>
     <div class="feld">
       <label [for]="id('rhythmus')">Rhythmus</label>
-      <select
-        [id]="id('rhythmus')"
-        formControlName="rhythmus"
-        [attr.aria-invalid]="!!fehlerText('rhythmus')"
-        [attr.aria-describedby]="beschreibung('rhythmus')"
-      >
-        @for (option of rhythmen; track option.wert) {
-          <option [value]="option.wert">{{ option.text }}</option>
-        }
-      </select>
+      <app-auswahl>
+        <select
+          [id]="id('rhythmus')"
+          formControlName="rhythmus"
+          [attr.aria-invalid]="!!fehlerText('rhythmus')"
+          [attr.aria-describedby]="beschreibung('rhythmus')"
+        >
+          @for (option of rhythmen; track option.wert) {
+            <option [value]="option.wert">{{ option.text }}</option>
+          }
+        </select>
+      </app-auswahl>
       @if (fehlerText('rhythmus'); as text) {
         <p class="feldfehler" [id]="id('rhythmus') + '-fehler'">{{ text }}</p>
       }

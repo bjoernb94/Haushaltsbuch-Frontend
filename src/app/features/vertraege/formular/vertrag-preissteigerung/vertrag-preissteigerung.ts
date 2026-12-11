@@ -5,6 +5,7 @@ import { datumText } from '../../../../shared/format/datum.pipe';
 import { InfoKnopf } from '../../../../shared/info-knopf/info-knopf';
 import { VertragFeld } from '../vertrag-pruefung';
 import { INFO_RUNDUNG_PROGNOSE, RHYTHMUS_TEXT } from '../../vertrag-texte';
+import { Auswahl } from '../../../../shared/formular/auswahl';
 
 /** Die Prognose in der Box: drei Zeilen oder ein Hinweis, warum es keine gibt. */
 export interface PrognoseAnzeige {
@@ -24,7 +25,7 @@ const RHYTHMEN = (Object.keys(RHYTHMUS_TEXT) as Erhoehungsrhythmus[]).map((wert)
  */
 @Component({
   selector: 'app-vertrag-preissteigerung',
-  imports: [ReactiveFormsModule, InfoKnopf],
+  imports: [ReactiveFormsModule, Auswahl, InfoKnopf],
   viewProviders: [{ provide: ControlContainer, useExisting: FormGroupDirective }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertrag-preissteigerung.html',
