@@ -100,6 +100,82 @@
     appearance: none;
     padding: 0 $abstand-12 0 $abstand-4;
   }
+
+  // Aufgeklappt als anpassbares select, nur ab 901 px und wo der Browser es kann; sonst bleibt das Menü des Systems,
+  // bis 900 px bewusst das Auswahlrad. Hier nur das Umschalten (gegen appearance: none oben), das Menü selbst einmal
+  // global: `auswahl-menue`.
+  @media (min-width: 901px) {
+    @supports (appearance: base-select) {
+      .feld app-auswahl select {
+        display: flex;
+        align-items: center;
+        appearance: base-select;
+      }
+    }
+  }
+}
+
+// Das aufgeklappte Menü der Auswahl in `app-auswahl` wie der Baustein „Menü“, kompakt: unter dem Feld, mindestens
+// so breit, die gewählte Option wie „aktiv“, ohne Häkchen. Das select bleibt nativ: Tastatur, Screenreader und
+// Formulare wie bisher. Einmal global in `styles.scss`, nicht je Komponente.
+@mixin auswahl-menue {
+  @media (min-width: 901px) {
+    @supports (appearance: base-select) {
+      app-auswahl select {
+        // Den Pfeil zeichnet app-auswahl.
+        &::picker-icon {
+          display: none;
+        }
+
+        &::picker(select) {
+          appearance: base-select;
+          box-sizing: border-box;
+          min-width: anchor-size(width);
+          // Unter dem Feld, darüber nur, wenn es darunter nicht passt (sonst nähme der Browser die größere Seite).
+          position-try-order: normal;
+          // Layoutmaß: danach scrollt das Menü.
+          max-height: 320px;
+          overflow-y: auto;
+          margin: $abstand-1 0;
+          padding: $abstand-1;
+          border: 1px solid var(--app-trenner);
+          border-radius: $radius-karte;
+          background: var(--app-flaeche);
+          box-shadow: 0 12px 32px var(--app-schatten-menue);
+        }
+      }
+
+      app-auswahl option {
+        display: flex;
+        align-items: center;
+        // Trefferfläche wie die Einträge des Menüs.
+        min-height: 44px;
+        padding: 0 $abstand-3;
+        border-radius: $radius-mittel;
+        font-size: $schrift-eingabe;
+        color: var(--app-text);
+
+        &::checkmark {
+          display: none;
+        }
+
+        &:hover {
+          background: var(--app-seitenleiste-hover);
+        }
+
+        &:focus-visible {
+          outline: 3px solid var(--app-gruen-fokus-rand);
+          outline-offset: -3px;
+        }
+
+        &:checked {
+          background: var(--app-seitenleiste-aktiv);
+          color: var(--app-gruen);
+          font-weight: 700;
+        }
+      }
+    }
+  }
 }
 
 // Fehler und Hinweis unter einem Feld.

@@ -92,6 +92,29 @@ export const SZENARIEN: Record<string, Szenario> = {
   },
   'vertrag-details': { beschreibung: 'Details eines Vertrags', pfad: '/vertraege/kfz' },
   'vertrag-neu': { beschreibung: 'Formular „Neuer Vertrag“', pfad: '/vertraege/neu' },
+  'auswahl-offen-kategorie': {
+    beschreibung:
+      'Aufgeklapptes Menü der Auswahl im Bearbeiten-Sheet: Kategorie (bis 900 px das System)',
+    pfad: '/vertraege/kfz/bearbeiten',
+    schritte: async (page) => {
+      const kategorie = page.getByLabel('Kategorie *');
+      await kategorie.focus();
+      await page.keyboard.press(' ');
+      await page.keyboard.press('ArrowDown');
+    },
+  },
+  'auswahl-offen-waehrung': {
+    beschreibung:
+      'Aufgeklapptes Menü der Auswahl im Bearbeiten-Sheet: Währung, 13 Einträge (scrollt)',
+    pfad: '/vertraege/kfz/bearbeiten',
+    schritte: async (page) => {
+      await page
+        .getByRole('tablist', { name: 'Bereiche des Vertrags' })
+        .getByRole('tab', { name: /^Kosten/ })
+        .click();
+      await page.getByLabel('Währung *').click();
+    },
+  },
   'auswahl-kosten': {
     beschreibung: 'Auswahlfelder mit eigenem Pfeil: „Neuer Vertrag“, Tab Kosten',
     pfad: '/vertraege/neu',
