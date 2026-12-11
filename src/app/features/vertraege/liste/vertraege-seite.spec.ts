@@ -1110,7 +1110,11 @@ describe('VertraegeSeite', () => {
       expect(url()).toBe('/vertraege/kfz/bearbeiten');
       expect(sheet(element)?.open).toBe(true);
       expect(text(sheet(element)?.querySelector('h2'))).toBe('Vertrag bearbeiten');
-      expect(text(sheet(element)?.querySelector('.name'))).toBe(NAME);
+      // Der Name steht nicht noch einmal über den Tabs (er steht in den Feldern), nur für Screenreader am Formular.
+      expect(sheet(element)?.querySelector('.name')).toBeNull();
+      expect(sheet(element)?.querySelector('form')?.getAttribute('aria-label')).toBe(
+        `${NAME} bearbeiten`,
+      );
       expect(element.querySelector<HTMLInputElement>('[formcontrolname="anbieter"]')!.value).toBe(
         'Musterversicherung AG',
       );

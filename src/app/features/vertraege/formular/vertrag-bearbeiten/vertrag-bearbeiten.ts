@@ -2,7 +2,6 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
-  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -17,7 +16,6 @@ import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeic
 import { HinweisBox } from '../../../../shared/hinweis-box/hinweis-box';
 import { VertragDetails } from '../../details/vertrag-details';
 import { VertragFormular } from '../vertrag-formular';
-import { vertragName } from '../../vertrag-texte';
 import { VertraegeSeite } from '../../liste/vertraege-seite';
 import { VertragNavigation } from '../../liste/vertrag-navigation';
 import { VertragService } from '../../vertrag.service';
@@ -49,10 +47,6 @@ export class VertragBearbeiten {
   protected readonly formularId = 'vertrag-bearbeiten';
   protected readonly neuerPreis = this.navigation.neuerPreis();
   protected readonly vertrag = this.details.vertrag;
-  protected readonly name = computed(() => {
-    const vertrag = this.vertrag();
-    return vertrag ? vertragName(vertrag) : '';
-  });
 
   protected readonly kategorien = signal<VertragKategorieAntwort[] | null>(null);
   /** Grund des Ladefehlers ({@code fehlerGrund()}), sonst {@code null}. */
