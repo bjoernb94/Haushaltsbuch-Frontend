@@ -55,6 +55,40 @@
   }
 }
 
+// Einheit rechts im Feld (Währung des Vertrags, „%“) wie im Baustein „Feld“, nie in der Beschriftung. Die Hülle
+// umschließt nur Felder mit Einheit und ersetzt dort das Eingabefeld: Felder mit und ohne Einheit (auch
+// Auswahlfelder) stehen so nebeneinander auf einer Höhe. Die Einheit ist aria-hidden; wo sie zählt, nennt die
+// Seite sie im Hinweis. Nach „felder“ einbinden.
+@mixin einheit {
+  .feld {
+    .mit-einheit {
+      position: relative;
+      display: flex;
+      min-width: 0;
+
+      input {
+        flex: 1 1 auto;
+        width: 100%;
+        min-width: 0;
+        padding-right: $abstand-12;
+      }
+    }
+
+    .einheit {
+      position: absolute;
+      top: 0;
+      right: $abstand-4;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      font-size: $schrift-eingabe;
+      font-weight: 600;
+      color: var(--app-text-gedaempft);
+      pointer-events: none;
+    }
+  }
+}
+
 // Auswahl in der Hülle `app-auswahl` wie der Baustein „Feld“: ohne den Pfeil des Browsers (der sitzt je Browser dicht
 // am Rand), die Hülle zeichnet das Symbol „aufklappen“ 16 px vom Rand. Rechts Platz dafür, damit langer Text nicht
 // darunter läuft. Nach „felder“ einbinden.

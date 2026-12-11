@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
 import { Router } from '@angular/router';
 import { fehlerGrund } from '../../../../core/fehler/allgemeiner-fehler';
-import { VertragKategorieAntwort } from '../../../../core/api/api';
+import { VertragKategorieAntwort, Waehrung } from '../../../../core/api/api';
 import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
+import { HaushaltService } from '../../../../core/haushalt/haushalt.service';
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
 import { HinweisBox } from '../../../../shared/hinweis-box/hinweis-box';
 import { seitenaktionenMelden } from '../../../../shared/seitenaktionen/seitenaktionen';
@@ -12,7 +14,8 @@ import { vertragName } from '../../vertrag-texte';
 import { VertragEingabe, VertragService } from '../../vertrag.service';
 
 /**
- * Legt einen Vertrag an, meldet es und kehrt zur Liste zurück, die beim Öffnen neu lädt. Bis 900 px
+ * Legt einen Vertrag an, meldet es und kehrt zur Liste zurück, die beim Öffnen neu lädt. Lädt dafür die Kategorien
+ * und die Währung des Haushalts, mit der das Formular „Währung“ vorbelegt (ADR 0030 im Backend). Bis 900 px
  * mit eigener Leiste oben (Abbrechen, Sichern) statt Kopfzeile und Tab-Leiste.
  */
 @Component({
@@ -24,12 +27,17 @@ import { VertragEingabe, VertragService } from '../../vertrag.service';
 })
 export class NeuerVertragSeite {
   private readonly vertraege = inject(VertragService);
+  private readonly haushalt = inject(HaushaltService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly ungespeichert = inject(UngespeicherteEingaben);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
 
-  protected readonly kategorien = signal<VertragKategorieAntwort[] | null>(null);
+  /** Kategorien und Vorbelegung der Währung; {@code null}, solange sie laden. */
+  protected readonly daten = signal<{
+    kategorien: VertragKategorieAntwort[];
+    waehrung: Waehrung;
+  } | null>(null);
   /** Grund des Ladefehlers ({@code fehlerGrund()}), sonst {@code null}. */
   protected readonly ladefehler = signal<string | null>(null);
   protected readonly sendet = signal(false);
@@ -47,11 +55,11 @@ export class NeuerVertragSeite {
 
   protected laden(): void {
     this.ladefehler.set(null);
-    this.vertraege
-      .kategorien()
+    forkJoin({ kategorien: this.vertraege.kategorien(), haushalt: this.haushalt.lesen() })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (kategorien) => this.kategorien.set(kategorien),
+        next: ({ kategorien, haushalt }) =>
+          this.daten.set({ kategorien, waehrung: haushalt.waehrung }),
         error: (error: unknown) => this.ladefehler.set(fehlerGrund(error)),
       });
   }

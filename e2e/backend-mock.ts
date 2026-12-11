@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, Locator, Page, Route } from '@playwright/test';
 import { VertragAntwort } from '../src/app/core/api/api';
-import { vertraegeSimulieren } from './vertraege-mock';
+import { HAUSHALT_WAEHRUNG, vertraegeSimulieren } from './vertraege-mock';
 
 export { BEISPIEL_VERTRAEGE, KATEGORIEN } from './vertraege-mock';
 
@@ -280,6 +280,12 @@ export async function backendSimulieren(
     session = false;
     return route.fulfill({ status: 204 });
   });
+  // Nur lesen; die Währung ändern gehört zu den Einstellungen (#219).
+  await api.route('/api/haushalt', (route) =>
+    session
+      ? route.fulfill({ json: { version: 0, waehrung: HAUSHALT_WAEHRUNG } })
+      : problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.'),
+  );
   await api.route('/api/sitzung/verlaengern', (route) => {
     if (!session) {
       return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');

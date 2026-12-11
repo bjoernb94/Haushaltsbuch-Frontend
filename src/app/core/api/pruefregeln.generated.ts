@@ -13,12 +13,14 @@ export type RegelCode =
   | 'NotEmpty'
   | 'NotNull'
   | 'PlausiblesDatum'
-  | 'PositiverBetrag'
+  | 'Positive'
   | 'Size';
 
 /** Anfrage (Schema eines Request-Bodys) mit Feldregeln. */
 export type Anfrage =
   | 'AnmeldungAnfrage'
+  | 'HaushaltAnfrage'
+  | 'HaushaltWaehrungAenderung'
   | 'KomponentenAenderung'
   | 'KontoLoeschungAnfrage'
   | 'RegistrierungAnfrage'
@@ -53,6 +55,32 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
       ],
     },
   },
+  HaushaltAnfrage: {
+    'komponenten': {
+      regeln: [
+        { code: 'NotEmpty', parameter: {} },
+      ],
+    },
+    'waehrung': { bereinigt: true,
+      regeln: [
+        { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR","USD","GBP","CHF","DKK","SEK","NOK","PLN","CZK","HUF","RON","ISK","TRY"]} },
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+  },
+  HaushaltWaehrungAenderung: {
+    'version': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'waehrung': { bereinigt: true,
+      regeln: [
+        { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR","USD","GBP","CHF","DKK","SEK","NOK","PLN","CZK","HUF","RON","ISK","TRY"]} },
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+  },
   KomponentenAenderung: {
     'komponenten': {
       regeln: [
@@ -78,11 +106,6 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
         { code: 'Email', parameter: {"regexp":"^(?=[^@]{1,64}@)[A-Za-z0-9_%+\\-]+(?:\\.[A-Za-z0-9_%+\\-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9\\-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,63}$"} },
         { code: 'NotNull', parameter: {} },
         { code: 'Size', parameter: {"max":255} },
-      ],
-    },
-    'komponenten': {
-      regeln: [
-        { code: 'NotEmpty', parameter: {} },
       ],
     },
     'name': { bereinigt: true,
@@ -142,20 +165,9 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'einmalkosten[].betrag': {
       regeln: [
-        { code: 'NotNull', parameter: {} },
-        { code: 'PositiverBetrag', parameter: {} },
-      ],
-    },
-    'einmalkosten[].betrag.waehrung': {
-      regeln: [
-        { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR"]} },
-        { code: 'NotNull', parameter: {} },
-      ],
-    },
-    'einmalkosten[].betrag.wert': {
-      regeln: [
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
         { code: 'NotNull', parameter: {} },
+        { code: 'Positive', parameter: {} },
       ],
     },
     'einmalkosten[].bezeichnung': { bereinigt: true,
@@ -219,20 +231,9 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'preise[].betrag': {
       regeln: [
-        { code: 'NotNull', parameter: {} },
-        { code: 'PositiverBetrag', parameter: {} },
-      ],
-    },
-    'preise[].betrag.waehrung': {
-      regeln: [
-        { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR"]} },
-        { code: 'NotNull', parameter: {} },
-      ],
-    },
-    'preise[].betrag.wert': {
-      regeln: [
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
         { code: 'NotNull', parameter: {} },
+        { code: 'Positive', parameter: {} },
       ],
     },
     'preise[].gueltigAb': {
@@ -253,19 +254,8 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'preissteigerung.betrag': {
       regeln: [
-        { code: 'PositiverBetrag', parameter: {} },
-      ],
-    },
-    'preissteigerung.betrag.waehrung': {
-      regeln: [
-        { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR"]} },
-        { code: 'NotNull', parameter: {} },
-      ],
-    },
-    'preissteigerung.betrag.wert': {
-      regeln: [
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
-        { code: 'NotNull', parameter: {} },
+        { code: 'Positive', parameter: {} },
       ],
     },
     'preissteigerung.naechsteAm': {
@@ -304,6 +294,12 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     'vertragsnummer': { bereinigt: true,
       regeln: [
         { code: 'Size', parameter: {"max":100} },
+      ],
+    },
+    'waehrung': { bereinigt: true,
+      regeln: [
+        { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR","USD","GBP","CHF","DKK","SEK","NOK","PLN","CZK","HUF","RON","ISK","TRY"]} },
+        { code: 'NotNull', parameter: {} },
       ],
     },
     'zahlweise': {
@@ -350,20 +346,9 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'einmalkosten[].betrag': {
       regeln: [
-        { code: 'NotNull', parameter: {} },
-        { code: 'PositiverBetrag', parameter: {} },
-      ],
-    },
-    'einmalkosten[].betrag.waehrung': {
-      regeln: [
-        { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR"]} },
-        { code: 'NotNull', parameter: {} },
-      ],
-    },
-    'einmalkosten[].betrag.wert': {
-      regeln: [
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
         { code: 'NotNull', parameter: {} },
+        { code: 'Positive', parameter: {} },
       ],
     },
     'einmalkosten[].bezeichnung': { bereinigt: true,
@@ -427,20 +412,9 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'preise[].betrag': {
       regeln: [
-        { code: 'NotNull', parameter: {} },
-        { code: 'PositiverBetrag', parameter: {} },
-      ],
-    },
-    'preise[].betrag.waehrung': {
-      regeln: [
-        { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR"]} },
-        { code: 'NotNull', parameter: {} },
-      ],
-    },
-    'preise[].betrag.wert': {
-      regeln: [
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
         { code: 'NotNull', parameter: {} },
+        { code: 'Positive', parameter: {} },
       ],
     },
     'preise[].gueltigAb': {
@@ -461,19 +435,8 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'preissteigerung.betrag': {
       regeln: [
-        { code: 'PositiverBetrag', parameter: {} },
-      ],
-    },
-    'preissteigerung.betrag.waehrung': {
-      regeln: [
-        { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR"]} },
-        { code: 'NotNull', parameter: {} },
-      ],
-    },
-    'preissteigerung.betrag.wert': {
-      regeln: [
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
-        { code: 'NotNull', parameter: {} },
+        { code: 'Positive', parameter: {} },
       ],
     },
     'preissteigerung.naechsteAm': {
@@ -497,6 +460,12 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     'vertragsnummer': { bereinigt: true,
       regeln: [
         { code: 'Size', parameter: {"max":100} },
+      ],
+    },
+    'waehrung': { bereinigt: true,
+      regeln: [
+        { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR","USD","GBP","CHF","DKK","SEK","NOK","PLN","CZK","HUF","RON","ISK","TRY"]} },
+        { code: 'NotNull', parameter: {} },
       ],
     },
     'zahlweise': {
@@ -525,19 +494,8 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'einmalkosten[].betrag': {
       regeln: [
-        { code: 'PositiverBetrag', parameter: {} },
-      ],
-    },
-    'einmalkosten[].betrag.waehrung': {
-      regeln: [
-        { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR"]} },
-        { code: 'NotNull', parameter: {} },
-      ],
-    },
-    'einmalkosten[].betrag.wert': {
-      regeln: [
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
-        { code: 'NotNull', parameter: {} },
+        { code: 'Positive', parameter: {} },
       ],
     },
     'einmalkosten[].bezeichnung': { bereinigt: true,
@@ -578,19 +536,8 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'preise[].betrag': {
       regeln: [
-        { code: 'PositiverBetrag', parameter: {} },
-      ],
-    },
-    'preise[].betrag.waehrung': {
-      regeln: [
-        { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR"]} },
-        { code: 'NotNull', parameter: {} },
-      ],
-    },
-    'preise[].betrag.wert': {
-      regeln: [
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
-        { code: 'NotNull', parameter: {} },
+        { code: 'Positive', parameter: {} },
       ],
     },
     'preise[].gueltigAb': {
@@ -605,19 +552,8 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'preissteigerung.betrag': {
       regeln: [
-        { code: 'PositiverBetrag', parameter: {} },
-      ],
-    },
-    'preissteigerung.betrag.waehrung': {
-      regeln: [
-        { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR"]} },
-        { code: 'NotNull', parameter: {} },
-      ],
-    },
-    'preissteigerung.betrag.wert': {
-      regeln: [
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
-        { code: 'NotNull', parameter: {} },
+        { code: 'Positive', parameter: {} },
       ],
     },
     'preissteigerung.naechsteAm': {
@@ -652,23 +588,17 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
+    'waehrung': { bereinigt: true,
+      regeln: [
+        { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR","USD","GBP","CHF","DKK","SEK","NOK","PLN","CZK","HUF","RON","ISK","TRY"]} },
+      ],
+    },
   },
   VertragWiederaufnahme: {
     'betrag': {
       regeln: [
-        { code: 'PositiverBetrag', parameter: {} },
-      ],
-    },
-    'betrag.waehrung': {
-      regeln: [
-        { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR"]} },
-        { code: 'NotNull', parameter: {} },
-      ],
-    },
-    'betrag.wert': {
-      regeln: [
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
-        { code: 'NotNull', parameter: {} },
+        { code: 'Positive', parameter: {} },
       ],
     },
     'datum': {

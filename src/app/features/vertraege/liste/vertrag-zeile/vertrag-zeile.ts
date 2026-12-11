@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { VertragAntwort } from '../../../../core/api/api';
-import { BetragPipe, betragText } from '../../../../shared/format/betrag.pipe';
+import { BetragPipe, geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { Chip } from '../../../../shared/chip/chip';
 import { VertragChip, VertragChips } from '../vertrag-chips/vertrag-chips';
@@ -84,11 +84,11 @@ export class VertragZeile {
 
   /** „jährlich · 48,90 €/Monat“; bei monatlicher Zahlung ohne Umrechnung. */
   protected readonly zahlweise = computed(() => {
-    const { zahlweise, berechnet } = this.vertrag();
+    const { zahlweise, berechnet, waehrung } = this.vertrag();
     const text = ZAHLWEISE_TEXT[zahlweise];
     return zahlweise === 'MONATLICH'
       ? text
-      : `${text} · ${betragText(berechnet.kostenProMonat, this.locale)}/Monat`;
+      : `${text} · ${geldText(berechnet.kostenProMonat, waehrung, this.locale)}/Monat`;
   });
 
   protected readonly laufzeit = computed(() => laufzeitZeile(this.vertrag()));
@@ -102,7 +102,7 @@ export class VertragZeile {
     const chips: VertragChip[] = [];
     const aenderung = berechnet.naechstePreisaenderung;
     if (aenderung) {
-      const pfeil = aenderung.betrag.wert < betrag.wert ? '↓' : '↑';
+      const pfeil = aenderung.betrag < betrag ? '↓' : '↑';
       const prognose = aenderung.art === 'PROGNOSE' ? ' (Prognose)' : '';
       chips.push({
         text: `Preis ${pfeil} ab ${datumText(aenderung.ab)}${prognose}`,

@@ -51,7 +51,7 @@ export class VertragPreise {
   private readonly aufgeklappt = signal<ReadonlySet<number>>(new Set());
 
   private readonly zeilen = computed<Zeile[]>(() => {
-    const { preise, berechnet, betragErrechnet } = this.vertrag();
+    const { preise, berechnet, betragErrechnet, waehrung } = this.vertrag();
     const errechnet = berechnet.preisverlauf.filter(({ art }) => art === 'ERRECHNET');
     if (preise.length + errechnet.length < 2 && !berechnet.prognose.length) {
       return [];
@@ -60,6 +60,7 @@ export class VertragPreise {
       ab: preis.gueltigAb,
       text: preisText(
         betragErrechnet && preis.art === 'AKTUELL' ? { ...preis, art: 'FRUEHER' } : preis,
+        waehrung,
         this.locale,
       ),
       art:
@@ -76,7 +77,7 @@ export class VertragPreise {
       const aktuell = betragErrechnet && i === errechnet.length - 1;
       return {
         ab: punkt.ab,
-        text: errechnetText(punkt, aktuell, this.locale),
+        text: errechnetText(punkt, aktuell, waehrung, this.locale),
         art: aktuell ? 'aktuell' : 'frueher',
         automatisch: false,
       };
@@ -85,7 +86,7 @@ export class VertragPreise {
       ...[...gespeichert, ...stufen].sort((a, b) => a.ab.localeCompare(b.ab)),
       ...berechnet.prognose.map<Zeile>((preis) => ({
         ab: preis.ab,
-        text: prognoseText(preis, this.locale),
+        text: prognoseText(preis, waehrung, this.locale),
         art: 'prognose',
         automatisch: false,
       })),

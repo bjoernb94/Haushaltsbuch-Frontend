@@ -4,6 +4,8 @@ import { Formularfehler } from '../../../shared/formular/formularfehler';
 import { verbleibendeUnterbrechungen } from './unterbrechungen';
 import {
   anfrageAus,
+  betragEingabe,
+  betragPlatzhalter,
   prozentLesen,
   betragLesen,
   formularFeld,
@@ -57,6 +59,7 @@ const LEER: VertragWerte = {
   bezeichnung: '',
   kategorieId: '',
   vertragsnummer: '',
+  waehrung: 'EUR',
   betrag: '',
   preise: [],
   anteilProzent: '',
@@ -114,6 +117,15 @@ describe('betragLesen', () => {
   it('lehnt Beträge ab, die eine JSON-Zahl nicht genau wiedergibt', () => {
     expect(betragLesen('1234567890123,45')).toBe(1234567890123.45);
     expect(betragLesen('12345678901234567,89')).toBeNull();
+  });
+});
+
+describe('betragEingabe und betragPlatzhalter', () => {
+  it('mit den Nachkommastellen der Währung', () => {
+    expect(betragEingabe(12.5, 'EUR')).toBe('12,50');
+    expect(betragEingabe(12500, 'ISK')).toBe('12500');
+    expect(betragPlatzhalter('EUR')).toBe('0,00');
+    expect(betragPlatzhalter('ISK')).toBe('0');
   });
 });
 
@@ -236,6 +248,55 @@ describe('vertragPruefen', () => {
     });
   });
 
+  describe('Nachkommastellen der Währung', () => {
+    const ISK = { ...PFLICHT, waehrung: 'ISK' as const };
+
+    it('ISK ohne Nachkommastellen; Tausenderpunkte sind erlaubt', () => {
+      expect(vertragPruefen({ ...ISK, betrag: '12500' }).size).toBe(0);
+      expect(vertragPruefen({ ...ISK, betrag: '12.500' }).size).toBe(0);
+      expect(Object.fromEntries(vertragPruefen({ ...ISK, betrag: '12.500,50' }))).toEqual({
+        betrag: 'Bitte ohne Nachkommastellen eingeben, z. B. 12.500.',
+      });
+    });
+
+    it('an jedem Betrag: Preise, Einmalkosten und Erhöhung um einen Betrag', () => {
+      const fehler = vertragPruefen({
+        ...ISK,
+        betrag: '12.500',
+        preise: [{ gueltigAb: '2028-01-01', betrag: '13.000,5', automatisch: false }],
+        einmalkosten: [{ bezeichnung: 'Kaution', betrag: '0,5', faelligAm: '2027-01-01' }],
+        steigt: true,
+        steigerungsart: 'BETRAG',
+        steigerungswert: '100,5',
+        naechsteErhoehungAm: '2028-01-01',
+      });
+      expect([...fehler.keys()]).toEqual([
+        'preise.0.betrag',
+        'einmalkosten.0.betrag',
+        'steigerungswert',
+      ]);
+    });
+
+    it('mit der gewählten Währung, auch nach einem Wechsel beim Bearbeiten', () => {
+      expect(vertragPruefen({ ...PFLICHT, betrag: '19,99' }).size).toBe(0);
+      expect(vertragPruefen({ ...PFLICHT, waehrung: 'ISK', betrag: '19,99' }).get('betrag')).toBe(
+        'Bitte ohne Nachkommastellen eingeben, z. B. 12.500.',
+      );
+    });
+
+    it('nur einmal je Feld: Mehr als 2 Stellen meldet schon Digits', () => {
+      expect(Object.fromEntries(vertragPruefen({ ...PFLICHT, betrag: '1,005' }))).toEqual({
+        betrag: 'Höchstens 2 Nachkommastellen.',
+      });
+    });
+
+    it('verlangt eine Währung', () => {
+      expect(vertragPruefen({ ...PFLICHT, waehrung: '' }).get('waehrung')).toBe(
+        'Bitte wähle die Währung.',
+      );
+    });
+  });
+
   it.each(['abc', '12.50', '1,2,3'])('meldet den nicht lesbaren Betrag „%s“', (betrag) => {
     expect([...vertragPruefen({ ...PFLICHT, betrag }).entries()]).toEqual([
       ['betrag', 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.'],
@@ -250,7 +311,8 @@ describe('anfrageAus', () => {
       bezeichnung: null,
       kategorieId: 'k1',
       vertragsnummer: null,
-      preise: [{ gueltigAb: '2027-01-01', betrag: { wert: 19.99, waehrung: 'EUR' } }],
+      waehrung: 'EUR',
+      preise: [{ gueltigAb: '2027-01-01', betrag: 19.99 }],
       zahlweise: 'MONATLICH',
       beginn: '2027-01-01',
       zahlungsweg: null,
@@ -274,7 +336,7 @@ describe('anfrageAus', () => {
     expect(anfrage).toMatchObject({ anbieter: 'A', bezeichnung: null, notiz: 'N' });
   });
 
-  it.each(['', 'abc', '12.50'])('schickt den Betrag „%s“ als null, nie als { wert: null }', (b) => {
+  it.each(['', 'abc', '12.50'])('schickt den Betrag „%s“ als null', (b) => {
     expect(anfrageAus({ ...PFLICHT, betrag: b }).preise[0].betrag).toBeNull();
   });
 
@@ -288,13 +350,13 @@ describe('anfrageAus', () => {
       ],
     });
     expect(anfrage.preise).toEqual([
-      { gueltigAb: '2026-01-01', betrag: { wert: 19.99, waehrung: 'EUR' } },
-      { gueltigAb: '2027-01-01', betrag: { wert: 24.99, waehrung: 'EUR' } },
+      { gueltigAb: '2026-01-01', betrag: 19.99 },
+      { gueltigAb: '2027-01-01', betrag: 24.99 },
       { gueltigAb: '2025-01-01', betrag: null },
     ]);
   });
 
-  it('schickt die Einmalkosten in der Währung der Preise, Leeres als null', () => {
+  it('schickt die Einmalkosten als Zahlen, Leeres als null', () => {
     const anfrage = anfrageAus({
       ...PFLICHT,
       einmalkosten: [
@@ -303,7 +365,7 @@ describe('anfrageAus', () => {
       ],
     });
     expect(anfrage.einmalkosten).toEqual([
-      { bezeichnung: 'Router', betrag: { wert: 1049.5, waehrung: 'EUR' }, faelligAm: '2026-03-01' },
+      { bezeichnung: 'Router', betrag: 1049.5, faelligAm: '2026-03-01' },
       { bezeichnung: null, betrag: null, faelligAm: null },
     ]);
     expect(anfrageAus(PFLICHT).einmalkosten).toEqual([]);
@@ -333,7 +395,7 @@ describe('anfrageAus', () => {
     expect(
       anfrageAus({ ...regel, steigt: true, steigerungsart: 'BETRAG', steigerungswert: '1,50' })
         .preissteigerung,
-    ).toMatchObject({ prozent: null, betrag: { wert: 1.5, waehrung: 'EUR' } });
+    ).toMatchObject({ prozent: null, betrag: 1.5 });
     expect(
       anfrageAus({ ...regel, steigt: true, steigerungswert: 'x', naechsteErhoehungAm: '' })
         .preissteigerung,
@@ -387,14 +449,16 @@ describe('feldfehlerTexte', () => {
       'betrag',
       'Bitte gib einen gültigen Betrag ein, z. B. 19,99.',
     ],
-    ['preise[0].betrag', 'PositiverBetrag', {}, 'betrag', 'Der Betrag muss größer als 0 sein.'],
-    ['preise[0].betrag.wert', 'Digits', { fraction: 2 }, 'betrag', 'Höchstens 2 Nachkommastellen.'],
+    ['preise[0].betrag', 'Positive', {}, 'betrag', 'Der Betrag muss größer als 0 sein.'],
+    ['preise[0].betrag', 'Digits', { fraction: 2 }, 'betrag', 'Höchstens 2 Nachkommastellen.'],
+    ['waehrung', 'ErlaubteWaehrung', {}, 'waehrung', 'Diese Währung ist nicht möglich.'],
+    ['waehrung', 'NotNull', {}, 'waehrung', 'Bitte wähle die Währung.'],
     [
-      'preise[0].betrag.waehrung',
-      'ErlaubteWaehrung',
-      {},
+      'preise[0].betrag',
+      'Nachkommastellen',
+      { stellen: 0 },
       'betrag',
-      'Diese Währung ist nicht möglich.',
+      'Bitte ohne Nachkommastellen eingeben, z. B. 12.500.',
     ],
     ['preise', 'NotEmpty', {}, 'betrag', 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.'],
     ['preise', 'Size', { max: 100 }, 'betrag', 'Höchstens 100 Preise.'],
@@ -442,11 +506,11 @@ describe('feldfehlerTexte', () => {
       'Bitte gib einen gültigen Betrag ein, z. B. 19,99.',
     ],
     [
-      'preise[1].betrag.waehrung',
-      'GleicheWaehrung',
-      {},
+      'preise[1].betrag',
+      'Nachkommastellen',
+      { stellen: 0 },
       'preise.0.betrag',
-      'Alle Preise brauchen dieselbe Währung.',
+      'Bitte ohne Nachkommastellen eingeben, z. B. 12.500.',
     ],
     [
       'einmalkosten[1].bezeichnung',
@@ -471,17 +535,17 @@ describe('feldfehlerTexte', () => {
     ],
     [
       'einmalkosten[0].betrag',
-      'PositiverBetrag',
+      'Positive',
       {},
       'einmalkosten.0.betrag',
       'Der Betrag muss größer als 0 sein.',
     ],
     [
-      'einmalkosten[2].betrag.waehrung',
-      'GleicheWaehrung',
-      {},
+      'einmalkosten[2].betrag',
+      'Nachkommastellen',
+      { stellen: 2 },
       'einmalkosten.2.betrag',
-      'Einmalkosten brauchen dieselbe Währung wie die Preise.',
+      'Höchstens 2 Nachkommastellen.',
     ],
     [
       'einmalkosten[0].faelligAm',
@@ -521,17 +585,17 @@ describe('feldfehlerTexte', () => {
     ],
     [
       'preissteigerung.betrag',
-      'PositiverBetrag',
+      'Positive',
       {},
       'steigerungswert',
       'Der Betrag muss größer als 0 sein.',
     ],
     [
-      'preissteigerung.betrag.waehrung',
-      'GleicheWaehrung',
-      {},
+      'preissteigerung.betrag',
+      'Nachkommastellen',
+      { stellen: 0 },
       'steigerungswert',
-      'Die Erhöhung braucht dieselbe Währung wie die Preise.',
+      'Bitte ohne Nachkommastellen eingeben, z. B. 12.500.',
     ],
     [
       'preissteigerung.naechsteAm',
@@ -618,8 +682,8 @@ describe('feldfehlerTexte', () => {
 
   it('zeigt je Feld den ersten Fehler', () => {
     const texte = feldfehlerTexte([
-      { feld: 'preise[0].betrag', code: 'PositiverBetrag', parameter: {} },
-      { feld: 'preise[0].betrag.wert', code: 'Digits', parameter: { fraction: 2 } },
+      { feld: 'preise[0].betrag', code: 'Positive', parameter: {} },
+      { feld: 'preise[0].betrag', code: 'Digits', parameter: { fraction: 2 } },
     ]);
     expect(texte.get('betrag')).toBe('Der Betrag muss größer als 0 sein.');
   });
@@ -632,14 +696,15 @@ describe('Bearbeiten', () => {
     id: 'v1',
     version: 4,
     anbieter: 'Anbieter',
+    waehrung: 'USD',
     bezeichnung: null,
     kategorie: { id: 'k1', schluessel: 'VERSICHERUNG', name: null },
     vertragsnummer: null,
-    betrag: { wert: 586.8, waehrung: 'USD' },
+    betrag: 586.8,
     preise: [
       {
         gueltigAb: '2026-01-31',
-        betrag: { wert: 586.8, waehrung: 'USD' },
+        betrag: 586.8,
         art: 'AKTUELL',
         automatisch: false,
       },
@@ -663,12 +728,12 @@ describe('Bearbeiten', () => {
       aktuellerBeginn: '2026-01-31',
       wiederaufnahme: null,
       status: 'AKTIV',
-      kostenProMonat: { wert: 586.8, waehrung: 'USD' },
-      kostenImJahr: { wert: 7041.6, waehrung: 'USD' },
+      kostenProMonat: 586.8,
+      kostenImJahr: 7041.6,
       kostenImJahrMitPrognose: false,
       jahr: 2026,
       eigenerAnteil: null,
-      einmalkosten: { wert: 0, waehrung: 'USD' },
+      einmalkosten: 0,
       naechstePreisaenderung: null,
       preisverlauf: [],
       prognose: [],
@@ -697,14 +762,13 @@ describe('Bearbeiten', () => {
     });
 
     it('der erste Preis steht unter „Betrag“, auch wenn ein späterer aktuell ist', () => {
-      const usd = (wert: number) => ({ wert, waehrung: 'USD' });
       const werte = werteAus({
         ...VERTRAG,
-        betrag: usd(20),
+        betrag: 20,
         preise: [
-          { gueltigAb: '2026-01-31', betrag: usd(10), art: 'FRUEHER', automatisch: false },
-          { gueltigAb: '2026-01-01', betrag: usd(20), art: 'AKTUELL', automatisch: false },
-          { gueltigAb: '2027-01-01', betrag: usd(25.5), art: 'ANGEKUENDIGT', automatisch: false },
+          { gueltigAb: '2026-01-31', betrag: 10, art: 'FRUEHER', automatisch: false },
+          { gueltigAb: '2026-01-01', betrag: 20, art: 'AKTUELL', automatisch: false },
+          { gueltigAb: '2027-01-01', betrag: 25.5, art: 'ANGEKUENDIGT', automatisch: false },
         ],
       });
       expect(werte).toMatchObject({
@@ -720,10 +784,10 @@ describe('Bearbeiten', () => {
       const werte = werteAus({
         ...VERTRAG,
         einmalkosten: [
-          { bezeichnung: 'Router', betrag: { wert: 99, waehrung: 'USD' }, faelligAm: '2026-01-15' },
+          { bezeichnung: 'Router', betrag: 99, faelligAm: '2026-01-15' },
           {
             bezeichnung: 'Anschluss',
-            betrag: { wert: 49.9, waehrung: 'USD' },
+            betrag: 49.9,
             faelligAm: '2026-02-01',
           },
         ],
@@ -767,7 +831,7 @@ describe('Bearbeiten', () => {
         ...regel,
         art: 'BETRAG' as const,
         prozent: null,
-        betrag: { wert: 1, waehrung: 'USD' },
+        betrag: 1,
       };
       expect(werteAus({ ...VERTRAG, preissteigerung: betrag }).steigerungswert).toBe('1,00');
     });
@@ -797,6 +861,7 @@ describe('Bearbeiten', () => {
   describe('vorschauAus', () => {
     it('schickt das Formular, leere Werte als null', () => {
       expect(vorschauAus(LEER)).toEqual({
+        waehrung: 'EUR',
         kuendbar: true,
         preise: [],
         anteilProzent: null,
@@ -843,11 +908,11 @@ describe('Bearbeiten', () => {
         ],
       });
       expect(anfrage.preise).toEqual([
-        { gueltigAb: '2027-01-01', betrag: { wert: 19.99, waehrung: 'EUR' } },
-        { gueltigAb: '2027-06-01', betrag: { wert: 25, waehrung: 'EUR' } },
-        { gueltigAb: null, betrag: { wert: 30, waehrung: 'EUR' } },
+        { gueltigAb: '2027-01-01', betrag: 19.99 },
+        { gueltigAb: '2027-06-01', betrag: 25 },
+        { gueltigAb: null, betrag: 30 },
         // Vor dem Beginn: eine Regel über mehrere Felder, die meldet die Vorschau.
-        { gueltigAb: '2026-12-31', betrag: { wert: 15, waehrung: 'EUR' } },
+        { gueltigAb: '2026-12-31', betrag: 15 },
       ]);
       expect(preise).toEqual([0, 1, 2, 5]);
     });
@@ -873,7 +938,7 @@ describe('Bearbeiten', () => {
         { bezeichnung: 'Router', betrag: null, faelligAm: null },
         {
           bezeichnung: 'Anschluss',
-          betrag: { wert: 49, waehrung: 'EUR' },
+          betrag: 49,
           faelligAm: '2026-03-01',
         },
       ]);
@@ -886,7 +951,7 @@ describe('Bearbeiten', () => {
         vorschauFelder(
           [
             fehler('preise[1].gueltigAb'),
-            fehler('preise[3].betrag.waehrung'),
+            fehler('preise[3].betrag'),
             fehler('einmalkosten[0].faelligAm'),
             fehler('laufzeitende'),
             fehler(null),
@@ -909,9 +974,25 @@ describe('Bearbeiten', () => {
       const betrag = (wert: string) =>
         vorschauAus({ ...regel, steigerungsart: 'BETRAG', steigerungswert: wert }).preissteigerung
           ?.betrag;
-      expect(betrag('1,00')).toEqual({ wert: 1, waehrung: 'EUR' });
+      expect(betrag('1,00')).toEqual(1);
       expect(betrag('0')).toBeNull();
       expect(vorschauAus(PFLICHT).preissteigerung).toBeNull();
+    });
+
+    it('rechnet in der gewählten Währung; Beträge mit zu vielen Nachkommastellen fehlen', () => {
+      const isk = {
+        ...PFLICHT,
+        waehrung: 'ISK' as const,
+        betrag: '12.500',
+        preise: [{ gueltigAb: '2028-01-01', betrag: '13.000,5', automatisch: false }],
+        einmalkosten: [{ bezeichnung: 'Kaution', betrag: '0,5', faelligAm: '2027-01-01' }],
+      };
+      const auswahl = vorschauAuswahl(isk);
+      expect(auswahl.anfrage.waehrung).toBe('ISK');
+      expect(auswahl.anfrage.preise).toEqual([{ gueltigAb: '2027-01-01', betrag: 12500 }]);
+      expect(auswahl.anfrage.einmalkosten).toEqual([]);
+      // Fehlt der erste Preis, fehlen alle.
+      expect(vorschauAus({ ...isk, betrag: '12.500,5' }).preise).toEqual([]);
     });
   });
 
@@ -923,7 +1004,8 @@ describe('Bearbeiten', () => {
         bezeichnung: null,
         kategorieId: 'k1',
         vertragsnummer: null,
-        preise: [{ gueltigAb: '2026-01-31', betrag: { wert: 586.8, waehrung: 'USD' } }],
+        waehrung: 'USD',
+        preise: [{ gueltigAb: '2026-01-31', betrag: 586.8 }],
         zahlweise: 'MONATLICH',
         beginn: '2026-01-31',
         zahlungsweg: null,
@@ -949,7 +1031,7 @@ describe('Bearbeiten', () => {
           {
             bezeichnung: 'Anschluss',
             faelligAm: '2026-02-01',
-            betrag: { wert: 49, waehrung: 'USD' },
+            betrag: 49,
           },
         ],
         preissteigerung: {
@@ -973,7 +1055,7 @@ describe('Bearbeiten', () => {
 
     it('übernimmt die Währung des Vertrags, nicht EUR', () => {
       const werte = { ...werteAus(VERTRAG), betrag: '10,00' };
-      expect(anfrageAus(werte, VERTRAG).preise[0].betrag).toEqual({ wert: 10, waehrung: 'USD' });
+      expect(anfrageAus(werte, VERTRAG).preise[0].betrag).toEqual(10);
     });
   });
 });

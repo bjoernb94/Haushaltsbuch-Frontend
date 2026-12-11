@@ -10,9 +10,9 @@ import {
   signal,
 } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Preiszeilenart, VertragVorschauPreisAntwort } from '../../../../core/api/api';
+import { Preiszeilenart, VertragVorschauPreisAntwort, Waehrung } from '../../../../core/api/api';
 import { Chip, ChipTon } from '../../../../shared/chip/chip';
-import { betragText } from '../../../../shared/format/betrag.pipe';
+import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import {
   Abschnitt,
@@ -82,7 +82,12 @@ export class VertragPreisliste {
   readonly werte = input.required<PreisWerte[]>();
   /** Die automatischen Preise des gespeicherten Stands, siehe {@link preisSchluessel}. */
   readonly geladen = input<ReadonlySet<string>>(new Set());
-  readonly waehrung = input.required<string>();
+  /** Zeichen der Währung des Vertrags rechts in den Betragsfeldern, z. B. „€“. */
+  readonly einheit = input.required<string>();
+  /** Platzhalter der Betragsfelder mit den Nachkommastellen der Währung („0,00“, ISK „0“). */
+  readonly platzhalter = input.required<string>();
+  /** Die gewählte Währung (Code), für die Beträge aus der Vorschau. */
+  readonly waehrung = input.required<Waehrung | ''>();
   /** Die Preise der Vorschau, samt der Stufen, die erst das Speichern anlegt. */
   readonly vorschau = input<VertragVorschauPreisAntwort[]>([]);
   readonly fehler = input.required<ReadonlyMap<VertragFeld, string>>();
@@ -131,8 +136,9 @@ export class VertragPreisliste {
   /** Die aktuelle unter den neuen Stufen, als Zeile unter dem Hinweis. */
   protected readonly neuAktuell = computed(() => {
     const preis = this.neueStufen().find(({ art }) => art === 'AKTUELL');
-    return preis
-      ? { gueltigAb: datumText(preis.gueltigAb), betrag: betragEingabe(preis.betrag) }
+    const waehrung = this.waehrung();
+    return preis && waehrung
+      ? { gueltigAb: datumText(preis.gueltigAb), betrag: betragEingabe(preis.betrag, waehrung) }
       : null;
   });
 
@@ -262,7 +268,9 @@ export class VertragPreisliste {
     const zusaetze = eintraege.flatMap(({ eintrag }) => {
       const preis = this.vorschauNachDatum().get(eintrag.gueltigAb);
       const etikett = preis && PREISZEILE_ETIKETT[preis.art];
-      return etikett ? [`${etikett} ${betragText(preis.betrag, this.locale)}`] : [];
+      return etikett && this.waehrung()
+        ? [`${etikett} ${geldText(preis.betrag, this.waehrung(), this.locale)}`]
+        : [];
     });
     return [text, ...zusaetze].join(' · ');
   }

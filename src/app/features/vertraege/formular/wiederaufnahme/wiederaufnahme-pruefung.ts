@@ -5,9 +5,9 @@ import {
   VertragWiederaufnahme,
 } from '../../../../core/api/api';
 import { datumText } from '../../../../shared/format/datum.pipe';
-import { anfragePruefen } from '../../../../core/pruefung/pruefung';
+import { anfragePruefen, nachkommastellenPruefen } from '../../../../core/pruefung/pruefung';
 import { Eingabe } from '../../vertrag.service';
-import { betragLesen, UNLESBAR } from '../vertrag-pruefung';
+import { BETRAG_POSITIV_TEXT, betragLesen, UNLESBAR } from '../vertrag-pruefung';
 
 /** Werte der Felder im Dialog „Wieder aufnehmen“, unverändert wie eingegeben. */
 export interface WiederaufnahmeWerte {
@@ -43,28 +43,32 @@ export function wiederaufnahmeWerte(v: VertragAntwort): WiederaufnahmeWerte {
 }
 
 /**
- * Feldfehler vor dem Absenden, Pfade wie im Backend: die Feldregeln der Anfrage (ADR 0025 im Backend) und ein
- * Betrag, der sich nicht lesen lässt (er fehlte sonst still in der Anfrage). Ob Datum und Laufzeit passen und ob
+ * Feldfehler vor dem Absenden, Pfade wie im Backend: die Feldregeln der Anfrage (ADR 0025 im Backend), ein
+ * Betrag, der sich nicht lesen lässt (er fehlte sonst still in der Anfrage), und einer mit mehr Nachkommastellen,
+ * als die Währung des Vertrags hat (Regel {@code Nachkommastellen} des Vertrags, ISK ohne). Ob Datum und Laufzeit passen und ob
  * ein kündbarer Vertrag eine Verlängerung braucht, prüft nur das Backend (Regeln über mehrere Felder).
  */
 export function wiederaufnahmePruefen(w: WiederaufnahmeWerte, v: VertragAntwort): Feldfehler[] {
-  return [
-    ...anfragePruefen('VertragWiederaufnahme', wiederaufnahmeAnfrage(w, v)),
+  const anfrage = wiederaufnahmeAnfrage(w, v);
+  const fehler = [
+    ...anfragePruefen('VertragWiederaufnahme', anfrage),
     ...(w.betrag.trim() && betragLesen(w.betrag) === null
       ? [{ feld: 'betrag', code: UNLESBAR, parameter: {} }]
       : []),
   ];
+  return fehler.some(({ feld }) => feld === 'betrag')
+    ? fehler
+    : [...fehler, ...nachkommastellenPruefen('betrag', anfrage.betrag ?? null, v.waehrung)];
 }
 
 /**
  * Anfrage aus den Werten. Bei nicht kündbaren Verträgen fehlt die Laufzeit (auch das Laufzeitende,
- * der Dialog zeigt es nicht); der Betrag in der Währung der Preise.
+ * der Dialog zeigt es nicht); der Betrag als Zahl in der Währung des Vertrags.
  */
 export function wiederaufnahmeAnfrage(
   w: WiederaufnahmeWerte,
   v: VertragAntwort,
 ): Eingabe<VertragWiederaufnahme> {
-  const wert = w.betrag.trim() ? betragLesen(w.betrag) : null;
   return {
     version: v.version,
     datum: w.datum || null,
@@ -72,7 +76,7 @@ export function wiederaufnahmeAnfrage(
     verlaengerung: v.kuendbar ? w.verlaengerung || null : null,
     kuendigungsfristMonate:
       v.kuendbar && w.kuendigungsfristMonate ? Number(w.kuendigungsfristMonate) : null,
-    betrag: wert === null ? null : { wert, waehrung: v.betrag.waehrung },
+    betrag: w.betrag.trim() ? betragLesen(w.betrag) : null,
   };
 }
 
@@ -82,8 +86,6 @@ const FELD_ZUM_API_FELD: Readonly<Record<string, WiederaufnahmeFeld>> = {
   laufzeitende: 'laufzeitende',
   kuendigungsfristMonate: 'kuendigungsfristMonate',
   betrag: 'betrag',
-  'betrag.wert': 'betrag',
-  'betrag.waehrung': 'betrag',
 };
 
 /** Das Feld des Dialogs zum Pfad eines Feldfehlers; {@code version} hat keines. */
@@ -107,6 +109,8 @@ export function wiederaufnahmeFehlerText(
       return feld in PFLICHT_TEXT ? PFLICHT_TEXT[feld as keyof typeof PFLICHT_TEXT] : undefined;
     case UNLESBAR:
       return BETRAG_TEXT;
+    case 'Positive':
+      return BETRAG_POSITIV_TEXT;
     case 'NachVertragsende':
       return `Das Datum muss nach dem Vertragsende (${datumText(String(parameter['vertragsende']))}) liegen.`;
     case 'LaufzeitendeBeiEnde':
@@ -119,8 +123,6 @@ export function wiederaufnahmeFehlerText(
       return `Höchstens ${parameter['value']} Monate.`;
     case 'GueltigAbEindeutig':
       return 'Für dieses Datum gibt es schon einen Preis. Trag die Änderung im Tab Preisverlauf ein.';
-    case 'GleicheWaehrung':
-      return 'Der Betrag braucht dieselbe Währung wie die Preise.';
     default:
       return undefined;
   }

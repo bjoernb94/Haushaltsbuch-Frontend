@@ -14,7 +14,11 @@ import {
   VertragVorschauAnfrage,
   VertragVorschauAntwort,
   VertragWiederaufnahme,
+  Waehrung,
 } from '../src/app/core/api/api';
+
+/** Die Währung des Haushalts im Test ({@code GET /api/haushalt}). */
+export const HAUSHALT_WAEHRUNG: Waehrung = 'EUR';
 
 export const KATEGORIEN: VertragKategorieAntwort[] = (
   [
@@ -40,11 +44,8 @@ function kategorie(schluessel: string): VertragKategorieAntwort {
   return KATEGORIEN.find((k) => k.schluessel === schluessel)!;
 }
 
-function betrag(wert: number): Betrag {
-  return { wert, waehrung: 'EUR' };
-}
-
 const VERTRAG_LEER = {
+  waehrung: 'EUR' as Waehrung,
   betragErrechnet: false,
   // Wie zuletzt heute gespeichert: Keine Stufe ist seitdem fällig geworden (ADR 0022).
   preissteigerungBetrachtetBis: new Date().toISOString().slice(0, 10) as string | null,
@@ -67,7 +68,7 @@ const VERTRAG_LEER = {
 
 /** Ein Preis seit Vertragsbeginn, wie bei den meisten Verträgen. */
 function einPreis(wert: number, beginn: string): VertragPreisAntwort[] {
-  return [{ gueltigAb: beginn, betrag: betrag(wert), art: 'AKTUELL', automatisch: false }];
+  return [{ gueltigAb: beginn, betrag: wert, art: 'AKTUELL', automatisch: false }];
 }
 
 const BERECHNET_LEER: Pick<
@@ -104,7 +105,7 @@ const BEISPIELE: BeispielVertrag[] = [
     bezeichnung: 'Kfz-Versicherung',
     kategorie: kategorie('VERSICHERUNG'),
     vertragsnummer: 'KFZ-4711-23',
-    betrag: betrag(586.8),
+    betrag: 586.8,
     preise: einPreis(586.8, '2023-01-01'),
     zahlweise: 'JAEHRLICH',
     zahlungsweg: 'LASTSCHRIFT',
@@ -114,10 +115,10 @@ const BEISPIELE: BeispielVertrag[] = [
     kuendigungsfristMonate: 1,
     berechnet: {
       ...BERECHNET_LEER,
-      einmalkosten: betrag(0),
+      einmalkosten: 0,
       status: 'AKTIV',
-      kostenProMonat: betrag(48.9),
-      kostenImJahr: betrag(586.8),
+      kostenProMonat: 48.9,
+      kostenImJahr: 586.8,
       kuendigung: {
         art: 'KUENDIGEN_BIS',
         dringend: true,
@@ -132,11 +133,11 @@ const BEISPIELE: BeispielVertrag[] = [
     id: 'fitness',
     anbieter: 'Fitnessstudio am Park',
     kategorie: kategorie('MITGLIEDSCHAFTEN'),
-    betrag: betrag(34.9),
+    betrag: 34.9,
     preise: [
-      { gueltigAb: '2025-05-01', betrag: betrag(29.9), art: 'FRUEHER', automatisch: false },
-      { gueltigAb: '2026-01-01', betrag: betrag(34.9), art: 'AKTUELL', automatisch: false },
-      { gueltigAb: '2027-03-01', betrag: betrag(39.9), art: 'ANGEKUENDIGT', automatisch: false },
+      { gueltigAb: '2025-05-01', betrag: 29.9, art: 'FRUEHER', automatisch: false },
+      { gueltigAb: '2026-01-01', betrag: 34.9, art: 'AKTUELL', automatisch: false },
+      { gueltigAb: '2027-03-01', betrag: 39.9, art: 'ANGEKUENDIGT', automatisch: false },
     ],
     zahlweise: 'MONATLICH',
     beginn: '2025-05-01',
@@ -144,11 +145,11 @@ const BEISPIELE: BeispielVertrag[] = [
     kuendigungsfristMonate: 3,
     berechnet: {
       ...BERECHNET_LEER,
-      einmalkosten: betrag(0),
+      einmalkosten: 0,
       status: 'AKTIV',
-      naechstePreisaenderung: { ab: '2027-03-01', betrag: betrag(39.9), art: 'ANGEKUENDIGT' },
-      kostenProMonat: betrag(34.9),
-      kostenImJahr: betrag(418.8),
+      naechstePreisaenderung: { ab: '2027-03-01', betrag: 39.9, art: 'ANGEKUENDIGT' },
+      kostenProMonat: 34.9,
+      kostenImJahr: 418.8,
       kuendigung: {
         art: 'MONATLICH_KUENDBAR',
         dringend: false,
@@ -164,17 +165,17 @@ const BEISPIELE: BeispielVertrag[] = [
     anbieter: 'ARD ZDF Deutschlandradio Beitragsservice',
     bezeichnung: 'Rundfunkbeitrag',
     kategorie: kategorie('GEBUEHREN_BEITRAEGE'),
-    betrag: betrag(55.08),
+    betrag: 55.08,
     preise: einPreis(55.08, '2013-01-15'),
     zahlweise: 'VIERTELJAEHRLICH',
     beginn: '2013-01-15',
     kuendbar: false,
     berechnet: {
       ...BERECHNET_LEER,
-      einmalkosten: betrag(0),
+      einmalkosten: 0,
       status: 'AKTIV',
-      kostenProMonat: betrag(18.36),
-      kostenImJahr: betrag(220.32),
+      kostenProMonat: 18.36,
+      kostenImJahr: 220.32,
       kuendigung: { ...KEINE_KUENDIGUNG, art: 'NICHT_KUENDBAR' },
     },
   },
@@ -183,7 +184,7 @@ const BEISPIELE: BeispielVertrag[] = [
     id: 'kurs',
     anbieter: 'Sprachschule',
     kategorie: kategorie('SONSTIGES'),
-    betrag: betrag(60),
+    betrag: 60,
     preise: einPreis(60, '2026-07-01'),
     zahlweise: 'HALBJAEHRLICH',
     beginn: '2026-07-01',
@@ -191,10 +192,10 @@ const BEISPIELE: BeispielVertrag[] = [
     verlaengerung: 'KEINE',
     berechnet: {
       ...BERECHNET_LEER,
-      einmalkosten: betrag(0),
+      einmalkosten: 0,
       status: 'AKTIV',
-      kostenProMonat: betrag(10),
-      kostenImJahr: betrag(120),
+      kostenProMonat: 10,
+      kostenImJahr: 120,
       kuendigung: { ...KEINE_KUENDIGUNG, art: 'ENDET', zum: '2027-06-30' },
       vertragsende: '2027-06-30',
     },
@@ -205,7 +206,7 @@ const BEISPIELE: BeispielVertrag[] = [
     anbieter: 'Glasfaser Nord',
     bezeichnung: 'Internet',
     kategorie: kategorie('MOBILFUNK_INTERNET'),
-    betrag: betrag(39.99),
+    betrag: 39.99,
     preise: einPreis(39.99, '2027-01-01'),
     zahlweise: 'MONATLICH',
     beginn: '2027-01-01',
@@ -214,10 +215,10 @@ const BEISPIELE: BeispielVertrag[] = [
     kuendigungsfristMonate: 1,
     berechnet: {
       ...BERECHNET_LEER,
-      einmalkosten: betrag(0),
+      einmalkosten: 0,
       status: 'NICHT_BEGONNEN',
-      kostenProMonat: betrag(39.99),
-      kostenImJahr: betrag(0),
+      kostenProMonat: 39.99,
+      kostenImJahr: 0,
       kuendigung: {
         art: 'KUENDIGEN_BIS',
         dringend: false,
@@ -232,17 +233,17 @@ const BEISPIELE: BeispielVertrag[] = [
     id: 'storniert',
     anbieter: 'Streamingdienst',
     kategorie: kategorie('STREAMING_ABOS'),
-    betrag: betrag(12.99),
+    betrag: 12.99,
     preise: einPreis(12.99, '2026-12-01'),
     zahlweise: 'MONATLICH',
     beginn: '2026-12-01',
     gekuendigtZum: '2026-11-30',
     berechnet: {
       ...BERECHNET_LEER,
-      einmalkosten: betrag(0),
+      einmalkosten: 0,
       status: 'STORNIERT',
-      kostenProMonat: betrag(12.99),
-      kostenImJahr: betrag(0),
+      kostenProMonat: 12.99,
+      kostenImJahr: 0,
       kuendigung: { ...KEINE_KUENDIGUNG, art: 'STORNIERT' },
       vertragsende: '2026-11-30',
     },
@@ -252,41 +253,41 @@ const BEISPIELE: BeispielVertrag[] = [
     id: 'app',
     anbieter: 'Software GmbH',
     kategorie: kategorie('SOFTWARE_APPS'),
-    betrag: betrag(5),
+    betrag: 5,
     preise: einPreis(5, '2025-11-15'),
     anteilProzent: 50,
     preissteigerung: {
       art: 'BETRAG',
       prozent: null,
-      betrag: betrag(1),
+      betrag: 1,
       rhythmus: 'JAEHRLICH',
       naechsteAm: '2025-01-01',
     },
     einmalkosten: [
-      { bezeichnung: 'Lizenzschlüssel', betrag: betrag(20), faelligAm: '2025-12-15' },
-      { bezeichnung: 'Einrichtung', betrag: betrag(30), faelligAm: '2026-02-01' },
+      { bezeichnung: 'Lizenzschlüssel', betrag: 20, faelligAm: '2025-12-15' },
+      { bezeichnung: 'Einrichtung', betrag: 30, faelligAm: '2026-02-01' },
     ],
     zahlweise: 'MONATLICH',
     beginn: '2025-11-15',
     berechnet: {
       ...BERECHNET_LEER,
-      eigenerAnteil: { betrag: betrag(2.5), kostenProMonat: betrag(2.5), kostenImJahr: betrag(30) },
-      einmalkosten: betrag(50),
-      naechstePreisaenderung: { ab: '2027-01-01', betrag: betrag(6), art: 'PROGNOSE' },
+      eigenerAnteil: { betrag: 2.5, kostenProMonat: 2.5, kostenImJahr: 30 },
+      einmalkosten: 50,
+      naechstePreisaenderung: { ab: '2027-01-01', betrag: 6, art: 'PROGNOSE' },
       prognose: [
-        { ab: '2027-01-01', betrag: betrag(6) },
-        { ab: '2028-01-01', betrag: betrag(7) },
-        { ab: '2029-01-01', betrag: betrag(8) },
+        { ab: '2027-01-01', betrag: 6 },
+        { ab: '2028-01-01', betrag: 7 },
+        { ab: '2029-01-01', betrag: 8 },
       ],
       preisverlauf: [
-        { ab: '2025-11-15', betrag: betrag(5), art: 'GEZAHLT' },
-        { ab: '2027-01-01', betrag: betrag(6), art: 'PROGNOSE' },
-        { ab: '2028-01-01', betrag: betrag(7), art: 'PROGNOSE' },
-        { ab: '2029-01-01', betrag: betrag(8), art: 'PROGNOSE' },
+        { ab: '2025-11-15', betrag: 5, art: 'GEZAHLT' },
+        { ab: '2027-01-01', betrag: 6, art: 'PROGNOSE' },
+        { ab: '2028-01-01', betrag: 7, art: 'PROGNOSE' },
+        { ab: '2029-01-01', betrag: 8, art: 'PROGNOSE' },
       ],
       status: 'AKTIV',
-      kostenProMonat: betrag(5),
-      kostenImJahr: betrag(60),
+      kostenProMonat: 5,
+      kostenImJahr: 60,
       kuendigung: KEINE_KUENDIGUNG,
     },
   },
@@ -296,7 +297,7 @@ const BEISPIELE: BeispielVertrag[] = [
     anbieter: 'Musterverlag',
     bezeichnung: 'Zeitschriften-Abo',
     kategorie: kategorie('STREAMING_ABOS'),
-    betrag: betrag(9.9),
+    betrag: 9.9,
     preise: einPreis(9.9, '2024-01-05'),
     zahlweise: 'MONATLICH',
     beginn: '2024-01-05',
@@ -307,10 +308,10 @@ const BEISPIELE: BeispielVertrag[] = [
     notiz: 'Kündigung am 20.10.2026 bestätigt',
     berechnet: {
       ...BERECHNET_LEER,
-      einmalkosten: betrag(0),
+      einmalkosten: 0,
       status: 'GEKUENDIGT',
-      kostenProMonat: betrag(9.9),
-      kostenImJahr: betrag(118.8),
+      kostenProMonat: 9.9,
+      kostenImJahr: 118.8,
       kuendigung: { ...KEINE_KUENDIGUNG, art: 'GEKUENDIGT', fristMonate: 1, zum: '2026-12-31' },
       vertragsende: '2026-12-31',
       wiederaufnahme: { fruehestens: '2027-01-01', vorschlag: '2027-01-01' },
@@ -321,20 +322,72 @@ const BEISPIELE: BeispielVertrag[] = [
     id: 'alt',
     anbieter: 'Mobilfunk GmbH',
     kategorie: kategorie('MOBILFUNK_INTERNET'),
-    betrag: betrag(19.99),
+    betrag: 19.99,
     preise: einPreis(19.99, '2024-01-15'),
     zahlweise: 'MONATLICH',
     beginn: '2024-01-15',
     gekuendigtZum: '2026-06-30',
     berechnet: {
       ...BERECHNET_LEER,
-      einmalkosten: betrag(0),
+      einmalkosten: 0,
       status: 'BEENDET',
-      kostenProMonat: betrag(19.99),
-      kostenImJahr: betrag(239.88),
+      kostenProMonat: 19.99,
+      kostenImJahr: 239.88,
       kuendigung: { ...KEINE_KUENDIGUNG, art: 'BEENDET' },
       vertragsende: '2026-06-30',
       wiederaufnahme: { fruehestens: '2026-07-01', vorschlag: '2026-09-01' },
+    },
+  },
+  // In US-Dollar; beginnt erst 2027, damit die Summen gleich bleiben (Umrechnung: #220).
+  {
+    ...VERTRAG_LEER,
+    id: 'usd',
+    waehrung: 'USD',
+    anbieter: 'Cloudspeicher Inc.',
+    bezeichnung: 'Cloud-Speicher 2 TB',
+    kategorie: kategorie('SOFTWARE_APPS'),
+    betrag: 9.99,
+    preise: einPreis(9.99, '2027-01-01'),
+    zahlweise: 'MONATLICH',
+    beginn: '2027-01-01',
+    zahlungsweg: 'KREDITKARTE',
+    berechnet: {
+      ...BERECHNET_LEER,
+      einmalkosten: 0,
+      status: 'NICHT_BEGONNEN',
+      kostenProMonat: 9.99,
+      kostenImJahr: 0,
+      kuendigung: KEINE_KUENDIGUNG,
+    },
+  },
+  // Wie im Design: Währung ohne Nachkommastellen (12.500 ISK). Beendet, damit die Summen gleich bleiben;
+  // lässt sich wieder aufnehmen (Betrag ohne Nachkommastellen).
+  {
+    ...VERTRAG_LEER,
+    id: 'isk',
+    waehrung: 'ISK',
+    anbieter: 'Bílastæði Reykjavík ehf.',
+    bezeichnung: 'Stellplatz Wohnmobil',
+    kategorie: kategorie('SONSTIGES'),
+    vertragsnummer: 'BR-2025-118',
+    betrag: 12500,
+    preise: einPreis(12500, '2025-05-01'),
+    zahlweise: 'MONATLICH',
+    beginn: '2025-05-01',
+    zahlungsweg: 'KREDITKARTE',
+    verlaengerung: 'ZAHLUNGSINTERVALL',
+    kuendigungsfristMonate: 1,
+    gekuendigtZum: '2025-12-31',
+    einmalkosten: [{ bezeichnung: 'Kaution', betrag: 25000, faelligAm: '2025-05-01' }],
+    berechnet: {
+      ...BERECHNET_LEER,
+      einmalkosten: 25000,
+      status: 'BEENDET',
+      kostenProMonat: 12500,
+      kostenImJahr: 0,
+      kuendigung: { ...KEINE_KUENDIGUNG, art: 'BEENDET' },
+      vertragsende: '2025-12-31',
+      wiederaufnahme: { fruehestens: '2026-01-01', vorschlag: '2027-01-01' },
     },
   },
 ];
@@ -350,38 +403,74 @@ function vorbei({ berechnet }: VertragAntwort): boolean {
   return ['BEENDET', 'STORNIERT', 'UNTERBROCHEN'].includes(berechnet.status);
 }
 
-function summeJeWaehrung(betraege: Betrag[]): Betrag[] {
-  const summen = new Map<string, number>();
-  for (const { wert, waehrung } of betraege) {
-    summen.set(waehrung, (summen.get(waehrung) ?? 0) + wert);
-  }
-  return [...summen].map(([waehrung, wert]) => ({ waehrung, wert: Math.round(wert * 100) / 100 }));
+/** Feste Kurse je 1 EUR wie die Beispielkurse im Design; das Backend nimmt die der EZB (ADR 0033). */
+const KURS: Readonly<Record<Waehrung, number>> = {
+  EUR: 1,
+  USD: 1.08,
+  GBP: 0.85,
+  CHF: 0.94,
+  DKK: 7.46,
+  SEK: 11.2,
+  NOK: 11.6,
+  PLN: 4.3,
+  CZK: 25.2,
+  HUF: 395,
+  RON: 4.97,
+  ISK: 150,
+  TRY: 37,
+};
+
+const KURS_VOM = '2026-11-27';
+
+/** In die Währung des Haushalts umgerechnet, ungerundet je Wert; gerundet erst die Summe, wie das Backend. */
+function summe(werte: { wert: number; waehrung: Waehrung }[]): Betrag {
+  const gesamt = werte.reduce(
+    (s, { wert, waehrung }) => s + (wert / KURS[waehrung]) * KURS[HAUSHALT_WAEHRUNG],
+    0,
+  );
+  return { wert: Math.round(gesamt * 100) / 100, waehrung: HAUSHALT_WAEHRUNG };
 }
 
 const JAHR = 2026;
 
 /** Im Jahr fällig, je Vertrag nur der eigene Anteil; gerundet erst die Summe, wie das Backend. */
-function einmalkostenImJahr(vertraege: VertragAntwort[]): Betrag[] {
+function einmalkostenImJahr(vertraege: VertragAntwort[]): Betrag {
   const anteile = vertraege.flatMap((v) =>
     v.einmalkosten
       .filter(({ faelligAm }) => faelligAm.startsWith(`${JAHR}-`))
-      .map(({ betrag }) => ({ ...betrag, wert: (betrag.wert * (v.anteilProzent ?? 100)) / 100 })),
+      .map(({ betrag }) => ({
+        wert: (betrag * (v.anteilProzent ?? 100)) / 100,
+        waehrung: v.waehrung,
+      })),
   );
-  return summeJeWaehrung(anteile);
+  return summe(anteile);
 }
 
 function uebersicht(vertraege: VertragAntwort[]): VertragsuebersichtAntwort {
   const laufend = vertraege.filter(
     (v) => v.berechnet.status === 'AKTIV' || v.berechnet.status === 'GEKUENDIGT',
   );
+  const anteil = (v: VertragAntwort) => v.berechnet.eigenerAnteil ?? v.berechnet;
+  // Umgerechnet, wenn eine Summe einen Betrag aus einer anderen Währung enthält.
+  const umgerechnet =
+    laufend.some((v) => v.waehrung !== HAUSHALT_WAEHRUNG) ||
+    vertraege.some(
+      (v) =>
+        v.waehrung !== HAUSHALT_WAEHRUNG &&
+        (anteil(v).kostenImJahr > 0 ||
+          v.einmalkosten.some(({ faelligAm }) => faelligAm.startsWith(`${JAHR}-`))),
+    );
   return {
     laufendeVertraege: laufend.length,
-    kostenProMonat: summeJeWaehrung(
-      laufend.map((v) => (v.berechnet.eigenerAnteil ?? v.berechnet).kostenProMonat),
+    kostenProMonat: summe(
+      laufend.map((v) => ({ wert: anteil(v).kostenProMonat, waehrung: v.waehrung })),
     ),
-    kostenImJahr: summeJeWaehrung(
-      vertraege.map((v) => (v.berechnet.eigenerAnteil ?? v.berechnet).kostenImJahr),
+    kostenImJahr: summe(
+      vertraege.map((v) => ({ wert: anteil(v).kostenImJahr, waehrung: v.waehrung })),
     ),
+    umgerechnet,
+    unvollstaendig: false,
+    kursVom: umgerechnet ? KURS_VOM : null,
     kostenImJahrMitPrognose: vertraege.some((v) => v.berechnet.kostenImJahrMitPrognose),
     einmalkostenImJahr: einmalkostenImJahr(vertraege),
     hatAnteile: vertraege.some((v) => v.anteilProzent !== null && v.anteilProzent < 100),
@@ -389,10 +478,22 @@ function uebersicht(vertraege: VertragAntwort[]): VertragsuebersichtAntwort {
     jahr: JAHR,
     naechsteKuendigungsfristen: vertraege
       .filter((v) => !vorbei(v))
-      .flatMap(({ id, anbieter, bezeichnung, betrag, zahlweise, berechnet }) => {
+      .flatMap(({ id, anbieter, bezeichnung, betrag, waehrung, zahlweise, berechnet }) => {
         const { art, kuendigenBis, zum, dringend } = berechnet.kuendigung;
+        // Außerhalb eines Vertrags mit Währung, in der des Vertrags (nie umgerechnet).
         return art === 'KUENDIGEN_BIS' && kuendigenBis && zum
-          ? [{ id, anbieter, bezeichnung, betrag, zahlweise, kuendigenBis, zum, dringend }]
+          ? [
+              {
+                id,
+                anbieter,
+                bezeichnung,
+                betrag: { wert: betrag, waehrung },
+                zahlweise,
+                kuendigenBis,
+                zum,
+                dringend,
+              },
+            ]
           : [];
       })
       .slice(0, 5),
@@ -429,7 +530,7 @@ const MONATE_JE_ZAHLUNG = { MONATLICH: 1, VIERTELJAEHRLICH: 3, HALBJAEHRLICH: 6,
 
 interface PreisAnfrage {
   gueltigAb?: string | null;
-  betrag?: Betrag | null;
+  betrag?: number | null;
   automatisch?: boolean | null;
 }
 
@@ -438,8 +539,8 @@ type VorschauPreis = VertragVorschauAntwort['preise'][number];
 /** Ohne Datum oder Betrag ignoriert das Backend die Zeile (Vorschau); beim Speichern ist ein Fehler. */
 function vollstaendig<T extends PreisAnfrage>(
   p: T,
-): p is T & { gueltigAb: string; betrag: Betrag } {
-  return !!p.betrag && !!p.gueltigAb;
+): p is T & { gueltigAb: string; betrag: number } {
+  return p.betrag != null && !!p.gueltigAb;
 }
 
 /**
@@ -468,13 +569,13 @@ function preiseMitArt(preise: (PreisAnfrage & { neu?: boolean })[]): VorschauPre
 }
 
 /** Anteil eines Betrags, kaufmännisch auf Cent gerundet wie das Backend (19,99 € × 50 % = 10,00 €). */
-function anteilVon({ wert, waehrung }: Betrag, prozent: number): Betrag {
-  return { wert: Math.round(wert * prozent + 1e-9) / 100, waehrung };
+function anteilVon(wert: number, prozent: number): number {
+  return Math.round(wert * prozent + 1e-9) / 100;
 }
 
 interface EinmalkostenAnfrage {
   bezeichnung?: string | null;
-  betrag?: Betrag | null;
+  betrag?: number | null;
   faelligAm?: string | null;
 }
 
@@ -482,7 +583,7 @@ interface EinmalkostenAnfrage {
 function vollstaendigeEinmalkosten(zeilen: EinmalkostenAnfrage[]): VertragAntwort['einmalkosten'] {
   return zeilen
     .filter((z): z is VertragAntwort['einmalkosten'][number] =>
-      Boolean(z.bezeichnung?.trim() && z.betrag && z.faelligAm),
+      Boolean(z.bezeichnung?.trim() && z.betrag != null && z.faelligAm),
     )
     .map(({ bezeichnung, betrag, faelligAm }) => ({ bezeichnung, betrag, faelligAm }))
     .sort(
@@ -492,8 +593,10 @@ function vollstaendigeEinmalkosten(zeilen: EinmalkostenAnfrage[]): VertragAntwor
 }
 
 /** Voller Betrag, ohne Anteil; ohne vollständige Zeile `null`. */
-function einmalkostenSumme(zeilen: VertragAntwort['einmalkosten']): Betrag | null {
-  return summeJeWaehrung(zeilen.map(({ betrag }) => betrag))[0] ?? null;
+function einmalkostenSumme(zeilen: VertragAntwort['einmalkosten']): number | null {
+  return zeilen.length
+    ? Math.round(zeilen.reduce((s, { betrag }) => s + betrag, 0) * 100) / 100
+    : null;
 }
 
 const RHYTHMUS_MONATE = {
@@ -528,9 +631,9 @@ function faelligeStufen(
   anfrage: VertragVorschauAnfrage,
   preise: PreisAnfrage[],
   betrachtetBis: string | null,
-): { gueltigAb: string; betrag: Betrag }[] {
+): { gueltigAb: string; betrag: number }[] {
   const regel = anfrage.preissteigerung;
-  const wert = regel?.art === 'PROZENT' ? regel.prozent : regel?.betrag?.wert;
+  const wert = regel?.art === 'PROZENT' ? regel.prozent : regel?.betrag;
   const heute = new Date().toISOString().slice(0, 10);
   const ausgang = preise
     .filter(vollstaendig)
@@ -545,8 +648,8 @@ function faelligeStufen(
     .at(-1)!;
   const bis =
     anfrage.gekuendigtZum && anfrage.gekuendigtZum < heute ? anfrage.gekuendigtZum : heute;
-  const stufen: { gueltigAb: string; betrag: Betrag }[] = [];
-  let preis = ausgang.betrag.wert;
+  const stufen: { gueltigAb: string; betrag: number }[] = [];
+  let preis = ausgang.betrag;
   for (let i = 0; i < 1200; i++) {
     const ab = plusMonate(regel.naechsteAm, i * RHYTHMUS_MONATE[regel.rhythmus]);
     if (ab > bis) {
@@ -557,7 +660,7 @@ function faelligeStufen(
     }
     preis =
       Math.round((regel.art === 'PROZENT' ? preis * (1 + wert / 100) : preis + wert) * 100) / 100;
-    stufen.push({ gueltigAb: ab, betrag: { ...ausgang.betrag, wert: preis } });
+    stufen.push({ gueltigAb: ab, betrag: preis });
   }
   return stufen;
 }
@@ -575,13 +678,13 @@ function prognoseFuer(
   if (!regel?.art || !regel.rhythmus || !regel.naechsteAm || !letzter) {
     return [];
   }
-  const wert = regel.art === 'PROZENT' ? regel.prozent : regel.betrag?.wert;
+  const wert = regel.art === 'PROZENT' ? regel.prozent : regel.betrag;
   if (!wert) {
     return [];
   }
   const heute = new Date().toISOString().slice(0, 10);
   const prognose: Prognosepreis[] = [];
-  let preis = letzter.betrag.wert;
+  let preis = letzter.betrag;
   for (let i = 0; prognose.length < 3 && i < 200; i++) {
     const ab = plusMonate(regel.naechsteAm, i * RHYTHMUS_MONATE[regel.rhythmus]);
     if (anfrage.gekuendigtZum && ab > anfrage.gekuendigtZum) {
@@ -596,7 +699,7 @@ function prognoseFuer(
     }
     preis =
       Math.round((regel.art === 'PROZENT' ? preis * (1 + wert / 100) : preis + wert) * 100) / 100;
-    prognose.push({ ab, betrag: { ...letzter.betrag, wert: preis } });
+    prognose.push({ ab, betrag: preis });
   }
   return prognose;
 }
@@ -633,21 +736,18 @@ function vorschauAntwort(anfrage: VertragVorschauAnfrage): VertragVorschauAntwor
   const prognose = prognoseFuer(anfrage, preise);
   const prozent = anfrage.anteilProzent ?? 100;
   const proMonat =
-    aktuell && anfrage.zahlweise
-      ? {
-          ...aktuell,
-          wert: Math.round((aktuell.wert * 100) / MONATE_JE_ZAHLUNG[anfrage.zahlweise]) / 100,
-        }
+    aktuell !== null && anfrage.zahlweise
+      ? Math.round((aktuell * 100) / MONATE_JE_ZAHLUNG[anfrage.zahlweise]) / 100
       : null;
   return {
     betrag: aktuell,
     preise,
     kostenProMonat: proMonat,
     eigenerAnteil:
-      aktuell && prozent < 100
+      aktuell !== null && prozent < 100
         ? {
             betrag: anteilVon(aktuell, prozent),
-            kostenProMonat: proMonat && anteilVon(proMonat, prozent),
+            kostenProMonat: proMonat === null ? null : anteilVon(proMonat, prozent),
           }
         : null,
     einmalkosten: einmalkostenSumme(vollstaendigeEinmalkosten(anfrage.einmalkosten ?? [])),
@@ -705,7 +805,7 @@ function ausAnfrage(
     automatisch:
       !!p.automatisch &&
       !!bisher?.preise.some(
-        (b) => b.automatisch && b.gueltigAb === p.gueltigAb && b.betrag.wert === p.betrag.wert,
+        (b) => b.automatisch && b.gueltigAb === p.gueltigAb && b.betrag === p.betrag,
       ),
   }));
   const heute = new Date().toISOString().slice(0, 10);
@@ -726,7 +826,7 @@ function ausAnfrage(
     art: preis.art,
     automatisch: preis.automatisch,
   }));
-  const { wert, waehrung } = aktuell!;
+  const wert = aktuell!;
   const proJahr = Math.round((wert * 1200) / MONATE_JE_ZAHLUNG[anfrage.zahlweise]) / 100;
   const prozent = anfrage.anteilProzent ?? 100;
   const einmalkosten = vollstaendigeEinmalkosten(anfrage.einmalkosten);
@@ -754,10 +854,10 @@ function ausAnfrage(
       ...BERECHNET_LEER,
       aktuellerBeginn: letzte ? plusTage(letzte.bis, 1) : anfrage.beginn,
       wiederaufnahme: null,
-      einmalkosten: einmalkostenSumme(einmalkosten) ?? { wert: 0, waehrung },
+      einmalkosten: einmalkostenSumme(einmalkosten) ?? 0,
       status: statusFuer(anfrage),
-      kostenProMonat: { wert: Math.round((proJahr * 100) / 12) / 100, waehrung },
-      kostenImJahr: { wert: proJahr, waehrung },
+      kostenProMonat: Math.round((proJahr * 100) / 12) / 100,
+      kostenImJahr: proJahr,
       naechstePreisaenderung,
       prognose,
       vertragsende: vertragsendeFuer(anfrage),
@@ -766,24 +866,17 @@ function ausAnfrage(
       eigenerAnteil: eigenerAnteil && {
         betrag: eigenerAnteil.betrag,
         kostenProMonat: eigenerAnteil.kostenProMonat!,
-        kostenImJahr: anteilVon({ wert: proJahr, waehrung }, prozent),
+        kostenImJahr: anteilVon(proJahr, prozent),
       },
       kuendigung: vorschau(anfrage),
     },
   };
 }
 
-/** Wie das Backend: `""` bei Enum und Datum sowie `{ wert: null }` sind nicht lesbar. */
+/** Wie das Backend: `""` bei Enum und Datum ist nicht lesbar. */
 function nichtLesbar(anfrage: Record<string, unknown>): boolean {
-  const zeilen = [
-    ...((anfrage['preise'] ?? []) as { betrag: { wert: unknown } | null }[]),
-    ...((anfrage['einmalkosten'] ?? []) as { betrag: { wert: unknown } | null }[]),
-  ];
-  return (
-    zeilen.some(({ betrag }) => betrag?.wert === null) ||
-    ['kategorieId', 'zahlweise', 'zahlungsweg', 'beginn', 'laufzeitende'].some(
-      (feld) => anfrage[feld] === '',
-    )
+  return ['kategorieId', 'zahlweise', 'zahlungsweg', 'beginn', 'laufzeitende'].some(
+    (feld) => anfrage[feld] === '',
   );
 }
 
@@ -794,6 +887,12 @@ function feldfehler(anfrage: VertragAnfrage): Feldfehler[] {
   if (!anfrage.anbieter?.trim()) melden('anbieter', 'NotNull');
   if ((anfrage.bezeichnung?.length ?? 0) > 200) melden('bezeichnung', 'Size', { max: 200 });
   if (!anfrage.kategorieId) melden('kategorieId', 'NotNull');
+  if (!anfrage.waehrung) melden('waehrung', 'NotNull');
+  // Wie die Regel Nachkommastellen des Backends: so viele, wie die Währung hat (ISK keine).
+  const stellen = anfrage.waehrung === 'ISK' ? 0 : 2;
+  const zuGenau = (wert: number) =>
+    Math.round(wert * 10 ** stellen) / 10 ** stellen !== wert &&
+    Math.round(wert * 100) / 100 === wert;
   if (anfrage.kategorieId === 'unbekannt') melden('kategorieId', 'Unbekannt');
   if (!anfrage.zahlweise) melden('zahlweise', 'NotNull');
   if (!anfrage.beginn) melden('beginn', 'NotNull');
@@ -802,12 +901,14 @@ function feldfehler(anfrage: VertragAnfrage): Feldfehler[] {
   }
   const daten = new Set<string>();
   (anfrage.preise ?? []).forEach(({ gueltigAb, betrag }, i) => {
-    if (!betrag) {
+    if (betrag == null) {
       melden(`preise[${i}].betrag`, 'NotNull');
-    } else if (betrag.wert <= 0) {
-      melden(`preise[${i}].betrag`, 'PositiverBetrag');
-    } else if (Math.round(betrag.wert * 100) / 100 !== betrag.wert) {
-      melden(`preise[${i}].betrag.wert`, 'Digits', { integer: 17, fraction: 2 });
+    } else if (betrag <= 0) {
+      melden(`preise[${i}].betrag`, 'Positive');
+    } else if (Math.round(betrag * 100) / 100 !== betrag) {
+      melden(`preise[${i}].betrag`, 'Digits', { integer: 17, fraction: 2 });
+    } else if (zuGenau(betrag)) {
+      melden(`preise[${i}].betrag`, 'Nachkommastellen', { stellen });
     }
     if (!gueltigAb) {
       melden(`preise[${i}].gueltigAb`, 'NotNull');
@@ -833,16 +934,21 @@ function feldfehler(anfrage: VertragAnfrage): Feldfehler[] {
       melden('preissteigerung.prozent', 'DecimalMax', { value: '100' });
     }
     if (regel.art === 'BETRAG' && !regel.betrag) melden('preissteigerung.betrag', 'PassenderWert');
+    if (regel.art === 'BETRAG' && regel.betrag && zuGenau(regel.betrag)) {
+      melden('preissteigerung.betrag', 'Nachkommastellen', { stellen });
+    }
   }
   if (!anfrage.einmalkosten) {
     melden('einmalkosten', 'NotNull');
   }
   (anfrage.einmalkosten ?? []).forEach(({ bezeichnung, betrag, faelligAm }, i) => {
     if (!bezeichnung?.trim()) melden(`einmalkosten[${i}].bezeichnung`, 'NotNull');
-    if (!betrag) {
+    if (betrag == null) {
       melden(`einmalkosten[${i}].betrag`, 'NotNull');
-    } else if (betrag.wert <= 0) {
-      melden(`einmalkosten[${i}].betrag`, 'PositiverBetrag');
+    } else if (betrag <= 0) {
+      melden(`einmalkosten[${i}].betrag`, 'Positive');
+    } else if (zuGenau(betrag)) {
+      melden(`einmalkosten[${i}].betrag`, 'Nachkommastellen', { stellen });
     }
     if (!faelligAm) melden(`einmalkosten[${i}].faelligAm`, 'NotNull');
   });
@@ -899,6 +1005,12 @@ function wiederaufnehmen(
   }
   if (bisher.kuendbar && !anfrage.verlaengerung) {
     return { status: 400, felder: [{ feld: 'verlaengerung', code: 'NotNull', parameter: {} }] };
+  }
+  if (anfrage.betrag != null && bisher.waehrung === 'ISK' && !Number.isInteger(anfrage.betrag)) {
+    return {
+      status: 400,
+      felder: [{ feld: 'betrag', code: 'Nachkommastellen', parameter: { stellen: 0 } }],
+    };
   }
   const heute = new Date().toISOString().slice(0, 10);
   const luecke = plusTage(ende, 1) < anfrage.datum;

@@ -61,11 +61,14 @@ export class WiederaufnahmeFelder {
   protected readonly fruehestens = computed(() =>
     datumText(this.vertrag().berechnet.wiederaufnahme?.fruehestens ?? null),
   );
-  protected readonly waehrung = computed(() =>
-    waehrungZeichen(this.vertrag().betrag.waehrung, this.locale),
+  /** Zeichen der Währung des Vertrags rechts im Feld. */
+  protected readonly einheit = computed(() =>
+    waehrungZeichen(this.vertrag().waehrung, this.locale),
   );
   /** Der aktuelle Betrag; wer nichts einträgt, behält ihn. */
-  protected readonly platzhalter = computed(() => betragEingabe(this.vertrag().betrag));
+  protected readonly platzhalter = computed(() =>
+    betragEingabe(this.vertrag().betrag, this.vertrag().waehrung),
+  );
   protected readonly fristen = computed(() => fristenMit(this.vertrag().kuendigungsfristMonate));
 
   protected fehlerText(feld: WiederaufnahmeFeld): string | null {

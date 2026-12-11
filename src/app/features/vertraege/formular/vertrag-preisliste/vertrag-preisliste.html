@@ -18,17 +18,20 @@
       />
     </div>
     <div class="feld">
-      <label [for]="erstId('betrag')">Betrag in {{ waehrung() }} *</label>
-      <input
-        [id]="erstId('betrag')"
-        type="text"
-        inputmode="decimal"
-        placeholder="0,00"
-        [value]="betrag()"
-        (input)="betragEingabe($event)"
-        [attr.aria-invalid]="!!ersterFehler()"
-        [attr.aria-describedby]="ersterFehler() ? erstId('fehler') : null"
-      />
+      <label [for]="erstId('betrag')">Betrag *</label>
+      <div class="mit-einheit">
+        <input
+          [id]="erstId('betrag')"
+          type="text"
+          inputmode="decimal"
+          [placeholder]="platzhalter()"
+          [value]="betrag()"
+          (input)="betragEingabe($event)"
+          [attr.aria-invalid]="!!ersterFehler()"
+          [attr.aria-describedby]="ersterFehler() ? erstId('fehler') : null"
+        />
+        <span class="einheit" aria-hidden="true">{{ einheit() }}</span>
+      </div>
     </div>
     <!-- Hält die Spalte von „Entfernen“ frei, damit die Felder unter denen der übrigen Zeilen stehen. -->
     <span aria-hidden="true"></span>
@@ -120,14 +123,17 @@
         />
       </div>
       <div class="feld">
-        <label [for]="idPrefix() + '-preise-neu-betrag'">Betrag in {{ waehrung() }}</label>
-        <input
-          [id]="idPrefix() + '-preise-neu-betrag'"
-          type="text"
-          readonly
-          [value]="preis.betrag"
-          [attr.aria-describedby]="idPrefix() + '-preise-neu-hinweis'"
-        />
+        <label [for]="idPrefix() + '-preise-neu-betrag'">Betrag</label>
+        <div class="mit-einheit">
+          <input
+            [id]="idPrefix() + '-preise-neu-betrag'"
+            type="text"
+            readonly
+            [value]="preis.betrag"
+            [attr.aria-describedby]="idPrefix() + '-preise-neu-hinweis'"
+          />
+          <span class="einheit" aria-hidden="true">{{ einheit() }}</span>
+        </div>
       </div>
       <!-- Hält die Spalte von „Entfernen“ frei, wie in der ersten Zeile. -->
       <span aria-hidden="true"></span>
@@ -157,17 +163,20 @@
       />
     </div>
     <div class="feld">
-      <label [for]="id(i, 'betrag')">Betrag in {{ waehrung() }} *</label>
-      <input
-        [id]="id(i, 'betrag')"
-        type="text"
-        inputmode="decimal"
-        placeholder="0,00"
-        formControlName="betrag"
-        [attr.aria-invalid]="!!fehlerText(i, 'betrag')"
-        [attr.aria-describedby]="beschreibung(i)"
-        (input)="geaendert.emit({ index: i, feld: 'betrag' })"
-      />
+      <label [for]="id(i, 'betrag')">Betrag *</label>
+      <div class="mit-einheit">
+        <input
+          [id]="id(i, 'betrag')"
+          type="text"
+          inputmode="decimal"
+          [placeholder]="platzhalter()"
+          formControlName="betrag"
+          [attr.aria-invalid]="!!fehlerText(i, 'betrag')"
+          [attr.aria-describedby]="beschreibung(i)"
+          (input)="geaendert.emit({ index: i, feld: 'betrag' })"
+        />
+        <span class="einheit" aria-hidden="true">{{ einheit() }}</span>
+      </div>
     </div>
     <button
       type="button"

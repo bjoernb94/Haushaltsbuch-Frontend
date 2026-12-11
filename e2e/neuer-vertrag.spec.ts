@@ -18,9 +18,9 @@ async function pflichtfelderFuellen(page: Page, anbieter = 'Neuer Anbieter') {
   await page.getByLabel('Anbieter *').fill(anbieter);
   await page.getByLabel('Kategorie *').selectOption({ label: 'Versicherung' });
   await tab(page, 'Kosten');
-  await page.getByLabel('Betrag ab Vertragsbeginn in € *').fill('19,99');
+  await page.getByLabel('Betrag ab Vertragsbeginn *').fill('19,99');
   await page.getByLabel('Zahlweise *').selectOption({ label: 'monatlich' });
-  await page.getByLabel('Vertragsbeginn *').fill('2026-01-01');
+  await page.getByLabel('Vertragsbeginn *', { exact: true }).fill('2026-01-01');
 }
 
 /** Bis 900 px heißt der Knopf in der Leiste oben „Sichern“. */
@@ -143,7 +143,8 @@ test.describe('Neuer Vertrag', () => {
       bezeichnung: 'Mein Vertrag',
       kategorieId: 'kategorie-2',
       vertragsnummer: 'V-1',
-      preise: [{ gueltigAb: '2026-01-01', betrag: { wert: 19.99, waehrung: 'EUR' } }],
+      waehrung: 'EUR',
+      preise: [{ gueltigAb: '2026-01-01', betrag: 19.99 }],
       zahlweise: 'MONATLICH',
       beginn: '2026-01-01',
       zahlungsweg: 'PAYPAL',
@@ -384,7 +385,7 @@ test.describe('Neuer Vertrag', () => {
         });
         await page.goto('/vertraege/neu');
         await pflichtfelderFuellen(page);
-        const betrag = page.getByLabel('Betrag ab Vertragsbeginn in € *');
+        const betrag = page.getByLabel('Betrag ab Vertragsbeginn *');
         await betrag.fill(eingabe);
         await page.getByRole('button', { name: 'Vertrag speichern' }).click();
         await expect(page.getByRole('alert')).toHaveText('Bitte prüfe die markierten Felder.');
@@ -401,7 +402,7 @@ test.describe('Neuer Vertrag', () => {
       await backendSimulieren(page, { angemeldet: true });
       await page.goto('/vertraege/neu');
       await pflichtfelderFuellen(page);
-      const betrag = page.getByLabel('Betrag ab Vertragsbeginn in € *');
+      const betrag = page.getByLabel('Betrag ab Vertragsbeginn *');
       await betrag.fill('0');
       await betrag.blur();
       await expect(betrag).toHaveAttribute('aria-invalid', 'true');
@@ -468,11 +469,53 @@ test.describe('Neuer Vertrag', () => {
     await page.goto('/vertraege/neu');
 
     await expect(page.getByRole('alert')).toHaveText(
-      'Die Kategorien konnten nicht geladen werden. Der Server ist gerade nicht erreichbar.',
+      'Das Formular konnte nicht geladen werden. Der Server ist gerade nicht erreichbar.',
     );
     await expect(page.getByLabel('Anbieter *')).toHaveCount(0);
     await page.getByRole('button', { name: 'Erneut versuchen' }).click();
     await expect(page.getByLabel('Kategorie *')).toBeVisible();
+  });
+
+  test('Währung: mit der des Haushalts vorbelegt, Einheit und Nachkommastellen folgen der Auswahl', async ({
+    page,
+  }) => {
+    await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
+    await page.goto('/vertraege/neu');
+    await pflichtfelderFuellen(page);
+    const waehrung = page.getByLabel('Währung *');
+    await expect(waehrung).toHaveValue('EUR');
+    const betrag = page.getByLabel('Betrag ab Vertragsbeginn *');
+    const einheit = page.locator('.feld').filter({ has: betrag }).locator('.einheit');
+    await expect(einheit).toHaveText('€');
+    await expect(betrag).toHaveAttribute('placeholder', '0,00');
+
+    await waehrung.selectOption({ label: 'ISK – Isländische Krone' });
+    await expect(einheit).toHaveText('ISK');
+    await expect(betrag).toHaveAttribute('placeholder', '0');
+    await page.getByRole('button', { name: 'Vertrag speichern' }).click();
+    // Der Betrag steht auch als erste Zeile im Tab Preisverlauf, mit demselben Fehler.
+    await expect(
+      page.getByText('Bitte ohne Nachkommastellen eingeben, z. B. 12.500.').first(),
+    ).toBeVisible();
+
+    await betrag.fill('12.500');
+    const anfrage = await speichernUndAnfrageLesen(page);
+    expect(anfrage).toMatchObject({
+      waehrung: 'ISK',
+      preise: [{ gueltigAb: '2026-01-01', betrag: 12500 }],
+    });
+  });
+
+  test('Währung des Haushalts nicht ladbar: Hinweis und erneuter Versuch', async ({ page }) => {
+    await backendSimulieren(page, { angemeldet: true });
+    await page.route('/api/haushalt', (route) => route.abort(), { times: 1 });
+    await page.goto('/vertraege/neu');
+    await expect(page.getByRole('alert')).toHaveText(
+      'Das Formular konnte nicht geladen werden. Der Server ist gerade nicht erreichbar.',
+    );
+    await page.getByRole('button', { name: 'Erneut versuchen' }).click();
+    await tab(page, 'Kosten');
+    await expect(page.getByLabel('Währung *')).toHaveValue('EUR');
   });
 
   test.describe('Vorschau des Kündigungstermins', () => {
@@ -610,19 +653,19 @@ test.describe('Neuer Vertrag', () => {
       'Vertragsbeginn, änderbar unter „Kosten“.',
     );
     await expect(erste.getByRole('button', { name: /entfernen/ })).toHaveCount(0);
-    await expect(erste.getByLabel('Betrag in € *')).toHaveValue('19,99');
-    await erste.getByLabel('Betrag in € *').fill('9,99');
+    await expect(erste.getByLabel('Betrag *')).toHaveValue('19,99');
+    await erste.getByLabel('Betrag *').fill('9,99');
     await page.getByRole('button', { name: 'Preis hinzufügen' }).click();
     const zeile = page.locator('.preis:not(.erster)');
     await zeile.getByLabel('Gilt ab *').fill('2026-07-01');
-    await zeile.getByLabel('Betrag in € *').fill('19,99');
+    await zeile.getByLabel('Betrag *').fill('19,99');
     await expect(zeile.getByLabel('Gilt ab *')).toHaveValue('2026-07-01');
     await tab(page, 'Kosten');
-    await expect(page.getByLabel('Betrag ab Vertragsbeginn in € *')).toHaveValue('9,99');
+    await expect(page.getByLabel('Betrag ab Vertragsbeginn *')).toHaveValue('9,99');
     await expect(page.getByText(/Aktuell: 19,99\s€ seit 01\.07\.2026/)).toBeVisible();
     expect((await speichernUndAnfrageLesen(page)).preise).toEqual([
-      { gueltigAb: '2026-01-01', betrag: { wert: 9.99, waehrung: 'EUR' } },
-      { gueltigAb: '2026-07-01', betrag: { wert: 19.99, waehrung: 'EUR' } },
+      { gueltigAb: '2026-01-01', betrag: 9.99 },
+      { gueltigAb: '2026-07-01', betrag: 19.99 },
     ]);
   });
 
@@ -633,8 +676,8 @@ test.describe('Neuer Vertrag', () => {
     await backendSimulieren(page, { angemeldet: true });
     await page.goto('/vertraege/neu');
     await pflichtfelderFuellen(page);
-    await page.getByLabel('Betrag ab Vertragsbeginn in € *').fill('100');
-    await page.getByLabel('Vertragsbeginn *').fill(`${jahr - 5}-01-01`);
+    await page.getByLabel('Betrag ab Vertragsbeginn *').fill('100');
+    await page.getByLabel('Vertragsbeginn *', { exact: true }).fill(`${jahr - 5}-01-01`);
     await tab(page, 'Preisverlauf');
     await page.getByRole('switch', { name: 'Preis steigt regelmäßig' }).check();
     const termin = page.getByLabel('Erste Erhöhung am *');
@@ -649,16 +692,14 @@ test.describe('Neuer Vertrag', () => {
     await expect(fest.getByLabel(/^Gilt ab/)).toHaveValue(`01.01.${jahr}`);
     await expect(fest.getByLabel(/^Gilt ab/)).toHaveAccessibleDescription(hinweis);
     await expect(fest.locator('.etikett')).toHaveText(['aktuell', 'automatisch']);
-    await expect(fest.getByLabel('Betrag in €')).toHaveValue('110,40');
-    await expect(fest.getByLabel('Betrag in €')).not.toBeEditable();
+    await expect(fest.getByLabel('Betrag', { exact: true })).toHaveValue('110,40');
+    await expect(fest.getByLabel('Betrag', { exact: true })).not.toBeEditable();
     await expect(fest.getByRole('button')).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'Preisverlauf' })).toHaveCount(0);
     await expect(page.locator('.preis:not(.erster)')).toHaveCount(0);
 
     const anfrage = await speichernUndAnfrageLesen(page);
-    expect(anfrage.preise).toEqual([
-      { gueltigAb: `${jahr - 5}-01-01`, betrag: { wert: 100, waehrung: 'EUR' } },
-    ]);
+    expect(anfrage.preise).toEqual([{ gueltigAb: `${jahr - 5}-01-01`, betrag: 100 }]);
     expect(anfrage.preissteigerung).toMatchObject({ naechsteAm: `${jahr - 4}-01-01` });
 
     await expect(page).toHaveURL(/\/vertraege$/);
@@ -677,7 +718,7 @@ test.describe('Neuer Vertrag', () => {
     await backendSimulieren(page, { angemeldet: true });
     await page.goto('/vertraege/neu');
     await pflichtfelderFuellen(page);
-    const anteil = page.getByLabel('Mein Anteil in %');
+    const anteil = page.getByLabel('Mein Anteil');
     await anteil.fill('50');
     await expect(page.getByRole('status').filter({ hasText: 'Dein Anteil' })).toHaveText(
       /Dein Anteil:\s*50 % von 19,99\s€ = 10,00\s€ monatlich/,
@@ -704,13 +745,13 @@ test.describe('Neuer Vertrag', () => {
       ).toBeVisible();
       const tabs = page.getByRole('tablist', { name: 'Bereiche des Vertrags' }).getByRole('tab');
       await expect(tabs).toHaveText(['Allgemein', 'Kosten', 'Preisverlauf', 'Laufzeit']);
-      await expect(page.getByLabel('Betrag ab Vertragsbeginn in € *')).toBeHidden();
+      await expect(page.getByLabel('Betrag ab Vertragsbeginn *')).toBeHidden();
 
       await tabs.first().focus();
       await page.keyboard.press('ArrowRight');
       await expect(tabs.nth(1)).toBeFocused();
       await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
-      await expect(page.getByLabel('Betrag ab Vertragsbeginn in € *')).toBeVisible();
+      await expect(page.getByLabel('Betrag ab Vertragsbeginn *')).toBeVisible();
       await expect(page.getByLabel('Anbieter *')).toBeHidden();
     });
 
@@ -733,7 +774,7 @@ test.describe('Neuer Vertrag', () => {
         'aria-selected',
         'true',
       );
-      await expect(page.getByLabel('Betrag ab Vertragsbeginn in € *')).toBeFocused();
+      await expect(page.getByLabel('Betrag ab Vertragsbeginn *')).toBeFocused();
     });
 
     test('die Zusammenfassung folgt den Eingaben', async ({ page }) => {
@@ -754,15 +795,12 @@ test.describe('Neuer Vertrag', () => {
       await expect(zusammenfassung).toContainText('Nächste PreisänderungKeine bekannt');
       await expect(zusammenfassung).toContainText('EinmalkostenKeine');
 
-      await page.getByLabel('Mein Anteil in %').fill('50');
+      await page.getByLabel('Mein Anteil').fill('50');
       await expect(zusammenfassung).toContainText('Pro Monat19,99 €, dein Anteil 10,00 €');
       await page.getByRole('button', { name: 'Einmalkosten hinzufügen' }).click();
       await expect(zusammenfassung).toContainText('EinmalkostenNoch offen');
       await page.getByLabel('Wofür *').fill('Anschluss');
-      await page
-        .locator('app-vertrag-einmalkosten-zeilen')
-        .getByLabel('Betrag in € *')
-        .fill('49,90');
+      await page.locator('app-vertrag-einmalkosten-zeilen').getByLabel('Betrag *').fill('49,90');
       await page.getByLabel('Fällig am *').fill('2027-01-15');
       await expect(zusammenfassung).toContainText('Einmalkosten49,90 €');
       await tab(page, 'Preisverlauf');

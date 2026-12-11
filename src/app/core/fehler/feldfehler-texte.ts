@@ -53,8 +53,18 @@ const TEXTE: Readonly<Record<RegelCode, (p: Parameter) => string>> = {
       : `Höchstens ${p['fraction']} Nachkommastellen.`,
   PlausiblesDatum: (p) =>
     `Bitte gib ein Datum zwischen dem ${datum(p['von'])} und dem ${datum(p['bis'])} ein.`,
-  PositiverBetrag: () => 'Der Betrag muss größer als 0 sein.',
+  // Ein Feldcode bedeutet app-weit dieselbe Regel, nicht nur bei Beträgen.
+  Positive: () => 'Der Wert muss größer als 0 sein.',
   ErlaubteWaehrung: () => 'Diese Währung ist nicht möglich.',
+};
+
+/** Codes von Regeln des Objekts, die mehr als ein Formular kennt (nicht in {@code x-regeln}). */
+const WEITERE_TEXTE: Readonly<Record<string, (p: Parameter) => string>> = {
+  // stellen: die der Währung (ISK 0); mehr als 2 lehnt schon Digits ab.
+  Nachkommastellen: (p) =>
+    Number(p['stellen']) === 0
+      ? 'Bitte ohne Nachkommastellen eingeben, z. B. 12.500.'
+      : `Höchstens ${p['stellen']} Nachkommastellen.`,
 };
 
 function istRegelCode(code: string): code is RegelCode {
@@ -70,5 +80,8 @@ export function feldfehlerText({
   code,
   parameter,
 }: Pick<Feldfehler, 'code' | 'parameter'>): string {
-  return istRegelCode(code) ? TEXTE[code](parameter ?? {}) : ALLGEMEIN;
+  if (istRegelCode(code)) {
+    return TEXTE[code](parameter ?? {});
+  }
+  return Object.hasOwn(WEITERE_TEXTE, code) ? WEITERE_TEXTE[code](parameter ?? {}) : ALLGEMEIN;
 }

@@ -233,7 +233,6 @@ describe('RegistrierungSeite', () => {
       passwort: 'Geheim12!',
       name: 'Muster',
       vorname: 'Max',
-      komponenten: ['PORTFOLIO'],
     });
     expect(router.navigateByUrl).toHaveBeenCalledWith('/start');
   });

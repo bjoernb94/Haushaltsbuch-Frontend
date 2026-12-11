@@ -113,6 +113,25 @@ export const SZENARIEN: Record<string, Szenario> = {
       await page.getByLabel('Rhythmus').waitFor();
     },
   },
+  'vertrag-neu-kosten': {
+    beschreibung: 'Formular „Neuer Vertrag“, Tab Kosten: Währung neben dem Betrag auf einer Höhe',
+    pfad: '/vertraege/neu',
+    schritte: async (page) => {
+      await page.getByRole('tab', { name: /^Kosten/ }).click();
+      await page.getByLabel('Währung *').waitFor();
+    },
+  },
+  'vertrag-bearbeiten-isk': {
+    beschreibung: 'Vertrag in ISK bearbeiten, Tab Kosten: Hinweis an „Währung“, Einheit im Feld',
+    pfad: '/vertraege/isk/bearbeiten',
+    schritte: async (page) => {
+      await page
+        .getByRole('tablist', { name: 'Bereiche des Vertrags' })
+        .getByRole('tab', { name: /^Kosten/ })
+        .click();
+      await page.getByText('Beträge werden nicht umgerechnet.').waitFor();
+    },
+  },
   'vertrag-geloescht': {
     beschreibung: 'Erfolgs-Toast nach dem Löschen',
     // Über die Details: Das Menü „…“ der Zeile gibt es bis 900 px nicht.

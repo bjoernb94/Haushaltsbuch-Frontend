@@ -46,7 +46,8 @@ test.describe('Seite Verträge', () => {
       'Beendet',
       'Storniert',
     ]) {
-      await expect(page.getByText(badge, { exact: true })).toBeVisible();
+      // Manche Arten haben mehrere Beispielverträge (z. B. „Beendet“ auch in ISK).
+      await expect(page.getByText(badge, { exact: true }).first()).toBeVisible();
     }
     for (const laufzeit of [
       'Seit 01.01.2023',
@@ -54,7 +55,7 @@ test.describe('Seite Verträge', () => {
       'Beginnt am 01.01.2027',
       'Storniert, Beginn wäre 01.12.2026',
     ]) {
-      await expect(page.getByText(laufzeit, { exact: true })).toBeVisible();
+      await expect(page.getByText(laufzeit, { exact: true }).first()).toBeVisible();
     }
     await expect(page.getByText('Nächste Abbuchung')).toHaveCount(0);
     // Die Hinweise stehen hinter Info-Knöpfen, nicht als Zeilen unter den Zahlen.
@@ -119,6 +120,28 @@ test.describe('Seite Verträge', () => {
 
     await page.goto('/vertraege/kfz?tab=kosten');
     await expect(page.getByText('Keine Einmalkosten hinterlegt.')).toBeVisible();
+  });
+
+  test('Vertrag in ISK: Beträge ohne Nachkommastellen, Zeile „Währung“ nur bei fremder Währung', async ({
+    page,
+  }) => {
+    await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
+    await page.goto('/vertraege');
+    const zeile = page.locator('app-vertrag-zeile').filter({ hasText: 'Stellplatz Wohnmobil' });
+    await expect(zeile.locator('.betrag')).toHaveText(/^12\.500\sISK$/);
+
+    await page.goto('/vertraege/isk?tab=kosten');
+    const panel = page.getByRole('complementary', { name: 'Stellplatz Wohnmobil' });
+    await expect(panel.getByRole('tabpanel')).toContainText('WährungISK – Isländische Krone');
+    await expect(panel.getByRole('tabpanel')).toContainText(
+      /Aktueller Betrag\s*12\.500\sISK monatlich/,
+    );
+    await expect(panel.locator('app-vertrag-einmalkosten')).toContainText(/Gesamt 25\.000\sISK/);
+
+    await page.goto('/vertraege/kfz?tab=kosten');
+    await expect(
+      page.getByRole('complementary', { name: 'Kfz-Versicherung' }).getByRole('tabpanel'),
+    ).not.toContainText('Währung');
   });
 
   test('Preissteigerung: Chip mit Prognose, Diagramm und Regel im Tab Preisverlauf', async ({

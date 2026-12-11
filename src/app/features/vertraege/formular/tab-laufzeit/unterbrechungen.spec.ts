@@ -11,8 +11,6 @@ import { VertragSpeichern } from '../vertrag-pruefung';
 // Unterbrechungen im Formular „Vertrag bearbeiten“: entfernen erst beim Sichern, bis dahin
 // rückgängig zu machen; die Vorschau rechnet mit den verbleibenden.
 
-const EUR = (wert: number) => ({ wert, waehrung: 'EUR' });
-
 const SOMMER = { id: 'u1', von: '2025-06-01', bis: '2025-08-31', art: 'KUENDIGUNG' } as const;
 const WINTER = { id: 'u2', von: '2025-12-01', bis: '2026-01-31', art: 'KUENDIGUNG' } as const;
 
@@ -20,12 +18,13 @@ const VERTRAG: VertragAntwort = {
   id: 'v1',
   version: 3,
   anbieter: 'Musikdienst',
+  waehrung: 'EUR',
   bezeichnung: null,
   kategorie: { id: 'k1', schluessel: 'STREAMING_ABOS', name: null },
   vertragsnummer: null,
-  betrag: EUR(10.99),
+  betrag: 10.99,
   betragErrechnet: false,
-  preise: [{ gueltigAb: '2023-04-01', betrag: EUR(10.99), art: 'AKTUELL', automatisch: false }],
+  preise: [{ gueltigAb: '2023-04-01', betrag: 10.99, art: 'AKTUELL', automatisch: false }],
   anteilProzent: null,
   einmalkosten: [],
   preissteigerung: null,
@@ -45,12 +44,12 @@ const VERTRAG: VertragAntwort = {
   berechnet: {
     status: 'AKTIV',
     aktuellerBeginn: '2026-02-01',
-    kostenProMonat: EUR(10.99),
-    kostenImJahr: EUR(131.88),
+    kostenProMonat: 10.99,
+    kostenImJahr: 131.88,
     kostenImJahrMitPrognose: false,
     jahr: 2026,
     eigenerAnteil: null,
-    einmalkosten: EUR(0),
+    einmalkosten: 0,
     naechstePreisaenderung: null,
     preisverlauf: [],
     prognose: [],

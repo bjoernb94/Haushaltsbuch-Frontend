@@ -1,4 +1,5 @@
 import { Feldfehler, VertragAntwort, VertragVorschauAnfrage } from '../../../core/api/api';
+import { nachkommastellenPruefen } from '../../../core/pruefung/pruefung';
 import { PreisEingabe, PreissteigerungEingabe } from '../vertrag.service';
 import { verbleibendeUnterbrechungen } from './unterbrechungen';
 import { anfrageAus, VertragWerte } from './vertrag-pruefung';
@@ -30,8 +31,13 @@ function steigerungFuerVorschau(
     regel.prozent <= 100
       ? regel.prozent
       : null;
-  const betrag = regel.betrag && regel.betrag.wert > 0 ? regel.betrag : null;
+  const betrag = regel.betrag != null && passt(regel.betrag, w.waehrung) ? regel.betrag : null;
   return { ...regel, prozent, betrag };
+}
+
+/** Größer 0 und mit nicht mehr Nachkommastellen, als die Währung hat; sonst meldet das Formular den Betrag. */
+function passt(betrag: number, waehrung: string): boolean {
+  return betrag > 0 && !nachkommastellenPruefen('', betrag, waehrung).length;
 }
 
 /**
@@ -47,21 +53,26 @@ export interface VorschauAuswahl {
 /**
  * Das ganze Formular für die Vorschau. Was schon an einem einzelnen Feld scheitert und das Formular selbst
  * meldet, fehlt, damit die übrigen Werte beim Tippen bleiben: Preise und Einmalkosten ohne Betrag oder mit
- * Betrag nicht größer 0, ein Anteil nicht wie „33,3“, ein Prozent nicht wie „2,75“ oder über 100. Fehlt der
+ * Betrag nicht größer 0 oder mit mehr Nachkommastellen, als die Währung hat, ein Anteil nicht wie „33,3“, ein Prozent nicht wie „2,75“ oder über 100. Fehlt der
  * erste Preis, fehlen alle: Sonst wäre ein späterer der früheste und verstieße gegen
  * {@code ErsterPreisAbBeginn}. Regeln über mehrere Felder (z. B. ein Preis vor dem Beginn) prüft die Vorschau
  * und meldet sie als Feldfehler ({@link vorschauFelder}); unvollständige Zeilen (auch ohne Datum) ignoriert sie.
+ * Sie rechnet in der gewählten Währung und rundet auf deren Nachkommastellen.
  */
 export function vorschauAuswahl(
   w: VertragWerte,
   gespeichert: VertragAntwort | null = null,
 ): VorschauAuswahl {
   const a = anfrageAus(w, gespeichert);
-  const brauchbar = ({ betrag }: PreisEingabe) => !!betrag && betrag.wert > 0;
+  const brauchbar = ({ betrag }: PreisEingabe) => betrag !== null && passt(betrag, w.waehrung);
   const preise = brauchbar(a.preise[0]) ? positionen(a.preise, brauchbar) : [];
-  const einmalkosten = positionen(a.einmalkosten, ({ betrag }) => !betrag || betrag.wert > 0);
+  const einmalkosten = positionen(
+    a.einmalkosten,
+    ({ betrag }) => betrag === null || passt(betrag, w.waehrung),
+  );
   return {
     anfrage: {
+      waehrung: a.waehrung,
       kuendbar: !w.nichtKuendbar,
       preise: preise.map((i) => a.preise[i]),
       anteilProzent: anteilFuerVorschau(w.anteilProzent, a.anteilProzent),

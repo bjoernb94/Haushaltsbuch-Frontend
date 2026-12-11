@@ -14,7 +14,8 @@ import {
   ReactiveFormsModule,
 } from '@angular/forms';
 import { VertragVorschauAntwort, Zahlungsweg, Zahlweise } from '../../../../core/api/api';
-import { betragText } from '../../../../shared/format/betrag.pipe';
+import { WAEHRUNGEN } from '../../../../core/waehrung/waehrung';
+import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { InfoKnopf } from '../../../../shared/info-knopf/info-knopf';
 import { INFO_RUNDUNG, ZAHLUNGSWEG_TEXT, ZAHLWEISE_TEXT } from '../../vertrag-texte';
@@ -27,8 +28,8 @@ import { optionen, VertragTab } from '../vertrag-tabs';
 import { Auswahl } from '../../../../shared/formular/auswahl';
 
 /**
- * Tab Kosten des Vertragsformulars: Betrag ab Vertragsbeginn, Zahlweise, Beginn, Zahlungsweg, Anteil und
- * Einmalkosten.
+ * Tab Kosten des Vertragsformulars: Währung, Betrag ab Vertragsbeginn, Zahlweise, Beginn, Zahlungsweg, Anteil
+ * und Einmalkosten. Beträge der Vorschau sind Zahlen in der gewählten Währung.
  * Anteil und Summe der Einmalkosten kommen aus der Vorschau des Formulars; die Zeilen der Einmalkosten
  * fügt das Formular hinzu und entfernt sie.
  */
@@ -44,8 +45,12 @@ export class VertragTabKosten extends VertragTab {
   private readonly locale = inject(LOCALE_ID);
 
   readonly einmalkosten = input.required<FormArray<EinmalkostenZeile>>();
-  /** Zeichen der Währung für die Bezeichnungen, z. B. „€“. */
-  readonly waehrung = input.required<string>();
+  /** Zeichen der gewählten Währung rechts in den Betragsfeldern, z. B. „€“. */
+  readonly einheit = input.required<string>();
+  /** Platzhalter der Betragsfelder mit den Nachkommastellen der Währung („0,00“, ISK „0“). */
+  readonly platzhalter = input.required<string>();
+  /** Beim Bearbeiten der Hinweis an „Währung“, dass nichts umgerechnet wird. */
+  readonly bearbeiten = input(false);
   readonly werte = input.required<VertragWerte>();
   readonly vorschau = input.required<VertragVorschauAntwort | null>();
 
@@ -53,6 +58,7 @@ export class VertragTabKosten extends VertragTab {
   readonly entfernen = output<number>();
   readonly geaendert = output<{ index: number; feld: keyof EinmalkostenWerte }>();
 
+  protected readonly waehrungen = WAEHRUNGEN;
   protected readonly zahlweisen = optionen<Zahlweise>(ZAHLWEISE_TEXT);
   protected readonly zahlungswege = optionen<Zahlungsweg>(ZAHLUNGSWEG_TEXT);
 
@@ -63,13 +69,13 @@ export class VertragTabKosten extends VertragTab {
   protected readonly anteilText = computed(() => {
     const vorschau = this.vorschau();
     const w = this.werte();
-    if (!vorschau?.eigenerAnteil || !vorschau.betrag || !w.anteilProzent.trim()) {
+    if (!vorschau?.eigenerAnteil || !vorschau.betrag || !w.anteilProzent.trim() || !w.waehrung) {
       return null;
     }
     const zahlweise = w.zahlweise ? ` ${ZAHLWEISE_TEXT[w.zahlweise]}` : '';
     return (
-      `${w.anteilProzent.trim()} % von ${betragText(vorschau.betrag, this.locale)} = ` +
-      `${betragText(vorschau.eigenerAnteil.betrag, this.locale)}${zahlweise}`
+      `${w.anteilProzent.trim()} % von ${geldText(vorschau.betrag, w.waehrung, this.locale)} = ` +
+      `${geldText(vorschau.eigenerAnteil.betrag, w.waehrung, this.locale)}${zahlweise}`
     );
   });
 
@@ -80,8 +86,9 @@ export class VertragTabKosten extends VertragTab {
   protected readonly aktuell = computed(() => {
     const preise = this.vorschau()?.preise ?? [];
     const aktuell = preise.find(({ art }) => art === 'AKTUELL');
-    return aktuell && aktuell !== preise[0]
-      ? `Aktuell: ${betragText(aktuell.betrag, this.locale)} seit ${datumText(aktuell.gueltigAb)}`
+    const waehrung = this.werte().waehrung;
+    return aktuell && aktuell !== preise[0] && waehrung
+      ? `Aktuell: ${geldText(aktuell.betrag, waehrung, this.locale)} seit ${datumText(aktuell.gueltigAb)}`
       : null;
   });
 
@@ -90,8 +97,9 @@ export class VertragTabKosten extends VertragTab {
   /** Summe der vollständigen Zeilen aus der Vorschau; ohne Zeilen keine. */
   protected readonly summe = computed(() => {
     const summe = this.vorschau()?.einmalkosten;
-    return this.werte().einmalkosten.length && summe
-      ? `Einmalkosten gesamt: ${betragText(summe, this.locale)}`
+    const { einmalkosten, waehrung } = this.werte();
+    return einmalkosten.length && summe != null && waehrung
+      ? `Einmalkosten gesamt: ${geldText(summe, waehrung, this.locale)}`
       : null;
   });
 }

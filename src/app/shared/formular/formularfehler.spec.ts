@@ -21,7 +21,7 @@ function formular(text?: (feld: Feld, fehler: Feldfehler) => string | undefined)
       ...anfragePruefen('VertragWiederaufnahme', {
         version: 1,
         datum: werte.datum || null,
-        betrag: werte.betrag ? { wert: Number(werte.betrag), waehrung: 'EUR' } : null,
+        betrag: werte.betrag ? Number(werte.betrag) : null,
       }),
       ...zusatz,
     ],
@@ -62,7 +62,7 @@ describe('Formularfehler', () => {
     fehler.geaendert('betrag');
     expect(fehler.text('betrag')).toBeNull();
     fehler.verlassen('betrag');
-    expect(fehler.text('betrag')).toBe('Der Betrag muss größer als 0 sein.');
+    expect(fehler.text('betrag')).toBe('Der Wert muss größer als 0 sein.');
 
     werte.betrag = '1.234';
     fehler.geaendert('betrag');
@@ -87,7 +87,7 @@ describe('Formularfehler', () => {
     expect(fehler.absenden()).toBe(false);
     expect(Object.fromEntries(fehler.texte())).toEqual({
       datum: 'Bitte fülle dieses Feld aus.',
-      betrag: 'Der Betrag muss größer als 0 sein.',
+      betrag: 'Der Wert muss größer als 0 sein.',
     });
     expect(fehler.hinweis()).toBe(FEHLER_FELDER);
 
@@ -116,8 +116,8 @@ describe('Formularfehler', () => {
     fehler.antwort(
       antwort(
         { feld: 'zeilen[1]', code: 'GueltigAbEindeutig' },
-        { feld: 'betrag.wert', code: 'Digits', parameter: { fraction: 2 } },
-        { feld: 'betrag', code: 'PositiverBetrag' },
+        { feld: 'betrag', code: 'Digits', parameter: { fraction: 2 } },
+        { feld: 'betrag', code: 'Positive' },
         { feld: 'unbekannt', code: 'NotNull' },
       ),
     );

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { Betrag, VertragKategorieAntwort, VertragVorschauAntwort } from '../../../../core/api/api';
-import { betragText } from '../../../../shared/format/betrag.pipe';
+import { VertragKategorieAntwort, VertragVorschauAntwort } from '../../../../core/api/api';
+import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { InfoKnopf } from '../../../../shared/info-knopf/info-knopf';
 import {
@@ -23,7 +23,7 @@ export interface Uebersicht {
 const NOCH_OFFEN = 'Noch offen';
 
 /**
- * Berechnete Werte aus der Vorschau des Backends, die SPA formatiert nur (ADR 0010). Scheitert die
+ * Berechnete Werte aus der Vorschau des Backends in der gewählten Währung, die SPA formatiert nur (ADR 0010). Scheitert die
  * Vorschau, sind sie „Noch offen“; der Vertragsbeginn ist eine Eingabe und bleibt stehen.
  * {@code null} trotz ausgefüllter Einmalkosten heißt: noch keine vollständige Zeile.
  */
@@ -36,15 +36,17 @@ export function uebersichtAus(
   const anbieter = w.anbieter.trim();
   const bezeichnung = w.bezeichnung.trim();
   const kategorie = kategorien.find(({ id }) => id === w.kategorieId);
-  const text = (betrag: Betrag) => betragText(betrag, locale);
+  // Ohne Währung (nur, solange das Formular nicht vorbelegt ist) gibt es auch keine Vorschau.
+  const text = (wert: number) => (w.waehrung ? geldText(wert, w.waehrung, locale) : NOCH_OFFEN);
   const zahlweise = w.zahlweise ? ` ${ZAHLWEISE_TEXT[w.zahlweise]}` : '';
 
-  const proMonat = v?.kostenProMonat
-    ? text(v.kostenProMonat) +
-      (v.eigenerAnteil?.kostenProMonat
-        ? `, dein Anteil ${text(v.eigenerAnteil.kostenProMonat)}`
-        : '')
-    : NOCH_OFFEN;
+  const proMonat =
+    v?.kostenProMonat != null
+      ? text(v.kostenProMonat) +
+        (v.eigenerAnteil?.kostenProMonat != null
+          ? `, dein Anteil ${text(v.eigenerAnteil.kostenProMonat)}`
+          : '')
+      : NOCH_OFFEN;
   const kuendigung = w.nichtKuendbar
     ? 'Nicht kündbar'
     : v
@@ -56,11 +58,8 @@ export function uebersichtAus(
     : aenderung
       ? `ab ${datumText(aenderung.ab)}: ${text(aenderung.betrag)} (${PREISAENDERUNG_ART_TEXT[aenderung.art]})`
       : 'Keine bekannt';
-  const einmalkosten = v?.einmalkosten
-    ? text(v.einmalkosten)
-    : w.einmalkosten.length
-      ? NOCH_OFFEN
-      : 'Keine';
+  const einmalkosten =
+    v?.einmalkosten != null ? text(v.einmalkosten) : w.einmalkosten.length ? NOCH_OFFEN : 'Keine';
   return {
     name: bezeichnung || anbieter || 'Neuer Vertrag',
     unter:
@@ -68,9 +67,9 @@ export function uebersichtAus(
         .filter(Boolean)
         .join(' · ') || 'Noch keine Angaben',
     zeilen: [
-      { label: 'Betrag', wert: v?.betrag ? text(v.betrag) + zahlweise : NOCH_OFFEN },
+      { label: 'Betrag', wert: v?.betrag != null ? text(v.betrag) + zahlweise : NOCH_OFFEN },
       // Umgerechnet und damit gerundet, sobald ein Wert dasteht.
-      { label: 'Pro Monat', wert: proMonat, info: v?.kostenProMonat ? [INFO_RUNDUNG] : [] },
+      { label: 'Pro Monat', wert: proMonat, info: v?.kostenProMonat != null ? [INFO_RUNDUNG] : [] },
       { label: 'Vertragsbeginn', wert: datumText(w.beginn) || NOCH_OFFEN },
       { label: 'Kündigung', wert: kuendigung },
       { label: 'Nächste Preisänderung', wert: preis },

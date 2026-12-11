@@ -206,8 +206,12 @@ Details in `docs/entwicklung.md`, section "Konventionen". ADRs are in the backen
   `CSRF_TOKEN_UNGUELTIG`, unknown). After an action `fehlerMelden()` shows an error toast (page title +
   `fehlerText()`); load errors put the page's sentence before `fehlerGrund()` in the hint box. No automatic retry
   on `CSRF_TOKEN_UNGUELTIG` (only happens when cookies are deleted, then the session is gone as well).
-- Money: always `Betrag` with its currency, never assume EUR, show lists per currency in full. Only exception:
-  an empty list shows `0,00 €`.
+- Money (ADR 0030 in the backend): never assume EUR. Amounts inside a contract are plain numbers in the contract's
+  `waehrung` (format with `geldText()` / `betrag: waehrung`); outside a contract (overview sums, upcoming
+  cancellations) a `Betrag` with its currency. Decimal places per currency come from `Intl` (`core/waehrung`, ISK
+  none); forms check the backend rule `Nachkommastellen` themselves (`nachkommastellenPruefen()`), with the selected
+  currency. Currency names (`EUR – Euro`) live in `core/waehrung`; the household currency comes from
+  `GET /api/haushalt` (`core/haushalt`), loaded by the page that needs it.
 - Format money and dates via `shared/format` (browser `Intl`), not Angular's `CurrencyPipe`, `DatePipe` or
   `formatCurrency`: Those keep about 19 kB in the initial bundle and need `registerLocaleData`, which is not set up.
 - Business dates are ISO without time and the backend decides what "today" is. Only exception: display without

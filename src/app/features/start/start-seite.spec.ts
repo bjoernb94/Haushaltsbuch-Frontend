@@ -20,10 +20,13 @@ describe('StartSeite', () => {
     uebersicht.mockReturnValue(
       of({
         laufendeVertraege: 0,
-        kostenProMonat: [],
-        kostenImJahr: [],
+        kostenProMonat: { wert: 0, waehrung: 'EUR' },
+        kostenImJahr: { wert: 0, waehrung: 'EUR' },
         kostenImJahrMitPrognose: false,
-        einmalkostenImJahr: [],
+        einmalkostenImJahr: { wert: 0, waehrung: 'EUR' },
+        umgerechnet: false,
+        unvollstaendig: false,
+        kursVom: null,
         hatAnteile: false,
         jahr: 2026,
         naechsteKuendigungsfristen: [],

@@ -3,7 +3,7 @@ import { backendSimulieren, BEISPIEL_VERTRAEGE, toasts } from './backend-mock';
 
 const KFZ = 'Kfz-Versicherung';
 const ERSTE_NACH_KFZ = 'Fitnessstudio am Park';
-const LETZTE = 'Mobilfunk GmbH';
+const LETZTE = 'Stellplatz Wohnmobil';
 
 const zeile = (page: Page, name: string) =>
   page.locator('app-vertrag-zeile').filter({ hasText: name });
@@ -93,7 +93,7 @@ test.describe('Vertrag löschen', () => {
   test('beim letzten Vertrag geht der Fokus zum davor', async ({ page }) => {
     await loeschenBestaetigen(page, LETZTE);
     await expect(toasts(page)).toContainText(`„${LETZTE}“ wurde gelöscht.`);
-    await expect(mehr(page, 'Zeitschriften-Abo')).toBeFocused();
+    await expect(mehr(page, 'Cloud-Speicher 2 TB')).toBeFocused();
   });
 
   test('der letzte verbleibende Vertrag: Leerzustand, Fokus auf „Ersten Vertrag anlegen“', async ({
@@ -108,6 +108,8 @@ test.describe('Vertrag löschen', () => {
       'Streamingdienst',
       'Software GmbH',
       'Zeitschriften-Abo',
+      'Mobilfunk GmbH',
+      'Cloud-Speicher 2 TB',
     ]) {
       await loeschenBestaetigen(page, name);
       await expect(toasts(page).getByText(`„${name}“ wurde gelöscht.`)).toBeVisible();

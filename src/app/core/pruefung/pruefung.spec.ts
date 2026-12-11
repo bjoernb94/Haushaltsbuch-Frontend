@@ -1,7 +1,5 @@
 import { PRUEFREGELN } from '../api/pruefregeln.generated';
-import { anfragePruefen, feldPruefen, textBereinigen } from './pruefung';
-
-const EUR = (wert: number | null) => ({ wert, waehrung: 'EUR' });
+import { anfragePruefen, feldPruefen, nachkommastellenPruefen, textBereinigen } from './pruefung';
 
 /** Codes der verletzten Regeln eines Felds der Vertragsanfrage. */
 function vertrag(pfad: string, wert: unknown): string[] {
@@ -17,10 +15,11 @@ const GUELTIG = {
   anbieter: 'Netflix',
   kategorieId: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
   beginn: '2026-01-01',
+  waehrung: 'EUR',
   zahlweise: 'MONATLICH',
   kuendbar: true,
   erinnerungSonderkuendigung: false,
-  preise: [{ betrag: EUR(19.99), gueltigAb: '2026-01-01' }],
+  preise: [{ betrag: 19.99, gueltigAb: '2026-01-01' }],
   einmalkosten: [],
 };
 
@@ -35,12 +34,16 @@ describe('Prüfregeln aus der OpenAPI', () => {
       ],
     });
     expect(regeln['preise[]'].regeln.map(({ code }) => code)).toEqual(['NotNull']);
-    expect(regeln['preise[].betrag.wert'].regeln.map(({ code }) => code)).toEqual([
+    expect(regeln['preise[].betrag'].regeln.map(({ code }) => code)).toEqual([
       'Digits',
       'NotNull',
+      'Positive',
     ]);
     expect(regeln['preise[].gueltigAb'].bereinigt).toBeUndefined();
-    expect(regeln['preise[].betrag.waehrung'].bereinigt).toBeUndefined();
+    expect(regeln['waehrung'].regeln.map(({ code }) => code)).toEqual([
+      'ErlaubteWaehrung',
+      'NotNull',
+    ]);
     expect(PRUEFREGELN.RegistrierungAnfrage['email'].bereinigt).toBe(true);
     expect(PRUEFREGELN.RegistrierungAnfrage['passwort'].bereinigt).toBeUndefined();
   });
@@ -95,14 +98,15 @@ describe('feldPruefen', () => {
   });
 
   it('Digits wie BigDecimal: Stellen vor und nach dem Komma', () => {
-    expect(vertrag('preise[].betrag.wert', 19.99)).toEqual([]);
-    expect(vertrag('preise[].betrag.wert', 19.999)).toEqual(['Digits']);
-    expect(vertrag('preise[].betrag.wert', 1.1)).toEqual([]);
-    expect(vertrag('preise[].betrag.wert', -0.5)).toEqual([]);
-    expect(vertrag('preise[].betrag.wert', 0)).toEqual([]);
-    expect(vertrag('preise[].betrag.wert', 1e16)).toEqual([]);
-    expect(vertrag('preise[].betrag.wert', 1e17)).toEqual(['Digits']);
-    expect(vertrag('preise[].betrag.wert', 1e-7)).toEqual(['Digits']);
+    expect(vertrag('preise[].betrag', 19.99)).toEqual([]);
+    expect(vertrag('preise[].betrag', 19.999)).toEqual(['Digits']);
+    expect(vertrag('preise[].betrag', 1.1)).toEqual([]);
+    // Digits allein; kleiner oder gleich 0 meldet zusätzlich Positive.
+    expect(vertrag('preise[].betrag', -0.5)).toEqual(['Positive']);
+    expect(vertrag('preise[].betrag', 0)).toEqual(['Positive']);
+    expect(vertrag('preise[].betrag', 1e16)).toEqual([]);
+    expect(vertrag('preise[].betrag', 1e17)).toEqual(['Digits']);
+    expect(vertrag('preise[].betrag', 1e-7)).toEqual(['Digits']);
     expect(vertrag('anteilProzent', 33.3)).toEqual([]);
     expect(vertrag('anteilProzent', 33.33)).toEqual(['Digits']);
   });
@@ -130,13 +134,31 @@ describe('feldPruefen', () => {
     expect(vertrag('laufzeitende', null)).toEqual([]);
   });
 
-  it('PositiverBetrag und ErlaubteWaehrung', () => {
-    expect(vertrag('preise[].betrag', EUR(0.01))).toEqual([]);
-    expect(vertrag('preise[].betrag', EUR(0))).toEqual(['PositiverBetrag']);
-    expect(vertrag('preise[].betrag', EUR(-5))).toEqual(['PositiverBetrag']);
-    expect(vertrag('preise[].betrag', EUR(null))).toEqual([]);
-    expect(vertrag('preise[].betrag.waehrung', 'USD')).toEqual(['ErlaubteWaehrung']);
-    expect(vertrag('preise[].betrag.waehrung', 'EUR')).toEqual([]);
+  it('Positive und ErlaubteWaehrung', () => {
+    expect(vertrag('preise[].betrag', 0.01)).toEqual([]);
+    expect(vertrag('preise[].betrag', 0)).toEqual(['Positive']);
+    expect(vertrag('preise[].betrag', -5)).toEqual(['Positive']);
+    expect(vertrag('preise[].betrag', null)).toEqual(['NotNull']);
+    expect(vertrag('waehrung', 'JPY')).toEqual(['ErlaubteWaehrung']);
+    expect(vertrag('waehrung', 'ISK')).toEqual([]);
+  });
+});
+
+describe('nachkommastellenPruefen', () => {
+  it('erlaubt so viele Nachkommastellen, wie die Währung hat (ISK keine)', () => {
+    expect(nachkommastellenPruefen('betrag', 12.5, 'EUR')).toEqual([]);
+    expect(nachkommastellenPruefen('betrag', 12500, 'ISK')).toEqual([]);
+    expect(nachkommastellenPruefen('betrag', 12500.5, 'ISK')).toEqual([
+      { feld: 'betrag', code: 'Nachkommastellen', parameter: { stellen: 0 } },
+    ]);
+    expect(nachkommastellenPruefen('preise[1].betrag', 1.005, 'EUR')).toEqual([
+      { feld: 'preise[1].betrag', code: 'Nachkommastellen', parameter: { stellen: 2 } },
+    ]);
+  });
+
+  it('prüft ohne Betrag oder ohne Währung nichts', () => {
+    expect(nachkommastellenPruefen('betrag', null, 'ISK')).toEqual([]);
+    expect(nachkommastellenPruefen('betrag', 0.5, null)).toEqual([]);
   });
 });
 
@@ -151,8 +173,8 @@ describe('anfragePruefen', () => {
         ...GUELTIG,
         anbieter: ' ',
         preise: [
-          { betrag: EUR(19.99), gueltigAb: '2026-01-01' },
-          { betrag: EUR(0), gueltigAb: '1800-01-01' },
+          { betrag: 19.99, gueltigAb: '2026-01-01' },
+          { betrag: 0, gueltigAb: '1800-01-01' },
           null,
         ],
         einmalkosten: [{ bezeichnung: '', betrag: null, faelligAm: '2026-02-01' }],
@@ -162,7 +184,7 @@ describe('anfragePruefen', () => {
       { feld: 'einmalkosten[0].betrag', code: 'NotNull', parameter: {} },
       { feld: 'einmalkosten[0].bezeichnung', code: 'NotNull', parameter: {} },
       { feld: 'preise[2]', code: 'NotNull', parameter: {} },
-      { feld: 'preise[1].betrag', code: 'PositiverBetrag', parameter: {} },
+      { feld: 'preise[1].betrag', code: 'Positive', parameter: {} },
       {
         feld: 'preise[1].gueltigAb',
         code: 'PlausiblesDatum',

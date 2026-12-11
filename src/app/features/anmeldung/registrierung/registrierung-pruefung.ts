@@ -17,14 +17,16 @@ export interface RegistrierungWerte {
 /** Code für {@code EMAIL_BEREITS_VERGEBEN}, das ohne {@code felder} kommt, am Feld der E-Mail-Adresse. */
 export const EMAIL_VERGEBEN = 'EMAIL_BEREITS_VERGEBEN';
 
-/** Die Anfrage aus den Eingaben; Texte ohne Leerraum am Rand, das Passwort unverändert. */
+/**
+ * Die Anfrage aus den Eingaben; Texte ohne Leerraum am Rand, das Passwort unverändert. Die Komponenten gehören
+ * seit Backend #223 zum Haushalt (Schritt 2, #218) und gehen hier nicht mehr mit.
+ */
 export function registrierungAnfrage(w: RegistrierungWerte): RegistrierungAnfrage {
   return {
     email: w.email.trim(),
     passwort: w.passwort,
     name: w.name.trim(),
     vorname: w.vorname.trim(),
-    komponenten: w.komponenten,
   };
 }
 
@@ -38,6 +40,8 @@ export function registrierungPruefen(
 ): Feldfehler[] {
   return [
     ...anfragePruefen('RegistrierungAnfrage', registrierungAnfrage(w)),
+    // Bis #218 die Auswahl in Schritt 2 verlegt, prüft die Seite sie selbst.
+    ...(w.komponenten.length ? [] : [{ feld: 'komponenten', code: 'NotEmpty', parameter: {} }]),
     ...passwortPruefen(passwortregeln, w.passwort, w.email),
   ];
 }

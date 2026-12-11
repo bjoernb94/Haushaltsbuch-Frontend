@@ -37,6 +37,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/haushalt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["meinHaushalt"];
+        put?: never;
+        post: operations["haushaltEinrichten"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/haushalt/waehrung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["haushaltWaehrungAendern"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/nutzer/ich": {
         parameters: {
             query?: never;
@@ -251,7 +283,7 @@ export interface components {
             zum: string;
         };
         Betrag: {
-            waehrung: string;
+            waehrung: components["schemas"]["Waehrung"];
             wert: number;
         };
         /** @enum {string} */
@@ -265,6 +297,20 @@ export interface components {
             parameter: {
                 [key: string]: unknown;
             };
+        };
+        HaushaltAnfrage: {
+            komponenten: components["schemas"]["Komponente"][];
+            waehrung: components["schemas"]["Waehrung"];
+        };
+        HaushaltAntwort: {
+            /** Format: int64 */
+            version: number;
+            waehrung: components["schemas"]["Waehrung"];
+        };
+        HaushaltWaehrungAenderung: {
+            /** Format: int64 */
+            version: number;
+            waehrung: components["schemas"]["Waehrung"];
         };
         /** @enum {string} */
         Komponente: "FINANZUEBERSICHT" | "VERTRAGSUEBERSICHT" | "VERSORGUNGSVERTRAEGE" | "PORTFOLIO";
@@ -309,7 +355,7 @@ export interface components {
             /** Format: date */
             ab: string;
             art: components["schemas"]["Preisaenderungsart"];
-            betrag: components["schemas"]["Betrag"];
+            betrag: number;
         };
         /** @enum {string} */
         Preisaenderungsart: "ANGEKUENDIGT" | "PROGNOSE";
@@ -317,7 +363,7 @@ export interface components {
             /** Format: date */
             ab: string;
             art: components["schemas"]["Preispunktart"];
-            betrag: components["schemas"]["Betrag"];
+            betrag: number;
         };
         /** @enum {string} */
         Preispunktart: "GEZAHLT" | "ERRECHNET" | "ANGEKUENDIGT" | "PROGNOSE";
@@ -343,12 +389,11 @@ export interface components {
         Prognosepreis: {
             /** Format: date */
             ab: string;
-            betrag: components["schemas"]["Betrag"];
+            betrag: number;
         };
         RegistrierungAnfrage: {
             /** Format: email */
             email: string;
-            komponenten: components["schemas"]["Komponente"][];
             name: string;
             passwort: string;
             vorname: string;
@@ -386,6 +431,7 @@ export interface components {
             /** Format: int64 */
             version: number;
             vertragsnummer?: string | null;
+            waehrung: components["schemas"]["Waehrung"];
             zahlungsweg?: components["schemas"]["Zahlungsweg"] | null;
             zahlweise: components["schemas"]["Zahlweise"];
         };
@@ -413,6 +459,7 @@ export interface components {
             preissteigerung?: components["schemas"]["VertragPreissteigerungAnfrage"] | null;
             verlaengerung?: components["schemas"]["Verlaengerung"] | null;
             vertragsnummer?: string | null;
+            waehrung: components["schemas"]["Waehrung"];
             zahlungsweg?: components["schemas"]["Zahlungsweg"] | null;
             zahlweise: components["schemas"]["Zahlweise"];
         };
@@ -422,7 +469,7 @@ export interface components {
             /** Format: date */
             beginn: string;
             berechnet: components["schemas"]["VertragBerechnet"];
-            betrag: components["schemas"]["Betrag"];
+            betrag: number;
             betragErrechnet: boolean;
             bezeichnung: string | null;
             einmalkosten: components["schemas"]["VertragEinmalkostenAntwort"][];
@@ -449,6 +496,7 @@ export interface components {
             /** Format: int64 */
             version: number;
             vertragsnummer: string | null;
+            waehrung: components["schemas"]["Waehrung"];
             zahlungsweg: components["schemas"]["Zahlungsweg"] | null;
             zahlweise: components["schemas"]["Zahlweise"];
         };
@@ -456,12 +504,12 @@ export interface components {
             /** Format: date */
             aktuellerBeginn: string;
             eigenerAnteil: components["schemas"]["VertragEigenerAnteil"] | null;
-            einmalkosten: components["schemas"]["Betrag"];
+            einmalkosten: number;
             /** Format: int32 */
             jahr: number;
-            kostenImJahr: components["schemas"]["Betrag"];
+            kostenImJahr: number;
             kostenImJahrMitPrognose: boolean;
-            kostenProMonat: components["schemas"]["Betrag"];
+            kostenProMonat: number;
             kuendigung: components["schemas"]["Kuendigung"];
             naechstePreisaenderung: components["schemas"]["Preisaenderung"] | null;
             preisverlauf: components["schemas"]["Preispunkt"][];
@@ -472,18 +520,18 @@ export interface components {
             wiederaufnahme: components["schemas"]["Wiederaufnahmetermin"] | null;
         };
         VertragEigenerAnteil: {
-            betrag: components["schemas"]["Betrag"];
-            kostenImJahr: components["schemas"]["Betrag"];
-            kostenProMonat: components["schemas"]["Betrag"];
+            betrag: number;
+            kostenImJahr: number;
+            kostenProMonat: number;
         };
         VertragEinmalkostenAnfrage: {
-            betrag: components["schemas"]["Betrag"];
+            betrag: number;
             bezeichnung: string;
             /** Format: date */
             faelligAm: string;
         };
         VertragEinmalkostenAntwort: {
-            betrag: components["schemas"]["Betrag"];
+            betrag: number;
             bezeichnung: string;
             /** Format: date */
             faelligAm: string;
@@ -498,20 +546,20 @@ export interface components {
         VertragKategorieSchluessel: "STREAMING_ABOS" | "SOFTWARE_APPS" | "VERSICHERUNG" | "MOBILFUNK_INTERNET" | "MITGLIEDSCHAFTEN" | "GEBUEHREN_BEITRAEGE" | "SONSTIGES";
         VertragPreisAnfrage: {
             automatisch?: boolean | null;
-            betrag: components["schemas"]["Betrag"];
+            betrag: number;
             /** Format: date */
             gueltigAb: string;
         };
         VertragPreisAntwort: {
             art: components["schemas"]["Preiszeilenart"];
             automatisch: boolean;
-            betrag: components["schemas"]["Betrag"];
+            betrag: number;
             /** Format: date */
             gueltigAb: string;
         };
         VertragPreissteigerungAnfrage: {
             art: components["schemas"]["Steigerungsart"];
-            betrag?: components["schemas"]["Betrag"] | null;
+            betrag?: number | null;
             /** Format: date */
             naechsteAm: string;
             prozent?: number | null;
@@ -519,7 +567,7 @@ export interface components {
         };
         VertragPreissteigerungAntwort: {
             art: components["schemas"]["Steigerungsart"];
-            betrag: components["schemas"]["Betrag"] | null;
+            betrag: number | null;
             /** Format: date */
             naechsteAm: string;
             prozent: number | null;
@@ -554,13 +602,14 @@ export interface components {
             preissteigerungBetrachtetBis?: string | null;
             unterbrechungen?: components["schemas"]["VertragVorschauUnterbrechung"][] | null;
             verlaengerung?: components["schemas"]["Verlaengerung"] | null;
+            waehrung?: components["schemas"]["Waehrung"] | null;
             zahlweise?: components["schemas"]["Zahlweise"] | null;
         };
         VertragVorschauAntwort: {
-            betrag: components["schemas"]["Betrag"] | null;
+            betrag: number | null;
             eigenerAnteil: components["schemas"]["VertragVorschauEigenerAnteil"] | null;
-            einmalkosten: components["schemas"]["Betrag"] | null;
-            kostenProMonat: components["schemas"]["Betrag"] | null;
+            einmalkosten: number | null;
+            kostenProMonat: number | null;
             kuendigung: components["schemas"]["Kuendigung"];
             naechstePreisaenderung: components["schemas"]["Preisaenderung"] | null;
             preise: components["schemas"]["VertragVorschauPreisAntwort"][];
@@ -569,32 +618,32 @@ export interface components {
             vorschlagNaechsteAm: string | null;
         };
         VertragVorschauEigenerAnteil: {
-            betrag: components["schemas"]["Betrag"];
-            kostenProMonat: components["schemas"]["Betrag"] | null;
+            betrag: number;
+            kostenProMonat: number | null;
         };
         VertragVorschauEinmalkosten: {
-            betrag?: components["schemas"]["Betrag"] | null;
+            betrag?: number | null;
             bezeichnung?: string | null;
             /** Format: date */
             faelligAm?: string | null;
         };
         VertragVorschauPreis: {
             automatisch?: boolean | null;
-            betrag?: components["schemas"]["Betrag"] | null;
+            betrag?: number | null;
             /** Format: date */
             gueltigAb?: string | null;
         };
         VertragVorschauPreisAntwort: {
             art: components["schemas"]["Preiszeilenart"];
             automatisch: boolean;
-            betrag: components["schemas"]["Betrag"];
+            betrag: number;
             /** Format: date */
             gueltigAb: string;
             neu: boolean;
         };
         VertragVorschauPreissteigerung: {
             art?: components["schemas"]["Steigerungsart"] | null;
-            betrag?: components["schemas"]["Betrag"] | null;
+            betrag?: number | null;
             /** Format: date */
             naechsteAm?: string | null;
             prozent?: number | null;
@@ -608,7 +657,7 @@ export interface components {
             von?: string | null;
         };
         VertragWiederaufnahme: {
-            betrag?: components["schemas"]["Betrag"] | null;
+            betrag?: number | null;
             /** Format: date */
             datum: string;
             /** Format: int32 */
@@ -622,18 +671,24 @@ export interface components {
         /** @enum {string} */
         Vertragsstatus: "NICHT_BEGONNEN" | "AKTIV" | "GEKUENDIGT" | "UNTERBROCHEN" | "BEENDET" | "STORNIERT";
         VertragsuebersichtAntwort: {
-            einmalkostenImJahr: components["schemas"]["Betrag"][];
+            einmalkostenImJahr: components["schemas"]["Betrag"];
             hatAnteile: boolean;
             hatNichtBegonnene: boolean;
             /** Format: int32 */
             jahr: number;
-            kostenImJahr: components["schemas"]["Betrag"][];
+            kostenImJahr: components["schemas"]["Betrag"];
             kostenImJahrMitPrognose: boolean;
-            kostenProMonat: components["schemas"]["Betrag"][];
+            kostenProMonat: components["schemas"]["Betrag"];
+            /** Format: date */
+            kursVom: string | null;
             /** Format: int32 */
             laufendeVertraege: number;
             naechsteKuendigungsfristen: components["schemas"]["AnstehendeKuendigung"][];
+            umgerechnet: boolean;
+            unvollstaendig: boolean;
         };
+        /** @enum {string} */
+        Waehrung: "EUR" | "USD" | "GBP" | "CHF" | "DKK" | "SEK" | "NOK" | "PLN" | "CZK" | "HUF" | "RON" | "ISK" | "TRY";
         Wiederaufnahmetermin: {
             /** Format: date */
             fruehestens: string;
@@ -792,6 +847,270 @@ export interface operations {
             };
         };
     };
+    meinHaushalt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HaushaltAntwort"];
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Not Found: KEIN_HAUSHALT. */
+            404: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEIN_HAUSHALT";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    haushaltEinrichten: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HaushaltAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HaushaltAntwort"];
+                };
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG";
+                    };
+                };
+            };
+            /** @description Conflict: KONFLIKT. */
+            409: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KONFLIKT";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    haushaltWaehrungAendern: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HaushaltWaehrungAenderung"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HaushaltAntwort"];
+                };
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG";
+                    };
+                };
+            };
+            /** @description Not Found: KEIN_HAUSHALT. */
+            404: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEIN_HAUSHALT";
+                    };
+                };
+            };
+            /** @description Conflict: KONFLIKT. */
+            409: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KONFLIKT";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
     meinProfil: {
         parameters: {
             query?: never;
@@ -872,7 +1191,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Not Found: NICHT_GEFUNDEN. */
+            /** @description Not Found: KEIN_HAUSHALT. */
             404: {
                 headers: {
                     "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
@@ -882,7 +1201,7 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
-                        code?: "NICHT_GEFUNDEN";
+                        code?: "KEIN_HAUSHALT";
                     };
                 };
             };
@@ -966,7 +1285,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Not Found: NICHT_GEFUNDEN. */
+            /** @description Not Found: KEIN_HAUSHALT. */
             404: {
                 headers: {
                     "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
@@ -976,7 +1295,7 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
-                        code?: "NICHT_GEFUNDEN";
+                        code?: "KEIN_HAUSHALT";
                     };
                 };
             };
