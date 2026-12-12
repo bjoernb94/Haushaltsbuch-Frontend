@@ -11,7 +11,7 @@ npm run image
 ```
 
 Das Image (`Containerfile`) baut die App und liefert sie mit nginx ohne Root-Rechte auf Port 8080
-aus. nginx leitet `/api`, `/actuator/health/systemstatus` und `/actuator/info` an `BACKEND_URL` weiter
+aus. nginx leitet `/api`, `/actuator/health/systemstatus`, `/actuator/health/wechselkurse` und `/actuator/info` an `BACKEND_URL` weiter
 (Standard `http://backend:8080`), damit die Cookies beim selben Origin bleiben (ADR 0019). `npm run image` gibt
 Commit und Build-Zeit als `--build-arg` (`COMMIT`, `BUILD_ZEIT`) mit; sie stehen später im
 Impressum. Ohne diese Angaben fehlen sie dort, die Version aus der `package.json` steht immer.

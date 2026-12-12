@@ -23,6 +23,7 @@ Backend, die Gründe in den
 | `GET /api/nutzer/ich/komponenten`   | Gebuchte Komponenten                                 |
 | `POST /api/nutzer/ich/loeschung`    | Konto löschen, bestätigt mit dem Passwort            |
 | `GET /actuator/health/systemstatus` | Erreichbarkeit von Datenbank und Anmeldeserver       |
+| `GET /actuator/health/wechselkurse` | Stand der Wechselkurse der EZB (Einstellungen)       |
 
 - `AuthService` (`core/auth`) hält den angemeldeten Nutzer als Signal. Die Guards schicken
   Abgemeldete zum Login (mit `returnUrl`) und Angemeldete von Login und Registrierung zur
@@ -89,6 +90,12 @@ Login, Registrierung und die Fußzeile der App fragen den Systemstatus beim Öff
 30&nbsp;s ab. Ist das Backend nicht erreichbar, gelten auch Datenbank und Anmeldeserver als nicht
 erreichbar. Fehlt ein Dienst, sind Login und Registrierung gesperrt; in der App zeigen ihn nur die
 Einstellungen, Impressum und Datenschutz ohne Session in der Fußzeile.
+
+Die Einstellungen zeigen unter „Systemstatus“ auch den Stand der Wechselkurse der EZB
+(`/actuator/health/wechselkurse`, `core/systemstatus/wechselkurse.service.ts`), einmal beim Öffnen geladen; das
+Backend lädt die Kurse erst, wenn eine Umrechnung sie braucht. `UP`: „Kurse vom …“ (neuester Kurs), `DOWN` (503):
+„Abruf fehlgeschlagen“ mit dem letzten erfolgreichen Abruf in Ortszeit, `UNKNOWN`: „Noch nicht abgerufen“; ohne
+Antwort „Unbekannt“ wie die Währung. Die EZB sperrt nichts, sie gehört im Backend bewusst nicht zum Systemstatus.
 
 ### Benachrichtigungen
 

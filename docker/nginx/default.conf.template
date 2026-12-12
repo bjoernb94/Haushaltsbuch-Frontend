@@ -7,9 +7,9 @@ server {
     resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
     set $backend ${BACKEND_URL};
 
-    # Nur die API, der Systemstatus sowie Version und Umgebung; die Sicherheits-Header dieser Antworten setzt
-    # das Backend.
-    location ~ ^/(api(/|$)|actuator/(health/systemstatus|info)$) {
+    # Nur die API, der Systemstatus, der Stand der Wechselkurse sowie Version und Umgebung; die Sicherheits-Header
+    # dieser Antworten setzt das Backend.
+    location ~ ^/(api(/|$)|actuator/(health/(systemstatus|wechselkurse)|info)$) {
         proxy_pass $backend;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
