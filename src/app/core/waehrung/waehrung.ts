@@ -21,6 +21,11 @@ const WAEHRUNG_NAME: Readonly<Record<Waehrung, string>> = {
   TRY: 'Türkische Lira',
 };
 
+/** „US-Dollar“, z. B. im Satz nach dem Ändern der Währung des Haushalts. */
+export function waehrungName(waehrung: Waehrung): string {
+  return WAEHRUNG_NAME[waehrung];
+}
+
 /** „USD – US-Dollar“, für Auswahl und die Zeile „Währung“ der Details. */
 export function waehrungText(waehrung: Waehrung): string {
   return `${waehrung} – ${WAEHRUNG_NAME[waehrung]}`;

@@ -1,0 +1,201 @@
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { Feldfehler, HaushaltAntwort, Waehrung } from '../../../core/api/api';
+import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { fehlerGrund, fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
+import { problemCode } from '../../../core/fehler/problem';
+import { HaushaltService } from '../../../core/haushalt/haushalt.service';
+import { anfragePruefen } from '../../../core/pruefung/pruefung';
+import { systemstatusBeobachten } from '../../../core/systemstatus/systemstatus.service';
+import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
+import { WAEHRUNGEN, waehrungName } from '../../../core/waehrung/waehrung';
+import { Auswahl } from '../../../shared/formular/auswahl';
+import {
+  fehlerFokussieren,
+  Formularfehler,
+  nachDemKlick,
+} from '../../../shared/formular/formularfehler';
+import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
+import { zurueckZuEinstellungen } from '../unterseite';
+
+/** Titel des Fehler-Toasts; die Auswahl bleibt stehen. */
+const FEHLER_SPEICHERN = 'Die Währung konnte nicht geändert werden.';
+
+/** 409: Die {@code version} gilt für den ganzen Haushalt, auch eine Änderung der Komponenten löst ihn aus. */
+const KONFLIKT = 'Dein Haushalt wurde inzwischen geändert. Bitte prüfen und erneut speichern.';
+
+/**
+ * Einstellungen › Währung: die Währung des Haushalts ändern. Sie gilt für neue Einträge und für Summen, die das
+ * Backend beim Lesen umrechnet; bestehende Einträge behalten ihre (ADR 0030 im Backend). Gespeichert wird erst mit
+ * „Speichern“, nicht beim Auswählen: Manche Browser lösen schon beim Blättern mit den Pfeiltasten eine Änderung aus.
+ * Lädt den Haushalt beim Öffnen selbst (ADR 0018); ohne ihn fehlt die {@code version}, darum statt des Formulars
+ * Laden oder Fehler. Bei 409 gilt der neue Stand, die Auswahl ist verworfen.
+ */
+@Component({
+  selector: 'app-waehrung-seite',
+  imports: [ReactiveFormsModule, Auswahl, HinweisBox],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './waehrung-seite.html',
+  styleUrl: './waehrung-seite.scss',
+})
+export class WaehrungSeite {
+  private readonly service = inject(HaushaltService);
+  private readonly benachrichtigungen = inject(Benachrichtigungen);
+  private readonly ungespeichert = inject(UngespeicherteEingaben);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+
+  protected readonly waehrungen = WAEHRUNGEN;
+
+  protected readonly zustand = signal<'laedt' | 'fehler' | 'da'>('laedt');
+  /** Grund des Ladefehlers ({@code fehlerGrund()}). */
+  protected readonly ladefehler = signal('');
+  /** Der gespeicherte Stand samt {@code version}. */
+  private readonly gespeichert = signal<HaushaltAntwort | null>(null);
+
+  protected readonly auswahl = new FormControl<Waehrung>('EUR', { nonNullable: true });
+  private readonly gewaehlt = toSignal(this.auswahl.valueChanges, {
+    initialValue: this.auswahl.value,
+  });
+
+  private readonly formularElement = viewChild<ElementRef<HTMLElement>>('formularElement');
+
+  protected readonly geaendert = computed(() => {
+    const gespeichert = this.gespeichert();
+    return !!gespeichert && this.gewaehlt() !== gespeichert.waehrung;
+  });
+
+  protected readonly sendet = signal(false);
+
+  /** Fehlt ein Dienst, lässt sich die Währung nicht ändern. */
+  protected readonly systemstatus = systemstatusBeobachten();
+
+  protected readonly speichernGesperrt = computed(
+    () => !this.geaendert() || this.sendet() || this.systemstatus.gesperrt(),
+  );
+
+  private readonly fehler = new Formularfehler<'waehrung'>({
+    pruefen: () => this.pruefen(),
+    feld: (pfad) => (pfad === 'waehrung' ? 'waehrung' : undefined),
+    text: (_, { code }) => (code === 'NotNull' ? 'Bitte wähle eine Währung aus.' : undefined),
+  });
+
+  protected readonly hinweis = this.fehler.hinweis;
+
+  constructor() {
+    zurueckZuEinstellungen('Währung');
+    this.auswahl.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.fehler.geaendert('waehrung'));
+    effect(() => this.ungespeichert.melden(this.geaendert()));
+    this.destroyRef.onDestroy(() => this.ungespeichert.melden(false));
+    this.laden();
+  }
+
+  protected laden(): void {
+    this.zustand.set('laedt');
+    this.service
+      .lesen()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (antwort) => {
+          this.uebernehmen(antwort);
+          this.zustand.set('da');
+        },
+        error: (error: unknown) => {
+          this.ladefehler.set(fehlerGrund(error));
+          this.zustand.set('fehler');
+        },
+      });
+  }
+
+  protected fehlerText(): string | null {
+    return this.fehler.text('waehrung');
+  }
+
+  protected verlassen(): void {
+    nachDemKlick(() => this.fehler.verlassen('waehrung'));
+  }
+
+  protected speichern(event: Event): void {
+    // Ohne formGroup kein ngSubmit: Der Browser darf das Formular nicht selbst absenden.
+    event.preventDefault();
+    const gespeichert = this.gespeichert();
+    if (!gespeichert || this.speichernGesperrt()) {
+      return;
+    }
+    if (!this.fehler.absenden()) {
+      this.fehlerZeigen();
+      return;
+    }
+    const waehrung = this.auswahl.value;
+    this.sendet.set(true);
+    // Nicht abbrechen, wenn man die Seite verlässt: Die Änderung gilt trotzdem, der Toast meldet sie.
+    this.service.waehrungAendern({ waehrung, version: gespeichert.version }).subscribe({
+      next: (antwort) => {
+        this.sendet.set(false);
+        this.uebernehmen(antwort);
+        this.benachrichtigungen.melden({
+          art: 'erfolg',
+          titel: `Währung auf ${antwort.waehrung} geändert.`,
+          text: `Neue Einträge erfasst du in ${waehrungName(antwort.waehrung)}. Bestehende Einträge bleiben, wie sie sind.`,
+        });
+      },
+      error: (error: unknown) => this.fehlerBehandeln(error),
+    });
+  }
+
+  private fehlerBehandeln(error: unknown): void {
+    this.sendet.set(false);
+    if (problemCode(error) === 'KONFLIKT') {
+      // Der neue Stand ersetzt die Auswahl (Regel für 409 in docs/entwicklung.md).
+      this.benachrichtigungen.melden({ art: 'info', titel: KONFLIKT });
+      this.laden();
+      return;
+    }
+    // VALIDIERUNG an das Feld, alles andere als Toast; die Auswahl bleibt stehen.
+    if (this.fehler.antwort(error)) {
+      this.fehlerZeigen();
+    } else {
+      fehlerMelden(this.benachrichtigungen, FEHLER_SPEICHERN, error);
+    }
+  }
+
+  private uebernehmen(antwort: HaushaltAntwort): void {
+    this.gespeichert.set(antwort);
+    this.auswahl.setValue(antwort.waehrung);
+    this.fehler.entfernen(['waehrung']);
+  }
+
+  private pruefen(): readonly Feldfehler[] {
+    return anfragePruefen('HaushaltWaehrungAenderung', {
+      waehrung: this.auswahl.value,
+      version: this.gespeichert()?.version ?? 0,
+    });
+  }
+
+  private fehlerZeigen(): void {
+    afterNextRender(
+      () => {
+        const element = this.formularElement()?.nativeElement;
+        if (element) {
+          fehlerFokussieren(element);
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+}

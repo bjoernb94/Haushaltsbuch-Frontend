@@ -65,6 +65,15 @@
   color: var(--app-text-gedaempft);
 }
 
+// Wert und Pfeil rechts in einer Zeile mit Link, z. B. die Währung des Haushalts.
+.rechts {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: $abstand-2;
+  text-align: right;
+}
+
 .version {
   font-variant-numeric: tabular-nums;
 }

@@ -2,7 +2,9 @@ import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, UrlTree } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { NEVER, of } from 'rxjs';
+import { NEVER, Observable, of, throwError } from 'rxjs';
+import { HaushaltAntwort } from '../../core/api/api';
+import { HaushaltService } from '../../core/haushalt/haushalt.service';
 import { Systemstatus, SystemstatusService } from '../../core/systemstatus/systemstatus.service';
 import { VersionService } from '../../core/version/version.service';
 import { Seitenaktionen } from '../../shared/seitenaktionen/seitenaktionen';
@@ -14,6 +16,7 @@ describe('EinstellungenSeite', () => {
       status?: Systemstatus;
       stage?: string;
       herkunft?: unknown;
+      haushalt?: Observable<HaushaltAntwort>;
     } = {},
   ) {
     TestBed.configureTestingModule({
@@ -28,6 +31,10 @@ describe('EinstellungenSeite', () => {
         {
           provide: SystemstatusService,
           useValue: { beobachten: () => (optionen.status ? of(optionen.status) : NEVER) },
+        },
+        {
+          provide: HaushaltService,
+          useValue: { lesen: () => optionen.haushalt ?? of({ waehrung: 'USD', version: 2 }) },
         },
         {
           provide: VersionService,
@@ -79,21 +86,40 @@ describe('EinstellungenSeite', () => {
     expect(app[1].textContent).toContain('Unbekannt');
   });
 
-  it('verlinkt im Abschnitt Konto Profil und Komponenten, die im Verlauf hierher zurückkehren', async () => {
+  it('verlinkt Profil, Währung und Komponenten, die im Verlauf hierher zurückkehren', async () => {
     const element = await seite({ herkunft: '/vertraege' });
-    const konto = zeilen(element, 'Konto');
-    expect([...konto].map((z) => z.textContent?.trim())).toEqual(['Profil', 'Komponenten']);
-    expect(konto[1].querySelector('a')?.getAttribute('href')).toBe('/einstellungen/komponenten');
+    expect([...zeilen(element, 'Konto')].map((z) => z.textContent?.trim())).toEqual(['Profil']);
+    const haushalt = zeilen(element, 'Haushalt');
+    expect([...haushalt].map((z) => z.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      'Währung USD – US-Dollar',
+      'Komponenten',
+    ]);
+    expect(haushalt[0].querySelector('a')?.getAttribute('href')).toBe('/einstellungen/waehrung');
+    expect(haushalt[1].querySelector('a')?.getAttribute('href')).toBe('/einstellungen/komponenten');
     expect([...element.querySelectorAll('section h2')].map((h) => h.textContent)).toEqual([
       'Konto',
+      'Haushalt',
       'Systemstatus',
       'App',
       'Rechtliches',
     ]);
 
-    konto[0].querySelector('a')!.click();
+    zeilen(element, 'Konto')[0].querySelector('a')!.click();
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/einstellungen/profil'));
     expect(TestBed.inject(Location).getState()).toMatchObject({ intern: true });
+  });
+
+  it('zeigt die Währung beim Laden nicht, ohne Antwort „Unbekannt“; der Link bleibt', async () => {
+    let element = await seite({ haushalt: NEVER });
+    let waehrung = zeilen(element, 'Haushalt')[0];
+    expect(waehrung.textContent?.trim()).toBe('Währung');
+    expect(waehrung.querySelector('a')).not.toBeNull();
+
+    TestBed.resetTestingModule();
+    element = await seite({ haushalt: throwError(() => new Error('weg')) });
+    waehrung = zeilen(element, 'Haushalt')[0];
+    expect(waehrung.textContent?.replace(/\s+/g, ' ').trim()).toBe('Währung Unbekannt');
+    expect(waehrung.querySelector('a')?.getAttribute('href')).toBe('/einstellungen/waehrung');
   });
 
   it('verlinkt Impressum und Datenschutz mit den Einstellungen als Herkunft', async () => {

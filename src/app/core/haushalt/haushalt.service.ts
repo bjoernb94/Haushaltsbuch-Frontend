@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { HaushaltAntwort } from '../api/api';
+import { HaushaltAntwort, HaushaltWaehrungAenderung } from '../api/api';
 
 /**
  * Der Haushalt des Nutzers ({@code GET /api/haushalt}, docs/api.md im Backend), u. a. seine Währung als Vorgabe für
@@ -14,5 +14,13 @@ export class HaushaltService {
 
   lesen(): Observable<HaushaltAntwort> {
     return this.http.get<HaushaltAntwort>('/api/haushalt');
+  }
+
+  /**
+   * Ändert die Währung; bestehende Einträge behalten ihre. Die {@code version} gilt für den ganzen Haushalt, auch
+   * für die Komponenten: veraltet 409 {@code KONFLIKT}.
+   */
+  waehrungAendern(aenderung: HaushaltWaehrungAenderung): Observable<HaushaltAntwort> {
+    return this.http.put<HaushaltAntwort>('/api/haushalt/waehrung', aenderung);
   }
 }

@@ -1,0 +1,74 @@
+<div class="spalte">
+  <div class="titel">
+    <h1 class="nur-mobil">Währung</h1>
+    <p>
+      Die Währung deines Haushalts gilt für alle neuen Einträge und für Summen und Übersichten.
+      Bestehende Einträge behalten ihre Währung.
+    </p>
+  </div>
+
+  @switch (zustand()) {
+    @case ('laedt') {
+      <p class="laedt" role="status">Wird geladen …</p>
+    }
+    @case ('fehler') {
+      <app-hinweis-box
+        [text]="'Die Währung konnte nicht geladen werden. ' + ladefehler()"
+        aktionText="Erneut versuchen"
+        (aktion)="laden()"
+      />
+    }
+    @case ('da') {
+      <form
+        #formularElement
+        aria-labelledby="waehrung-titel"
+        (submit)="speichern($event)"
+        novalidate
+      >
+        <h2 id="waehrung-titel">Währung des Haushalts</h2>
+
+        @if (hinweis(); as text) {
+          <div tabindex="-1" data-fehlerbox>
+            <app-hinweis-box [text]="text" />
+          </div>
+        }
+
+        <div class="karte">
+          <div class="feld">
+            <label class="sr-only" for="waehrung-auswahl">Währung</label>
+            <app-auswahl>
+              <select
+                id="waehrung-auswahl"
+                data-feld="waehrung"
+                [formControl]="auswahl"
+                [attr.aria-invalid]="!!fehlerText()"
+                [attr.aria-describedby]="fehlerText() ? 'waehrung-fehler' : null"
+                (blur)="verlassen()"
+              >
+                @for (option of waehrungen; track option.wert) {
+                  <option [value]="option.wert">{{ option.text }}</option>
+                }
+              </select>
+            </app-auswahl>
+            @if (fehlerText(); as text) {
+              <p class="feldfehler" id="waehrung-fehler">{{ text }}</p>
+            }
+          </div>
+          <button
+            class="knopf knopf-primaer"
+            type="submit"
+            [disabled]="speichernGesperrt()"
+            [attr.aria-busy]="sendet()"
+            [attr.aria-describedby]="systemstatus.gesperrt() ? 'waehrung-gesperrt' : null"
+          >
+            Speichern
+          </button>
+        </div>
+
+        @if (systemstatus.gesperrt()) {
+          <p class="gesperrt" id="waehrung-gesperrt">Ändern ist gerade nicht möglich.</p>
+        }
+      </form>
+    }
+  }
+</div>

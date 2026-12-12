@@ -1,0 +1,60 @@
+@use 'masse' as *;
+@use '../../../shared/formular/formular';
+@use '../../../shared/zustaende/zustaende';
+@use '../seite';
+
+@include formular.felder;
+@include formular.auswahl;
+@include formular.feldtexte;
+@include formular.knoepfe;
+@include zustaende.laedt;
+
+.titel {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-2;
+
+  p {
+    margin: 0;
+    font-size: $schrift-text;
+    line-height: 1.5;
+    color: var(--app-text-gedaempft);
+  }
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-2;
+}
+
+// Auswahl und „Speichern“ nebeneinander in einer Karte, bei wenig Platz untereinander.
+.karte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: $abstand-4;
+  padding: $abstand-4;
+  border: 1px solid var(--app-trenner);
+  border-radius: $radius-karte;
+  background: var(--app-flaeche);
+
+  .feld {
+    flex: 1 1 260px; // Layoutmaß wie im Design
+    min-width: 0;
+  }
+
+  .knopf {
+    flex: 0 0 auto;
+    padding: 0 $abstand-6;
+  }
+}
+
+.gesperrt {
+  margin: 0;
+  padding: 0 $abstand-4;
+  font-size: $schrift-beschriftung;
+  line-height: 1.45; // Zeilenhöhe
+  font-weight: 700;
+  color: var(--app-text-gedaempft);
+}
