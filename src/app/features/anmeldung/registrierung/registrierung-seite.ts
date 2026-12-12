@@ -16,13 +16,12 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { STARTSEITE } from '../../../core/auth/auth.guards';
+import { HAUSHALT_EINRICHTEN } from '../../../core/auth/auth.guards';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerGrund, fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
-import { Komponente, Passwortregel } from '../../../core/api/api';
-import { KOMPONENTEN } from '../../../core/komponenten/komponente';
+import { Passwortregel } from '../../../core/api/api';
 import { systemstatusBeobachten } from '../../../core/systemstatus/systemstatus.service';
 import {
   fehlerFokussieren,
@@ -75,16 +74,11 @@ export class RegistrierungSeite {
   private readonly injector = inject(Injector);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  protected readonly komponenten = KOMPONENTEN;
-
   protected readonly formular = this.fb.group({
     email: [''],
     passwort: [''],
     name: [''],
     vorname: [''],
-    komponenten: this.fb.group(
-      Object.fromEntries(KOMPONENTEN.map((k) => [k.wert, false])) as Record<Komponente, boolean>,
-    ),
   });
 
   private readonly formularElement = viewChild.required<ElementRef<HTMLElement>>('formularElement');
@@ -147,8 +141,6 @@ export class RegistrierungSeite {
     return passwortListe(this.passwortregeln(), passwort, email);
   });
 
-  protected readonly gewaehlt = computed(() => new Set(this.werte().komponenten));
-
   constructor() {
     this.richtlinieLaden();
 
@@ -196,19 +188,12 @@ export class RegistrierungSeite {
       });
   }
 
-  /** Ein Feld verliert den Fokus; zwischen den Komponenten zu wechseln verlässt die Auswahl nicht. */
+  /** Ein Feld verliert den Fokus. */
   protected feldVerlassen(event: FocusEvent): void {
-    const element =
-      event.target instanceof HTMLElement ? event.target.closest('[data-feld]') : null;
-    const feld = element?.getAttribute('data-feld');
-    if (
-      !element ||
-      !feld ||
-      (event.relatedTarget instanceof Node && element.contains(event.relatedTarget))
-    ) {
-      return;
+    const feld = event.target instanceof HTMLElement ? event.target.dataset['feld'] : undefined;
+    if (feld) {
+      nachDemKlick(() => this.fehler.verlassen(feld as Feld));
     }
-    nachDemKlick(() => this.fehler.verlassen(feld as Feld));
   }
 
   protected registrieren(): void {
@@ -226,11 +211,12 @@ export class RegistrierungSeite {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (angemeldet) => {
+          // Angemeldet weiter zu Schritt 2: den Haushalt einrichten.
           if (angemeldet) {
-            void this.router.navigateByUrl(STARTSEITE);
+            void this.router.navigateByUrl(HAUSHALT_EINRICHTEN);
             return;
           }
-          // Die automatische Anmeldung ist gescheitert: selbst anmelden.
+          // Die automatische Anmeldung ist gescheitert: selbst anmelden, danach geht es in Schritt 2 weiter.
           void this.router.navigateByUrl('/login').then(() =>
             this.benachrichtigungen.melden({
               art: 'erfolg',
@@ -274,10 +260,6 @@ export class RegistrierungSeite {
   }
 
   private aktuelleWerte(): RegistrierungWerte {
-    const { komponenten, ...rest } = this.formular.getRawValue();
-    return {
-      ...rest,
-      komponenten: KOMPONENTEN.map((k) => k.wert).filter((wert) => komponenten[wert]),
-    };
+    return this.formular.getRawValue();
   }
 }

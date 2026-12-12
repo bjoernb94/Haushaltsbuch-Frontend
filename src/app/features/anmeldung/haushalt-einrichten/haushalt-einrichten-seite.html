@@ -1,0 +1,93 @@
+<app-anmelde-rahmen
+  breit
+  ueberschrift="Fast geschafft."
+  text="Wähle die Währung und die Bereiche, die du nutzen möchtest."
+>
+  <form
+    #formularElement
+    class="formular"
+    [formGroup]="formular"
+    (ngSubmit)="einrichten()"
+    (focusout)="feldVerlassen($event)"
+    novalidate
+  >
+    <div class="kopf">
+      <p class="schritt">Schritt 2 von 2</p>
+      <h1>Haushalt einrichten</h1>
+      <p>Dein Konto ist angelegt. Lege jetzt fest, wie du dein Haushaltsbuch nutzen möchtest.</p>
+    </div>
+
+    @if (hinweis(); as text) {
+      <div tabindex="-1" data-fehlerbox>
+        <app-hinweis-box [text]="text" />
+      </div>
+    }
+
+    <div class="feld">
+      <label for="haushalt-waehrung">Währung des Haushalts</label>
+      <app-auswahl>
+        <select
+          id="haushalt-waehrung"
+          formControlName="waehrung"
+          data-feld="waehrung"
+          [attr.aria-invalid]="!!fehlerText('waehrung')"
+          [attr.aria-describedby]="beschreibung('waehrung', 'haushalt-waehrung-hilfe')"
+        >
+          @for (option of waehrungen; track option.wert) {
+            <option [value]="option.wert">{{ option.text }}</option>
+          }
+        </select>
+      </app-auswahl>
+      @if (fehlerText('waehrung'); as text) {
+        <p class="feldfehler" id="haushalt-waehrung-fehler">{{ text }}</p>
+      }
+      <p class="feldhinweis" id="haushalt-waehrung-hilfe">
+        In dieser Währung führst du alle Beträge deines Haushalts.
+      </p>
+    </div>
+
+    <fieldset class="komponenten" formGroupName="komponenten" data-feld="komponenten">
+      <legend>Welche Komponenten möchtest du nutzen?</legend>
+      <p>Wähle mindestens eine aus. Du kannst das später in den Einstellungen ändern.</p>
+      <div class="karten" [class.ungueltig]="!!fehlerText('komponenten')">
+        @for (k of komponenten; track k.wert) {
+          <label class="karte" [class.gewaehlt]="gewaehlt().has(k.wert)">
+            <input
+              type="checkbox"
+              [formControlName]="k.wert"
+              [attr.aria-invalid]="!!fehlerText('komponenten')"
+              [attr.aria-describedby]="beschreibung('komponenten')"
+            />
+            <span class="karte-text">
+              <span class="karte-titel">{{ k.titel }}</span>
+              <span class="karte-beschreibung">{{ k.text }}</span>
+            </span>
+          </label>
+        }
+      </div>
+      @if (fehlerText('komponenten'); as text) {
+        <p class="feldfehler" id="haushalt-komponenten-fehler">{{ text }}</p>
+      }
+    </fieldset>
+
+    <button
+      class="knopf knopf-primaer"
+      type="submit"
+      [disabled]="gesperrt()"
+      [attr.aria-busy]="sendet()"
+    >
+      {{ sendet() ? 'Haushalt wird eingerichtet …' : 'Haushalt einrichten' }}
+    </button>
+
+    @if (nutzer(); as profil) {
+      <p class="wechsel">
+        Angemeldet als <strong class="email">{{ profil.email }}</strong>.
+        <button type="button" class="link" (click)="abmelden()">Abmelden</button>
+      </p>
+    }
+  </form>
+
+  @if (systemstatus.status(); as status) {
+    <app-systemstatus-leiste [status]="status" />
+  }
+</app-anmelde-rahmen>

@@ -2,6 +2,7 @@ import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { catchError, map, Observable, of, switchMap, tap } from 'rxjs';
 import {
+  HaushaltAnfrage,
   Komponente,
   KomponentenAntwort,
   Passwortregel,
@@ -11,6 +12,7 @@ import {
 } from '../api/api';
 import { OHNE_ANMELDE_UMLEITUNG } from './auth-context';
 import { fehlerGrund } from '../fehler/allgemeiner-fehler';
+import { problemCode } from '../fehler/problem';
 
 export const KOMPONENTEN_URL = '/api/nutzer/ich/komponenten';
 
@@ -31,12 +33,19 @@ export class AuthService {
   /** {@code null}, solange die gebuchten Komponenten nicht geladen werden konnten. */
   private readonly gebuchteKomponenten = signal<Komponente[] | null>(null);
 
+  /**
+   * Angemeldet, aber noch ohne Haushalt (404 {@code KEIN_HAUSHALT} beim Laden der Komponenten, ADR 0032 im Backend):
+   * Schritt 2 der Registrierung fehlt. Kein Fehler, deshalb nicht {@code komponentenFehler}.
+   */
+  private readonly haushaltFehlt = signal(false);
+
   readonly nutzer = computed(() => this.aktuellerNutzer() ?? null);
   readonly angemeldet = computed(() => !!this.aktuellerNutzer());
   readonly komponenten = computed(() => this.gebuchteKomponenten() ?? []);
   readonly komponentenFehler = computed(
     () => this.angemeldet() && this.gebuchteKomponenten() === null,
   );
+  readonly ohneHaushalt = computed(() => this.angemeldet() && this.haushaltFehlt());
   /** Fehler beim letzten Laden der Komponenten. */
   private readonly komponentenLadefehler = signal<unknown>(null);
   /** Grund, warum die Komponenten fehlen ({@code fehlerGrund()}), sonst {@code null}. */
@@ -107,16 +116,30 @@ export class AuthService {
   }
 
   /**
+   * Haushalt mit Währung und Komponenten einrichten (Schritt 2 der Registrierung, {@code POST /api/haushalt}).
+   * Danach {@link komponentenLaden}. Fehler: {@link HttpErrorResponse}, 409 {@code KONFLIKT}, wenn es ihn schon gibt.
+   */
+  haushaltEinrichten(anfrage: HaushaltAnfrage): Observable<void> {
+    return this.http.post<void>('/api/haushalt', anfrage);
+  }
+
+  /**
    * Lädt die gebuchten Komponenten neu. Scheitert das, bleibt der Nutzer angemeldet und
-   * {@code komponentenFehler} ist gesetzt; ein 401 behandelt der {@code authInterceptor}.
+   * {@code komponentenFehler} ist gesetzt, bei 404 {@code KEIN_HAUSHALT} stattdessen {@code ohneHaushalt}; ein 401
+   * behandelt der {@code authInterceptor}.
    */
   komponentenLaden(): Observable<void> {
     // Die Version braucht nur die Seite, die die Komponenten ändert; sie lädt sie selbst.
     return this.http.get<KomponentenAntwort>(KOMPONENTEN_URL).pipe(
-      map(({ komponenten }) => this.gebuchteKomponenten.set(komponenten)),
+      map(({ komponenten }) => {
+        this.haushaltFehlt.set(false);
+        this.gebuchteKomponenten.set(komponenten);
+      }),
       catchError((error: unknown) => {
-        this.komponentenLadefehler.set(error);
-        this.gebuchteKomponenten.set(null);
+        const ohneHaushalt = problemCode(error) === 'KEIN_HAUSHALT';
+        this.haushaltFehlt.set(ohneHaushalt);
+        this.komponentenLadefehler.set(ohneHaushalt ? null : error);
+        this.gebuchteKomponenten.set(ohneHaushalt ? [] : null);
         return of(undefined);
       }),
     );
@@ -126,6 +149,7 @@ export class AuthService {
   zuruecksetzen(): void {
     this.aktuellerNutzer.set(null);
     this.gebuchteKomponenten.set(null);
+    this.haushaltFehlt.set(false);
   }
 
   private nutzerLaden(): Observable<boolean> {

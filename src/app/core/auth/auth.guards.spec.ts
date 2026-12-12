@@ -12,18 +12,34 @@ import {
   abgemeldetGuard,
   angemeldetGuard,
   bereichGuard,
+  haushaltGuard,
+  ohneHaushaltGuard,
   sichereRuecksprungUrl,
 } from './auth.guards';
 import { AuthService } from './auth.service';
 
 describe('Auth-Guards', () => {
   let angemeldet: boolean;
+  let ohneHaushalt: boolean;
+  let komponentenFehler: boolean;
+  let komponentenLaden: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
+    ohneHaushalt = false;
+    komponentenFehler = false;
+    komponentenLaden = vi.fn(() => of(undefined));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { sitzungPruefen: () => of(angemeldet) } },
+        {
+          provide: AuthService,
+          useValue: {
+            sitzungPruefen: () => of(angemeldet),
+            ohneHaushalt: () => angemeldet && ohneHaushalt,
+            komponentenFehler: () => komponentenFehler,
+            komponentenLaden,
+          },
+        },
       ],
     });
   });
@@ -58,6 +74,47 @@ describe('Auth-Guards', () => {
   it('zeigt Abgemeldeten den Login', async () => {
     angemeldet = false;
     expect(await ausfuehren(abgemeldetGuard, '/login')).toBe(true);
+  });
+
+  it('schickt Angemeldete ohne Haushalt vom Login zu Schritt 2', async () => {
+    angemeldet = true;
+    ohneHaushalt = true;
+    expect(alsText(await ausfuehren(abgemeldetGuard, '/login'))).toBe('/haushalt-einrichten');
+  });
+
+  it('lässt in die Shell nur mit Haushalt, sonst zu Schritt 2', async () => {
+    angemeldet = true;
+    expect(await ausfuehren(haushaltGuard, '/start')).toBe(true);
+    ohneHaushalt = true;
+    expect(alsText(await ausfuehren(haushaltGuard, '/vertraege'))).toBe('/haushalt-einrichten');
+  });
+
+  it('lässt zu Schritt 2 nur ohne Haushalt, sonst zur Startseite', async () => {
+    angemeldet = true;
+    ohneHaushalt = true;
+    expect(await ausfuehren(ohneHaushaltGuard, '/haushalt-einrichten')).toBe(true);
+    ohneHaushalt = false;
+    expect(alsText(await ausfuehren(ohneHaushaltGuard, '/haushalt-einrichten'))).toBe('/start');
+    expect(komponentenLaden).not.toHaveBeenCalled();
+  });
+
+  it('schickt aus Schritt 2 ohne Session mit Rücksprung zum Login', async () => {
+    angemeldet = false;
+    expect(alsText(await ausfuehren(ohneHaushaltGuard, '/haushalt-einrichten'))).toBe(
+      '/login?returnUrl=%2Fhaushalt-einrichten',
+    );
+  });
+
+  it('lädt vor Schritt 2 die Komponenten neu, wenn sie fehlten', async () => {
+    angemeldet = true;
+    komponentenFehler = true;
+    komponentenLaden.mockImplementation(() => {
+      komponentenFehler = false;
+      ohneHaushalt = true;
+      return of(undefined);
+    });
+    expect(await ausfuehren(ohneHaushaltGuard, '/haushalt-einrichten')).toBe(true);
+    expect(komponentenLaden).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -11,7 +11,6 @@ const GUELTIG: RegistrierungWerte = {
   passwort: 'Geheim12!',
   name: 'Muster',
   vorname: 'Max',
-  komponenten: ['PORTFOLIO'],
 };
 
 const REGELN: Passwortregel[] = [
@@ -28,15 +27,10 @@ describe('registrierungPruefen', () => {
 
   it('prüft mit den Feldregeln der Anfrage, Leerraum zählt als leer', () => {
     const fehler = registrierungPruefen(
-      { ...GUELTIG, email: 'max@', name: ' ', vorname: '', komponenten: [] },
+      { ...GUELTIG, email: 'max@', name: ' ', vorname: '' },
       REGELN,
     );
-    expect(felder(fehler)).toEqual([
-      'email:Email',
-      'name:NotNull',
-      'vorname:NotNull',
-      'komponenten:NotEmpty',
-    ]);
+    expect(felder(fehler)).toEqual(['email:Email', 'name:NotNull', 'vorname:NotNull']);
   });
 
   it('prüft das Passwort mit der Richtlinie', () => {
@@ -49,9 +43,8 @@ describe('registrierungPruefen', () => {
     ]);
   });
 
-  it('ordnet Pfade den Feldern zu, einzelne Komponenten der Auswahl', () => {
+  it('ordnet Pfade den Feldern zu', () => {
     expect(registrierungFeld('email')).toBe('email');
-    expect(registrierungFeld('komponenten[1]')).toBe('komponenten');
     expect(registrierungFeld('haushalt')).toBeUndefined();
   });
 
@@ -62,7 +55,6 @@ describe('registrierungPruefen', () => {
       parameter = {},
     ) => registrierungFehlerText(feld, { feld, code, parameter });
     expect(text('vorname', 'NotNull')).toBe('Bitte gib deinen Vornamen ein.');
-    expect(text('komponenten', 'NotEmpty')).toBe('Bitte wähle mindestens eine Komponente aus.');
     expect(text('email', 'EMAIL_BEREITS_VERGEBEN')).toBe(
       'Für diese E-Mail-Adresse gibt es bereits ein Konto.',
     );

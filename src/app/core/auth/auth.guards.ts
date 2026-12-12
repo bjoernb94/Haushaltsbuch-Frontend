@@ -1,12 +1,15 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { map, of } from 'rxjs';
+import { map, of, switchMap } from 'rxjs';
 import { Komponente } from '../api/api';
 import { istVerfuegbar } from '../komponenten/komponente';
 import { AuthService } from './auth.service';
 
 /** Ziel nach der Anmeldung, wenn keine (gültige) returnUrl angegeben ist. */
 export const STARTSEITE = '/start';
+
+/** Schritt 2 der Registrierung; jeder ohne Haushalt landet hier (ADR 0032 im Backend). */
+export const HAUSHALT_EINRICHTEN = '/haushalt-einrichten';
 
 /** Bereiche der App nur mit Session, sonst zum Login (mit Rücksprung). */
 export const angemeldetGuard: CanActivateFn = (_route, state) => {
@@ -21,12 +24,55 @@ export const angemeldetGuard: CanActivateFn = (_route, state) => {
     );
 };
 
-/** Login und Registrierung nur ohne Session; Angemeldete gehen direkt zur Startseite. */
+/**
+ * Login und Registrierung nur ohne Session; Angemeldete gehen direkt zur Startseite, ohne Haushalt zu Schritt 2
+ * der Registrierung.
+ */
 export const abgemeldetGuard: CanActivateFn = () => {
   const router = inject(Router);
-  return inject(AuthService)
+  const auth = inject(AuthService);
+  return auth
     .sitzungPruefen()
-    .pipe(map((angemeldet) => (angemeldet ? router.parseUrl(STARTSEITE) : true)));
+    .pipe(
+      map((angemeldet) =>
+        angemeldet ? router.parseUrl(auth.ohneHaushalt() ? HAUSHALT_EINRICHTEN : STARTSEITE) : true,
+      ),
+    );
+};
+
+/**
+ * Die Shell nur mit Haushalt, sonst zu Schritt 2 der Registrierung. Ohne Session entscheidet
+ * {@link angemeldetGuard}.
+ */
+export const haushaltGuard: CanActivateFn = () => {
+  const router = inject(Router);
+  const auth = inject(AuthService);
+  return auth
+    .sitzungPruefen()
+    .pipe(map(() => !auth.ohneHaushalt() || router.parseUrl(HAUSHALT_EINRICHTEN)));
+};
+
+/**
+ * Schritt 2 der Registrierung nur angemeldet und ohne Haushalt; mit Haushalt zur Startseite. Konnten die Komponenten
+ * nicht geladen werden, ist unklar, ob es den Haushalt gibt: ein neuer Versuch, scheitert der, zeigt die Startseite
+ * den Fehler mit „Erneut versuchen“.
+ */
+export const ohneHaushaltGuard: CanActivateFn = (_route, state) => {
+  const router = inject(Router);
+  const auth = inject(AuthService);
+  return auth.sitzungPruefen().pipe(
+    switchMap((angemeldet) =>
+      angemeldet && auth.komponentenFehler()
+        ? auth.komponentenLaden().pipe(map(() => angemeldet))
+        : of(angemeldet),
+    ),
+    map((angemeldet) => {
+      if (!angemeldet) {
+        return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+      }
+      return auth.ohneHaushalt() || router.parseUrl(STARTSEITE);
+    }),
+  );
 };
 
 /**

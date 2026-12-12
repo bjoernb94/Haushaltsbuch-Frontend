@@ -52,6 +52,21 @@ export const SZENARIEN: Record<string, Szenario> = {
       await page.getByRole('button', { name: 'Konto erstellen' }).click();
     },
   },
+  'haushalt-einrichten': {
+    beschreibung: 'Registrierung, Schritt 2: Haushalt einrichten',
+    pfad: '/haushalt-einrichten',
+    backend: { angemeldet: true, haushalt: false },
+    ganzeSeite: true,
+  },
+  'haushalt-einrichten-fehler': {
+    beschreibung: 'Haushalt einrichten ohne Komponente abgesendet',
+    pfad: '/haushalt-einrichten',
+    backend: { angemeldet: true, haushalt: false },
+    ganzeSeite: true,
+    schritte: async (page) => {
+      await page.getByRole('button', { name: 'Haushalt einrichten' }).click();
+    },
+  },
   'registrierung-ladefehler': {
     beschreibung: 'Registrierung, Passwortrichtlinie lässt sich nicht laden',
     pfad: '/registrierung',

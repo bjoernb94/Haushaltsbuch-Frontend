@@ -19,6 +19,7 @@ export function herkunftAus(state: unknown, ausser: (url: string) => boolean): s
 const SEITEN: Record<string, string> = {
   '/login': 'Login',
   '/registrierung': 'Registrierung',
+  '/haushalt-einrichten': 'Haushalt einrichten',
   '/start': 'Startseite',
   '/vertraege': 'Verträge',
   '/vertraege/neu': 'Neuer Vertrag',

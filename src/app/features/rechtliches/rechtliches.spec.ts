@@ -41,7 +41,12 @@ describe('Impressum und Datenschutz', () => {
         { provide: LOCALE_ID, useValue: 'de-DE' },
         {
           provide: AuthService,
-          useValue: { angemeldet, sitzungPruefen, nutzer: signal(null) },
+          useValue: {
+            angemeldet,
+            sitzungPruefen,
+            nutzer: signal(null),
+            ohneHaushalt: signal(false),
+          },
         },
         { provide: InstanzService, useValue: { stand, laden: instanzLaden } },
         {

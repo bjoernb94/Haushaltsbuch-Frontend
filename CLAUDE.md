@@ -110,7 +110,11 @@ always does this, on :4302).
 - Booked components: `AuthService` loads them with the user (`GET /api/nutzer/ich/komponenten`). The navigation
   links booked, available areas only; switched off and not yet available ones (`verfuegbar` in `core/komponenten`)
   stay without a link; `bereichGuard` sends everything else to `/start`. A failed load keeps the user logged in,
-  the shell then shows a hint with "Erneut versuchen" (and no areas in the navigation). 403 `KEIN_ZUGRIFF`
+  the shell then shows a hint with "Erneut versuchen" (and no areas in the navigation). 404 `KEIN_HAUSHALT` is not
+  an error but `ohneHaushalt` (ADR 0032): registration has two steps, `/registrierung` (account only) and
+  `/haushalt-einrichten` (currency and components, `POST /api/haushalt`, login frame, no shell, no session clock);
+  `haushaltGuard` (shell) and `abgemeldetGuard` send to step 2, `ohneHaushaltGuard` sends step 2 to `/start` once a
+  household exists; the user menu hides "Einstellungen" without one. 403 `KEIN_ZUGRIFF`
   reloads them in `authInterceptor` and goes to `/start`.
   `/einstellungen/komponenten` loads them itself with their `version`; every switch saves at once via `PUT` (no
   save button, not an unsaved form), feedback as a toast with the short name (`kurz`). While a `PUT` runs no switch
@@ -142,6 +146,8 @@ always does this, on :4302).
   mock, the image check and `docs/betrieb.md`.
 - Notifications (`core/benachrichtigungen`): feedback after actions goes to `Benachrichtigungen.melden()` (art,
   title, optional text, link, `dauerhaft`), never into the page; the page does not scroll or move focus to it.
+  Same rule in the design system ("Toast oder Box?" in its README): an artboard that shows such feedback as a box
+  is wrong; fix the artboard, not the code.
   Toasts (`shared/benachrichtigungen`, once in `App` so the live region exists before the first message; `fehler` as
   `alert`, else `status`) sit top right under the bell, up to 900 px full width under the header, without header
   (login, registration) further up; always the same gap below whatever carries `data-kopf` (measured every frame

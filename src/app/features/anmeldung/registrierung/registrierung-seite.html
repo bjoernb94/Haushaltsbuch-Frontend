@@ -1,7 +1,7 @@
 <app-anmelde-rahmen
   breit
   ueberschrift="Dein Haushaltsbuch in wenigen Schritten."
-  text="Lege ein Konto an und wähle die Bereiche, die du nutzen möchtest."
+  text="Lege ein Konto an und richte danach deinen Haushalt ein."
 >
   <form
     #formularElement
@@ -12,8 +12,9 @@
     novalidate
   >
     <div class="kopf">
+      <p class="schritt">Schritt 1 von 2</p>
       <h1>Registrieren</h1>
-      <p>Erstelle ein neues Konto für dein Haushaltsbuch.</p>
+      <p>Erstelle ein Konto für dein Haushaltsbuch. Danach richtest du deinen Haushalt ein.</p>
     </div>
 
     @if (hinweis(); as text) {
@@ -137,30 +138,6 @@
         }
       </div>
     </div>
-
-    <fieldset class="komponenten" formGroupName="komponenten" data-feld="komponenten">
-      <legend>Welche Komponenten möchtest du nutzen?</legend>
-      <p>Wähle mindestens eine aus. Du kannst das später ändern.</p>
-      <div class="karten" [class.ungueltig]="!!fehlerText('komponenten')">
-        @for (k of komponenten; track k.wert) {
-          <label class="karte" [class.gewaehlt]="gewaehlt().has(k.wert)">
-            <input
-              type="checkbox"
-              [formControlName]="k.wert"
-              [attr.aria-invalid]="!!fehlerText('komponenten')"
-              [attr.aria-describedby]="beschreibung('komponenten')"
-            />
-            <span class="karte-text">
-              <span class="karte-titel">{{ k.titel }}</span>
-              <span class="karte-beschreibung">{{ k.text }}</span>
-            </span>
-          </label>
-        }
-      </div>
-      @if (fehlerText('komponenten'); as text) {
-        <p class="feldfehler" id="reg-komponenten-fehler">{{ text }}</p>
-      }
-    </fieldset>
 
     <button
       class="knopf knopf-primaer"

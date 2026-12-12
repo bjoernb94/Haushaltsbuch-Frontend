@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject } from '@angular/core';
+import { Router, RouterOutlet } from '@angular/router';
+import { HAUSHALT_EINRICHTEN } from '../core/auth/auth.guards';
 import { AuthService } from '../core/auth/auth.service';
 import { Sitzung } from '../core/sitzung/sitzung';
 import { Fusszeile } from '../shared/fusszeile/fusszeile';
@@ -16,7 +17,9 @@ import { SitzungWarnung } from './sitzung/sitzung-warnung';
  * die Kopfzeile mit Titel und Hauptaktion der Seite, darunter die Fußzeile über die ganze Breite. Bis
  * 900 px die Kopfzeile und unten die Tab-Leiste, ohne Fußzeile; eine Seite mit eigener Leiste
  * (Seitenaktionen) hat beides nicht. Den Systemstatus zeigen hier nur die Einstellungen. Hier läuft die Uhr der
- * Sitzung: Warnung vor dem Ablauf und neu anmelden danach.
+ * Sitzung: Warnung vor dem Ablauf und neu anmelden danach. Zeigt ein Neuladen der Komponenten, dass es keinen
+ * Haushalt gibt (z. B. nach „Erneut versuchen“), geht es zu Schritt 2 der Registrierung; beim Betreten prüft das der
+ * {@code haushaltGuard}.
  */
 @Component({
   selector: 'app-shell',
@@ -42,6 +45,13 @@ export class Shell {
 
   constructor() {
     inject(Sitzung).ueberwachen(inject(DestroyRef));
+
+    const router = inject(Router);
+    effect(() => {
+      if (this.auth.ohneHaushalt()) {
+        void router.navigateByUrl(HAUSHALT_EINRICHTEN);
+      }
+    });
   }
 
   protected komponentenLaden(): void {

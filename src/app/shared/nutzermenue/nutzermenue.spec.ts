@@ -13,11 +13,13 @@ const MAX: ProfilAntwort = { vorname: 'Max', name: 'Muster', email: 'max@beispie
 
 describe('Nutzermenue', () => {
   const nutzer = signal<ProfilAntwort | null>(MAX);
+  const ohneHaushalt = signal(false);
   const abmelden = vi.fn(() => of<void>(undefined));
   const benachrichtigungen = { leeren: vi.fn(), melden: vi.fn() };
 
   beforeEach(async () => {
     nutzer.set(MAX);
+    ohneHaushalt.set(false);
     abmelden.mockReset();
     benachrichtigungen.leeren.mockClear();
     benachrichtigungen.melden.mockClear();
@@ -30,7 +32,7 @@ describe('Nutzermenue', () => {
           { path: 'einstellungen', children: [] },
           { path: 'einstellungen/profil', children: [] },
         ]),
-        { provide: AuthService, useValue: { nutzer, abmelden } },
+        { provide: AuthService, useValue: { nutzer, abmelden, ohneHaushalt } },
         { provide: Benachrichtigungen, useValue: benachrichtigungen },
       ],
     }).compileComponents();
@@ -224,6 +226,14 @@ describe('Nutzermenue', () => {
     erneut.click();
     await fixture.whenStable();
     expect(TestBed.inject(Location).getState()).toMatchObject({ herkunft: '/andere' });
+  });
+
+  it('zeigt ohne Haushalt keine Einstellungen, nur Abmelden', async () => {
+    ohneHaushalt.set(true);
+    const { element, oeffnen } = await menue();
+    await oeffnen();
+    expect(element.querySelector('a.einstellungen')).toBeNull();
+    expect(element.querySelector('button.abmelden')).not.toBeNull();
   });
 
   it('markiert die Einstellungen auch auf ihren Unterseiten, die dort Herkunft sind', async () => {

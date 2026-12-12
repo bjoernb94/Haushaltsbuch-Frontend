@@ -20,7 +20,7 @@ describe('Kopfzeile', () => {
         provideRouter([]),
         {
           provide: AuthService,
-          useValue: { nutzer, angemeldet: computed(() => !!nutzer()) },
+          useValue: { nutzer, angemeldet: computed(() => !!nutzer()), ohneHaushalt: signal(false) },
         },
       ],
     }).compileComponents();
