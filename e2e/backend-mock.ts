@@ -130,6 +130,9 @@ const ALLE_KOMPONENTEN = [
  * Ein neu registriertes Konto hat noch keinen Haushalt (Schritt 2, `POST /api/haushalt`); `haushalt: false` simuliert
  * das auch für max@beispiel.de. Ohne Haushalt antworten Komponenten und Haushalt mit 404 `KEIN_HAUSHALT`.
  *
+ * Die Übersicht der Verträge rechnet in die Währung des Haushalts um (`waehrung`, änderbar unter Einstellungen); `kursFehlt` simuliert eine nicht erreichbare EZB
+ * (Beträge in anderen Währungen fehlen, `unvollstaendig`).
+ *
  * Mit Session trägt jede Antwort unter /api die Restzeit der Sitzung (`sitzung`, Sekunden ab der Antwort; jeder
  * Aufruf verlängert wie im Backend). Der zurückgegebene Stand lässt sich im Test ändern.
  */
@@ -145,11 +148,13 @@ export async function backendSimulieren(
     stage = 'PROD',
     instanz = INSTANZ as object | null,
     sitzung: sitzungStart = { rest: 1800, maxRest: 36000 } as SitzungStand,
+    kursFehlt = false,
+    waehrung = HAUSHALT_WAEHRUNG,
   } = {},
 ) {
   let session = angemeldet;
   let haushalt = mitHaushalt;
-  let haushaltWaehrung = HAUSHALT_WAEHRUNG;
+  let haushaltWaehrung = waehrung;
   const keinHaushalt = (route: Route) =>
     problem(route, 404, 'KEIN_HAUSHALT', 'User has no household.');
   const sitzung = { ...sitzungStart };
@@ -317,7 +322,7 @@ export async function backendSimulieren(
       ? route.fulfill({ json: { version: haushaltVersion, waehrung: haushaltWaehrung } })
       : keinHaushalt(route);
   });
-  // Die Währung ändern (Einstellungen › Währung). Summen der Verträge rechnet der Mock weiter in HAUSHALT_WAEHRUNG.
+  // Die Währung ändern (Einstellungen › Währung); die Summen der Verträge folgen ihr.
   await api.route('/api/haushalt/waehrung', (route) => {
     if (!session) {
       return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');
@@ -344,11 +349,17 @@ export async function backendSimulieren(
     }
     return route.fulfill({ status: 204 });
   });
-  await vertraegeSimulieren(api, vertraege, problem, () => {
-    if (!session) {
-      return 'abgemeldet';
-    }
-    return komponenten.includes('VERTRAGSUEBERSICHT') ? 'ok' : 'nicht-gebucht';
-  });
+  await vertraegeSimulieren(
+    api,
+    vertraege,
+    problem,
+    () => {
+      if (!session) {
+        return 'abgemeldet';
+      }
+      return komponenten.includes('VERTRAGSUEBERSICHT') ? 'ok' : 'nicht-gebucht';
+    },
+    () => ({ waehrung: haushaltWaehrung, kursFehlt }),
+  );
   return { sitzung };
 }

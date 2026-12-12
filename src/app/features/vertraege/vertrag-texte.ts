@@ -14,6 +14,7 @@ import {
   VertragKategorieSchluessel,
   VertragUnterbrechungAntwort,
   Vertragsstatus,
+  VertragsuebersichtAntwort,
   Zahlungsweg,
   Zahlweise,
 } from '../../core/api/api';
@@ -267,6 +268,40 @@ export const INFO_OHNE_NICHT_BEGONNENE =
 export const INFO_KALENDERJAHR = 'Alle Abbuchungen im Kalenderjahr.';
 export const INFO_KALENDERJAHR_MIT_PROGNOSE =
   'Alle Abbuchungen im Kalenderjahr, inklusive Prognose.';
+
+/** Info an jeder Kennzahl der Übersicht, wenn das Backend {@code unvollstaendig} meldet (kein Kurs). */
+export const INFO_UNVOLLSTAENDIG =
+  'Nicht alle Werte konnten aufgrund technischer Probleme berücksichtigt werden.';
+
+/**
+ * Wie die Summen der Übersicht umgerechnet sind: „Stand heute“ (Kosten pro Monat) zum Kurs vom {@code kursVom}, die
+ * im Jahr zum Kurs ihres Tages (Abbuchung bzw. Fälligkeit der Einmalkosten), künftige zum neuesten. Die Flags gelten
+ * für alle Summen einer Antwort (ADR 0033 im Backend), daher an jeder Kennzahl.
+ */
+export function infoUmrechnung(
+  uebersicht: VertragsuebersichtAntwort | null | undefined,
+  kennzahl: 'monat' | 'jahr' | 'einmal',
+): string[] {
+  if (!uebersicht) {
+    return [];
+  }
+  const { umgerechnet, unvollstaendig, kursVom } = uebersicht;
+  const waehrung = uebersicht.kostenProMonat.waehrung;
+  const kurs = datumText(kursVom);
+  const tag = kennzahl === 'einmal' ? 'Fälligkeitstags' : 'Abbuchungstags';
+  const saetze: string[] = [];
+  if (umgerechnet && kursVom) {
+    saetze.push(
+      kennzahl === 'monat'
+        ? `Beträge in anderen Währungen sind zum Kurs vom ${kurs} in ${waehrung} umgerechnet.`
+        : `Beträge in anderen Währungen sind zum Kurs des jeweiligen ${tag} in ${waehrung} umgerechnet, künftige zum Kurs vom ${kurs}.`,
+    );
+  }
+  if (unvollstaendig) {
+    saetze.push(INFO_UNVOLLSTAENDIG);
+  }
+  return saetze;
+}
 
 // Rundung: Das Backend rundet erst bei der Ausgabe, verbindlich ist nur der Betrag je Abbuchung. Die
 // SPA erklärt oder korrigiert die Abweichung nicht (ADR 0010). Nie am Betrag je Abbuchung selbst.

@@ -20,6 +20,7 @@ import {
   INFO_NUR_ANTEIL,
   INFO_OHNE_NICHT_BEGONNENE,
   INFO_RUNDUNG,
+  infoUmrechnung,
   vertragName,
   ZAHLWEISE_EINHEIT,
 } from '../../vertraege/vertrag-texte';
@@ -48,6 +49,7 @@ export class VertragKachel {
   protected readonly infoKosten = computed(() => {
     const daten = this.uebersicht();
     return [
+      ...infoUmrechnung(daten, 'monat'),
       ...(daten?.hatAnteile ? [INFO_NUR_ANTEIL] : []),
       ...(daten?.hatNichtBegonnene ? [INFO_OHNE_NICHT_BEGONNENE] : []),
       INFO_RUNDUNG,

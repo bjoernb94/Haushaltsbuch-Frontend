@@ -422,20 +422,29 @@ const KURS: Readonly<Record<Waehrung, number>> = {
 
 const KURS_VOM = '2026-11-27';
 
-/** In die Währung des Haushalts umgerechnet, ungerundet je Wert; gerundet erst die Summe, wie das Backend. */
-function summe(werte: { wert: number; waehrung: Waehrung }[]): Betrag {
-  const gesamt = werte.reduce(
-    (s, { wert, waehrung }) => s + (wert / KURS[waehrung]) * KURS[HAUSHALT_WAEHRUNG],
-    0,
-  );
-  return { wert: Math.round(gesamt * 100) / 100, waehrung: HAUSHALT_WAEHRUNG };
+/** Zielwährung der Summen und ob die Kurse fehlen (EZB nicht erreichbar), wie im Backend (ADR 0033). */
+export interface Umrechnung {
+  waehrung: Waehrung;
+  kursFehlt: boolean;
+}
+
+/**
+ * In die Währung des Haushalts umgerechnet, ungerundet je Wert; gerundet erst die Summe auf deren Stellen, wie das
+ * Backend. Ohne Kurs fehlen die Beträge in anderen Währungen.
+ */
+function summe(werte: { wert: number; waehrung: Waehrung }[], ziel: Umrechnung): Betrag {
+  const gesamt = werte
+    .filter(({ waehrung }) => !ziel.kursFehlt || waehrung === ziel.waehrung)
+    .reduce((s, { wert, waehrung }) => s + (wert / KURS[waehrung]) * KURS[ziel.waehrung], 0);
+  const faktor = ziel.waehrung === 'ISK' ? 1 : 100;
+  return { wert: Math.round(gesamt * faktor) / faktor, waehrung: ziel.waehrung };
 }
 
 const JAHR = 2026;
 
-/** Im Jahr fällig, je Vertrag nur der eigene Anteil; gerundet erst die Summe, wie das Backend. */
-function einmalkostenImJahr(vertraege: VertragAntwort[]): Betrag {
-  const anteile = vertraege.flatMap((v) =>
+/** Im Jahr fällige Einmalkosten, je Vertrag nur der eigene Anteil. */
+function einmalkostenWerte(vertraege: VertragAntwort[]) {
+  return vertraege.flatMap((v) =>
     v.einmalkosten
       .filter(({ faelligAm }) => faelligAm.startsWith(`${JAHR}-`))
       .map(({ betrag }) => ({
@@ -443,36 +452,31 @@ function einmalkostenImJahr(vertraege: VertragAntwort[]): Betrag {
         waehrung: v.waehrung,
       })),
   );
-  return summe(anteile);
 }
 
-function uebersicht(vertraege: VertragAntwort[]): VertragsuebersichtAntwort {
+function uebersicht(vertraege: VertragAntwort[], ziel: Umrechnung): VertragsuebersichtAntwort {
   const laufend = vertraege.filter(
     (v) => v.berechnet.status === 'AKTIV' || v.berechnet.status === 'GEKUENDIGT',
   );
   const anteil = (v: VertragAntwort) => v.berechnet.eigenerAnteil ?? v.berechnet;
-  // Umgerechnet, wenn eine Summe einen Betrag aus einer anderen Währung enthält.
-  const umgerechnet =
-    laufend.some((v) => v.waehrung !== HAUSHALT_WAEHRUNG) ||
-    vertraege.some(
-      (v) =>
-        v.waehrung !== HAUSHALT_WAEHRUNG &&
-        (anteil(v).kostenImJahr > 0 ||
-          v.einmalkosten.some(({ faelligAm }) => faelligAm.startsWith(`${JAHR}-`))),
-    );
+  const monat = laufend.map((v) => ({ wert: anteil(v).kostenProMonat, waehrung: v.waehrung }));
+  const jahr = vertraege
+    .filter((v) => anteil(v).kostenImJahr > 0)
+    .map((v) => ({ wert: anteil(v).kostenImJahr, waehrung: v.waehrung }));
+  // Eine Summe enthält einen Betrag aus einer anderen Währung: umgerechnet, ohne Kurs unvollständig.
+  const fremd = [...monat, ...jahr, ...einmalkostenWerte(vertraege)].some(
+    ({ waehrung }) => waehrung !== ziel.waehrung,
+  );
+  const umgerechnet = fremd && !ziel.kursFehlt;
   return {
     laufendeVertraege: laufend.length,
-    kostenProMonat: summe(
-      laufend.map((v) => ({ wert: anteil(v).kostenProMonat, waehrung: v.waehrung })),
-    ),
-    kostenImJahr: summe(
-      vertraege.map((v) => ({ wert: anteil(v).kostenImJahr, waehrung: v.waehrung })),
-    ),
+    kostenProMonat: summe(monat, ziel),
+    kostenImJahr: summe(jahr, ziel),
     umgerechnet,
-    unvollstaendig: false,
+    unvollstaendig: fremd && ziel.kursFehlt,
     kursVom: umgerechnet ? KURS_VOM : null,
     kostenImJahrMitPrognose: vertraege.some((v) => v.berechnet.kostenImJahrMitPrognose),
-    einmalkostenImJahr: einmalkostenImJahr(vertraege),
+    einmalkostenImJahr: summe(einmalkostenWerte(vertraege), ziel),
     hatAnteile: vertraege.some((v) => v.anteilProzent !== null && v.anteilProzent < 100),
     hatNichtBegonnene: vertraege.some((v) => v.berechnet.status === 'NICHT_BEGONNEN'),
     jahr: JAHR,
@@ -1063,6 +1067,7 @@ export async function vertraegeSimulieren(
   start: VertragAntwort[],
   problem: FehlerAntwort,
   zugriff: () => 'ok' | 'abgemeldet' | 'nicht-gebucht',
+  umrechnung: () => Umrechnung = () => ({ waehrung: HAUSHALT_WAEHRUNG, kursFehlt: false }),
 ) {
   let vertraege = structuredClone(start);
   let naechsteId = 1;
@@ -1084,7 +1089,7 @@ export async function vertraegeSimulieren(
       return route.fulfill({ json: KATEGORIEN });
     }
     if (pfad === 'uebersicht') {
-      return route.fulfill({ json: uebersicht(vertraege) });
+      return route.fulfill({ json: uebersicht(vertraege, umrechnung()) });
     }
     if (pfad === 'vorschau') {
       return route.fulfill({ json: vorschauAntwort(anfrage.postDataJSON()) });

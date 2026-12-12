@@ -1,8 +1,14 @@
 <app-kachel komponente="FINANZUEBERSICHT" titel="Finanzübersicht">
   <div class="kennzahlen">
-    <div class="kennzahl"><span>Einnahmen</span><b class="plus">3.850,00 €</b></div>
-    <div class="kennzahl"><span>Ausgaben</span><b class="minus">2.614,35 €</b></div>
-    <div class="kennzahl"><span>Saldo</span><b>+1.235,65 €</b></div>
+    <div class="kennzahl">
+      <span>Einnahmen</span><b class="plus">{{ 3850 | betrag: waehrung() }}</b>
+    </div>
+    <div class="kennzahl">
+      <span>Ausgaben</span><b class="minus">{{ 2614.35 | betrag: waehrung() }}</b>
+    </div>
+    <div class="kennzahl">
+      <span>Saldo</span><b>+{{ 1235.65 | betrag: waehrung() }}</b>
+    </div>
   </div>
   <div class="liste">
     <span class="ueberschrift">Letzte Buchungen</span>

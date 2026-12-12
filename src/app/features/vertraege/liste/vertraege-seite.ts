@@ -32,6 +32,7 @@ import {
   INFO_NUR_ANTEIL,
   INFO_OHNE_NICHT_BEGONNENE,
   INFO_RUNDUNG,
+  infoUmrechnung,
   vertragName,
 } from '../vertrag-texte';
 import { VertragNavigation } from './vertrag-navigation';
@@ -108,19 +109,23 @@ export class VertraegeSeite {
     this.uebersicht()?.hatAnteile ? [INFO_NUR_ANTEIL] : [],
   );
   protected readonly infoMonat = computed(() => [
+    ...infoUmrechnung(this.uebersicht(), 'monat'),
     ...this.anteil(),
     ...(this.uebersicht()?.hatNichtBegonnene ? [INFO_OHNE_NICHT_BEGONNENE] : []),
     INFO_RUNDUNG,
   ]);
   protected readonly infoJahr = computed(() => [
+    ...infoUmrechnung(this.uebersicht(), 'jahr'),
     this.uebersicht()?.kostenImJahrMitPrognose ? INFO_KALENDERJAHR_MIT_PROGNOSE : INFO_KALENDERJAHR,
     ...this.anteil(),
     INFO_RUNDUNG,
   ]);
-  /** Einmalkosten werden nicht umgerechnet, nur der Anteil rundet. */
-  protected readonly infoEinmal = computed(() =>
-    this.anteil().length ? [...this.anteil(), INFO_RUNDUNG] : [],
-  );
+  /** Einmalkosten stehen fest; gerundet ist die Summe nur durch den Anteil oder die Umrechnung. */
+  protected readonly infoEinmal = computed(() => {
+    const umrechnung = infoUmrechnung(this.uebersicht(), 'einmal');
+    const gerundet = this.anteil().length > 0 || !!this.uebersicht()?.umgerechnet;
+    return [...umrechnung, ...this.anteil(), ...(gerundet ? [INFO_RUNDUNG] : [])];
+  });
 
   private ladevorgang?: Subscription;
 

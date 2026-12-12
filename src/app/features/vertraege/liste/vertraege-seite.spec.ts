@@ -20,6 +20,7 @@ import {
   INFO_RUNDUNG,
   INFO_RUNDUNG_DETAILS,
   INFO_RUNDUNG_PROGNOSE,
+  INFO_UNVOLLSTAENDIG,
 } from '../vertrag-texte';
 import { HaushaltService } from '../../../core/haushalt/haushalt.service';
 import { VertragService } from '../vertrag.service';
@@ -386,6 +387,64 @@ describe('VertraegeSeite', () => {
       ]);
       expect(await info('Kosten 2026')).toEqual([INFO_KALENDERJAHR, INFO_NUR_ANTEIL, INFO_RUNDUNG]);
       expect(await info('Einmalkosten 2026')).toEqual([INFO_NUR_ANTEIL, INFO_RUNDUNG]);
+    });
+
+    it('nennt an allen Kosten die Umrechnung mit dem Kurs vom Backend', async () => {
+      uebersicht.mockReturnValue(of({ ...UEBERSICHT, umgerechnet: true, kursVom: '2026-11-27' }));
+      const { info } = await seite();
+      expect(await info('Kosten pro Monat')).toEqual([
+        'Beträge in anderen Währungen sind zum Kurs vom 27.11.2026 in EUR umgerechnet.',
+        INFO_RUNDUNG,
+      ]);
+      expect(await info('Kosten 2026')).toEqual([
+        'Beträge in anderen Währungen sind zum Kurs des jeweiligen Abbuchungstags in EUR umgerechnet, künftige zum Kurs vom 27.11.2026.',
+        INFO_KALENDERJAHR,
+        INFO_RUNDUNG,
+      ]);
+      // Umgerechnet ist auch die Summe der Einmalkosten gerundet, ohne Anteil.
+      expect(await info('Einmalkosten 2026')).toEqual([
+        'Beträge in anderen Währungen sind zum Kurs des jeweiligen Fälligkeitstags in EUR umgerechnet, künftige zum Kurs vom 27.11.2026.',
+        INFO_RUNDUNG,
+      ]);
+    });
+
+    it('sagt an allen Kosten, wenn Werte ohne Kurs fehlen', async () => {
+      uebersicht.mockReturnValue(of({ ...UEBERSICHT, unvollstaendig: true, hatAnteile: true }));
+      const { info } = await seite();
+      expect(await info('Kosten pro Monat')).toEqual([
+        INFO_UNVOLLSTAENDIG,
+        INFO_NUR_ANTEIL,
+        INFO_RUNDUNG,
+      ]);
+      expect(await info('Kosten 2026')).toEqual([
+        INFO_UNVOLLSTAENDIG,
+        INFO_KALENDERJAHR,
+        INFO_NUR_ANTEIL,
+        INFO_RUNDUNG,
+      ]);
+      expect(await info('Einmalkosten 2026')).toEqual([
+        INFO_UNVOLLSTAENDIG,
+        INFO_NUR_ANTEIL,
+        INFO_RUNDUNG,
+      ]);
+    });
+
+    it('nennt Umrechnung und fehlende Werte zusammen, in der Währung des Haushalts', async () => {
+      uebersicht.mockReturnValue(
+        of({
+          ...UEBERSICHT,
+          kostenProMonat: { wert: 9000, waehrung: 'ISK' },
+          umgerechnet: true,
+          unvollstaendig: true,
+          kursVom: '2026-11-27',
+        }),
+      );
+      const { info } = await seite();
+      expect(await info('Kosten pro Monat')).toEqual([
+        'Beträge in anderen Währungen sind zum Kurs vom 27.11.2026 in ISK umgerechnet.',
+        INFO_UNVOLLSTAENDIG,
+        INFO_RUNDUNG,
+      ]);
     });
 
     it('behält die Reihenfolge des Backends', async () => {

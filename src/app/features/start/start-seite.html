@@ -6,7 +6,7 @@
 
 <div class="raster">
   @if (gebucht('FINANZUEBERSICHT')) {
-    <app-finanz-kachel />
+    <app-finanz-kachel [waehrung]="waehrung()" />
   }
 
   @if (gebucht('VERTRAGSUEBERSICHT')) {
@@ -15,27 +15,45 @@
 
   @if (gebucht('VERSORGUNGSVERTRAEGE')) {
     <app-kachel komponente="VERSORGUNGSVERTRAEGE" titel="Versorgungsverträge">
-      <div class="kennzahl"><span>Abschläge gesamt pro Monat</span><b>240,00 €</b></div>
+      <div class="kennzahl">
+        <span>Abschläge gesamt pro Monat</span><b>{{ 240 | betrag: waehrung() }}</b>
+      </div>
       <div class="karten">
-        <div class="karte"><b>Strom</b><span>Stadtwerke · 92,00 €/Monat</span></div>
-        <div class="karte"><b>Gas</b><span>Stadtwerke · 110,00 €/Monat</span></div>
-        <div class="karte"><b>Wasser</b><span>Wasserverband · 38,00 €/Monat</span></div>
+        <div class="karte">
+          <b>Strom</b><span>Stadtwerke · {{ 92 | betrag: waehrung() }}/Monat</span>
+        </div>
+        <div class="karte">
+          <b>Gas</b><span>Stadtwerke · {{ 110 | betrag: waehrung() }}/Monat</span>
+        </div>
+        <div class="karte">
+          <b>Wasser</b><span>Wasserverband · {{ 38 | betrag: waehrung() }}/Monat</span>
+        </div>
       </div>
     </app-kachel>
   }
 
   @if (gebucht('PORTFOLIO')) {
     <app-kachel komponente="PORTFOLIO" titel="Portfolio">
-      <div class="kennzahl"><span>Gesamtwert</span><b>24.580,40 €</b></div>
+      <div class="kennzahl">
+        <span>Gesamtwert</span><b>{{ 24580.4 | betrag: waehrung() }}</b>
+      </div>
       <div class="aufteilung">
         <span class="teil-1"></span><span class="teil-2"></span><span class="teil-3"></span
         ><span class="teil-4"></span>
       </div>
       <div class="liste">
-        <div class="zeile"><b>ETF MSCI World</b><span>15.239,85 €</span></div>
-        <div class="zeile"><b>Tagesgeld</b><span>5.997,62 €</span></div>
-        <div class="zeile"><b>ETF Schwellenländer</b><span>2.138,49 €</span></div>
-        <div class="zeile"><b>Bausparvertrag</b><span>1.204,44 €</span></div>
+        <div class="zeile">
+          <b>ETF MSCI World</b><span>{{ 15239.85 | betrag: waehrung() }}</span>
+        </div>
+        <div class="zeile">
+          <b>Tagesgeld</b><span>{{ 5997.62 | betrag: waehrung() }}</span>
+        </div>
+        <div class="zeile">
+          <b>ETF Schwellenländer</b><span>{{ 2138.49 | betrag: waehrung() }}</span>
+        </div>
+        <div class="zeile">
+          <b>Bausparvertrag</b><span>{{ 1204.44 | betrag: waehrung() }}</span>
+        </div>
       </div>
     </app-kachel>
   }

@@ -218,7 +218,10 @@ Details in `docs/entwicklung.md`, section "Konventionen". ADRs are in the backen
   on `CSRF_TOKEN_UNGUELTIG` (only happens when cookies are deleted, then the session is gone as well).
 - Money (ADR 0030 in the backend): never assume EUR. Amounts inside a contract are plain numbers in the contract's
   `waehrung` (format with `geldText()` / `betrag: waehrung`); outside a contract (overview sums, upcoming
-  cancellations) a `Betrag` with its currency. Decimal places per currency come from `Intl` (`core/waehrung`, ISK
+  cancellations) a `Betrag` with its currency. Sums over several objects are in the household currency, converted
+  by the backend (ADR 0033); the SPA only shows the hints for `umgerechnet`, `unvollstaendig` and `kursVom`
+  (`infoUmrechnung()`) at every figure, since the flags cover all sums of a response. Amounts of a single object are
+  never converted. Decimal places per currency come from `Intl` (`core/waehrung`, ISK
   none); forms check the backend rule `Nachkommastellen` themselves (`nachkommastellenPruefen()`), with the selected
   currency. Currency names (`EUR – Euro`) live in `core/waehrung`; the household currency comes from
   `GET /api/haushalt` (`core/haushalt`), loaded by the page that needs it.
