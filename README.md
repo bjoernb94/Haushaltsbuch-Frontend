@@ -105,7 +105,8 @@ src/app/
   core/        Dienste ohne eigene Oberfläche: api/, auth/, benachrichtigungen/, fehler/, instanz/,
                komponenten/, systemstatus/, ungespeichert/, version/
   features/    Seiten, lazy geladen
-    anmeldung/   login/, registrierung/ und ihr gemeinsamer anmelde-rahmen/
+    anmeldung/   login/, registrierung/ (Schritt 1), haushalt-einrichten/ (Schritt 2) und ihr gemeinsamer
+                 anmelde-rahmen/
     einstellungen/ Konto, Systemstatus, Version und Umgebung, rechtliche Links (über das Kontomenü),
                  Unterseiten profil/ und komponenten/
     rechtliches/ Impressum und Datenschutz, mit und ohne Session erreichbar

@@ -6,20 +6,32 @@ async function ausfuellen(page: Page, email: string) {
   await page.getByLabel('Passwort', { exact: true }).fill('Geheim12!');
   await page.getByLabel('Name', { exact: true }).fill('Muster');
   await page.getByLabel('Vorname').fill('Max');
-  await page.getByLabel(/Portfolio/).check();
 }
 
-test('vom Login zur Registrierung und angemeldet zur Startseite', async ({ page }) => {
+test('vom Login über beide Schritte der Registrierung zur Startseite', async ({ page }) => {
   await backendSimulieren(page);
   await page.goto('/login');
   await page.getByRole('link', { name: 'Registrieren' }).click();
   await expect(page).toHaveURL(/\/registrierung$/);
   await expect(page).toHaveTitle('Registrieren – Haushaltsbuch');
 
+  await expect(page.getByText('Schritt 1 von 2')).toBeVisible();
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+
   await ausfuellen(page, 'neu@beispiel.de');
   await page.getByRole('button', { name: 'Konto erstellen' }).click();
 
+  await expect(page).toHaveURL(/\/haushalt-einrichten$/);
+  await expect(page).toHaveTitle('Haushalt einrichten – Haushaltsbuch');
+  await expect(page.getByText('Schritt 2 von 2')).toBeVisible();
+  await page.getByLabel('Währung des Haushalts').selectOption('CHF');
+  await page.getByLabel(/Vertragsübersicht/).check();
+  await page.getByRole('button', { name: 'Haushalt einrichten' }).click();
+
   await expect(page).toHaveURL(/\/start$/);
+  const menue = page.getByRole('navigation', { name: 'Hauptmenü' });
+  await expect(menue.getByRole('link', { name: 'Verträge' })).toBeVisible();
+  await expect(menue.getByRole('link', { name: 'Portfolio' })).toHaveCount(0);
 });
 
 test('unvollständige Angaben: Fehler an den Feldern, Fokus aufs erste', async ({ page }) => {
@@ -45,9 +57,6 @@ test('unvollständige Angaben: Fehler an den Feldern, Fokus aufs erste', async (
   await expect(passwort).toHaveAttribute('aria-invalid', 'true');
   await expect(page.locator('#reg-passwort-fehler')).toHaveText(
     'Das Passwort muss mindestens 8 Zeichen lang sein.',
-  );
-  await expect(page.locator('#reg-komponenten-fehler')).toHaveText(
-    'Bitte wähle mindestens eine Komponente aus.',
   );
 
   await email.fill('max@beispiel.de');

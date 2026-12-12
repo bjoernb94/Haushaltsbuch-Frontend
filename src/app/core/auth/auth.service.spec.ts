@@ -172,4 +172,49 @@ describe('AuthService', () => {
 
     expect(auth.komponenten()).toEqual([]);
   });
+
+  it('erkennt einen Nutzer ohne Haushalt an KEIN_HAUSHALT, ohne Fehler', () => {
+    let angemeldet: boolean | undefined;
+    auth.sitzungPruefen().subscribe((a) => (angemeldet = a));
+    http.expectOne('/api/nutzer/ich').flush(MAX);
+    http.expectOne(KOMPONENTEN_URL).flush(
+      { code: 'KEIN_HAUSHALT' },
+      {
+        status: 404,
+        statusText: 'Not Found',
+        headers: { 'Content-Type': 'application/problem+json' },
+      },
+    );
+
+    expect(angemeldet).toBe(true);
+    expect(auth.ohneHaushalt()).toBe(true);
+    expect(auth.komponentenFehler()).toBe(false);
+    expect(auth.komponenten()).toEqual([]);
+
+    auth.haushaltEinrichten({ waehrung: 'CHF', komponenten: ['VERTRAGSUEBERSICHT'] }).subscribe();
+    const einrichten = http.expectOne('/api/haushalt');
+    expect(einrichten.request.method).toBe('POST');
+    expect(einrichten.request.body).toEqual({
+      waehrung: 'CHF',
+      komponenten: ['VERTRAGSUEBERSICHT'],
+    });
+    einrichten.flush({ waehrung: 'CHF', version: 0 }, { status: 201, statusText: 'Created' });
+
+    auth.komponentenLaden().subscribe();
+    http.expectOne(KOMPONENTEN_URL).flush({ komponenten: ['VERTRAGSUEBERSICHT'], version: 0 });
+    expect(auth.ohneHaushalt()).toBe(false);
+    expect(auth.komponenten()).toEqual(['VERTRAGSUEBERSICHT']);
+  });
+
+  it('vergisst „ohne Haushalt“, wenn die Session endet', () => {
+    auth.sitzungPruefen().subscribe();
+    http.expectOne('/api/nutzer/ich').flush(MAX);
+    http
+      .expectOne(KOMPONENTEN_URL)
+      .flush({ code: 'KEIN_HAUSHALT' }, { status: 404, statusText: 'Not Found' });
+
+    auth.zuruecksetzen();
+
+    expect(auth.ohneHaushalt()).toBe(false);
+  });
 });

@@ -46,8 +46,8 @@ export function einstellungenStateBeobachten(): Signal<Record<string, unknown>> 
 }
 
 /**
- * Knopf mit den Initialen des Nutzers in der Kopfzeile, öffnet Name, E-Mail, „Einstellungen“ und
- * „Abmelden“; bis 640 px als Bottom-Sheet. Nicht modal wie im Design, daher schließt auch das
+ * Knopf mit den Initialen des Nutzers in der Kopfzeile, öffnet Name, E-Mail, „Einstellungen“ (nicht ohne Haushalt,
+ * etwa im Impressum aus Schritt 2 der Registrierung) und „Abmelden“; bis 640 px als Bottom-Sheet. Nicht modal wie im Design, daher schließt auch das
  * Verlassen per Tab. Liegt nicht in der Shell, weil auch Seiten außerhalb sie zeigen. Eine Rückfrage
  * zum Abmelden stellt der {@code VerwerfenDialog} der Shell; außerhalb gibt es keine Formulare, die
  * fragen müssten.
@@ -69,6 +69,7 @@ export class Nutzermenue {
   private readonly hintergrund = viewChild<ElementRef<HTMLButtonElement>>('hintergrund');
 
   protected readonly nutzer = this.auth.nutzer;
+  protected readonly ohneHaushalt = this.auth.ohneHaushalt;
   /** Offen oder zu; die Kopfzeile hebt sich bis 900 px, solange es offen ist. */
   readonly offen = model(false);
 

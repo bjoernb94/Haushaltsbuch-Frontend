@@ -16,6 +16,7 @@ Backend, die Gründe in den
 | ----------------------------------- | ---------------------------------------------------- |
 | `POST /api/anmeldung`               | Login mit E-Mail und Passwort, Backend setzt Session |
 | `POST /api/registrierung`           | Konto anlegen, danach direkt angemeldet              |
+| `POST /api/haushalt`                | Haushalt einrichten (Schritt 2 der Registrierung)    |
 | `POST /api/abmeldung`               | Abmelden                                             |
 | `POST /api/sitzung/verlaengern`     | Sitzung sofort verlängern (204)                      |
 | `GET /api/nutzer/ich`               | Status: angemeldet (Profil) oder 401                 |
@@ -26,6 +27,15 @@ Backend, die Gründe in den
 - `AuthService` (`core/auth`) hält den angemeldeten Nutzer als Signal. Die Guards schicken
   Abgemeldete zum Login (mit `returnUrl`) und Angemeldete von Login und Registrierung zur
   Startseite.
+- Die Registrierung hat zwei Schritte (ADR 0032 im Backend): `/registrierung` legt nur das Konto an und meldet an,
+  `/haushalt-einrichten` (`features/anmeldung/haushalt-einrichten`, im Anmelde-Rahmen, nicht in der Shell) richtet
+  den Haushalt mit Währung und Komponenten ein. Ein Konto ohne Haushalt ist ein gültiger Zwischenzustand: Liefern
+  die Komponenten 404 `KEIN_HAUSHALT`, ist `ohneHaushalt` gesetzt (kein Ladefehler). Dann schickt `haushaltGuard`
+  jede Seite der Shell und `abgemeldetGuard` Login und Registrierung zu Schritt 2, `ohneHaushaltGuard` umgekehrt
+  Schritt 2 mit Haushalt zur Startseite; so landet auch ein Login dort, die `returnUrl` entfällt. Nach dem Einrichten
+  (oder 409 `KONFLIKT`, den Haushalt gibt es schon) lädt die Seite die Komponenten und geht zur Startseite. Schritt 2
+  hat keine Uhr der Sitzung: Ein 401 führt zum Login mit Rücksprung, die Auswahl geht verloren. Das Nutzermenü
+  (Impressum, Datenschutz) zeigt ohne Haushalt keine „Einstellungen“.
 - Der `authInterceptor` gibt die Restzeit der Sitzung aus jeder Antwort unter `/api/**` an `core/sitzung`
   (siehe „Ablauf der Sitzung“). Bei 401 läuft derselbe Ablauf wie bei 0. Aufrufe, bei denen 401 erwartet ist
   (Login, Statusabfrage), setzen dafür `OHNE_ANMELDE_UMLEITUNG`. Auf `/login` leitet er nicht erneut um, damit

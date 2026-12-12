@@ -1,7 +1,13 @@
 import { Routes } from '@angular/router';
-import { abgemeldetGuard, angemeldetGuard, bereichGuard } from './core/auth/auth.guards';
+import {
+  abgemeldetGuard,
+  angemeldetGuard,
+  bereichGuard,
+  haushaltGuard,
+  ohneHaushaltGuard,
+} from './core/auth/auth.guards';
 
-// Anmeldung (Login, Registrierung) sowie Impressum und Datenschutz ohne Navigation. Start, Einstellungen und die Fachbereiche (ein
+// Anmeldung (Login, Registrierung, Haushalt einrichten) sowie Impressum und Datenschutz ohne Navigation. Start, Einstellungen und die Fachbereiche (ein
 // Feature-Ordner je Backend-Modul) liegen in der Shell und brauchen eine Session. Alles lazy geladen.
 export const routes: Routes = [
   {
@@ -18,6 +24,16 @@ export const routes: Routes = [
         (m) => m.RegistrierungSeite,
       ),
     title: 'Registrieren – Haushaltsbuch',
+  },
+  // Schritt 2 der Registrierung: angemeldet, aber noch ohne Haushalt; im Rahmen der Anmeldung, nicht in der Shell.
+  {
+    path: 'haushalt-einrichten',
+    canActivate: [ohneHaushaltGuard],
+    loadComponent: () =>
+      import('./features/anmeldung/haushalt-einrichten/haushalt-einrichten-seite').then(
+        (m) => m.HaushaltEinrichtenSeite,
+      ),
+    title: 'Haushalt einrichten – Haushaltsbuch',
   },
   // Mit und ohne Session erreichbar, deshalb ohne Guard und außerhalb der Shell.
   {
@@ -36,7 +52,7 @@ export const routes: Routes = [
     path: '',
     // Lazy, damit Login und Registrierung den Rahmen der App nicht mitladen.
     loadComponent: () => import('./shell/shell').then((m) => m.Shell),
-    canActivate: [angemeldetGuard],
+    canActivate: [angemeldetGuard, haushaltGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'start' },
       {

@@ -63,14 +63,6 @@ describe('RegistrierungSeite', () => {
     await fixture.whenStable();
   }
 
-  async function komponenteWaehlen(titel: string) {
-    const karte = [...element.querySelectorAll('label.karte')].find((l) =>
-      l.textContent?.includes(titel),
-    );
-    karte!.querySelector('input')!.click();
-    await fixture.whenStable();
-  }
-
   async function absenden() {
     element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     await fixture.whenStable();
@@ -83,7 +75,6 @@ describe('RegistrierungSeite', () => {
       'reg-name': 'Muster',
       'reg-vorname': 'Max',
     });
-    await komponenteWaehlen('Portfolio');
   }
 
   const hinweis = () =>
@@ -103,8 +94,7 @@ describe('RegistrierungSeite', () => {
     expect(feldfehler('reg-passwort')).toBe('Das Passwort muss mindestens 8 Zeichen lang sein.');
     expect(feldfehler('reg-name')).toBe('Bitte gib deinen Namen ein.');
     expect(feldfehler('reg-vorname')).toBe('Bitte gib deinen Vornamen ein.');
-    expect(feldfehler('reg-komponenten')).toBe('Bitte wähle mindestens eine Komponente aus.');
-    expect(element.querySelector('.karten')?.classList).toContain('ungueltig');
+    expect(element.querySelector('.karten')).toBeNull();
     expect(feld('reg-passwort').getAttribute('aria-describedby')).toBe(
       'reg-passwort-fehler reg-passwort-regeln',
     );
@@ -121,23 +111,13 @@ describe('RegistrierungSeite', () => {
     expect(feldfehler('reg-email')).toBe('Bitte gib eine gültige E-Mail-Adresse ein.');
   });
 
-  it('prüft ein geändertes Feld beim Verlassen; zwischen den Komponenten nicht', async () => {
+  it('prüft ein geändertes Feld beim Verlassen', async () => {
     await ausfuellen({ 'reg-passwort': 'geheim' });
     feld('reg-passwort').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await fixture.whenStable();
     expect(feldfehler('reg-passwort')).toBe('Das Passwort muss mindestens 8 Zeichen lang sein.');
+    expect(feldfehler('reg-name')).toBeUndefined();
     expect(hinweis()).toBeUndefined();
-
-    const [erste, zweite] = element.querySelectorAll<HTMLInputElement>('.karte input');
-    erste.click();
-    erste.click();
-    erste.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: zweite }));
-    await fixture.whenStable();
-    expect(feldfehler('reg-komponenten')).toBeUndefined();
-
-    zweite.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: knopf() }));
-    await fixture.whenStable();
-    expect(feldfehler('reg-komponenten')).toBe('Bitte wähle mindestens eine Komponente aus.');
   });
 
   it('hakt die Passwortregeln der Richtlinie beim Tippen ab, in der Reihenfolge des Designs', async () => {
@@ -224,7 +204,7 @@ describe('RegistrierungSeite', () => {
     });
   });
 
-  it('registriert und geht zur Startseite', async () => {
+  it('registriert und geht zu Schritt 2, Haushalt einrichten', async () => {
     await gueltigAusfuellen();
     await absenden();
 
@@ -234,7 +214,7 @@ describe('RegistrierungSeite', () => {
       name: 'Muster',
       vorname: 'Max',
     });
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/start');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/haushalt-einrichten');
   });
 
   it('schickt zum Login, wenn die automatische Anmeldung scheitert', async () => {

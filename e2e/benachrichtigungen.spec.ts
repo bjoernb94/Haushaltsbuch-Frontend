@@ -285,7 +285,6 @@ test('nach der Registrierung ohne automatische Anmeldung: Toast auf dem Login', 
   await page.getByLabel('Passwort', { exact: true }).fill('Geheim12!');
   await page.getByLabel('Name', { exact: true }).fill('Muster');
   await page.getByLabel('Vorname').fill('Max');
-  await page.getByLabel(/Portfolio/).check();
   await page.getByRole('button', { name: 'Konto erstellen' }).click();
   await expect(page).toHaveURL(/\/login$/);
   const toast = toasts(page).getByRole('status');

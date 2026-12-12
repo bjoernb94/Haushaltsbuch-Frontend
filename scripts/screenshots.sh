@@ -16,7 +16,9 @@ NAMEN=()
 while [ $# -gt 0 ]; do
   case "$1" in
     -o)
-      ZIEL=$(realpath -m "${2:?-o braucht einen Ordner}")
+      # Absolut machen, bevor das Skript den Ordner wechselt; `realpath -m` kennt nur GNU, nicht macOS.
+      mkdir -p "${2:?-o braucht einen Ordner}"
+      ZIEL=$(cd "$2" && pwd)
       shift
       ;;
     --liste)

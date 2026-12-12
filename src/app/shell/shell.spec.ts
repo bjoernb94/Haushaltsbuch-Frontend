@@ -17,11 +17,13 @@ const ROUTEN: Routes = [
 describe('Shell', () => {
   const komponenten = signal<Komponente[]>([]);
   const komponentenFehler = signal(false);
+  const ohneHaushalt = signal(false);
   const komponentenLaden = vi.fn(() => of(undefined));
 
   beforeEach(async () => {
     komponenten.set([]);
     komponentenFehler.set(false);
+    ohneHaushalt.set(false);
     komponentenLaden.mockClear();
     await TestBed.configureTestingModule({
       imports: [Shell],
@@ -38,6 +40,7 @@ describe('Shell', () => {
             komponentenLaden,
             nutzer: signal({ vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' }),
             angemeldet: computed(() => true),
+            ohneHaushalt,
           },
         },
         {
@@ -174,6 +177,18 @@ describe('Shell', () => {
     element.querySelector<HTMLButtonElement>('.ladefehler button')!.click();
 
     expect(komponentenLaden).toHaveBeenCalledOnce();
+  });
+
+  it('geht zu Schritt 2 der Registrierung, sobald sich zeigt, dass der Haushalt fehlt', async () => {
+    const router = TestBed.inject(Router);
+    const navigieren = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    await shell();
+    expect(navigieren).not.toHaveBeenCalled();
+
+    ohneHaushalt.set(true);
+    TestBed.tick();
+
+    expect(navigieren).toHaveBeenCalledWith('/haushalt-einrichten');
   });
 
   it('zeigt ohne Ladefehler keinen Hinweis', async () => {

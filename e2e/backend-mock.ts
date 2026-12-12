@@ -127,6 +127,9 @@ const ALLE_KOMPONENTEN = [
  * jede E-Mail-Adresse außer {@link VERGEBEN} und {@link ABGELEHNT}. Konto löschen: mit geheim123,
  * {@link PASSWORT_KONTO_BLEIBT} oder {@link PASSWORT_KONTO_GESPERRT}; jedes andere Passwort ist falsch.
  *
+ * Ein neu registriertes Konto hat noch keinen Haushalt (Schritt 2, `POST /api/haushalt`); `haushalt: false` simuliert
+ * das auch für max@beispiel.de. Ohne Haushalt antworten Komponenten und Haushalt mit 404 `KEIN_HAUSHALT`.
+ *
  * Mit Session trägt jede Antwort unter /api die Restzeit der Sitzung (`sitzung`, Sekunden ab der Antwort; jeder
  * Aufruf verlängert wie im Backend). Der zurückgegebene Stand lässt sich im Test ändern.
  */
@@ -134,6 +137,7 @@ export async function backendSimulieren(
   page: Page,
   {
     angemeldet = false,
+    haushalt: mitHaushalt = true,
     datenbank = true,
     keycloak = true,
     komponenten: gebucht = ALLE_KOMPONENTEN,
@@ -144,6 +148,10 @@ export async function backendSimulieren(
   } = {},
 ) {
   let session = angemeldet;
+  let haushalt = mitHaushalt;
+  let haushaltWaehrung = HAUSHALT_WAEHRUNG;
+  const keinHaushalt = (route: Route) =>
+    problem(route, 404, 'KEIN_HAUSHALT', 'User has no household.');
   const sitzung = { ...sitzungStart };
   const kopf = (): Record<string, string> =>
     session
@@ -193,6 +201,9 @@ export async function backendSimulieren(
   await api.route('/api/nutzer/ich/komponenten', (route) => {
     if (!session) {
       return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');
+    }
+    if (!haushalt) {
+      return keinHaushalt(route);
     }
     if (route.request().method() === 'PUT') {
       const aenderung = route.request().postDataJSON();
@@ -249,6 +260,7 @@ export async function backendSimulieren(
       return problem(route, 400, 'REGISTRIERUNG_ABGELEHNT', 'Invalid password: minimum length 12.');
     }
     session = true;
+    haushalt = false;
     return route.fulfill({ status: 201 });
   });
   await api.route('/api/nutzer/ich/loeschung', (route) => {
@@ -280,12 +292,30 @@ export async function backendSimulieren(
     session = false;
     return route.fulfill({ status: 204 });
   });
-  // Nur lesen; die Währung ändern gehört zu den Einstellungen (#219).
-  await api.route('/api/haushalt', (route) =>
-    session
-      ? route.fulfill({ json: { version: 0, waehrung: HAUSHALT_WAEHRUNG } })
-      : problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.'),
-  );
+  // Lesen und einrichten (Schritt 2 der Registrierung); die Währung ändern gehört zu den Einstellungen (#219).
+  await api.route('/api/haushalt', (route) => {
+    if (!session) {
+      return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');
+    }
+    if (route.request().method() === 'POST') {
+      if (haushalt) {
+        return problem(route, 409, 'KONFLIKT', 'User already has a household.');
+      }
+      const anfrage = route.request().postDataJSON();
+      haushalt = true;
+      haushaltWaehrung = anfrage.waehrung;
+      komponenten = [...anfrage.komponenten];
+      komponentenVersion = 0;
+      return route.fulfill({
+        status: 201,
+        headers: { Location: '/api/haushalt' },
+        json: { version: 0, waehrung: haushaltWaehrung },
+      });
+    }
+    return haushalt
+      ? route.fulfill({ json: { version: 0, waehrung: haushaltWaehrung } })
+      : keinHaushalt(route);
+  });
   await api.route('/api/sitzung/verlaengern', (route) => {
     if (!session) {
       return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');

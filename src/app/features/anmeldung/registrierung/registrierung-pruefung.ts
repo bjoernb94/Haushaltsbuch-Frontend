@@ -1,8 +1,8 @@
-import { Feldfehler, Komponente, Passwortregel, RegistrierungAnfrage } from '../../../core/api/api';
+import { Feldfehler, Passwortregel, RegistrierungAnfrage } from '../../../core/api/api';
 import { anfragePruefen } from '../../../core/pruefung/pruefung';
 import { passwortFehlerText, passwortPruefen } from './passwort-regeln';
 
-export const FELDER = ['email', 'passwort', 'vorname', 'name', 'komponenten'] as const;
+export const FELDER = ['email', 'passwort', 'vorname', 'name'] as const;
 
 export type Feld = (typeof FELDER)[number];
 
@@ -11,16 +11,12 @@ export interface RegistrierungWerte {
   passwort: string;
   name: string;
   vorname: string;
-  komponenten: Komponente[];
 }
 
 /** Code für {@code EMAIL_BEREITS_VERGEBEN}, das ohne {@code felder} kommt, am Feld der E-Mail-Adresse. */
 export const EMAIL_VERGEBEN = 'EMAIL_BEREITS_VERGEBEN';
 
-/**
- * Die Anfrage aus den Eingaben; Texte ohne Leerraum am Rand, das Passwort unverändert. Die Komponenten gehören
- * seit Backend #223 zum Haushalt (Schritt 2, #218) und gehen hier nicht mehr mit.
- */
+/** Die Anfrage aus den Eingaben; Texte ohne Leerraum am Rand, das Passwort unverändert. */
 export function registrierungAnfrage(w: RegistrierungWerte): RegistrierungAnfrage {
   return {
     email: w.email.trim(),
@@ -40,16 +36,13 @@ export function registrierungPruefen(
 ): Feldfehler[] {
   return [
     ...anfragePruefen('RegistrierungAnfrage', registrierungAnfrage(w)),
-    // Bis #218 die Auswahl in Schritt 2 verlegt, prüft die Seite sie selbst.
-    ...(w.komponenten.length ? [] : [{ feld: 'komponenten', code: 'NotEmpty', parameter: {} }]),
     ...passwortPruefen(passwortregeln, w.passwort, w.email),
   ];
 }
 
-/** Das Formularfeld zum Pfad eines Feldfehlers; {@code komponenten[1]} gehört zur ganzen Auswahl. */
+/** Das Formularfeld zum Pfad eines Feldfehlers. */
 export function registrierungFeld(pfad: string): Feld | undefined {
-  const name = pfad.replace(/\[\d+\]$/, '');
-  return FELDER.find((feld) => feld === name);
+  return FELDER.find((feld) => feld === pfad);
 }
 
 const PFLICHT_TEXT: Readonly<Record<Feld, string>> = {
@@ -57,7 +50,6 @@ const PFLICHT_TEXT: Readonly<Record<Feld, string>> = {
   passwort: 'Bitte gib ein Passwort ein.',
   name: 'Bitte gib deinen Namen ein.',
   vorname: 'Bitte gib deinen Vornamen ein.',
-  komponenten: 'Bitte wähle mindestens eine Komponente aus.',
 };
 
 /** Eigener Text der Registrierung; {@code undefined}, wenn der allgemeine aus {@code core/fehler} passt. */
