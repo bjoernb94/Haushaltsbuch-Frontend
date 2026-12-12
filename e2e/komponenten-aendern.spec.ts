@@ -7,7 +7,7 @@ const navigation = (page: Page) => page.getByRole('navigation', { name: 'Hauptme
 const schalter = (page: Page, name: string) => page.getByRole('switch', { name, exact: true });
 const zaehler = (page: Page) => page.getByRole('heading', { level: 2, name: /von 4 aktiv/ });
 
-/** Von den Verträgen über das Kontomenü und den Abschnitt Konto zu den Komponenten. */
+/** Von den Verträgen über das Kontomenü und den Abschnitt Haushalt zu den Komponenten. */
 async function zuDenKomponenten(page: Page) {
   await page.goto('/vertraege');
   await nutzerKnopf(page).click();
@@ -16,7 +16,7 @@ async function zuDenKomponenten(page: Page) {
     .getByRole('link', { name: 'Einstellungen' })
     .click();
   await page
-    .getByRole('region', { name: 'Konto' })
+    .getByRole('region', { name: 'Haushalt' })
     .getByRole('link', { name: 'Komponenten' })
     .click();
   await expect(page).toHaveURL(/\/einstellungen\/komponenten$/);
@@ -174,7 +174,7 @@ test('bei 409 lädt die Seite den aktuellen Stand und weist darauf hin', async (
   await schalter(page, 'Portfolio').click();
 
   await expect(page.getByRole('main').getByRole('status')).toContainText(
-    'inzwischen an anderer Stelle geändert',
+    'Dein Haushalt wurde inzwischen an anderer Stelle geändert',
   );
   await expect(schalter(page, 'Finanzübersicht')).toBeChecked();
   await expect(schalter(page, 'Portfolio')).not.toBeChecked();

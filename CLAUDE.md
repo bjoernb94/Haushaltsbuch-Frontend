@@ -119,7 +119,8 @@ always does this, on :4302).
   `/einstellungen/komponenten` loads them itself with their `version`; every switch saves at once via `PUT` (no
   save button, not an unsaved form), feedback as a toast with the short name (`kurz`). While a `PUT` runs no switch
   takes input (`aria-disabled`, only the clicked one dimmed); on an error the switch flips back; the last switched-on
-  one is locked with a hint. 409 `KONFLIKT`: reload, info box above the list. After saving it calls
+  one is locked with a hint. 409 `KONFLIKT`: reload, info box above the list (the one exception to the 409 rule
+  in Conventions). After saving it calls
   `komponentenLaden()` so navigation and start page follow; leaving the page does not cancel the `PUT`.
 - System status: `systemstatusBeobachten()` (injection context) polls `/actuator/health/systemstatus` every
   30 s. No answer within 5 s (e.g. while the DB check waits for the pool) → all three services count as
@@ -161,7 +162,8 @@ always does this, on :4302).
   `ungespeichertGuard` (`canDeactivate`) on routes with a form, `bestaetigen()` for anything else that leaves or
   closes one (logout must ask before the session ends). Redirects that must happen (403, 401 without unsaved input) and a
   successful save call `vergessen()` first. Tab close and reload only get the browser's own dialog.
-- Settings subpages (`/einstellungen/profil`, `/einstellungen/komponenten`, routes in `einstellungen.routes.ts`)
+- Settings subpages (`/einstellungen/profil`, `/einstellungen/waehrung`, `/einstellungen/komponenten`, routes in
+  `einstellungen.routes.ts`)
   are not part of the settings for `herkunft`: their "Zurück" (from 901 px the path "Einstellungen ›") always
   leads to `/einstellungen` via `zurueckZuEinstellungen()`, going back in history (`shared/zurueck-link`) when
   the settings opened them (state `intern`), so the settings keep their own origin.
@@ -230,6 +232,9 @@ Details in `docs/entwicklung.md`, section "Konventionen". ADRs are in the backen
   left for the next user after logout. Exempt: session data in `AuthService`, the system status and the
   notification centre (`sessionStorage` of the tab, cleared on logout).
 - Every page with data has loading, error (with "Erneut versuchen") and empty states.
+- 409 `KONFLIKT` (stale `version`): the page discards the input, reloads and shows an info toast „… wurde
+  inzwischen geändert. Bitte prüfen und erneut …“. The household `version` is shared by currency
+  (`/einstellungen/waehrung`, saved with „Speichern“) and components, so their texts name the household.
 
 ## Tests
 

@@ -8,6 +8,7 @@ export type Erhoehungsrhythmus = Schemas['Erhoehungsrhythmus'];
 export type Feldfehler = Schemas['Feldfehler'];
 export type HaushaltAnfrage = Schemas['HaushaltAnfrage'];
 export type HaushaltAntwort = Schemas['HaushaltAntwort'];
+export type HaushaltWaehrungAenderung = Schemas['HaushaltWaehrungAenderung'];
 export type Komponente = Schemas['Komponente'];
 export type KomponentenAenderung = Schemas['KomponentenAenderung'];
 export type KomponentenAntwort = Schemas['KomponentenAntwort'];

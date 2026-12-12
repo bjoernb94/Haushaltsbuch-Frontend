@@ -228,7 +228,9 @@ describe('KomponentenSeite', () => {
     await s.stabil();
 
     expect(s.meldung()?.getAttribute('role')).toBe('status');
-    expect(s.meldung()?.textContent).toContain('inzwischen an anderer Stelle geändert');
+    expect(s.meldung()?.textContent).toContain(
+      'Dein Haushalt wurde inzwischen an anderer Stelle geändert',
+    );
     expect(s.element.querySelector('app-hinweis-box .box')?.classList.contains('info')).toBe(true);
     expect(s.an()).toEqual([true, false, false, true]);
     expect(komponentenLaden).toHaveBeenCalledOnce();

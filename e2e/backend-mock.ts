@@ -168,9 +168,10 @@ export async function backendSimulieren(
       return typeof wert === 'function' ? wert.bind(ziel) : wert;
     },
   });
-  // Wie im Backend: ändert sich die Auswahl, steigt die Version; eine veraltete gibt 409.
+  // Wie im Backend: ändert sich die Auswahl oder die Währung, steigt die Version; eine veraltete gibt 409. Sie gilt
+  // für den ganzen Haushalt, Komponenten und Währung teilen sie.
   let komponenten = [...gebucht];
-  let komponentenVersion = 0;
+  let haushaltVersion = 0;
   const komponente = (up: boolean) => ({ status: up ? 'UP' : 'DOWN' });
   await page.route('/actuator/health/systemstatus', (route) =>
     route.fulfill({
@@ -207,7 +208,7 @@ export async function backendSimulieren(
     }
     if (route.request().method() === 'PUT') {
       const aenderung = route.request().postDataJSON();
-      if (aenderung.version !== komponentenVersion) {
+      if (aenderung.version !== haushaltVersion) {
         return problem(route, 409, 'KONFLIKT', 'Version veraltet.');
       }
       if (aenderung.komponenten.length === 0) {
@@ -216,10 +217,10 @@ export async function backendSimulieren(
       const neu = [...aenderung.komponenten].sort();
       if (neu.join() !== [...komponenten].sort().join()) {
         komponenten = neu;
-        komponentenVersion++;
+        haushaltVersion++;
       }
     }
-    return route.fulfill({ json: { komponenten, version: komponentenVersion } });
+    return route.fulfill({ json: { komponenten, version: haushaltVersion } });
   });
   await api.route('/api/anmeldung', async (route) => {
     const { email, passwort } = route.request().postDataJSON();
@@ -292,7 +293,7 @@ export async function backendSimulieren(
     session = false;
     return route.fulfill({ status: 204 });
   });
-  // Lesen und einrichten (Schritt 2 der Registrierung); die Währung ändern gehört zu den Einstellungen (#219).
+  // Lesen und einrichten (Schritt 2 der Registrierung).
   await api.route('/api/haushalt', (route) => {
     if (!session) {
       return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');
@@ -305,16 +306,34 @@ export async function backendSimulieren(
       haushalt = true;
       haushaltWaehrung = anfrage.waehrung;
       komponenten = [...anfrage.komponenten];
-      komponentenVersion = 0;
+      haushaltVersion = 0;
       return route.fulfill({
         status: 201,
         headers: { Location: '/api/haushalt' },
-        json: { version: 0, waehrung: haushaltWaehrung },
+        json: { version: haushaltVersion, waehrung: haushaltWaehrung },
       });
     }
     return haushalt
-      ? route.fulfill({ json: { version: 0, waehrung: haushaltWaehrung } })
+      ? route.fulfill({ json: { version: haushaltVersion, waehrung: haushaltWaehrung } })
       : keinHaushalt(route);
+  });
+  // Die Währung ändern (Einstellungen › Währung). Summen der Verträge rechnet der Mock weiter in HAUSHALT_WAEHRUNG.
+  await api.route('/api/haushalt/waehrung', (route) => {
+    if (!session) {
+      return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');
+    }
+    if (!haushalt) {
+      return keinHaushalt(route);
+    }
+    const aenderung = route.request().postDataJSON();
+    if (aenderung.version !== haushaltVersion) {
+      return problem(route, 409, 'KONFLIKT', 'Version veraltet.');
+    }
+    if (aenderung.waehrung !== haushaltWaehrung) {
+      haushaltWaehrung = aenderung.waehrung;
+      haushaltVersion++;
+    }
+    return route.fulfill({ json: { version: haushaltVersion, waehrung: haushaltWaehrung } });
   });
   await api.route('/api/sitzung/verlaengern', (route) => {
     if (!session) {

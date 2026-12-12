@@ -136,6 +136,8 @@ test('Impressum aus Schritt 2: Nutzermenü ohne Einstellungen, zurück zu Schrit
 test('Sitzung abgelaufen: zum Login mit Rücksprung zu Schritt 2', async ({ page }) => {
   await backendSimulieren(page, { angemeldet: true, haushalt: false });
   await page.goto('/haushalt-einrichten');
+  // Erst wenn die Seite steht: Sonst trifft schon ihr eigenes Laden auf den 401.
+  await expect(page.getByLabel(/Portfolio/)).toBeVisible();
   // Die Session ist im Backend abgelaufen.
   for (const pfad of ['/api/haushalt', '/api/nutzer/ich']) {
     await page.route(pfad, (route) =>

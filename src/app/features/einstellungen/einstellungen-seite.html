@@ -13,6 +13,23 @@
           <ng-container *ngTemplateOutlet="pfeil"></ng-container>
         </a>
       </li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="einstellungen-haushalt">
+    <h2 id="einstellungen-haushalt">Haushalt</h2>
+    <ul class="liste">
+      <li>
+        <a class="zeile link" routerLink="waehrung" [state]="unterseiteState">
+          Währung
+          <span class="rechts">
+            @if (waehrung(); as text) {
+              <span class="wert">{{ text }}</span>
+            }
+            <ng-container *ngTemplateOutlet="pfeil"></ng-container>
+          </span>
+        </a>
+      </li>
       <li>
         <a class="zeile link" routerLink="komponenten" [state]="unterseiteState">
           Komponenten

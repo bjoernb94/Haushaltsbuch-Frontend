@@ -211,7 +211,8 @@ bewusst nicht. Neuer Vertrag (`/vertraege/neu`) ist eine eigene Seite.
 
 Die Einstellungen (`/einstellungen`, über Seitenleiste und Kontomenü) führen bis 900 px mit „Zurück“ zur
 Herkunft, ohne sie zur Startseite; ab 901 px gibt es dort kein „Zurück“. Ihre Unterseiten
-(`/einstellungen/profil`, `/einstellungen/komponenten`, eigene Routen in `einstellungen.routes.ts`) zählen
+(`/einstellungen/profil`, `/einstellungen/waehrung`, `/einstellungen/komponenten`, eigene Routen in
+`einstellungen.routes.ts`) zählen
 nicht dazu und führen mit „Zurück“ bzw. ab 901 px mit dem Pfad „Einstellungen ›“ immer zu den Einstellungen
 (`zurueckZuEinstellungen()`):
 
@@ -232,7 +233,20 @@ Fokus bleibt; gedimmt nur der geklickte), sonst erzeugten schnelle Klicks mit de
 eingeschaltet.“; maßgeblich ist aber `VALIDIERUNG` aus dem Backend. Danach lädt `AuthService` die Komponenten
 neu, damit Hauptmenü und Startseite sofort passen; wer die Seite vorher verlässt, bricht den `PUT` nicht ab. Bei
 409 `KONFLIKT` lädt sie den aktuellen Stand und weist in einer Hinweis-Box „Info“ darauf hin, bis zur nächsten
-Änderung.
+Änderung (Ausnahme von der Regel für 409, siehe „Konventionen“).
+
+Die Einstellungen zeigen im Abschnitt „Haushalt“ rechts neben „Währung“ die aktuelle Währung aus
+`GET /api/haushalt` („EUR – Euro“), beim Laden nichts, ohne Antwort „Unbekannt“; der Link bleibt, denn die
+Unterseite lädt selbst. Die Seite Währung lädt den Haushalt beim Öffnen samt `version`; ohne ihn lässt sich nichts
+speichern, darum stehen beim Laden und bei einem Ladefehler („Erneut versuchen“) Hinweise statt des Formulars.
+Gespeichert wird erst mit „Speichern“ (`PUT /api/haushalt/waehrung`), nicht beim Auswählen: Manche Browser lösen
+schon beim Blättern mit den Pfeiltasten eine Änderung aus. „Speichern“ ist gesperrt ohne Änderung, während des
+`PUT` und wenn ein Dienst fehlt („Ändern ist gerade nicht möglich.“). Eine geänderte Auswahl meldet sich bei
+`core/ungespeichert`. Erfolg als Toast „Währung auf USD geändert.“ mit „Neue Einträge erfasst du in US-Dollar.
+Bestehende Einträge bleiben, wie sie sind.“; `VALIDIERUNG` am Feld (`Formularfehler`), alles andere als
+Fehler-Toast „Die Währung konnte nicht geändert werden.“, die Auswahl bleibt. Die `version` gilt für den ganzen
+Haushalt: Auch eine Änderung der Komponenten (etwa in einem anderen Tab) gibt 409, darum nennen die Texte dazu
+den Haushalt, nicht die Währung oder die Komponenten.
 
 Das Profil zeigt die Angaben aus `AuthService` und „Konto löschen“. Der Knopf öffnet die Rückfrage „Konto
 endgültig löschen?“ (`profil/konto-loeschen-dialog`, Design System: Dialog mit Feld) mit dem Passwort; der Fokus
@@ -455,6 +469,12 @@ im Backend.
   geladen, nach einer Änderung neu. So bleibt nach dem Abmelden nichts für den nächsten Nutzer im
   Speicher. Ausgenommen sind Sitzungsdaten im `AuthService`, der Systemstatus und das Meldungscenter
   (im `sessionStorage` des Tabs, beim Abmelden geleert).
+- **409 `KONFLIKT`** (ADR 0012 im Backend, veraltete `version`): Die Seite verwirft die Eingaben, lädt den aktuellen
+  Stand und meldet einen Info-Toast „… wurde inzwischen geändert. Bitte prüfen und erneut …“ (z.&nbsp;B. „Der
+  Vertrag wurde inzwischen geändert. Bitte prüfen und erneut bearbeiten.“, „Dein Haushalt wurde inzwischen
+  geändert. Bitte prüfen und erneut speichern.“). Eingaben zusammenzuführen hieße, fachlich zu entscheiden, welche
+  gelten. Ausnahme: Die Seite Komponenten speichert jeden Schalter sofort, es gibt also keine Eingaben zu verwerfen;
+  sie behält ihre Info-Box über der Liste, damit sichtbar bleibt, warum die Schalter anders stehen als geklickt.
 - **Zustände einer Seite:** Jede Seite mit Daten hat einen Lade- und einen Fehlerzustand mit
   „Erneut versuchen“ sowie einen Leerzustand. Den Fehler zeigt `shared/hinweis-box` mit `aktionText="Erneut
 versuchen"` und `(aktion)`; der Knopf steht dann neben der Box.
