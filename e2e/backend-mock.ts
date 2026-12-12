@@ -94,6 +94,17 @@ function problem(route: Route, status: number, code: string, detail: string) {
 }
 
 /** Restzeit der Sitzung in Sekunden, wie in den Headern `Sitzung-Rest` und `Sitzung-Max-Rest`. */
+/** Komponente `ezb` von `/actuator/health/wechselkurse` (Backend docs/api.md „Wechselkurse“). */
+export interface WechselkurseStand {
+  status: 'UP' | 'DOWN' | 'UNKNOWN';
+  details?: { letzterErfolg?: string; letzterFehler?: string; neuesterKurs?: string };
+}
+
+export const WECHSELKURSE_AKTUELL: WechselkurseStand = {
+  status: 'UP',
+  details: { letzterErfolg: '2026-12-11T15:05:12Z', neuesterKurs: '2026-12-11' },
+};
+
 export interface SitzungStand {
   rest: number;
   maxRest: number;
@@ -133,6 +144,9 @@ const ALLE_KOMPONENTEN = [
  * Die Übersicht der Verträge rechnet in die Währung des Haushalts um (`waehrung`, änderbar unter Einstellungen); `kursFehlt` simuliert eine nicht erreichbare EZB
  * (Beträge in anderen Währungen fehlen, `unvollstaendig`).
  *
+ * `wechselkurse` ist die Komponente `ezb` von `/actuator/health/wechselkurse` (Stand unter Einstellungen); `DOWN`
+ * antwortet wie das Backend mit 503, `null` simuliert einen Fehler (500).
+ *
  * Mit Session trägt jede Antwort unter /api die Restzeit der Sitzung (`sitzung`, Sekunden ab der Antwort; jeder
  * Aufruf verlängert wie im Backend). Der zurückgegebene Stand lässt sich im Test ändern.
  */
@@ -149,6 +163,7 @@ export async function backendSimulieren(
     instanz = INSTANZ as object | null,
     sitzung: sitzungStart = { rest: 1800, maxRest: 36000 } as SitzungStand,
     kursFehlt = false,
+    wechselkurse = WECHSELKURSE_AKTUELL as WechselkurseStand | null,
     waehrung = HAUSHALT_WAEHRUNG,
   } = {},
 ) {
@@ -186,6 +201,14 @@ export async function backendSimulieren(
         components: { db: komponente(datenbank), keycloak: komponente(keycloak) },
       },
     }),
+  );
+  await page.route('/actuator/health/wechselkurse', (route) =>
+    wechselkurse
+      ? route.fulfill({
+          status: wechselkurse.status === 'DOWN' ? 503 : 200,
+          json: { status: wechselkurse.status, components: { ezb: wechselkurse } },
+        })
+      : route.fulfill({ status: 500, json: {} }),
   );
   await page.route('/actuator/info', (route) =>
     route.fulfill({

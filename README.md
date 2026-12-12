@@ -29,8 +29,8 @@ npm ci
 npm start
 ```
 
-Die App läuft unter http://localhost:4200. Der Dev-Server leitet `/api`, `/actuator/health/systemstatus`
-und `/actuator/info` an `http://localhost:8080` weiter (`proxy.conf.json`); so laufen Session- und
+Die App läuft unter http://localhost:4200. Der Dev-Server leitet `/api`, `/actuator/health/systemstatus`,
+`/actuator/health/wechselkurse` und `/actuator/info` an `http://localhost:8080` weiter (`proxy.conf.json`); so laufen Session- und
 CSRF-Cookie über denselben Origin. Es sind dieselben Pfade wie bei nginx im Image (siehe
 [Betrieb](docs/betrieb.md#container)), damit lokal nichts funktioniert, was im Image scheitert.
 

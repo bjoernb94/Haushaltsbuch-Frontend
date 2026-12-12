@@ -52,6 +52,10 @@
   font-weight: 600;
   color: var(--app-text-gedaempft);
 
+  svg {
+    flex: none;
+  }
+
   &.ok {
     color: var(--app-erfolg);
   }
@@ -62,6 +66,25 @@
 }
 
 .wert {
+  color: var(--app-text-gedaempft);
+}
+
+// Stand der Wechselkurse: bei einem Fehler zweizeilig (Zustand, darunter der letzte erfolgreiche Abruf).
+.kurse {
+  padding-block: $abstand-2;
+}
+
+.kurse-stand {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: $abstand-halb;
+  text-align: right;
+}
+
+.zusatz {
+  font-size: $schrift-hinweis;
   color: var(--app-text-gedaempft);
 }
 

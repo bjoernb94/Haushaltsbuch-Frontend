@@ -1,4 +1,5 @@
 import { Location } from '@angular/common';
+import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, UrlTree } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -6,6 +7,10 @@ import { NEVER, Observable, of, throwError } from 'rxjs';
 import { HaushaltAntwort } from '../../core/api/api';
 import { HaushaltService } from '../../core/haushalt/haushalt.service';
 import { Systemstatus, SystemstatusService } from '../../core/systemstatus/systemstatus.service';
+import {
+  Wechselkursstand,
+  WechselkurseService,
+} from '../../core/systemstatus/wechselkurse.service';
 import { VersionService } from '../../core/version/version.service';
 import { Seitenaktionen } from '../../shared/seitenaktionen/seitenaktionen';
 import { EinstellungenSeite } from './einstellungen-seite';
@@ -17,10 +22,12 @@ describe('EinstellungenSeite', () => {
       stage?: string;
       herkunft?: unknown;
       haushalt?: Observable<HaushaltAntwort>;
+      kurse?: Observable<Wechselkursstand>;
     } = {},
   ) {
     TestBed.configureTestingModule({
       providers: [
+        { provide: LOCALE_ID, useValue: 'de-DE' },
         provideRouter([
           { path: 'einstellungen', component: EinstellungenSeite },
           { path: 'einstellungen/profil', children: [] },
@@ -37,6 +44,10 @@ describe('EinstellungenSeite', () => {
           useValue: { lesen: () => optionen.haushalt ?? of({ waehrung: 'USD', version: 2 }) },
         },
         {
+          provide: WechselkurseService,
+          useValue: { lesen: () => optionen.kurse ?? NEVER },
+        },
+        {
           provide: VersionService,
           useValue: { frontend: { version: '0.2.0' }, stage: () => optionen.stage },
         },
@@ -50,6 +61,8 @@ describe('EinstellungenSeite', () => {
     return harness.routeNativeElement!;
   }
 
+  const text = (element: Element) => element.textContent?.replace(/\s+/g, ' ').trim();
+
   const zeilen = (element: HTMLElement, titel: string) =>
     [...element.querySelectorAll('section')]
       .find((s) => s.querySelector('h2')?.textContent === titel)!
@@ -60,11 +73,64 @@ describe('EinstellungenSeite', () => {
       status: { backend: true, datenbank: false, anmeldeserver: true },
     });
     expect(element.querySelector('h1')?.textContent).toBe('Einstellungen');
-    expect([...zeilen(element, 'Systemstatus')].map((z) => z.textContent?.trim())).toEqual([
+    expect([...zeilen(element, 'Systemstatus')].map(text)).toEqual([
       'Backend Verfügbar',
       'Datenbank Nicht erreichbar',
       'Anmeldeserver Verfügbar',
+      'Wechselkurse (EZB) Wird geprüft …',
     ]);
+  });
+
+  describe('Stand der Wechselkurse', () => {
+    const kurse = async (stand: Observable<Wechselkursstand>) =>
+      [...zeilen(await seite({ kurse: stand }), 'Systemstatus')].at(-1)!;
+
+    it('aktuell mit dem Tag des neuesten Kurses', async () => {
+      const zeile = await kurse(
+        of({ status: 'UP', letzterErfolg: '2026-12-11T15:05:12Z', neuesterKurs: '2026-12-11' }),
+      );
+      expect(text(zeile)).toBe('Wechselkurse (EZB) Kurse vom 11.12.2026');
+      expect(zeile.querySelector('.zustand.ok svg')).not.toBeNull();
+    });
+
+    it('gescheitert mit dem letzten erfolgreichen Abruf in Ortszeit', async () => {
+      const zeile = await kurse(
+        of({
+          status: 'DOWN',
+          letzterErfolg: '2026-12-11T15:05:12Z',
+          letzterFehler: '2026-12-12T09:00:00Z',
+          neuesterKurs: '2026-12-11',
+        }),
+      );
+      const ortszeit = new Intl.DateTimeFormat('de-DE', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      })
+        .format(new Date('2026-12-11T15:05:12Z'))
+        .replaceAll(' ', '\u00a0');
+      expect(zeile.querySelector('.zustand.fehlt')?.textContent?.trim()).toBe(
+        'Abruf fehlgeschlagen',
+      );
+      expect(zeile.querySelector('.zusatz')?.textContent).toBe(`Zuletzt geladen am ${ortszeit}`);
+    });
+
+    it('gescheitert ohne je geladene Kurse', async () => {
+      const zeile = await kurse(of({ status: 'DOWN', letzterFehler: '2026-12-12T09:00:00Z' }));
+      expect(text(zeile)).toBe('Wechselkurse (EZB) Abruf fehlgeschlagen Noch keine Kurse geladen');
+    });
+
+    it('noch nicht abgerufen: neutral, ohne Symbol', async () => {
+      const zeile = await kurse(of({ status: 'UNKNOWN' }));
+      expect(text(zeile)).toBe('Wechselkurse (EZB) Noch nicht abgerufen');
+      expect(zeile.querySelector('svg')).toBeNull();
+      expect(zeile.querySelector('.zustand.ok, .zustand.fehlt')).toBeNull();
+    });
+
+    it('ohne Antwort „Unbekannt“ wie die Währung', async () => {
+      const zeile = await kurse(throwError(() => new Error('weg')));
+      expect(zeile.querySelector('.wert')?.textContent).toBe('Unbekannt');
+      expect(zeile.querySelector('svg')).toBeNull();
+    });
   });
 
   it('wartet ohne Antwort auf den Status', async () => {

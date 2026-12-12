@@ -197,6 +197,18 @@ export const SZENARIEN: Record<string, Szenario> = {
     },
   },
   einstellungen: { beschreibung: 'Einstellungen', pfad: '/einstellungen' },
+  'einstellungen-kurse-fehler': {
+    beschreibung: 'Einstellungen, letzter Abruf der Wechselkurse gescheitert',
+    pfad: '/einstellungen',
+    backend: {
+      angemeldet: true,
+      wechselkurse: {
+        status: 'DOWN',
+        details: { letzterErfolg: '2026-12-11T15:05:12Z', letzterFehler: '2026-12-12T09:00:00Z' },
+      },
+    },
+    ganzeSeite: true,
+  },
   profil: { beschreibung: 'Profil mit „Konto löschen“', pfad: '/einstellungen/profil' },
   'profil-gesperrt': {
     beschreibung: 'Profil, „Konto löschen“ gesperrt, weil ein Dienst fehlt',

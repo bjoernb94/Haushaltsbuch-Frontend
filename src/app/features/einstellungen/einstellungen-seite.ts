@@ -1,20 +1,33 @@
 import { Location, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  LOCALE_ID,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { STARTSEITE } from '../../core/auth/auth.guards';
 import { HaushaltService } from '../../core/haushalt/haushalt.service';
 import { systemstatusBeobachten } from '../../core/systemstatus/systemstatus.service';
+import {
+  Wechselkursstand,
+  WechselkurseService,
+} from '../../core/systemstatus/wechselkurse.service';
 import { VersionService } from '../../core/version/version.service';
 import { waehrungText } from '../../core/waehrung/waehrung';
+import { datumText } from '../../shared/format/datum.pipe';
+import { zeitpunktText } from '../../shared/format/zeitpunkt';
 import { HERKUNFT, herkunftAus, zurueckLabel } from '../../shared/herkunft/herkunft';
 import { seitenaktionenMelden } from '../../shared/seitenaktionen/seitenaktionen';
 import { EINSTELLUNGEN, istEinstellungen } from '../../shared/nutzermenue/nutzermenue';
 import { UNTERSEITE_STATE } from './unterseite';
 
 /**
- * Einstellungen: Konto (Profil), Haushalt (Währung, Komponenten), Systemstatus, Version und Umgebung, rechtliche Links. Der
- * Systemstatus steht in der Shell nur hier. „Zurück“ (bis 900 px in der Kopfzeile; darüber führt die
+ * Einstellungen: Konto (Profil), Haushalt (Währung, Komponenten), Systemstatus mit dem Stand der Wechselkurse, Version und
+ * Umgebung, rechtliche Links. Der Systemstatus steht in der Shell nur hier. „Zurück“ (bis 900 px in der Kopfzeile; darüber führt die
  * Seitenleiste weiter) führt zur Herkunft, ohne sie zur Startseite; die Unterseiten kehren im Verlauf
  * hierher zurück, damit sie erhalten bleibt.
  */
@@ -58,6 +71,46 @@ export class EinstellungenSeite {
     ];
   });
 
+  /** Stand der Wechselkurse, einmal beim Öffnen geladen: {@code undefined} beim Laden, {@code null} ohne Antwort. */
+  private readonly kursstand = signal<Wechselkursstand | null | undefined>(undefined);
+
+  private readonly locale = inject(LOCALE_ID);
+
+  /**
+   * Zeile „Wechselkurse (EZB)“: {@code UP} mit dem Tag des neuesten Kurses, {@code DOWN} mit dem letzten erfolgreichen
+   * Abruf (Ortszeit des Browsers), {@code UNKNOWN} neutral; ohne Antwort „Unbekannt“ wie die Währung.
+   */
+  protected readonly kurse = computed<{
+    art: 'ok' | 'fehlt' | 'neutral' | 'unbekannt';
+    text: string;
+    zusatz?: string;
+  }>(() => {
+    const stand = this.kursstand();
+    if (stand === undefined) {
+      return { art: 'neutral', text: 'Wird geprüft …' };
+    }
+    if (stand === null) {
+      return { art: 'unbekannt', text: 'Unbekannt' };
+    }
+    switch (stand.status) {
+      case 'UP':
+        return stand.neuesterKurs
+          ? { art: 'ok', text: `Kurse vom ${datumText(stand.neuesterKurs)}` }
+          : { art: 'ok', text: 'Aktuell' };
+      case 'DOWN':
+        return {
+          art: 'fehlt',
+          text: 'Abruf fehlgeschlagen',
+          zusatz: stand.letzterErfolg
+            ? // Datum und Uhrzeit bleiben zusammen; auf schmalen Bildschirmen bricht der Text davor um.
+              `Zuletzt geladen am ${zeitpunktText(stand.letzterErfolg, this.locale).replaceAll(' ', '\u00a0')}`
+            : 'Noch keine Kurse geladen',
+        };
+      default:
+        return { art: 'neutral', text: 'Noch nicht abgerufen' };
+    }
+  });
+
   constructor() {
     seitenaktionenMelden(() => ({
       titel: 'Einstellungen',
@@ -69,6 +122,13 @@ export class EinstellungenSeite {
       .subscribe({
         next: (haushalt) => this.waehrung.set(waehrungText(haushalt.waehrung)),
         error: () => this.waehrung.set('Unbekannt'),
+      });
+    inject(WechselkurseService)
+      .lesen()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (stand) => this.kursstand.set(stand),
+        error: () => this.kursstand.set(null),
       });
   }
 }

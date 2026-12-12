@@ -48,40 +48,13 @@
           @switch (dienst.ok) {
             @case (true) {
               <span class="zustand ok">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="9"></circle>
-                  <path d="M8 12.5l2.8 2.8L16 10"></path>
-                </svg>
+                <ng-container *ngTemplateOutlet="symbolOk"></ng-container>
                 Verfügbar
               </span>
             }
             @case (false) {
               <span class="zustand fehlt">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="9"></circle>
-                  <path d="M9 9l6 6"></path>
-                  <path d="M15 9l-6 6"></path>
-                </svg>
+                <ng-container *ngTemplateOutlet="symbolFehlt"></ng-container>
                 Nicht erreichbar
               </span>
             }
@@ -91,6 +64,27 @@
           }
         </li>
       }
+      @let k = kurse();
+      <li class="zeile kurse">
+        <span>Wechselkurse (EZB)</span>
+        <span class="kurse-stand">
+          @if (k.art === 'unbekannt') {
+            <span class="wert">{{ k.text }}</span>
+          } @else {
+            <span class="zustand" [class.ok]="k.art === 'ok'" [class.fehlt]="k.art === 'fehlt'">
+              @if (k.art === 'ok') {
+                <ng-container *ngTemplateOutlet="symbolOk"></ng-container>
+              } @else if (k.art === 'fehlt') {
+                <ng-container *ngTemplateOutlet="symbolFehlt"></ng-container>
+              }
+              {{ k.text }}
+            </span>
+          }
+          @if (k.zusatz) {
+            <span class="zusatz">{{ k.zusatz }}</span>
+          }
+        </span>
+      </li>
     </ul>
   </section>
 
@@ -144,5 +138,40 @@
     aria-hidden="true"
   >
     <path d="M9 6l6 6-6 6"></path>
+  </svg>
+</ng-template>
+
+<ng-template #symbolOk>
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="9"></circle>
+    <path d="M8 12.5l2.8 2.8L16 10"></path>
+  </svg>
+</ng-template>
+
+<ng-template #symbolFehlt>
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="9"></circle>
+    <path d="M9 9l6 6"></path>
+    <path d="M15 9l-6 6"></path>
   </svg>
 </ng-template>

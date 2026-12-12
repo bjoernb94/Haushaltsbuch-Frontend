@@ -30,6 +30,7 @@ test('über das Kontomenü erreichbar, mit Status, Version und Umgebung, zurück
     /Backend\s*Verfügbar/,
     /Datenbank\s*Verfügbar/,
     /Anmeldeserver\s*Verfügbar/,
+    /Wechselkurse \(EZB\)\s*Kurse vom 11\.12\.2026/,
   ]);
   await expect(abschnitt(page, 'App')).toContainText(version);
   await expect(abschnitt(page, 'App')).toContainText('PROD');
@@ -57,9 +58,58 @@ test('zeigt nicht erreichbare Dienste; die Fußzeile der Shell zeigt keinen Stat
     /Backend\s*Verfügbar/,
     /Datenbank\s*Nicht erreichbar/,
     /Anmeldeserver\s*Verfügbar/,
+    /Wechselkurse \(EZB\)/,
   ]);
   await expect(page.getByRole('status', { name: 'Systemstatus' })).toHaveCount(0);
   await expect(page.getByRole('contentinfo')).not.toContainText('Datenbank');
+});
+
+test.describe('Stand der Wechselkurse', () => {
+  test.use({ timezoneId: 'Europe/Berlin' });
+
+  const kurse = (page: Page) =>
+    abschnitt(page, 'Systemstatus').getByRole('listitem').filter({ hasText: 'Wechselkurse' });
+
+  test(
+    'gescheiterter Abruf mit dem letzten erfolgreichen, auf dem Handy ohne Überlauf',
+    { tag: '@mobil' },
+    async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await backendSimulieren(page, {
+        angemeldet: true,
+        wechselkurse: {
+          status: 'DOWN',
+          details: {
+            letzterErfolg: '2026-12-11T15:05:12.583695Z', // Mikrosekunden wie vom Backend
+            letzterFehler: '2026-12-12T09:00:00Z',
+            neuesterKurs: '2026-12-11',
+          },
+        },
+      });
+      await page.goto('/einstellungen');
+      await expect(kurse(page)).toHaveText(
+        /Abruf fehlgeschlagen\s*Zuletzt geladen am 11\.12\.2026,\s16:05/,
+      );
+      const breite = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(breite).toBe(390);
+    },
+  );
+
+  test('noch nicht abgerufen', async ({ page }) => {
+    await backendSimulieren(page, { angemeldet: true, wechselkurse: { status: 'UNKNOWN' } });
+    await page.goto('/einstellungen');
+    await expect(kurse(page)).toHaveText(/Noch nicht abgerufen/);
+  });
+
+  test('ohne Antwort „Unbekannt“, der Rest der Seite bleibt', async ({ page }) => {
+    await backendSimulieren(page, { angemeldet: true, wechselkurse: null });
+    await page.goto('/einstellungen');
+    await expect(kurse(page)).toHaveText(/Unbekannt/);
+    await expect(abschnitt(page, 'Systemstatus').getByRole('listitem').first()).toHaveText(
+      /Backend\s*Verfügbar/,
+    );
+    await expect(abschnitt(page, 'Haushalt')).toContainText('Währung');
+  });
 });
 
 test('ohne Herkunft zurück zur Startseite', async ({ page }) => {
