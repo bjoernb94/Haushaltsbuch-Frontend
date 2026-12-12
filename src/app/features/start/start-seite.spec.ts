@@ -1,9 +1,10 @@
 import { LOCALE_ID, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { Komponente } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
+import { HaushaltService } from '../../core/haushalt/haushalt.service';
 import { VertragService } from '../vertraege/vertrag.service';
 import { Seitenaktionen } from '../../shared/seitenaktionen/seitenaktionen';
 import { StartSeite } from './start-seite';
@@ -11,12 +12,15 @@ import { StartSeite } from './start-seite';
 describe('StartSeite', () => {
   const komponenten = signal<Komponente[]>([]);
   const uebersicht = vi.fn();
+  const haushalt = vi.fn();
 
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 10, 15));
     komponenten.set([]);
     uebersicht.mockReset();
+    haushalt.mockReset();
+    haushalt.mockReturnValue(of({ waehrung: 'EUR', version: 0 }));
     uebersicht.mockReturnValue(
       of({
         laufendeVertraege: 0,
@@ -38,6 +42,7 @@ describe('StartSeite', () => {
         provideRouter([]),
         { provide: LOCALE_ID, useValue: 'de-DE' },
         { provide: VertragService, useValue: { uebersicht } },
+        { provide: HaushaltService, useValue: { lesen: haushalt } },
         {
           provide: AuthService,
           useValue: {
@@ -131,5 +136,47 @@ describe('StartSeite', () => {
     expect(element.querySelector('.beispiel')?.textContent).toBe(
       'Beispielwerte, nicht deine Daten',
     );
+  });
+  describe('Beispielbeträge der Platzhalter-Kacheln', () => {
+    const betraege = (element: HTMLElement) =>
+      [
+        ...element.querySelectorAll(
+          'app-finanz-kachel b, app-kachel[komponente="VERSORGUNGSVERTRAEGE"] .kennzahl b, app-kachel[komponente="PORTFOLIO"] .kennzahl b',
+        ),
+      ].map((b) => b.textContent?.replace(/\u00a0/g, ' '));
+
+    beforeEach(() => komponenten.set(['FINANZUEBERSICHT', 'VERSORGUNGSVERTRAEGE', 'PORTFOLIO']));
+
+    it('stehen in der Währung des Haushalts, mit deren Nachkommastellen', async () => {
+      haushalt.mockReturnValue(of({ waehrung: 'ISK', version: 0 }));
+      const element = await seite();
+      expect(betraege(element)).toEqual(
+        expect.arrayContaining([
+          '3.850 ISK',
+          '+1.236 ISK',
+          '+3.450 ISK',
+          '−86 ISK',
+          '240 ISK',
+          '24.580 ISK',
+        ]),
+      );
+      expect(element.textContent?.replace(/\u00a0/g, ' ')).toContain('Stadtwerke · 92 ISK/Monat');
+      expect(element.textContent).not.toContain('€');
+    });
+
+    it('bleiben ohne Antwort in Euro, ohne Fehler', async () => {
+      haushalt.mockReturnValue(throwError(() => new Error('nicht erreichbar')));
+      const element = await seite();
+      expect(betraege(element)).toEqual(
+        expect.arrayContaining([
+          '3.850,00 €',
+          '+1.235,65 €',
+          '−86,40 €',
+          '240,00 €',
+          '24.580,40 €',
+        ]),
+      );
+      expect(element.querySelector('app-hinweis-box')).toBeNull();
+    });
   });
 });

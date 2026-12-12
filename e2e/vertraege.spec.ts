@@ -22,8 +22,22 @@ async function infoPruefen(page: Page, beschriftung: string, saetze: string[]) {
   await expect(page.locator('.blase')).toHaveCount(0);
 }
 
+/** Der Vertrag in US-Dollar läuft schon: Die Summen enthalten ihn umgerechnet (Kurs 1,08 je Euro). */
+const MIT_DOLLAR = BEISPIEL_VERTRAEGE.map((v) =>
+  v.id === 'usd'
+    ? {
+        ...v,
+        beginn: '2026-01-01',
+        berechnet: { ...v.berechnet, status: 'AKTIV' as const, kostenImJahr: 119.88 },
+      }
+    : v,
+);
+const UNVOLLSTAENDIG =
+  'Nicht alle Werte konnten aufgrund technischer Probleme berücksichtigt werden.';
+
 const RUNDUNG = 'Gerundet, kann um wenige Cent abweichen. Verbindlich ist der Betrag je Abbuchung.';
 const ANTEIL = 'Bei geteilten Verträgen zählt nur dein Anteil.';
+const SPAETER = 'Verträge, die erst später beginnen, sind noch nicht enthalten.';
 
 test.describe('Seite Verträge', () => {
   const liste = '/api/vertraege';
@@ -120,6 +134,47 @@ test.describe('Seite Verträge', () => {
 
     await page.goto('/vertraege/kfz?tab=kosten');
     await expect(page.getByText('Keine Einmalkosten hinterlegt.')).toBeVisible();
+  });
+
+  test('Vertrag in US-Dollar: Summen umgerechnet, die Zeile in Dollar', async ({ page }) => {
+    await backendSimulieren(page, { angemeldet: true, vertraege: MIT_DOLLAR });
+    await page.goto('/vertraege');
+    // 124,56 € + 9,99 $ / 1,08
+    await expect(kennzahl(page, 'Kosten pro Monat')).toHaveText(/133,81\s€$/);
+    await expect(zeile(page, 'Cloudspeicher Inc.').locator('.betrag')).toHaveText(/^9,99\s\$$/);
+    await infoPruefen(page, 'Kosten pro Monat', [
+      'Beträge in anderen Währungen sind zum Kurs vom 27.11.2026 in EUR umgerechnet.',
+      ANTEIL,
+      SPAETER,
+      RUNDUNG,
+    ]);
+    await infoPruefen(page, 'Kosten 2026', [
+      'Beträge in anderen Währungen sind zum Kurs des jeweiligen Abbuchungstags in EUR umgerechnet, künftige zum Kurs vom 27.11.2026.',
+      'Alle Abbuchungen im Kalenderjahr.',
+      ANTEIL,
+      RUNDUNG,
+    ]);
+    await infoPruefen(page, 'Einmalkosten 2026', [
+      'Beträge in anderen Währungen sind zum Kurs des jeweiligen Fälligkeitstags in EUR umgerechnet, künftige zum Kurs vom 27.11.2026.',
+      ANTEIL,
+      RUNDUNG,
+    ]);
+  });
+
+  test('Kurs fehlt: Summen nur in der Währung des Haushalts, Hinweis an jeder Kennzahl', async ({
+    page,
+  }) => {
+    await backendSimulieren(page, { angemeldet: true, vertraege: MIT_DOLLAR, kursFehlt: true });
+    await page.goto('/vertraege');
+    await expect(kennzahl(page, 'Kosten pro Monat')).toHaveText(/124,56\s€$/);
+    await infoPruefen(page, 'Kosten pro Monat', [UNVOLLSTAENDIG, ANTEIL, SPAETER, RUNDUNG]);
+    await infoPruefen(page, 'Kosten 2026', [
+      UNVOLLSTAENDIG,
+      'Alle Abbuchungen im Kalenderjahr.',
+      ANTEIL,
+      RUNDUNG,
+    ]);
+    await infoPruefen(page, 'Einmalkosten 2026', [UNVOLLSTAENDIG, ANTEIL, RUNDUNG]);
   });
 
   test('Vertrag in ISK: Beträge ohne Nachkommastellen, Zeile „Währung“ nur bei fremder Währung', async ({

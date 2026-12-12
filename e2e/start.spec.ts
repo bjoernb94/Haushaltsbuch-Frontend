@@ -100,6 +100,37 @@ test('passt auf dem Handy in die Breite', { tag: '@mobil' }, async ({ page }) =>
   await expect(page.getByRole('navigation', { name: 'Hauptmenü' })).toBeVisible();
 });
 
+test('Haushalt in ISK: Summen umgerechnet, Fristen in der Währung des Vertrags, Beispielwerte in ISK', async ({
+  page,
+}) => {
+  await backendSimulieren(page, {
+    angemeldet: true,
+    vertraege: BEISPIEL_VERTRAEGE,
+    waehrung: 'ISK',
+  });
+  await page.goto('/start');
+
+  const vertraege = page.getByRole('region', { name: 'Vertragsübersicht' });
+  // 124,56 € zu 150 ISK je Euro, ohne Nachkommastellen.
+  await expect(vertraege).toContainText(/Kosten pro Monat\s*18\.684\sISK/);
+  await expect(vertraege).toContainText(/Kfz-Versicherung\s*586,80\s€\/Jahr/);
+  const knopf = vertraege.getByRole('button', { name: 'Info zu Kosten pro Monat' });
+  await knopf.click();
+  await expect(vertraege.getByRole('status').getByRole('listitem').first()).toHaveText(
+    'Beträge in anderen Währungen sind zum Kurs vom 27.11.2026 in ISK umgerechnet.',
+  );
+  await knopf.click();
+
+  await expect(page.getByRole('region', { name: 'Finanzübersicht' })).toContainText(
+    /Einnahmen\s*3\.850\sISK/,
+  );
+  await expect(page.getByRole('region', { name: 'Versorgungsverträge' })).toContainText(
+    /Stadtwerke · 92\sISK\/Monat/,
+  );
+  await expect(page.getByRole('region', { name: 'Portfolio' })).toContainText(/24\.580\sISK/);
+  await expect(page.locator('.raster')).not.toContainText(/\d\s€(?!\/Jahr|\/Monat)/);
+});
+
 test.describe('Vertragskachel', () => {
   const UEBERSICHT = '/api/vertraege/uebersicht';
   const kachel = (page: Page) => page.getByRole('region', { name: 'Vertragsübersicht' });
@@ -137,6 +168,20 @@ test.describe('Vertragskachel', () => {
     await knopf.click();
     await page.getByRole('heading', { level: 1 }).click();
     await expect(kachel(page).getByRole('listitem')).toHaveCount(0);
+  });
+
+  test('Kurs fehlt: Hinweis im Info-Knopf', async ({ page }) => {
+    const mitDollar = BEISPIEL_VERTRAEGE.map((v) =>
+      v.id === 'usd' ? { ...v, berechnet: { ...v.berechnet, status: 'AKTIV' as const } } : v,
+    );
+    await backendSimulieren(page, { angemeldet: true, vertraege: mitDollar, kursFehlt: true });
+    await page.goto('/start');
+
+    await expect(kachel(page)).toContainText('124,56');
+    await kachel(page).getByRole('button', { name: 'Info zu Kosten pro Monat' }).click();
+    await expect(kachel(page).getByRole('status').getByRole('listitem').first()).toHaveText(
+      'Nicht alle Werte konnten aufgrund technischer Probleme berücksichtigt werden.',
+    );
   });
 
   test('beide Kennzahlen gleich hoch, Fristen einzeilig', async ({ page }) => {

@@ -457,7 +457,11 @@ im Backend.
   (siehe „Allgemeine Fehler“).
 - **Geld** (ADR 0030 im Backend): nie EUR annehmen. Beträge innerhalb eines Vertrags sind reine Zahlen in seiner
   `waehrung` (Anzeige mit `geldText()` bzw. `betrag: waehrung`), außerhalb (Summen der Übersicht, anstehende
-  Kündigungen) ein `Betrag` mit Währung. Die Nachkommastellen je Währung kommen aus `Intl` (`core/waehrung`, ISK
+  Kündigungen) ein `Betrag` mit Währung. Summen über mehrere Fachobjekte stehen in der Währung des Haushalts, das
+  Backend rechnet um (ADR 0033); die SPA zeigt nur die Hinweise nach `umgerechnet`, `unvollstaendig` und `kursVom`
+  (für Verträge `infoUmrechnung()`), an jeder Kennzahl, weil die Flags für alle Summen einer Antwort gelten. Beträge
+  einzelner Objekte bleiben in ihrer Währung, nie umgerechnet. Die Beispielwerte der Platzhalter-Kacheln stehen in
+  der Währung des Haushalts (bis zur Antwort Euro). Die Nachkommastellen je Währung kommen aus `Intl` (`core/waehrung`, ISK
   keine); Formulare prüfen die Regel `Nachkommastellen` des Backends selbst (`nachkommastellenPruefen()`), immer
   mit der gewählten Währung. Namen der Währungen („EUR – Euro“) stehen in `core/waehrung`, die Währung des
   Haushalts liefert `GET /api/haushalt` (`core/haushalt`); die Seite, die sie braucht, lädt sie.

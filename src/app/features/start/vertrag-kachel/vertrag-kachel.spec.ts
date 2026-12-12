@@ -120,6 +120,20 @@ describe('VertragKachel', () => {
     ]);
   });
 
+  it('nennt im Info-Knopf die Umrechnung mit dem Kurs vom Backend', async () => {
+    expect(await infoSaetze({ umgerechnet: true, kursVom: '2026-11-27' })).toEqual([
+      'Beträge in anderen Währungen sind zum Kurs vom 27.11.2026 in EUR umgerechnet.',
+      INFO_RUNDUNG,
+    ]);
+  });
+
+  it('sagt im Info-Knopf, wenn Werte ohne Kurs fehlen', async () => {
+    expect(await infoSaetze({ unvollstaendig: true })).toEqual([
+      'Nicht alle Werte konnten aufgrund technischer Probleme berücksichtigt werden.',
+      INFO_RUNDUNG,
+    ]);
+  });
+
   it('zeigt die Summe in der Währung des Haushalts', async () => {
     uebersicht.mockReturnValue(
       of({ ...UEBERSICHT, kostenProMonat: { wert: 12500, waehrung: 'ISK' } }),
