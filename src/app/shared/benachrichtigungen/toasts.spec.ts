@@ -95,26 +95,41 @@ describe('Toasts', () => {
     expect(fortsetzen).toHaveBeenCalledTimes(3);
   });
 
-  it('steht unter dem, was oben steht (data-kopf), und folgt ihm, solange Toasts stehen', async () => {
-    const kopf = document.createElement('header');
-    kopf.setAttribute('data-kopf', '');
-    let unten = 84;
-    kopf.getBoundingClientRect = () => ({ height: 60, bottom: unten }) as DOMRect;
-    const { element, melden } = await toasts();
-    expect(element.classList.contains('mit-kopfzeile')).toBe(false);
+  describe('Kante unter dem, was oben steht', () => {
+    // Frames und das Rendern (zoneless: setTimeout/requestAnimationFrame) laufen auf der Fake-Uhr;
+    // der Test schaltet sie selbst weiter, statt real auf sie zu warten (#209).
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
 
-    document.body.appendChild(kopf);
-    await melden({ art: 'fehler', titel: 'x' });
-    await vi.waitFor(() => expect(element.style.getPropertyValue('--toasts-kante')).toBe('84px'));
-    expect(element.classList.contains('mit-kopfzeile')).toBe(true);
+    /** Ein Frame (Messung) und das Rendern danach. */
+    const frame = () => vi.advanceTimersByTimeAsync(20);
 
-    // Gescrollt: Die Kopfzeile klebt oben, der Toast geht mit.
-    unten = 60;
-    await vi.waitFor(() => expect(element.style.getPropertyValue('--toasts-kante')).toBe('60px'));
+    it('steht unter dem, was oben steht (data-kopf), und folgt ihm, solange Toasts stehen', async () => {
+      const kopf = document.createElement('header');
+      kopf.setAttribute('data-kopf', '');
+      let unten = 84;
+      kopf.getBoundingClientRect = () => ({ height: 60, bottom: unten }) as DOMRect;
+      const fixture = TestBed.createComponent(Toasts);
+      const element = fixture.nativeElement as HTMLElement;
+      await frame();
+      expect(element.classList.contains('mit-kopfzeile')).toBe(false);
 
-    // Ausgeblendet zählt nicht.
-    kopf.getBoundingClientRect = () => ({ height: 0, bottom: 0 }) as DOMRect;
-    await vi.waitFor(() => expect(element.classList.contains('mit-kopfzeile')).toBe(false));
-    kopf.remove();
+      document.body.appendChild(kopf);
+      TestBed.inject(Benachrichtigungen).melden({ art: 'fehler', titel: 'x' });
+      await frame();
+      expect(element.style.getPropertyValue('--toasts-kante')).toBe('84px');
+      expect(element.classList.contains('mit-kopfzeile')).toBe(true);
+
+      // Gescrollt: Die Kopfzeile klebt oben, der Toast geht mit.
+      unten = 60;
+      await frame();
+      expect(element.style.getPropertyValue('--toasts-kante')).toBe('60px');
+
+      // Ausgeblendet zählt nicht.
+      kopf.getBoundingClientRect = () => ({ height: 0, bottom: 0 }) as DOMRect;
+      await frame();
+      expect(element.classList.contains('mit-kopfzeile')).toBe(false);
+      kopf.remove();
+    });
   });
 });
