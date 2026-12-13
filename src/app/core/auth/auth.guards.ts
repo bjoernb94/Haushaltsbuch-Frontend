@@ -8,7 +8,7 @@ import { AuthService } from './auth.service';
 /** Ziel nach der Anmeldung, wenn keine (gültige) returnUrl angegeben ist. */
 export const STARTSEITE = '/start';
 
-/** Schritt 2 der Registrierung; jeder ohne Haushalt landet hier (ADR 0032 im Backend). */
+/** Schritt 2 der Registrierung; jeder ohne Haushalt landet hier (ADR 0032 und 0034 im Backend). */
 export const HAUSHALT_EINRICHTEN = '/haushalt-einrichten';
 
 /** Bereiche der App nur mit Session, sonst zum Login (mit Rücksprung). */

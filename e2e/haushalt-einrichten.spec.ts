@@ -73,6 +73,7 @@ test('gibt es den Haushalt schon (409), geht es zur Startseite', async ({ page }
   await backendSimulieren(page, { angemeldet: true, haushalt: false });
   await page.goto('/haushalt-einrichten');
   await expect(einrichten(page)).toBeEnabled();
+  // Der Haushalt entsteht „in einem anderen Tab“: Danach lädt er wieder, samt Komponenten.
   await page.route('/api/haushalt', (route) =>
     route.request().method() === 'POST'
       ? route.fulfill({
@@ -80,11 +81,9 @@ test('gibt es den Haushalt schon (409), geht es zur Startseite', async ({ page }
           contentType: 'application/problem+json',
           json: { code: 'KONFLIKT' },
         })
-      : route.fallback(),
-  );
-  // Der Haushalt entsteht „in einem anderen Tab“: Die Komponenten laden danach wieder.
-  await page.route('/api/nutzer/ich/komponenten', (route) =>
-    route.fulfill({ json: { komponenten: ['VERTRAGSUEBERSICHT'], version: 0 } }),
+      : route.fulfill({
+          json: { waehrung: 'EUR', komponenten: ['VERTRAGSUEBERSICHT'], version: 0 },
+        }),
   );
   await page.getByLabel(/Portfolio/).check();
   await einrichten(page).click();

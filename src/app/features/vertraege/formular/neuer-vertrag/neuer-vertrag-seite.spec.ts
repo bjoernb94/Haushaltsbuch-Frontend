@@ -5,6 +5,7 @@ import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachri
 import { NEVER, of, throwError } from 'rxjs';
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
 import { Seitenaktionen } from '../../../../shared/seitenaktionen/seitenaktionen';
+import { HaushaltAntwort } from '../../../../core/api/api';
 import { HaushaltService } from '../../../../core/haushalt/haushalt.service';
 import { VertragService } from '../../vertrag.service';
 import { NeuerVertragSeite } from './neuer-vertrag-seite';
@@ -14,7 +15,11 @@ beforeEach(() => melden.mockClear());
 
 const KATEGORIEN = [{ id: 'k1', schluessel: 'VERSICHERUNG', name: null }] as const;
 
-const HAUSHALT = { version: 0, waehrung: 'USD' } as const;
+const HAUSHALT: HaushaltAntwort = {
+  version: 0,
+  waehrung: 'USD',
+  komponenten: ['VERTRAGSUEBERSICHT'],
+};
 
 async function erstellen(
   service: Partial<VertragService>,

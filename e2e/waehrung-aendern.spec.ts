@@ -80,7 +80,7 @@ test('bei 409 (Komponenten inzwischen geändert) verwirft die Seite die Auswahl 
   await expect(auswahl(page)).toHaveValue('EUR');
   // Wie aus einem anderen Tab: Die Komponenten ändern die Version des ganzen Haushalts.
   await page.evaluate(() =>
-    fetch('/api/nutzer/ich/komponenten', {
+    fetch('/api/haushalt/komponenten', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ komponenten: ['VERTRAGSUEBERSICHT', 'PORTFOLIO'], version: 0 }),
@@ -132,17 +132,21 @@ test('fehlt ein Dienst, ist „Speichern“ gesperrt', async ({ page }) => {
 
 test('Ladefehler mit „Erneut versuchen“', async ({ page }) => {
   await backendSimulieren(page, { angemeldet: true });
-  let versuche = 0;
-  await page.route('/api/haushalt', (route) =>
-    versuche++ === 0
-      ? route.fulfill({
-          status: 500,
-          contentType: 'application/problem+json',
-          json: { type: 'about:blank', status: 500, code: 'INTERNER_FEHLER' },
-        })
-      : route.fallback(),
+  // Erst nach dem Laden der Shell scheitern lassen: Sie liest den Haushalt für die Komponenten selbst.
+  await page.goto('/einstellungen');
+  const link = page.getByRole('main').getByRole('link', { name: /Währung/ });
+  await expect(link).toContainText('EUR');
+  await page.route(
+    '/api/haushalt',
+    (route) =>
+      route.fulfill({
+        status: 500,
+        contentType: 'application/problem+json',
+        json: { type: 'about:blank', status: 500, code: 'INTERNER_FEHLER' },
+      }),
+    { times: 1 },
   );
-  await page.goto('/einstellungen/waehrung');
+  await link.click();
   await expect(page.getByRole('main').getByRole('alert')).toContainText(
     'Die Währung konnte nicht geladen werden.',
   );

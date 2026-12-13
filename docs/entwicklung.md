@@ -20,7 +20,7 @@ Backend, die Gründe in den
 | `POST /api/abmeldung`               | Abmelden                                             |
 | `POST /api/sitzung/verlaengern`     | Sitzung sofort verlängern (204)                      |
 | `GET /api/nutzer/ich`               | Status: angemeldet (Profil) oder 401                 |
-| `GET /api/nutzer/ich/komponenten`   | Gebuchte Komponenten                                 |
+| `GET /api/haushalt`                 | Haushalt: Währung, gebuchte Komponenten, `version`   |
 | `POST /api/nutzer/ich/loeschung`    | Konto löschen, bestätigt mit dem Passwort            |
 | `GET /actuator/health/systemstatus` | Erreichbarkeit von Datenbank und Anmeldeserver       |
 | `GET /actuator/health/wechselkurse` | Stand der Wechselkurse der EZB (Einstellungen)       |
@@ -28,20 +28,20 @@ Backend, die Gründe in den
 - `AuthService` (`core/auth`) hält den angemeldeten Nutzer als Signal. Die Guards schicken
   Abgemeldete zum Login (mit `returnUrl`) und Angemeldete von Login und Registrierung zur
   Startseite.
-- Die Registrierung hat zwei Schritte (ADR 0032 im Backend): `/registrierung` legt nur das Konto an und meldet an,
-  `/haushalt-einrichten` (`features/anmeldung/haushalt-einrichten`, im Anmelde-Rahmen, nicht in der Shell) richtet
-  den Haushalt mit Währung und Komponenten ein. Ein Konto ohne Haushalt ist ein gültiger Zwischenzustand: Liefern
-  die Komponenten 404 `KEIN_HAUSHALT`, ist `ohneHaushalt` gesetzt (kein Ladefehler). Dann schickt `haushaltGuard`
-  jede Seite der Shell und `abgemeldetGuard` Login und Registrierung zu Schritt 2, `ohneHaushaltGuard` umgekehrt
-  Schritt 2 mit Haushalt zur Startseite; so landet auch ein Login dort, die `returnUrl` entfällt. Nach dem Einrichten
-  (oder 409 `KONFLIKT`, den Haushalt gibt es schon) lädt die Seite die Komponenten und geht zur Startseite. Schritt 2
-  hat keine Uhr der Sitzung: Ein 401 führt zum Login mit Rücksprung, die Auswahl geht verloren. Das Nutzermenü
-  (Impressum, Datenschutz) zeigt ohne Haushalt keine „Einstellungen“.
+- Die Registrierung hat zwei Schritte (ADR 0032 und 0034 im Backend): `/registrierung` legt nur das Konto an und meldet
+  an, `/haushalt-einrichten` (`features/anmeldung/haushalt-einrichten`, im Anmelde-Rahmen, nicht in der Shell) richtet
+  den Haushalt mit Währung und Komponenten ein. Ein Konto ohne Haushalt ist ein gültiger Zwischenzustand: Liefert `GET
+/api/haushalt` 404 `KEIN_HAUSHALT`, ist `ohneHaushalt` gesetzt (kein Ladefehler). Dann schickt `haushaltGuard` jede
+  Seite der Shell und `abgemeldetGuard` Login und Registrierung zu Schritt 2, `ohneHaushaltGuard` umgekehrt Schritt 2
+  mit Haushalt zur Startseite; so landet auch ein Login dort, die `returnUrl` entfällt. Nach dem Einrichten (oder 409
+  `KONFLIKT`, den Haushalt gibt es schon) lädt die Seite die Komponenten und geht zur Startseite. Schritt 2 hat keine
+  Uhr der Sitzung: Ein 401 führt zum Login mit Rücksprung, die Auswahl geht verloren. Das Nutzermenü (Impressum,
+  Datenschutz) zeigt ohne Haushalt keine „Einstellungen“.
 - Der `authInterceptor` gibt die Restzeit der Sitzung aus jeder Antwort unter `/api/**` an `core/sitzung`
   (siehe „Ablauf der Sitzung“). Bei 401 läuft derselbe Ablauf wie bei 0. Aufrufe, bei denen 401 erwartet ist
   (Login, Statusabfrage), setzen dafür `OHNE_ANMELDE_UMLEITUNG`. Auf `/login` leitet er nicht erneut um, damit
   ein weiteres 401 die `returnUrl` nicht überschreibt.
-- `AuthService` lädt mit dem Nutzer auch die gebuchten Komponenten. Die Navigation zeigt nur
+- `AuthService` lädt mit dem Nutzer auch die gebuchten Komponenten (aus `GET /api/haushalt`). Die Navigation zeigt nur
   gebuchte Bereiche, noch nicht verfügbare ausgegraut ohne Link; `bereichGuard` leitet alles
   andere zur Startseite um. Scheitert das Laden, zeigt die Shell einen Hinweis mit „Erneut
   versuchen“. Bei 403 `KEIN_ZUGRIFF` lädt der `authInterceptor` die Komponenten neu und geht zur
@@ -231,16 +231,16 @@ nicht dazu und führen mit „Zurück“ bzw. ab 901 px mit dem Pfad „Einstell
 
 Bis 900 px zeigt der Kopf „‹ Einstellungen“ statt „Zurück“ (`text` der Seitenaktion).
 
-Die Seite Komponenten lädt die Auswahl beim Öffnen selbst, samt `version`. Jeder Schalter speichert sofort
-per `PUT`, ohne Speichern-Knopf; die Seite ist deshalb kein Formular mit ungespeicherten Eingaben. Die
-Rückmeldung kommt als Toast mit dem kurzen Namen (`kurz` in `core/komponenten`): „Versorgungsverträge
-eingeschaltet.“ bzw. „… ausgeschaltet.“, bei einem Fehler „… konnte nicht ein-/ausgeschaltet werden.“, und der
-Schalter springt zurück. Solange ein `PUT` läuft, nimmt kein Schalter Eingaben an (`aria-disabled`, damit der
-Fokus bleibt; gedimmt nur der geklickte), sonst erzeugten schnelle Klicks mit derselben `version` selbst einen 409. Die letzte eingeschaltete Komponente ist gesperrt, darunter „Mindestens eine Komponente bleibt
-eingeschaltet.“; maßgeblich ist aber `VALIDIERUNG` aus dem Backend. Danach lädt `AuthService` die Komponenten
-neu, damit Hauptmenü und Startseite sofort passen; wer die Seite vorher verlässt, bricht den `PUT` nicht ab. Bei
-409 `KONFLIKT` lädt sie den aktuellen Stand und weist in einer Hinweis-Box „Info“ darauf hin, bis zur nächsten
-Änderung (Ausnahme von der Regel für 409, siehe „Konventionen“).
+Die Seite Komponenten lädt den Haushalt (`GET /api/haushalt`) beim Öffnen selbst, samt `version`. Jeder Schalter
+speichert sofort per `PUT /api/haushalt/komponenten`, ohne Speichern-Knopf; die Seite ist deshalb kein Formular mit
+ungespeicherten Eingaben. Die Rückmeldung kommt als Toast mit dem kurzen Namen (`kurz` in `core/komponenten`):
+„Versorgungsverträge eingeschaltet.“ bzw. „… ausgeschaltet.“, bei einem Fehler „… konnte nicht ein-/ausgeschaltet
+werden.“, und der Schalter springt zurück. Solange ein `PUT` läuft, nimmt kein Schalter Eingaben an (`aria-disabled`,
+damit der Fokus bleibt; gedimmt nur der geklickte), sonst erzeugten schnelle Klicks mit derselben `version` selbst einen 409. Die letzte eingeschaltete Komponente ist gesperrt, darunter „Mindestens eine Komponente bleibt eingeschaltet.“;
+maßgeblich ist aber `VALIDIERUNG` aus dem Backend. Die Komponenten jeder Antwort (auch des Ladens) gibt sie mit
+`komponentenUebernehmen()` an `AuthService`, damit Hauptmenü und Startseite ohne eigene Anfrage passen; wer die Seite
+vorher verlässt, bricht den `PUT` nicht ab. Bei 409 `KONFLIKT` lädt sie den aktuellen Stand und weist in einer
+Hinweis-Box „Info“ darauf hin, bis zur nächsten Änderung (Ausnahme von der Regel für 409, siehe „Konventionen“).
 
 Die Einstellungen zeigen im Abschnitt „Haushalt“ rechts neben „Währung“ die aktuelle Währung aus
 `GET /api/haushalt` („EUR – Euro“), beim Laden nichts, ohne Antwort „Unbekannt“; der Link bleibt, denn die
@@ -252,8 +252,9 @@ schon beim Blättern mit den Pfeiltasten eine Änderung aus. „Speichern“ ist
 `core/ungespeichert`. Erfolg als Toast „Währung auf USD geändert.“ mit „Neue Einträge erfasst du in US-Dollar.
 Bestehende Einträge bleiben, wie sie sind.“; `VALIDIERUNG` am Feld (`Formularfehler`), alles andere als
 Fehler-Toast „Die Währung konnte nicht geändert werden.“, die Auswahl bleibt. Die `version` gilt für den ganzen
-Haushalt: Auch eine Änderung der Komponenten (etwa in einem anderen Tab) gibt 409, darum nennen die Texte dazu
-den Haushalt, nicht die Währung oder die Komponenten.
+Haushalt (ADR 0034 im Backend): Jede Änderung antwortet mit dem ganzen Haushalt, die Seiten übernehmen die neue
+`version`. Ein 409 heißt deshalb, dass anderswo (etwa in einem anderen Tab) Währung oder Komponenten geändert
+wurden; darum nennen die Texte dazu den Haushalt, nicht die Währung oder die Komponenten.
 
 Das Profil zeigt die Angaben aus `AuthService` und „Konto löschen“. Der Knopf öffnet die Rückfrage „Konto
 endgültig löschen?“ (`profil/konto-loeschen-dialog`, Design System: Dialog mit Feld) mit dem Passwort; der Fokus

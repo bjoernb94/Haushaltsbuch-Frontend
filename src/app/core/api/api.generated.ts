@@ -53,6 +53,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/haushalt/komponenten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["haushaltKomponentenAendern"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/haushalt/waehrung": {
         parameters: {
             query?: never;
@@ -78,22 +94,6 @@ export interface paths {
         };
         get: operations["meinProfil"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/nutzer/ich/komponenten": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["meineKomponenten"];
-        put: operations["meineKomponentenAendern"];
         post?: never;
         delete?: never;
         options?: never;
@@ -303,9 +303,15 @@ export interface components {
             waehrung: components["schemas"]["Waehrung"];
         };
         HaushaltAntwort: {
+            komponenten: components["schemas"]["Komponente"][];
             /** Format: int64 */
             version: number;
             waehrung: components["schemas"]["Waehrung"];
+        };
+        HaushaltKomponentenAenderung: {
+            komponenten: components["schemas"]["Komponente"][];
+            /** Format: int64 */
+            version: number;
         };
         HaushaltWaehrungAenderung: {
             /** Format: int64 */
@@ -314,16 +320,6 @@ export interface components {
         };
         /** @enum {string} */
         Komponente: "FINANZUEBERSICHT" | "VERTRAGSUEBERSICHT" | "VERSORGUNGSVERTRAEGE" | "PORTFOLIO";
-        KomponentenAenderung: {
-            komponenten: components["schemas"]["Komponente"][];
-            /** Format: int64 */
-            version: number;
-        };
-        KomponentenAntwort: {
-            komponenten: components["schemas"]["Komponente"][];
-            /** Format: int64 */
-            version: number;
-        };
         KontoLoeschungAnfrage: {
             passwort: string;
         };
@@ -1003,6 +999,114 @@ export interface operations {
             };
         };
     };
+    haushaltKomponentenAendern: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HaushaltKomponentenAenderung"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HaushaltAntwort"];
+                };
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG";
+                    };
+                };
+            };
+            /** @description Not Found: KEIN_HAUSHALT. */
+            404: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEIN_HAUSHALT";
+                    };
+                };
+            };
+            /** @description Conflict: KONFLIKT. */
+            409: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KONFLIKT";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
     haushaltWaehrungAendern: {
         parameters: {
             query?: never;
@@ -1140,176 +1244,6 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "NICHT_ANGEMELDET";
-                    };
-                };
-            };
-            /** @description Internal Server Error: INTERNER_FEHLER. */
-            500: {
-                headers: {
-                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
-                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"] & {
-                        /** @enum {string} */
-                        code?: "INTERNER_FEHLER";
-                    };
-                };
-            };
-        };
-    };
-    meineKomponenten: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
-                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KomponentenAntwort"];
-                };
-            };
-            /** @description Unauthorized: NICHT_ANGEMELDET. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"] & {
-                        /** @enum {string} */
-                        code?: "NICHT_ANGEMELDET";
-                    };
-                };
-            };
-            /** @description Not Found: KEIN_HAUSHALT. */
-            404: {
-                headers: {
-                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
-                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"] & {
-                        /** @enum {string} */
-                        code?: "KEIN_HAUSHALT";
-                    };
-                };
-            };
-            /** @description Internal Server Error: INTERNER_FEHLER. */
-            500: {
-                headers: {
-                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
-                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"] & {
-                        /** @enum {string} */
-                        code?: "INTERNER_FEHLER";
-                    };
-                };
-            };
-        };
-    };
-    meineKomponentenAendern: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["KomponentenAenderung"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
-                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KomponentenAntwort"];
-                };
-            };
-            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
-            400: {
-                headers: {
-                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
-                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"] & {
-                        /** @enum {string} */
-                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
-                    };
-                };
-            };
-            /** @description Unauthorized: NICHT_ANGEMELDET. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"] & {
-                        /** @enum {string} */
-                        code?: "NICHT_ANGEMELDET";
-                    };
-                };
-            };
-            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG. */
-            403: {
-                headers: {
-                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
-                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"] & {
-                        /** @enum {string} */
-                        code?: "CSRF_TOKEN_UNGUELTIG";
-                    };
-                };
-            };
-            /** @description Not Found: KEIN_HAUSHALT. */
-            404: {
-                headers: {
-                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
-                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"] & {
-                        /** @enum {string} */
-                        code?: "KEIN_HAUSHALT";
-                    };
-                };
-            };
-            /** @description Conflict: KONFLIKT. */
-            409: {
-                headers: {
-                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
-                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"] & {
-                        /** @enum {string} */
-                        code?: "KONFLIKT";
                     };
                 };
             };

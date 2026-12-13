@@ -1,7 +1,8 @@
 import { expect, Page, Route, test } from '@playwright/test';
 import { backendSimulieren, nutzerKnopf, toasts } from './backend-mock';
 
-const KOMPONENTEN_URL = '/api/nutzer/ich/komponenten';
+const HAUSHALT_URL = '/api/haushalt';
+const KOMPONENTEN_URL = '/api/haushalt/komponenten';
 
 const navigation = (page: Page) => page.getByRole('navigation', { name: 'Hauptmenü' });
 const schalter = (page: Page, name: string) => page.getByRole('switch', { name, exact: true });
@@ -158,18 +159,20 @@ test('bei 409 lädt die Seite den aktuellen Stand und weist darauf hin', async (
   await backendSimulieren(page, { angemeldet: true, komponenten: ['VERTRAGSUEBERSICHT'] });
   let geaendert = false;
   await page.route(KOMPONENTEN_URL, (route) => {
-    if (route.request().method() === 'PUT') {
-      geaendert = true;
-      return route.fulfill({
-        status: 409,
-        contentType: 'application/problem+json',
-        json: { type: 'about:blank', status: 409, code: 'KONFLIKT' },
-      });
-    }
-    return geaendert
-      ? route.fulfill({ json: { komponenten: ['FINANZUEBERSICHT'], version: 7 } })
-      : route.fallback();
+    geaendert = true;
+    return route.fulfill({
+      status: 409,
+      contentType: 'application/problem+json',
+      json: { type: 'about:blank', status: 409, code: 'KONFLIKT' },
+    });
   });
+  await page.route(HAUSHALT_URL, (route) =>
+    geaendert
+      ? route.fulfill({
+          json: { waehrung: 'EUR', komponenten: ['FINANZUEBERSICHT'], version: 7 },
+        })
+      : route.fallback(),
+  );
   await page.goto('/einstellungen/komponenten');
   await schalter(page, 'Portfolio').click();
 
