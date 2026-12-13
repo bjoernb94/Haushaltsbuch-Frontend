@@ -16,6 +16,7 @@ npm run lint           # ESLint incl. angular-eslint template + accessibility ru
 npm run format:check   # Prettier; npm run format to fix (ng add/generate may reformat angular.json)
 npm run test:ci        # Vitest unit tests once, with coverage and JUnit as in CI (npm test = watch)
 npm run e2e            # Playwright (Chromium, Firefox, Mobile Chrome), backend simulated in the browser (e2e/backend-mock.ts)
+npm run e2e:typen      # tsc over e2e*/ and playwright*.config.ts (Playwright itself does not type-check)
 npm run e2e:webkit     # Desktop and Mobile Safari in the Playwright image via Podman (WebKit needs Ubuntu/Debian)
 npm run image:pruefen  # start the built image (npm run image) and check CSP, headers and nginx routes
 npm run api:typen      # regenerate core/api/api.generated.ts and pruefregeln.generated.ts from ../Haushaltsbuch-Backend/docs/openapi.json

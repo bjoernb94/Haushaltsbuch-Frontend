@@ -40,7 +40,7 @@ test('zeigt nur Kacheln gebuchter Komponenten', async ({ page }) => {
 
 test('ohne geladene Komponenten bleibt nur der Hinweis', async ({ page }) => {
   await backendSimulieren(page, { angemeldet: true });
-  await page.route('/api/nutzer/ich/komponenten', (route) => route.fulfill({ status: 500 }));
+  await page.route('/api/haushalt', (route) => route.fulfill({ status: 500 }));
   await page.goto('/start');
 
   await expect(page.getByRole('alert')).toBeVisible();
@@ -61,7 +61,9 @@ test.describe('Finanzübersicht', () => {
 
     const zeilen = finanzen(page).locator('.zeile');
     await expect.poll(() => zeilen.count()).toBeGreaterThanOrEqual(3);
-    for (const hoehe of await zeilen.evaluateAll((e) => e.map((z) => z.offsetHeight))) {
+    for (const hoehe of await zeilen.evaluateAll((e: HTMLElement[]) =>
+      e.map((z) => z.offsetHeight),
+    )) {
       expect(hoehe).toBe(45);
     }
     const [finanz, vertrag] = await page
@@ -268,9 +270,9 @@ test.describe('Vertragskachel', () => {
   }) => {
     await backendSimulieren(page, { angemeldet: true });
     let abbestellt = false;
-    await page.route('/api/nutzer/ich/komponenten', (route) =>
+    await page.route('/api/haushalt', (route) =>
       abbestellt
-        ? route.fulfill({ json: { komponenten: ['PORTFOLIO'], version: 1 } })
+        ? route.fulfill({ json: { waehrung: 'EUR', komponenten: ['PORTFOLIO'], version: 1 } })
         : route.fallback(),
     );
     await page.route(UEBERSICHT, (route) => {
