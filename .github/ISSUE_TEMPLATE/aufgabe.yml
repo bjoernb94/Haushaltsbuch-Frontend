@@ -1,0 +1,28 @@
+name: Aufgabe
+description: Neue Funktion, Umbau, Doku oder Wartung
+body:
+  - type: textarea
+    id: ziel
+    attributes:
+      label: Ziel
+      description: Was soll danach anders sein, in ein bis zwei Sätzen?
+    validations:
+      required: true
+  - type: textarea
+    id: hintergrund
+    attributes:
+      label: Hintergrund
+      description: Warum? Ausgangslage, Anlass, verwandte Issues.
+  - type: textarea
+    id: umsetzung
+    attributes:
+      label: Umsetzung
+      description: Geplanter Weg, betroffene Stellen, getroffene Entscheidungen.
+  - type: textarea
+    id: fertig-wenn
+    attributes:
+      label: Fertig, wenn
+      description: Prüfbare Abnahmekriterien.
+      placeholder: '- …'
+    validations:
+      required: true
