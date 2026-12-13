@@ -3,11 +3,18 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { of } from 'rxjs';
-import { AuthService, KOMPONENTEN_URL } from '../../../core/auth/auth.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { Seitenaktionen } from '../../../shared/seitenaktionen/seitenaktionen';
 import { KomponentenSeite } from './komponenten-seite';
+
+const HAUSHALT_URL = '/api/haushalt';
+const KOMPONENTEN_URL = '/api/haushalt/komponenten';
+const haushalt = (komponenten: string[], version: number) => ({
+  waehrung: 'EUR',
+  komponenten,
+  version,
+});
 
 const problem = (status: number, code: string) => ({
   body: { type: 'about:blank', status, code },
@@ -16,11 +23,11 @@ const problem = (status: number, code: string) => ({
 
 describe('KomponentenSeite', () => {
   let http: HttpTestingController;
-  const komponentenLaden = vi.fn(() => of(undefined));
+  const komponentenUebernehmen = vi.fn();
   const melden = vi.fn();
 
   async function seite() {
-    komponentenLaden.mockClear();
+    komponentenUebernehmen.mockClear();
     melden.mockClear();
     TestBed.configureTestingModule({
       providers: [
@@ -30,7 +37,7 @@ describe('KomponentenSeite', () => {
         ]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { komponentenLaden } },
+        { provide: AuthService, useValue: { komponentenUebernehmen } },
         { provide: Benachrichtigungen, useValue: { melden } },
       ],
     });
@@ -65,8 +72,11 @@ describe('KomponentenSeite', () => {
 
   async function geladen(komponenten = ['VERTRAGSUEBERSICHT', 'PORTFOLIO'], version = 3) {
     const s = await seite();
-    http.expectOne(KOMPONENTEN_URL).flush({ komponenten, version });
+    http.expectOne(HAUSHALT_URL).flush(haushalt(komponenten, version));
     await s.stabil();
+    // Schon der gelesene Stand geht an Hauptmenü und Startseite.
+    expect(komponentenUebernehmen).toHaveBeenCalledExactlyOnceWith(komponenten);
+    komponentenUebernehmen.mockClear();
     return s;
   }
 
@@ -80,10 +90,7 @@ describe('KomponentenSeite', () => {
   it('lädt die Auswahl und zeigt je Komponente einen Schalter mit Zähler, ohne Speichern-Knopf', async () => {
     const s = await seite();
     expect(s.element.querySelector('[role="status"].laedt')?.textContent).toBe('Wird geladen …');
-    http.expectOne(KOMPONENTEN_URL).flush({
-      komponenten: ['VERTRAGSUEBERSICHT', 'PORTFOLIO'],
-      version: 3,
-    });
+    http.expectOne(HAUSHALT_URL).flush(haushalt(['VERTRAGSUEBERSICHT', 'PORTFOLIO'], 3));
     await s.stabil();
 
     expect(s.element.querySelector('h1')?.textContent).toBe('Komponenten');
@@ -117,17 +124,17 @@ describe('KomponentenSeite', () => {
 
   it('bietet nach einem Ladefehler einen neuen Versuch an', async () => {
     const s = await seite();
-    http.expectOne(KOMPONENTEN_URL).flush(null, { status: 500, statusText: 'Fehler' });
+    http.expectOne(HAUSHALT_URL).flush(null, { status: 500, statusText: 'Fehler' });
     await s.stabil();
     expect(s.meldung()?.textContent).toContain('konnten nicht geladen werden');
 
     s.knopf('Erneut versuchen').click();
-    http.expectOne(KOMPONENTEN_URL).flush({ komponenten: ['PORTFOLIO'], version: 1 });
+    http.expectOne(HAUSHALT_URL).flush(haushalt(['PORTFOLIO'], 1));
     await s.stabil();
     expect(s.schalter()).toHaveLength(4);
   });
 
-  it('speichert beim Einschalten sofort in der Reihenfolge der Liste, meldet Erfolg und lädt die Komponenten neu', async () => {
+  it('speichert beim Einschalten sofort in der Reihenfolge der Liste, meldet Erfolg und gibt die Komponenten weiter', async () => {
     const s = await geladen();
     await umschalten(s, 0);
     expect(s.an()).toEqual([true, true, false, true]);
@@ -138,7 +145,7 @@ describe('KomponentenSeite', () => {
       komponenten: ['FINANZUEBERSICHT', 'VERTRAGSUEBERSICHT', 'PORTFOLIO'],
       version: 3,
     });
-    anfrage.flush({ komponenten: anfrage.request.body.komponenten, version: 4 });
+    anfrage.flush(haushalt(anfrage.request.body.komponenten, 4));
     await s.stabil();
 
     expect(melden).toHaveBeenCalledExactlyOnceWith({
@@ -146,7 +153,11 @@ describe('KomponentenSeite', () => {
       titel: 'Finanzübersicht eingeschaltet.',
       text: 'Der Bereich steht jetzt im Hauptmenü und auf der Startseite.',
     });
-    expect(komponentenLaden).toHaveBeenCalledOnce();
+    expect(komponentenUebernehmen).toHaveBeenCalledExactlyOnceWith([
+      'FINANZUEBERSICHT',
+      'VERTRAGSUEBERSICHT',
+      'PORTFOLIO',
+    ]);
     expect(s.gesperrt()).toEqual([false, false, false, false]);
 
     // Die nächste Änderung geht mit der neuen Version.
@@ -162,7 +173,7 @@ describe('KomponentenSeite', () => {
     await umschalten(s, 2);
     const anfrage = http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' });
     expect(anfrage.request.body.komponenten).toEqual(['VERTRAGSUEBERSICHT']);
-    anfrage.flush({ komponenten: ['VERTRAGSUEBERSICHT'], version: 4 });
+    anfrage.flush(haushalt(['VERTRAGSUEBERSICHT'], 4));
     await s.stabil();
 
     expect(melden).toHaveBeenCalledExactlyOnceWith({
@@ -189,7 +200,7 @@ describe('KomponentenSeite', () => {
     expect(s.schalter()[3].checked).toBe(true);
     http.expectNone({ url: KOMPONENTEN_URL, method: 'PUT' });
 
-    anfrage.flush({ komponenten: anfrage.request.body.komponenten, version: 4 });
+    anfrage.flush(haushalt(anfrage.request.body.komponenten, 4));
     await s.stabil();
     expect(s.gesperrt()).toEqual([false, false, false, false]);
     expect(s.schalter().some((e) => e.classList.contains('gedimmt'))).toBe(false);
@@ -221,10 +232,9 @@ describe('KomponentenSeite', () => {
     await umschalten(s, 0);
     const { body, optionen } = problem(409, 'KONFLIKT');
     http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' }).flush(body, optionen);
-    http.expectOne({ url: KOMPONENTEN_URL, method: 'GET' }).flush({
-      komponenten: ['FINANZUEBERSICHT', 'PORTFOLIO'],
-      version: 5,
-    });
+    http
+      .expectOne({ url: HAUSHALT_URL, method: 'GET' })
+      .flush(haushalt(['FINANZUEBERSICHT', 'PORTFOLIO'], 5));
     await s.stabil();
 
     expect(s.meldung()?.getAttribute('role')).toBe('status');
@@ -233,7 +243,10 @@ describe('KomponentenSeite', () => {
     );
     expect(s.element.querySelector('app-hinweis-box .box')?.classList.contains('info')).toBe(true);
     expect(s.an()).toEqual([true, false, false, true]);
-    expect(komponentenLaden).toHaveBeenCalledOnce();
+    expect(komponentenUebernehmen).toHaveBeenCalledExactlyOnceWith([
+      'FINANZUEBERSICHT',
+      'PORTFOLIO',
+    ]);
     expect(melden).not.toHaveBeenCalled();
 
     await umschalten(s, 1);
@@ -272,7 +285,7 @@ describe('KomponentenSeite', () => {
         text,
       });
       expect(s.meldung()).toBeNull();
-      expect(komponentenLaden).not.toHaveBeenCalled();
+      expect(komponentenUebernehmen).not.toHaveBeenCalled();
     },
   );
 
@@ -295,11 +308,11 @@ describe('KomponentenSeite', () => {
 
     const anfrage = http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' });
     expect(anfrage.cancelled).toBe(false);
-    anfrage.flush({ komponenten: anfrage.request.body.komponenten, version: 4 });
+    anfrage.flush(haushalt(anfrage.request.body.komponenten, 4));
     expect(melden).toHaveBeenCalledWith(
       expect.objectContaining({ titel: 'Finanzübersicht eingeschaltet.' }),
     );
-    expect(komponentenLaden).toHaveBeenCalledOnce();
+    expect(komponentenUebernehmen).toHaveBeenCalledOnce();
   });
 
   it('meldet Titel und Pfad „Einstellungen“', async () => {

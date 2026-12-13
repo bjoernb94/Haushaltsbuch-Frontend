@@ -34,7 +34,10 @@ import { zurueckZuEinstellungen } from '../unterseite';
 /** Titel des Fehler-Toasts; die Auswahl bleibt stehen. */
 const FEHLER_SPEICHERN = 'Die Währung konnte nicht geändert werden.';
 
-/** 409: Die {@code version} gilt für den ganzen Haushalt, auch eine Änderung der Komponenten löst ihn aus. */
+/**
+ * 409: Die {@code version} gilt für den ganzen Haushalt; die eigene stammt aus der letzten Antwort, also hat anderswo
+ * (anderer Tab) jemand Währung oder Komponenten geändert (ADR 0034 im Backend).
+ */
 const KONFLIKT = 'Dein Haushalt wurde inzwischen geändert. Bitte prüfen und erneut speichern.';
 
 /**

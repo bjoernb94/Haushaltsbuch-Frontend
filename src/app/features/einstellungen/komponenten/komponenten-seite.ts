@@ -7,22 +7,22 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Komponente, KomponentenAntwort } from '../../../core/api/api';
+import { HaushaltAntwort, Komponente } from '../../../core/api/api';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerGrund, fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
+import { HaushaltService } from '../../../core/haushalt/haushalt.service';
 import { KOMPONENTEN } from '../../../core/komponenten/komponente';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { zurueckZuEinstellungen } from '../unterseite';
-import { KomponentenService } from './komponenten.service';
 
 type Eintrag = (typeof KOMPONENTEN)[number];
 
 /**
- * Komponenten ein- und ausschalten; jeder Schalter speichert sofort. Lädt die Auswahl beim Öffnen selbst
- * (ADR 0018) und schickt jede Änderung mit ihrer {@code version}; danach lädt {@code AuthService} die
- * Komponenten neu, damit Hauptmenü und Startseite sofort passen. Rückmeldung als Toast, nur der 409-Hinweis
+ * Komponenten ein- und ausschalten; jeder Schalter speichert sofort. Lädt den Haushalt beim Öffnen selbst
+ * (ADR 0018) und schickt jede Änderung mit seiner {@code version}; die Komponenten jeder Antwort gehen an
+ * {@code AuthService}, damit Hauptmenü und Startseite sofort passen. Rückmeldung als Toast, nur der 409-Hinweis
  * steht auf der Seite. Ob mindestens eine aktiv bleibt, entscheidet das Backend (VALIDIERUNG); die Sperre
  * der letzten dient nur der Bedienung.
  */
@@ -34,7 +34,7 @@ type Eintrag = (typeof KOMPONENTEN)[number];
   styleUrl: './komponenten-seite.scss',
 })
 export class KomponentenSeite {
-  private readonly service = inject(KomponentenService);
+  private readonly service = inject(HaushaltService);
   private readonly auth = inject(AuthService);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
   private readonly destroyRef = inject(DestroyRef);
@@ -45,7 +45,7 @@ export class KomponentenSeite {
   /** Grund des Ladefehlers ({@code fehlerGrund()}). */
   protected readonly ladefehler = signal('');
   /** Der gespeicherte Stand samt {@code version}. */
-  private readonly gespeichert = signal<KomponentenAntwort | null>(null);
+  private readonly gespeichert = signal<HaushaltAntwort | null>(null);
   /** Was die Schalter zeigen: der gespeicherte Stand, während einer Anfrage schon mit der Änderung. */
   protected readonly auswahl = signal<ReadonlySet<Komponente>>(new Set());
   /** Die Komponente, deren Änderung gerade gespeichert wird; solange nimmt kein Schalter Eingaben an. */
@@ -62,7 +62,7 @@ export class KomponentenSeite {
   protected laden(): void {
     this.zustand.set('laedt');
     this.service
-      .laden()
+      .lesen()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (antwort) => {
@@ -99,7 +99,7 @@ export class KomponentenSeite {
     // In der Reihenfolge der Liste, damit die Anfrage nicht von der Klickfolge abhängt.
     const komponenten = KOMPONENTEN.map((k) => k.wert).filter((k) => auswahl.has(k));
     // Nicht abbrechen, wenn man die Seite verlässt: Die Änderung gilt trotzdem, der Toast meldet sie.
-    this.service.aendern({ komponenten, version: gespeichert.version }).subscribe({
+    this.service.komponentenAendern({ komponenten, version: gespeichert.version }).subscribe({
       next: (antwort) => {
         this.speichert.set(null);
         this.uebernehmen(antwort);
@@ -116,7 +116,6 @@ export class KomponentenSeite {
                 text: 'Deine Daten bleiben erhalten.',
               },
         );
-        this.auth.komponentenLaden().subscribe();
       },
       error: (error: unknown) => this.fehlerBehandeln(error, eintrag, an),
     });
@@ -127,13 +126,13 @@ export class KomponentenSeite {
     this.speichert.set(null);
     this.auswahl.set(new Set(this.gespeichert()?.komponenten));
     if (problemCode(error) === 'KONFLIKT') {
-      // Der neue Stand ersetzt die eigene Auswahl; Hauptmenü und Startseite ziehen nach.
+      // Geändert wurde anderswo (anderer Tab), die eigene Version stammt aus der letzten Antwort (ADR 0034). Der neue
+      // Stand ersetzt die eigene Auswahl; Hauptmenü und Startseite ziehen mit ihm nach.
       this.konflikt.set(true);
       this.service
-        .laden()
+        .lesen()
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({ next: (antwort) => this.uebernehmen(antwort), error: () => undefined });
-      this.auth.komponentenLaden().subscribe();
       return;
     }
     fehlerMelden(
@@ -143,8 +142,9 @@ export class KomponentenSeite {
     );
   }
 
-  private uebernehmen(antwort: KomponentenAntwort): void {
+  private uebernehmen(antwort: HaushaltAntwort): void {
     this.gespeichert.set(antwort);
     this.auswahl.set(new Set(antwort.komponenten));
+    this.auth.komponentenUebernehmen(antwort.komponenten);
   }
 }

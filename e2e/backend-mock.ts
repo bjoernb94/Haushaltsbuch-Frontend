@@ -192,6 +192,12 @@ export async function backendSimulieren(
   // für den ganzen Haushalt, Komponenten und Währung teilen sie.
   let komponenten = [...gebucht];
   let haushaltVersion = 0;
+  // Wie `HaushaltAntwort`: der ganze Haushalt, Komponenten sortiert (ADR 0034 im Backend).
+  const haushaltAntwort = () => ({
+    waehrung: haushaltWaehrung,
+    komponenten: [...komponenten].sort(),
+    version: haushaltVersion,
+  });
   const komponente = (up: boolean) => ({ status: up ? 'UP' : 'DOWN' });
   await page.route('/actuator/health/systemstatus', (route) =>
     route.fulfill({
@@ -227,29 +233,6 @@ export async function backendSimulieren(
       ? route.fulfill({ json: MAX })
       : problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.'),
   );
-  await api.route('/api/nutzer/ich/komponenten', (route) => {
-    if (!session) {
-      return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');
-    }
-    if (!haushalt) {
-      return keinHaushalt(route);
-    }
-    if (route.request().method() === 'PUT') {
-      const aenderung = route.request().postDataJSON();
-      if (aenderung.version !== haushaltVersion) {
-        return problem(route, 409, 'KONFLIKT', 'Version veraltet.');
-      }
-      if (aenderung.komponenten.length === 0) {
-        return problem(route, 400, 'VALIDIERUNG', 'Mindestens eine Komponente.');
-      }
-      const neu = [...aenderung.komponenten].sort();
-      if (neu.join() !== [...komponenten].sort().join()) {
-        komponenten = neu;
-        haushaltVersion++;
-      }
-    }
-    return route.fulfill({ json: { komponenten, version: haushaltVersion } });
-  });
   await api.route('/api/anmeldung', async (route) => {
     const { email, passwort } = route.request().postDataJSON();
     if (email === MAX.email && passwort === 'geheim123') {
@@ -338,12 +321,10 @@ export async function backendSimulieren(
       return route.fulfill({
         status: 201,
         headers: { Location: '/api/haushalt' },
-        json: { version: haushaltVersion, waehrung: haushaltWaehrung },
+        json: haushaltAntwort(),
       });
     }
-    return haushalt
-      ? route.fulfill({ json: { version: haushaltVersion, waehrung: haushaltWaehrung } })
-      : keinHaushalt(route);
+    return haushalt ? route.fulfill({ json: haushaltAntwort() }) : keinHaushalt(route);
   });
   // Die Währung ändern (Einstellungen › Währung); die Summen der Verträge folgen ihr.
   await api.route('/api/haushalt/waehrung', (route) => {
@@ -361,7 +342,29 @@ export async function backendSimulieren(
       haushaltWaehrung = aenderung.waehrung;
       haushaltVersion++;
     }
-    return route.fulfill({ json: { version: haushaltVersion, waehrung: haushaltWaehrung } });
+    return route.fulfill({ json: haushaltAntwort() });
+  });
+  // Die Komponenten ändern (Einstellungen › Komponenten).
+  await api.route('/api/haushalt/komponenten', (route) => {
+    if (!session) {
+      return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');
+    }
+    if (!haushalt) {
+      return keinHaushalt(route);
+    }
+    const aenderung = route.request().postDataJSON();
+    if (aenderung.version !== haushaltVersion) {
+      return problem(route, 409, 'KONFLIKT', 'Version veraltet.');
+    }
+    if (aenderung.komponenten.length === 0) {
+      return problem(route, 400, 'VALIDIERUNG', 'Mindestens eine Komponente.');
+    }
+    const neu = [...aenderung.komponenten].sort();
+    if (neu.join() !== [...komponenten].sort().join()) {
+      komponenten = neu;
+      haushaltVersion++;
+    }
+    return route.fulfill({ json: haushaltAntwort() });
   });
   await api.route('/api/sitzung/verlaengern', (route) => {
     if (!session) {

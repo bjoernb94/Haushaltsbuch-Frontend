@@ -20,8 +20,8 @@ export type RegelCode =
 export type Anfrage =
   | 'AnmeldungAnfrage'
   | 'HaushaltAnfrage'
+  | 'HaushaltKomponentenAenderung'
   | 'HaushaltWaehrungAenderung'
-  | 'KomponentenAenderung'
   | 'KontoLoeschungAnfrage'
   | 'RegistrierungAnfrage'
   | 'VertragAenderung'
@@ -68,6 +68,18 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
       ],
     },
   },
+  HaushaltKomponentenAenderung: {
+    'komponenten': {
+      regeln: [
+        { code: 'NotEmpty', parameter: {} },
+      ],
+    },
+    'version': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+  },
   HaushaltWaehrungAenderung: {
     'version': {
       regeln: [
@@ -77,18 +89,6 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     'waehrung': { bereinigt: true,
       regeln: [
         { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR","USD","GBP","CHF","DKK","SEK","NOK","PLN","CZK","HUF","RON","ISK","TRY"]} },
-        { code: 'NotNull', parameter: {} },
-      ],
-    },
-  },
-  KomponentenAenderung: {
-    'komponenten': {
-      regeln: [
-        { code: 'NotEmpty', parameter: {} },
-      ],
-    },
-    'version': {
-      regeln: [
         { code: 'NotNull', parameter: {} },
       ],
     },

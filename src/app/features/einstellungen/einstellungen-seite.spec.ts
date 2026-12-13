@@ -41,7 +41,11 @@ describe('EinstellungenSeite', () => {
         },
         {
           provide: HaushaltService,
-          useValue: { lesen: () => optionen.haushalt ?? of({ waehrung: 'USD', version: 2 }) },
+          useValue: {
+            lesen: () =>
+              optionen.haushalt ??
+              of({ waehrung: 'USD', komponenten: ['VERTRAGSUEBERSICHT'], version: 2 }),
+          },
         },
         {
           provide: WechselkurseService,

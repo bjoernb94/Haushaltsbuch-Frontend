@@ -5,7 +5,8 @@ import { provideRouter, Router } from '@angular/router';
 import { Benachrichtigungen } from '../benachrichtigungen/benachrichtigungen';
 import { OHNE_ANMELDE_UMLEITUNG } from './auth-context';
 import { authInterceptor } from './auth.interceptor';
-import { AuthService, KOMPONENTEN_URL } from './auth.service';
+import { HAUSHALT_URL } from '../haushalt/haushalt.service';
+import { AuthService } from './auth.service';
 import { Sitzung } from '../sitzung/sitzung';
 import { UngespeicherteEingaben } from '../ungespeichert/ungespeicherte-eingaben';
 
@@ -113,7 +114,9 @@ describe('authInterceptor', () => {
 
       expect(fehler).toBeDefined();
       expect(zurStartseite).not.toHaveBeenCalled();
-      backend.expectOne(KOMPONENTEN_URL).flush({ komponenten: ['PORTFOLIO'], version: 0 });
+      backend
+        .expectOne(HAUSHALT_URL)
+        .flush({ waehrung: 'EUR', komponenten: ['PORTFOLIO'], version: 0 });
 
       expect(TestBed.inject(AuthService).komponenten()).toEqual(['PORTFOLIO']);
       expect(zurStartseite).toHaveBeenCalledWith('/start');
@@ -124,16 +127,16 @@ describe('authInterceptor', () => {
       const { body, optionen } = verboten('CSRF_TOKEN_UNGUELTIG');
       backend.expectOne('/api/vertraege').flush(body, optionen);
 
-      backend.expectNone(KOMPONENTEN_URL);
+      backend.expectNone(HAUSHALT_URL);
       expect(zurStartseite).not.toHaveBeenCalled();
     });
 
     it('lädt nicht in einer Schleife, wenn der Komponentenabruf selbst 403 liefert', () => {
       TestBed.inject(AuthService).komponentenLaden().subscribe();
       const { body, optionen } = verboten('KEIN_ZUGRIFF');
-      backend.expectOne(KOMPONENTEN_URL).flush(body, optionen);
+      backend.expectOne(HAUSHALT_URL).flush(body, optionen);
 
-      backend.expectNone(KOMPONENTEN_URL);
+      backend.expectNone(HAUSHALT_URL);
     });
   });
 });

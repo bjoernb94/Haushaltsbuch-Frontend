@@ -27,6 +27,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      # Playwright übersetzt die Tests ohne Typprüfung; ein Tippfehler fiele sonst erst beim Lauf auf.
+      - run: npm run e2e:typen
       - run: npm run format:check
       # Production-Build, damit auch Fehler bei Templates und Budgets auffallen.
       - run: npm run build

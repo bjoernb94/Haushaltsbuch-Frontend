@@ -508,8 +508,11 @@ test.describe('Neuer Vertrag', () => {
 
   test('Währung des Haushalts nicht ladbar: Hinweis und erneuter Versuch', async ({ page }) => {
     await backendSimulieren(page, { angemeldet: true });
+    // Erst nach dem Laden der Shell scheitern lassen: Sie liest den Haushalt für die Komponenten selbst.
+    await page.goto('/vertraege');
+    await expect(page.getByRole('link', { name: 'Neuer Vertrag' })).toBeVisible();
     await page.route('/api/haushalt', (route) => route.abort(), { times: 1 });
-    await page.goto('/vertraege/neu');
+    await page.getByRole('link', { name: 'Neuer Vertrag' }).click();
     await expect(page.getByRole('alert')).toHaveText(
       'Das Formular konnte nicht geladen werden. Der Server ist gerade nicht erreichbar.',
     );

@@ -1,10 +1,10 @@
 import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { catchError, map, Observable, of, switchMap, tap } from 'rxjs';
+import { catchError, finalize, map, Observable, of, shareReplay, switchMap, tap } from 'rxjs';
 import {
   HaushaltAnfrage,
+  HaushaltAntwort,
   Komponente,
-  KomponentenAntwort,
   Passwortregel,
   PasswortrichtlinieAntwort,
   ProfilAntwort,
@@ -13,8 +13,7 @@ import {
 import { OHNE_ANMELDE_UMLEITUNG } from './auth-context';
 import { fehlerGrund } from '../fehler/allgemeiner-fehler';
 import { problemCode } from '../fehler/problem';
-
-export const KOMPONENTEN_URL = '/api/nutzer/ich/komponenten';
+import { HAUSHALT_URL } from '../haushalt/haushalt.service';
 
 const OHNE_UMLEITUNG = () => new HttpContext().set(OHNE_ANMELDE_UMLEITUNG, true);
 
@@ -34,7 +33,7 @@ export class AuthService {
   private readonly gebuchteKomponenten = signal<Komponente[] | null>(null);
 
   /**
-   * Angemeldet, aber noch ohne Haushalt (404 {@code KEIN_HAUSHALT} beim Laden der Komponenten, ADR 0032 im Backend):
+   * Angemeldet, aber noch ohne Haushalt (404 {@code KEIN_HAUSHALT} beim Laden des Haushalts, ADR 0034 im Backend):
    * Schritt 2 der Registrierung fehlt. Kein Fehler, deshalb nicht {@code komponentenFehler}.
    */
   private readonly haushaltFehlt = signal(false);
@@ -53,13 +52,24 @@ export class AuthService {
     this.komponentenFehler() ? fehlerGrund(this.komponentenLadefehler()) : null,
   );
 
+  /** Die laufende erste Abfrage, solange sie läuft. */
+  private laufendePruefung: Observable<boolean> | null = null;
+
   /**
    * Liefert, ob eine Session besteht. Fragt nur beim ersten Aufruf das Backend; das setzt
-   * nebenbei das XSRF-TOKEN-Cookie, das der Login-POST braucht.
+   * nebenbei das XSRF-TOKEN-Cookie, das der Login-POST braucht. Wer fragt, während die Abfrage
+   * noch läuft (etwa mehrere Guards beim direkten Aufruf einer Seite), bekommt dieselbe.
    */
   sitzungPruefen(): Observable<boolean> {
     const bekannt = this.aktuellerNutzer();
-    return bekannt === undefined ? this.nutzerLaden() : of(bekannt !== null);
+    if (bekannt !== undefined) {
+      return of(bekannt !== null);
+    }
+    this.laufendePruefung ??= this.nutzerLaden().pipe(
+      finalize(() => (this.laufendePruefung = null)),
+      shareReplay(1),
+    );
+    return this.laufendePruefung;
   }
 
   /** Fehler: {@link HttpErrorResponse}, Auswertung über {@code problemCode}. */
@@ -119,22 +129,29 @@ export class AuthService {
    * Haushalt mit Währung und Komponenten einrichten (Schritt 2 der Registrierung, {@code POST /api/haushalt}).
    * Danach {@link komponentenLaden}. Fehler: {@link HttpErrorResponse}, 409 {@code KONFLIKT}, wenn es ihn schon gibt.
    */
-  haushaltEinrichten(anfrage: HaushaltAnfrage): Observable<void> {
-    return this.http.post<void>('/api/haushalt', anfrage);
+  haushaltEinrichten(anfrage: HaushaltAnfrage): Observable<HaushaltAntwort> {
+    return this.http.post<HaushaltAntwort>(HAUSHALT_URL, anfrage);
   }
 
   /**
-   * Lädt die gebuchten Komponenten neu. Scheitert das, bleibt der Nutzer angemeldet und
+   * Übernimmt die Komponenten aus einem gerade gelesenen oder geänderten Haushalt, damit Hauptmenü und Startseite
+   * ohne eigene Anfrage nachziehen.
+   */
+  komponentenUebernehmen(komponenten: Komponente[]): void {
+    this.haushaltFehlt.set(false);
+    this.komponentenLadefehler.set(null);
+    this.gebuchteKomponenten.set(komponenten);
+  }
+
+  /**
+   * Lädt die gebuchten Komponenten mit dem Haushalt neu ({@code GET /api/haushalt}). Scheitert das, bleibt der Nutzer angemeldet und
    * {@code komponentenFehler} ist gesetzt, bei 404 {@code KEIN_HAUSHALT} stattdessen {@code ohneHaushalt}; ein 401
    * behandelt der {@code authInterceptor}.
    */
   komponentenLaden(): Observable<void> {
-    // Die Version braucht nur die Seite, die die Komponenten ändert; sie lädt sie selbst.
-    return this.http.get<KomponentenAntwort>(KOMPONENTEN_URL).pipe(
-      map(({ komponenten }) => {
-        this.haushaltFehlt.set(false);
-        this.gebuchteKomponenten.set(komponenten);
-      }),
+    // Währung und Version braucht nur die Seite, die den Haushalt ändert; sie lädt ihn selbst.
+    return this.http.get<HaushaltAntwort>(HAUSHALT_URL).pipe(
+      map(({ komponenten }) => this.komponentenUebernehmen(komponenten)),
       catchError((error: unknown) => {
         const ohneHaushalt = problemCode(error) === 'KEIN_HAUSHALT';
         this.haushaltFehlt.set(ohneHaushalt);

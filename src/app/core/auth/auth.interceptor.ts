@@ -3,11 +3,12 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, tap, throwError } from 'rxjs';
 import { problemCode } from '../fehler/problem';
+import { HAUSHALT_URL } from '../haushalt/haushalt.service';
 import { Sitzung } from '../sitzung/sitzung';
 import { UngespeicherteEingaben } from '../ungespeichert/ungespeicherte-eingaben';
 import { OHNE_ANMELDE_UMLEITUNG } from './auth-context';
 import { STARTSEITE } from './auth.guards';
-import { AuthService, KOMPONENTEN_URL } from './auth.service';
+import { AuthService } from './auth.service';
 
 /**
  * Jede Antwort unter /api/** nennt die Restzeit der Sitzung in Headern; sie gehen an {@link Sitzung}, auch bei
@@ -18,7 +19,8 @@ import { AuthService, KOMPONENTEN_URL } from './auth.service';
  * zum Login mit Hinweis und danach zurück zur aktuellen Seite.
  *
  * 403 KEIN_ZUGRIFF heißt, die Komponente ist inzwischen abbestellt: Komponenten neu laden und zur
- * Startseite. Das gilt nicht für deren eigenen Abruf, sonst entstünde eine Schleife; die Umleitung muss passieren,
+ * Startseite. Das gilt nicht für deren eigenen Abruf ({@code GET /api/haushalt}, liefert es nie, aber sonst entstünde
+ * eine Schleife); die Umleitung muss passieren,
  * ungespeicherte Eingaben halten sie nicht mit einer Rückfrage auf.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
@@ -40,7 +42,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           sitzung.verloren();
         }
       }
-      if (problemCode(error) === 'KEIN_ZUGRIFF' && req.url !== KOMPONENTEN_URL) {
+      if (problemCode(error) === 'KEIN_ZUGRIFF' && req.url !== HAUSHALT_URL) {
         auth.komponentenLaden().subscribe(() => {
           ungespeichert.vergessen();
           void router.navigateByUrl(STARTSEITE);

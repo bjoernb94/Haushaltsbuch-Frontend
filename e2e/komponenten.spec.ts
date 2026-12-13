@@ -1,7 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 import { abmelden, backendSimulieren, nutzerKnopf } from './backend-mock';
 
-const KOMPONENTEN_URL = '/api/nutzer/ich/komponenten';
+const HAUSHALT_URL = '/api/haushalt';
 
 function navigation(page: Page) {
   return page.getByRole('navigation', { name: 'Hauptmenü' });
@@ -36,7 +36,7 @@ for (const { titel, pfad, komponenten } of [
 test('nach einem Ladefehler hilft „Erneut versuchen“', async ({ page }) => {
   await backendSimulieren(page, { angemeldet: true, komponenten: ['VERTRAGSUEBERSICHT'] });
   let scheitert = true;
-  await page.route(KOMPONENTEN_URL, (route) =>
+  await page.route(HAUSHALT_URL, (route) =>
     scheitert ? route.fulfill({ status: 500 }) : route.fallback(),
   );
   await page.goto('/start');
@@ -57,15 +57,15 @@ test('nach einem Ladefehler hilft „Erneut versuchen“', async ({ page }) => {
 test('direkter Aufruf versucht es nach einem Ladefehler erneut', async ({ page }) => {
   await backendSimulieren(page, { angemeldet: true, komponenten: ['VERTRAGSUEBERSICHT'] });
   let versuche = 0;
-  await page.route(KOMPONENTEN_URL, (route) => {
-    versuche++;
-    return versuche === 1 ? route.fulfill({ status: 500 }) : route.fallback();
-  });
+  await page.route(HAUSHALT_URL, (route) =>
+    ++versuche === 1 ? route.fulfill({ status: 500 }) : route.fallback(),
+  );
 
   await page.goto('/vertraege');
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verträge');
-  expect(versuche).toBe(2);
+  // Erst AuthService (scheitert), dann der neue Versuch des Guards, dann die Liste für die Währung.
+  expect(versuche).toBe(3);
 });
 
 test('nach dem Abmelden sieht der nächste Nutzer nur seine Bereiche', async ({ page }) => {
@@ -76,8 +76,8 @@ test('nach dem Abmelden sieht der nächste Nutzer nur seine Bereiche', async ({ 
   await abmelden(page);
   await expect(page).toHaveURL(/\/login$/);
 
-  await page.route(KOMPONENTEN_URL, (route) =>
-    route.fulfill({ json: { komponenten: ['PORTFOLIO'], version: 1 } }),
+  await page.route(HAUSHALT_URL, (route) =>
+    route.fulfill({ json: { waehrung: 'EUR', komponenten: ['PORTFOLIO'], version: 1 } }),
   );
   await page.getByLabel('E-Mail-Adresse').fill('max@beispiel.de');
   await page.getByLabel('Passwort').fill('geheim123');

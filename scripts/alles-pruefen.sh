@@ -58,6 +58,7 @@ zusammenfassen() {
   local log=$1
   case "$2" in
     lint) sauber "$log" | grep -E 'All files pass linting|problems? \(' | tail -1 ;;
+    e2e-typen) sauber "$log" | grep -cE 'error TS' | sed -E 's/^0$/keine Typfehler/; s/^([1-9][0-9]*)$/\1 Typfehler/' ;;
     format) sauber "$log" | grep -E 'Prettier code style|Code style issues' | tail -1 ;;
     unit) sauber "$log" | grep -E '^\s*Tests ' | tail -1 | sed -E 's/^\s*Tests\s+//' ;;
     build) sauber "$log" | grep -E 'Initial total|ERROR|bundle initial exceeded' | head -2 | tr -s ' ' | paste -sd ';' - ;;
@@ -88,6 +89,7 @@ schritt() {
 }
 
 schritt lint npm run -s lint
+schritt e2e-typen npm run -s e2e:typen
 schritt format npm run -s format:check
 schritt unit npm run -s test:ci
 schritt build npm run -s build

@@ -16,6 +16,7 @@ npm run lint           # ESLint incl. angular-eslint template + accessibility ru
 npm run format:check   # Prettier; npm run format to fix (ng add/generate may reformat angular.json)
 npm run test:ci        # Vitest unit tests once, with coverage and JUnit as in CI (npm test = watch)
 npm run e2e            # Playwright (Chromium, Firefox, Mobile Chrome), backend simulated in the browser (e2e/backend-mock.ts)
+npm run e2e:typen      # tsc over e2e*/ and playwright*.config.ts (Playwright itself does not type-check)
 npm run e2e:webkit     # Desktop and Mobile Safari in the Playwright image via Podman (WebKit needs Ubuntu/Debian)
 npm run image:pruefen  # start the built image (npm run image) and check CSP, headers and nginx routes
 npm run api:typen      # regenerate core/api/api.generated.ts and pruefregeln.generated.ts from ../Haushaltsbuch-Backend/docs/openapi.json
@@ -107,21 +108,22 @@ always does this, on :4302).
   `/login?returnUrl=…&grund=sitzung` (info box, no toast), with unsaved input the page stays and a dialog with
   fixed email and password logs in again (no time limit, page behind blurred and inert, input kept in memory).
   Tabs sync via `BroadcastChannel`. `fehlerMelden()` ignores `NICHT_ANGEMELDET`.
-- Booked components: `AuthService` loads them with the user (`GET /api/nutzer/ich/komponenten`). The navigation
-  links booked, available areas only; switched off and not yet available ones (`verfuegbar` in `core/komponenten`)
-  stay without a link; `bereichGuard` sends everything else to `/start`. A failed load keeps the user logged in,
-  the shell then shows a hint with "Erneut versuchen" (and no areas in the navigation). 404 `KEIN_HAUSHALT` is not
-  an error but `ohneHaushalt` (ADR 0032): registration has two steps, `/registrierung` (account only) and
-  `/haushalt-einrichten` (currency and components, `POST /api/haushalt`, login frame, no shell, no session clock);
-  `haushaltGuard` (shell) and `abgemeldetGuard` send to step 2, `ohneHaushaltGuard` sends step 2 to `/start` once a
-  household exists; the user menu hides "Einstellungen" without one. 403 `KEIN_ZUGRIFF`
-  reloads them in `authInterceptor` and goes to `/start`.
-  `/einstellungen/komponenten` loads them itself with their `version`; every switch saves at once via `PUT` (no
-  save button, not an unsaved form), feedback as a toast with the short name (`kurz`). While a `PUT` runs no switch
-  takes input (`aria-disabled`, only the clicked one dimmed); on an error the switch flips back; the last switched-on
-  one is locked with a hint. 409 `KONFLIKT`: reload, info box above the list (the one exception to the 409 rule
-  in Conventions). After saving it calls
-  `komponentenLaden()` so navigation and start page follow; leaving the page does not cancel the `PUT`.
+- Booked components: `AuthService` loads them with the user from the household (`GET /api/haushalt`, ADR 0034). The
+  navigation links booked, available areas only; switched off and not yet available ones (`verfuegbar` in
+  `core/komponenten`) stay without a link; `bereichGuard` sends everything else to `/start`. A failed load keeps the
+  user logged in, the shell then shows a hint with "Erneut versuchen" (and no areas in the navigation). 404
+  `KEIN_HAUSHALT` on `GET /api/haushalt` is not an error but `ohneHaushalt` (ADR 0032, 0034): registration has two
+  steps, `/registrierung` (account only) and `/haushalt-einrichten` (currency and components, `POST /api/haushalt`,
+  login frame, no shell, no session clock); `haushaltGuard` (shell) and `abgemeldetGuard` send to step 2,
+  `ohneHaushaltGuard` sends step 2 to `/start` once a household exists; the user menu hides "Einstellungen" without one.
+  403 `KEIN_ZUGRIFF` reloads them in `authInterceptor` and goes to `/start`. `/einstellungen/komponenten` loads the
+  household itself via `HaushaltService` (with its `version`, shared with the currency); every switch saves at once via
+  `PUT /api/haushalt/komponenten` (no save button, not an unsaved form), feedback as a toast with the short name
+  (`kurz`). While a `PUT` runs no switch takes input (`aria-disabled`, only the clicked one dimmed); on an error the
+  switch flips back; the last switched-on one is locked with a hint. 409 `KONFLIKT`: reload, info box above the list
+  (the one exception to the 409 rule in Conventions). Every response (load, save, reload after 409) goes to
+  `komponentenUebernehmen()` so navigation and start page follow without a request; leaving the page does not cancel the
+  `PUT`.
 - System status: `systemstatusBeobachten()` (injection context) polls `/actuator/health/systemstatus` every
   30 s. No answer within 5 s (e.g. while the DB check waits for the pool) → all three services count as
   unreachable (reveals nothing about the setup); a 503 still carries the component status. The last known

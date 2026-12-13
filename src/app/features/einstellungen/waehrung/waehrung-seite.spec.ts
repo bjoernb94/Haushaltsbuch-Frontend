@@ -60,7 +60,7 @@ describe('WaehrungSeite', () => {
 
   async function geladen(waehrung = 'EUR', version = 3) {
     const s = await seite();
-    http.expectOne(URL).flush({ waehrung, version });
+    http.expectOne(URL).flush({ waehrung, komponenten: ['VERTRAGSUEBERSICHT'], version });
     await s.stabil();
     return s;
   }
@@ -83,7 +83,7 @@ describe('WaehrungSeite', () => {
     const s = await seite();
     expect(s.element.querySelector('[role="status"].laedt')?.textContent).toBe('Wird geladen …');
     expect(s.auswahl()).toBeNull();
-    http.expectOne(URL).flush({ waehrung: 'CHF', version: 3 });
+    http.expectOne(URL).flush({ waehrung: 'CHF', komponenten: ['VERTRAGSUEBERSICHT'], version: 3 });
     await s.stabil();
 
     expect(s.element.querySelector('h1')?.textContent).toBe('Währung');
@@ -109,7 +109,7 @@ describe('WaehrungSeite', () => {
     expect(s.auswahl()).toBeNull();
 
     s.element.querySelector<HTMLButtonElement>('app-hinweis-box button')!.click();
-    http.expectOne(URL).flush({ waehrung: 'EUR', version: 1 });
+    http.expectOne(URL).flush({ waehrung: 'EUR', komponenten: ['VERTRAGSUEBERSICHT'], version: 1 });
     await s.stabil();
     expect(s.auswahl()?.value).toBe('EUR');
   });
@@ -126,7 +126,7 @@ describe('WaehrungSeite', () => {
     expect(anfrage.request.body).toEqual({ waehrung: 'USD', version: 3 });
     expect(s.knopf().disabled).toBe(true);
     expect(s.knopf().getAttribute('aria-busy')).toBe('true');
-    anfrage.flush({ waehrung: 'USD', version: 4 });
+    anfrage.flush({ waehrung: 'USD', komponenten: ['VERTRAGSUEBERSICHT'], version: 4 });
     await s.stabil();
 
     expect(melden).toHaveBeenCalledExactlyOnceWith({
@@ -181,7 +181,9 @@ describe('WaehrungSeite', () => {
       titel: 'Dein Haushalt wurde inzwischen geändert. Bitte prüfen und erneut speichern.',
     });
 
-    http.expectOne({ url: URL, method: 'GET' }).flush({ waehrung: 'SEK', version: 5 });
+    http
+      .expectOne({ url: URL, method: 'GET' })
+      .flush({ waehrung: 'SEK', komponenten: ['VERTRAGSUEBERSICHT'], version: 5 });
     await s.stabil();
     expect(s.auswahl()?.value).toBe('SEK');
     expect(s.knopf().disabled).toBe(true);

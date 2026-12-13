@@ -3,7 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { OHNE_ANMELDE_UMLEITUNG } from './auth-context';
 import { ProfilAntwort } from '../api/api';
-import { AuthService, KOMPONENTEN_URL } from './auth.service';
+import { HAUSHALT_URL } from '../haushalt/haushalt.service';
+import { AuthService } from './auth.service';
 
 const MAX: ProfilAntwort = { vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' };
 
@@ -27,7 +28,7 @@ describe('AuthService', () => {
     const req = http.expectOne('/api/nutzer/ich');
     expect(req.request.context.get(OHNE_ANMELDE_UMLEITUNG)).toBe(true);
     req.flush(MAX);
-    http.expectOne(KOMPONENTEN_URL).flush({ komponenten: ['PORTFOLIO'], version: 0 });
+    http.expectOne(HAUSHALT_URL).flush({ waehrung: 'EUR', komponenten: ['PORTFOLIO'], version: 0 });
 
     auth.sitzungPruefen().subscribe((a) => ergebnisse.push(a));
     http.expectNone('/api/nutzer/ich');
@@ -54,7 +55,7 @@ describe('AuthService', () => {
 
     auth.sitzungPruefen().subscribe((a) => ergebnisse.push(a));
     http.expectOne('/api/nutzer/ich').flush(MAX);
-    http.expectOne(KOMPONENTEN_URL).flush({ komponenten: [], version: 0 });
+    http.expectOne(HAUSHALT_URL).flush({ waehrung: 'EUR', komponenten: [], version: 0 });
 
     expect(ergebnisse).toEqual([false, true]);
   });
@@ -68,7 +69,7 @@ describe('AuthService', () => {
     expect(req.request.context.get(OHNE_ANMELDE_UMLEITUNG)).toBe(true);
     req.flush(null, { status: 204, statusText: 'No Content' });
     http.expectOne('/api/nutzer/ich').flush(MAX);
-    http.expectOne(KOMPONENTEN_URL).flush({ komponenten: ['PORTFOLIO'], version: 0 });
+    http.expectOne(HAUSHALT_URL).flush({ waehrung: 'EUR', komponenten: ['PORTFOLIO'], version: 0 });
 
     expect(fertig).toBe(true);
     expect(auth.angemeldet()).toBe(true);
@@ -90,7 +91,7 @@ describe('AuthService', () => {
     expect(req.request.context.get(OHNE_ANMELDE_UMLEITUNG)).toBe(true);
     req.flush(null, { status: 201, statusText: 'Created' });
     http.expectOne('/api/nutzer/ich').flush(MAX);
-    http.expectOne(KOMPONENTEN_URL).flush({ komponenten: ['PORTFOLIO'], version: 0 });
+    http.expectOne(HAUSHALT_URL).flush({ waehrung: 'EUR', komponenten: ['PORTFOLIO'], version: 0 });
 
     expect(angemeldet).toBe(true);
     expect(auth.nutzer()).toEqual(MAX);
@@ -126,7 +127,7 @@ describe('AuthService', () => {
     auth.anmelden('max@beispiel.de', 'geheim123').subscribe();
     http.expectOne('/api/anmeldung').flush(null, { status: 204, statusText: 'No Content' });
     http.expectOne('/api/nutzer/ich').flush(MAX);
-    http.expectOne(KOMPONENTEN_URL).flush({ komponenten: ['PORTFOLIO'], version: 0 });
+    http.expectOne(HAUSHALT_URL).flush({ waehrung: 'EUR', komponenten: ['PORTFOLIO'], version: 0 });
     expect(auth.komponenten()).toEqual(['PORTFOLIO']);
 
     auth.abmelden().subscribe();
@@ -140,11 +141,21 @@ describe('AuthService', () => {
     expect(auth.komponentenFehler()).toBe(false);
   });
 
+  it('teilt eine laufende Abfrage, statt eine zweite zu starten', () => {
+    const ergebnisse: boolean[] = [];
+    auth.sitzungPruefen().subscribe((a) => ergebnisse.push(a));
+    auth.sitzungPruefen().subscribe((a) => ergebnisse.push(a));
+    http.expectOne('/api/nutzer/ich').flush(MAX);
+    http.expectOne(HAUSHALT_URL).flush({ waehrung: 'EUR', komponenten: ['PORTFOLIO'], version: 0 });
+
+    expect(ergebnisse).toEqual([true, true]);
+  });
+
   it('bleibt angemeldet, wenn die Komponenten nicht laden, und lädt sie erneut', () => {
     let angemeldet: boolean | undefined;
     auth.sitzungPruefen().subscribe((a) => (angemeldet = a));
     http.expectOne('/api/nutzer/ich').flush(MAX);
-    http.expectOne(KOMPONENTEN_URL).flush(null, { status: 500, statusText: 'Server Error' });
+    http.expectOne(HAUSHALT_URL).flush(null, { status: 500, statusText: 'Server Error' });
 
     expect(angemeldet).toBe(true);
     expect(auth.komponenten()).toEqual([]);
@@ -152,11 +163,13 @@ describe('AuthService', () => {
     expect(auth.komponentenFehlerGrund()).toBe('Es ist ein unerwarteter Fehler aufgetreten.');
 
     auth.komponentenLaden().subscribe();
-    http.expectOne(KOMPONENTEN_URL).flush(null, { status: 502, statusText: 'Bad Gateway' });
+    http.expectOne(HAUSHALT_URL).flush(null, { status: 502, statusText: 'Bad Gateway' });
     expect(auth.komponentenFehlerGrund()).toBe('Der Server ist gerade nicht erreichbar.');
 
     auth.komponentenLaden().subscribe();
-    http.expectOne(KOMPONENTEN_URL).flush({ komponenten: ['VERTRAGSUEBERSICHT'], version: 0 });
+    http
+      .expectOne(HAUSHALT_URL)
+      .flush({ waehrung: 'EUR', komponenten: ['VERTRAGSUEBERSICHT'], version: 0 });
 
     expect(auth.komponenten()).toEqual(['VERTRAGSUEBERSICHT']);
     expect(auth.komponentenFehler()).toBe(false);
@@ -166,7 +179,7 @@ describe('AuthService', () => {
   it('vergisst die Komponenten, wenn die Session endet', () => {
     auth.sitzungPruefen().subscribe();
     http.expectOne('/api/nutzer/ich').flush(MAX);
-    http.expectOne(KOMPONENTEN_URL).flush({ komponenten: ['PORTFOLIO'], version: 0 });
+    http.expectOne(HAUSHALT_URL).flush({ waehrung: 'EUR', komponenten: ['PORTFOLIO'], version: 0 });
 
     auth.zuruecksetzen();
 
@@ -177,7 +190,7 @@ describe('AuthService', () => {
     let angemeldet: boolean | undefined;
     auth.sitzungPruefen().subscribe((a) => (angemeldet = a));
     http.expectOne('/api/nutzer/ich').flush(MAX);
-    http.expectOne(KOMPONENTEN_URL).flush(
+    http.expectOne(HAUSHALT_URL).flush(
       { code: 'KEIN_HAUSHALT' },
       {
         status: 404,
@@ -198,19 +211,37 @@ describe('AuthService', () => {
       waehrung: 'CHF',
       komponenten: ['VERTRAGSUEBERSICHT'],
     });
-    einrichten.flush({ waehrung: 'CHF', version: 0 }, { status: 201, statusText: 'Created' });
+    einrichten.flush(
+      { waehrung: 'CHF', komponenten: ['VERTRAGSUEBERSICHT'], version: 0 },
+      { status: 201, statusText: 'Created' },
+    );
 
     auth.komponentenLaden().subscribe();
-    http.expectOne(KOMPONENTEN_URL).flush({ komponenten: ['VERTRAGSUEBERSICHT'], version: 0 });
+    http
+      .expectOne(HAUSHALT_URL)
+      .flush({ waehrung: 'EUR', komponenten: ['VERTRAGSUEBERSICHT'], version: 0 });
     expect(auth.ohneHaushalt()).toBe(false);
     expect(auth.komponenten()).toEqual(['VERTRAGSUEBERSICHT']);
+  });
+
+  it('übernimmt Komponenten aus einem geänderten Haushalt ohne eigene Anfrage', () => {
+    auth.sitzungPruefen().subscribe();
+    http.expectOne('/api/nutzer/ich').flush(MAX);
+    http.expectOne(HAUSHALT_URL).flush(null, { status: 500, statusText: 'Server Error' });
+    expect(auth.komponentenFehler()).toBe(true);
+
+    auth.komponentenUebernehmen(['FINANZUEBERSICHT', 'PORTFOLIO']);
+
+    expect(auth.komponenten()).toEqual(['FINANZUEBERSICHT', 'PORTFOLIO']);
+    expect(auth.komponentenFehler()).toBe(false);
+    expect(auth.komponentenFehlerGrund()).toBeNull();
   });
 
   it('vergisst „ohne Haushalt“, wenn die Session endet', () => {
     auth.sitzungPruefen().subscribe();
     http.expectOne('/api/nutzer/ich').flush(MAX);
     http
-      .expectOne(KOMPONENTEN_URL)
+      .expectOne(HAUSHALT_URL)
       .flush({ code: 'KEIN_HAUSHALT' }, { status: 404, statusText: 'Not Found' });
 
     auth.zuruecksetzen();
