@@ -1,0 +1,37 @@
+name: Fehler
+description: Etwas funktioniert nicht wie erwartet
+labels: [bug]
+body:
+  - type: textarea
+    id: beobachtet
+    attributes:
+      label: Beobachtet
+      description: Was passiert? Seite, angezeigte Meldung, Browser.
+    validations:
+      required: true
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: Erwartet
+      description: Was hätte passieren sollen?
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Schritte
+      description: Wie lässt sich der Fehler nachstellen?
+      placeholder: '1. …'
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Version und Umgebung aus den Einstellungen (Abschnitt „App“).
+  - type: textarea
+    id: fertig-wenn
+    attributes:
+      label: Fertig, wenn
+      description: Prüfbare Abnahmekriterien, z. B. welcher Test den Fehler abdeckt.
+      placeholder: '- …'
+    validations:
+      required: true

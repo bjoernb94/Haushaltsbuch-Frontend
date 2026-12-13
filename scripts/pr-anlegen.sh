@@ -5,14 +5,14 @@
 # Aufruf: scripts/pr-anlegen.sh [Optionen] <datei>
 #   <datei>           Text für „Worum geht es?“ (Markdown)
 #   -t <titel>        Titel; ohne: Betreff des ersten Commits auf dem Branch
-#   -x <stichwort>    Punkt der Checkliste abhaken, der <stichwort> enthält (mehrfach), z. B. -x Tests -x Doku
+#   -x <stichwort>    Punkt der Checkliste abhaken, der <stichwort> enthält (mehrfach), z. B. -x Doku -x Screenshots
 #   -m <milestone>    Milestone, wenn der Branch keine Issue-Nummer trägt
 #   -n <text>         Absatz nach der Checkliste, z. B. zu Screenshots
 #   --claude          Hinweis „Generated with Claude Code“ am Ende
 #   --trocken         nur Titel, Label, Milestone und Text zeigen, nichts pushen oder anlegen
 #
 # Label je Präfix (Release Notes): feature/ → enhancement, fix/ → bug, docs/ → documentation,
-# chore/ → technisch. „Label und Milestone gesetzt“ hakt das Skript selbst ab.
+# chore/ → technisch.
 set -euo pipefail
 
 ORDNER=$(cd "$(dirname "$0")/.." && pwd)
@@ -26,7 +26,7 @@ trocken=0
 stichworte=()
 
 hilfe() {
-  sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
@@ -88,12 +88,11 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 [ -z "$titel" ] && titel=$(git log --reverse --format=%s origin/main..HEAD | head -1)
 
-# Checkliste aus der Vorlage; Punkte mit einem der Stichwörter und „Label und Milestone“ abgehakt.
+# Checkliste aus der Vorlage; Punkte mit einem der Stichwörter abgehakt.
 checkliste=""
 while IFS= read -r zeile; do
   [[ "$zeile" == '- [ ] '* ]] || continue
   haken=0
-  [[ "$zeile" == *'Label und Milestone'* ]] && haken=1
   for wort in ${stichworte[@]+"${stichworte[@]}"}; do
     [[ "$zeile" == *"$wort"* ]] && haken=1
   done

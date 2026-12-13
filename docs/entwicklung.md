@@ -398,7 +398,9 @@ kommt per Pull Request nach `main`, sobald die CI grün ist.
   `docs/<kurzname>` für reine Doku-Änderungen, `chore/<kurzname>` für Wartung (Abhängigkeiten,
   Konfiguration, Umbauten ohne neue Funktion). Gehört der Branch zu einem Issue, die Nummer
   voranstellen, z.&nbsp;B. `feature/12-haushalt`.
-- Pull Requests folgen der Vorlage (`.github/pull_request_template.md`).
+- Issues entstehen über die Vorlagen in `.github/ISSUE_TEMPLATE/` (Aufgabe, Fehler), jedes mit „Fertig, wenn“;
+  auch ein per `gh issue create` angelegtes Issue folgt ihrer Gliederung. Die Aufgabe setzt kein Label, der Fehler `bug`.
+- Pull Requests folgen der Vorlage (`.github/pull_request_template.md`); ihre Checkliste fragt nur, was die CI nicht prüft.
 - Im Pull Request das Issue mit `Closes #<nummer>` verknüpfen, damit es beim Merge geschlossen wird.
 - Branches nach dem Merge löschen.
 
