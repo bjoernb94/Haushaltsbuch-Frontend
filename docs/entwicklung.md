@@ -282,6 +282,12 @@ Die Tests laufen am Desktop in Chromium, Firefox und WebKit (Safari), auf dem Ha
 Test, der eine Breite bis 900 px prüft, bekommt den Tag; erst Desktop, dann Handy in einem Test bleibt
 ohne. Abweichungen einzelner Browser nur per `test.skip` mit Grund.
 
+Unit-Tests für etwas, das in Frames (`requestAnimationFrame`) oder nach Zeit geschieht, laufen mit
+`vi.useFakeTimers()` (bildet auch `requestAnimationFrame` nach) und schalten mit
+`vi.advanceTimersByTimeAsync()` weiter; das Rendern danach (zoneless über `setTimeout` bzw.
+`requestAnimationFrame`) läuft dann gleich mit. Nicht mit `vi.waitFor` real auf Frames warten: Auf
+einem ausgelasteten Kern reicht dessen Timeout von 1 s nicht (#209).
+
 WebKit unterstützt Playwright nur unter Ubuntu und Debian. `npm run e2e:webkit` startet die Tests
 deshalb per Podman im offiziellen Playwright-Image in der Version aus `package-lock.json`, mit dem Netz
 des Hosts, nutzt also einen laufenden Dev-Server. Argumente gehen an Playwright, z. B.
