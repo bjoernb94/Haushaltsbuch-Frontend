@@ -110,7 +110,8 @@ always does this, on :4302).
   Tabs sync via `BroadcastChannel`. `fehlerMelden()` ignores `NICHT_ANGEMELDET`.
 - Booked components: `AuthService` loads them with the user from the household (`GET /api/haushalt`, ADR 0034). The
   navigation links booked, available areas only; switched off and not yet available ones (`verfuegbar` in
-  `core/komponenten`) stay without a link; `bereichGuard` sends everything else to `/start`. A failed load keeps the
+  `core/komponenten`) stay without a link; not yet available ones always show „Demnächst verfügbar“ and their
+  placeholder tile on the start page, booked or not (only available ones count as „Ausgeschaltet“); `bereichGuard` sends everything else to `/start`. A failed load keeps the
   user logged in, the shell then shows a hint with "Erneut versuchen" (and no areas in the navigation). 404
   `KEIN_HAUSHALT` on `GET /api/haushalt` is not an error but `ohneHaushalt` (ADR 0032, 0034): registration has two
   steps, `/registrierung` (account only) and `/haushalt-einrichten` (currency and components, `POST /api/haushalt`,

@@ -103,6 +103,24 @@ describe('Hauptmenue', () => {
     expect(m.blatt()).toBeNull();
   });
 
+  it('zeigt noch nicht verfügbare Bereiche als „Demnächst verfügbar“, auch wenn sie ausgeschaltet sind', async () => {
+    const m = await menue();
+    komponenten.set(['FINANZUEBERSICHT']);
+    await m.stabil();
+    const status = Object.fromEntries(
+      [...m.element().querySelectorAll('nav .navliste > .naveintrag.inaktiv')].map((e) => [
+        name(e),
+        e.querySelector('.status')?.textContent,
+      ]),
+    );
+    expect(status).toEqual({
+      Finanzübersicht: 'Demnächst verfügbar',
+      Verträge: 'Ausgeschaltet',
+      Versorgungsverträge: 'Demnächst verfügbar',
+      Portfolio: 'Demnächst verfügbar',
+    });
+  });
+
   it('öffnet das Blatt mit dem Rest, gedimmte mit Status, und gibt ihm den Fokus', async () => {
     const m = await menue(SECHS);
     m.mehr()!.click();
@@ -116,7 +134,7 @@ describe('Hauptmenue', () => {
     const eintraege = [...blatt.querySelectorAll('.naveintrag')];
     expect(eintraege.map(name)).toEqual(['Versorgungsverträge', 'Steuern', 'Haushalt']);
     expect(eintraege[0].classList.contains('inaktiv')).toBe(true);
-    expect(eintraege[0].querySelector('.status')?.textContent).toBe('Ausgeschaltet');
+    expect(eintraege[0].querySelector('.status')?.textContent).toBe('Demnächst verfügbar');
     expect(blatt.querySelectorAll('a')).toHaveLength(2);
   });
 

@@ -88,8 +88,8 @@ type Inaktiv = 'Ausgeschaltet' | 'Demnächst verfügbar';
 
 /**
  * Seitenleiste mit Logo und allen Bereichen, unten „Einstellungen“ und Copyright; bis 900 px als
- * Tab-Leiste unten, die Einstellungen dann über das Nutzermenü. Ausgeschaltete (nicht gebuchte) und
- * noch nicht verfügbare Bereiche stehen gedimmt ohne Link da. Mehr als fünf Einträge: Die Tab-Leiste
+ * Tab-Leiste unten, die Einstellungen dann über das Nutzermenü. Noch nicht verfügbare und
+ * ausgeschaltete (nicht gebuchte) verfügbare Bereiche stehen gedimmt ohne Link da. Mehr als fünf Einträge: Die Tab-Leiste
  * zeigt vier und „Mehr“, der Rest öffnet sich als Blatt von unten.
  */
 @Component({
@@ -184,10 +184,11 @@ export class Hauptmenue {
     }
   }
 
+  /** Noch nicht verfügbare Bereiche bleiben „Demnächst verfügbar“, auch wenn sie ausgeschaltet sind. */
   private inaktiv(komponente: Komponente): Inaktiv | null {
-    if (!this.auth.komponenten().includes(komponente)) {
-      return 'Ausgeschaltet';
+    if (!istVerfuegbar(komponente)) {
+      return 'Demnächst verfügbar';
     }
-    return istVerfuegbar(komponente) ? null : 'Demnächst verfügbar';
+    return this.auth.komponenten().includes(komponente) ? null : 'Ausgeschaltet';
   }
 }
