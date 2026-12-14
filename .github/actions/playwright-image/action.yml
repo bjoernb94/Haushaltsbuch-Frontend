@@ -1,0 +1,77 @@
+name: Playwright-Image
+description: >-
+  Stellt das offizielle Playwright-Image (mcr.microsoft.com/playwright:v<version>-noble) bereit. Es kommt aus dem
+  Actions-Cache und nur, wenn es dort fehlt, von der Registry, mit Zeitlimit und Wiederholung: Die hängt manchmal
+  minutenlang. Mit laden: docker oder podman landet es in dieser Engine, ohne nur im Cache (Job playwright, damit
+  die übrigen Jobs es dort schon vorfinden).
+
+inputs:
+  version:
+    description: Playwright-Version aus package-lock.json; muss genau passen, sonst fehlen dem Image die Browser.
+    required: true
+  laden:
+    description: docker, podman oder leer (nur sicherstellen, dass es im Cache liegt).
+    required: false
+    default: ''
+
+outputs:
+  image:
+    description: Name des Images, z. B. mcr.microsoft.com/playwright:v1.66.0-noble.
+    value: ${{ steps.name.outputs.image }}
+
+runs:
+  using: composite
+  steps:
+    - id: name
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        echo "image=mcr.microsoft.com/playwright:v$VERSION-noble" >> "$GITHUB_OUTPUT"
+        echo "archiv=$RUNNER_TEMP/playwright-image.tar" >> "$GITHUB_OUTPUT"
+    # Ohne laden reicht zu wissen, ob es im Cache liegt; das Archiv (rund 1 GB) muss dann nicht herunter.
+    - id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        key: playwright-image-${{ inputs.version }}
+        path: ${{ steps.name.outputs.archiv }}
+        lookup-only: ${{ inputs.laden == '' }}
+    - name: Von der Registry laden
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        IMAGE: ${{ steps.name.outputs.image }}
+        ARCHIV: ${{ steps.name.outputs.archiv }}
+      run: |
+        for versuch in 1 2 3; do
+          timeout 180 docker pull --quiet "$IMAGE" && break
+          if [ "$versuch" = 3 ]; then
+            echo "::error::$IMAGE ließ sich auch im dritten Versuch nicht laden."
+            exit 1
+          fi
+          echo "::warning::$IMAGE: Versuch $versuch ohne Erfolg oder nach 3 Minuten abgebrochen, neuer Versuch."
+        done
+        docker save --output "$ARCHIV" "$IMAGE"
+    # Scheitert nur mit Warnung, etwa wenn ein paralleler Job denselben Schlüssel gerade anlegt.
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        key: playwright-image-${{ inputs.version }}
+        path: ${{ steps.name.outputs.archiv }}
+    - name: In ${{ inputs.laden }} laden
+      if: inputs.laden != ''
+      shell: bash
+      env:
+        ENGINE: ${{ inputs.laden }}
+        IMAGE: ${{ steps.name.outputs.image }}
+        ARCHIV: ${{ steps.name.outputs.archiv }}
+      run: |
+        case "$ENGINE" in
+          docker | podman) ;;
+          *) echo "::error::laden muss docker, podman oder leer sein, nicht $ENGINE."; exit 1 ;;
+        esac
+        # Nach einem Pull liegt es in Docker schon vor.
+        if [ "$ENGINE" = podman ] || ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+          "$ENGINE" load --quiet --input "$ARCHIV"
+        fi
+        rm -f "$ARCHIV"

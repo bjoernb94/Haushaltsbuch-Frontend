@@ -90,11 +90,20 @@ jobs:
       # Podman, denn nur Podman liest .containerignore. Veröffentlicht wird genau das geprüfte Image.
       - run: npm run image
       # Wie in build.yml: Die Tests laufen im Playwright-Image, so installiert der Job keine Systempakete per
-      # apt (die hängen manchmal). Dessen Version muss genau zu Playwright im Lockfile passen.
+      # apt (die hängen manchmal). Dessen Version muss genau zu Playwright im Lockfile passen; das Image liegt
+      # nach den Tests schon im Actions-Cache.
+      - id: version
+        name: Playwright-Version
+        run: echo "playwright=$(jq -er '.packages["node_modules/playwright-core"].version' package-lock.json)" >> "$GITHUB_OUTPUT"
+      - id: playwright
+        uses: ./.github/actions/playwright-image
+        with:
+          version: ${{ steps.version.outputs.playwright }}
+          laden: podman
       - name: Image prüfen
-        run: |
-          version=$(jq -er '.packages["node_modules/playwright-core"].version' package-lock.json)
-          PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright:v$version-noble" npm run image:pruefen
+        env:
+          PLAYWRIGHT_IMAGE: ${{ steps.playwright.outputs.image }}
+        run: npm run image:pruefen
       # Wie in build.yml: Ein HIGH oder CRITICAL mit Fix verhindert die Veröffentlichung. Schon veröffentlichte
       # Tags scannt niemand nachträglich; ein Fund dort wird mit dem nächsten Release behoben.
       - uses: ./.github/actions/image-scannen
