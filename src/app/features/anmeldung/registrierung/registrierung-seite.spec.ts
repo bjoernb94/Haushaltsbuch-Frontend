@@ -142,17 +142,22 @@ describe('RegistrierungSeite', () => {
   });
 
   describe('Passwortrichtlinie', () => {
-    async function neuOeffnen() {
+    /** {@code warten}: Ohne Antwort hält die Resource eine offene Aufgabe, {@code whenStable()} käme nie zurück. */
+    async function neuOeffnen(warten = true) {
       fixture.destroy();
       fixture = TestBed.createComponent(RegistrierungSeite);
       element = fixture.nativeElement as HTMLElement;
-      await fixture.whenStable();
+      if (warten) {
+        await fixture.whenStable();
+      } else {
+        fixture.detectChanges();
+      }
     }
 
     it('sperrt das Absenden, solange sie lädt', async () => {
       const laden = new Subject<Passwortregel[]>();
       passwortrichtlinie.mockReturnValue(laden);
-      await neuOeffnen();
+      await neuOeffnen(false);
 
       expect(element.querySelector('#reg-passwort-regeln')?.textContent?.trim()).toBe(
         'Anforderungen werden geladen …',

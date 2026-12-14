@@ -12,7 +12,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
@@ -20,7 +20,6 @@ import { HAUSHALT_EINRICHTEN } from '../../../core/auth/auth.guards';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
-import { fehlerGrund } from '../../../core/fehler/fehler-text';
 import { problemCode } from '../../../core/fehler/problem';
 import { Passwortregel } from '../../../core/api/api';
 import { systemstatusBeobachten } from '../../../core/systemstatus/systemstatus.service';
@@ -32,6 +31,7 @@ import {
 import { AnmeldeRahmen } from '../anmelde-rahmen/anmelde-rahmen';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { SystemstatusLeiste } from '../../../shared/systemstatus-leiste/systemstatus-leiste';
+import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import { passwortListe } from './passwort-regeln';
 import {
   EMAIL_VERGEBEN,
@@ -53,12 +53,6 @@ const FEHLER_ABGELEHNT =
 const FEHLER_ALLGEMEIN = 'Das Konto konnte nicht angelegt werden.';
 
 const RICHTLINIE_FEHLER = 'Die Anforderungen an das Passwort konnten nicht geladen werden.';
-
-/** Passwortrichtlinie vom Backend; ohne sie lässt sich nicht absenden. */
-type Richtlinie =
-  | { zustand: 'laedt' }
-  | { zustand: 'fehler'; text: string }
-  | { zustand: 'geladen'; regeln: Passwortregel[] };
 
 @Component({
   selector: 'app-registrierung-seite',
@@ -89,26 +83,29 @@ export class RegistrierungSeite {
     { initialValue: this.aktuelleWerte() },
   );
 
-  protected readonly richtlinie = signal<Richtlinie>({ zustand: 'laedt' });
+  /** Passwortrichtlinie vom Backend; ohne sie lässt sich nicht absenden. */
+  private readonly richtlinieLadung = rxResource({ stream: () => this.auth.passwortrichtlinie() });
+  private readonly richtlinieGrund = ladefehler(this.richtlinieLadung);
+  private readonly geladeneRegeln = geladen(this.richtlinieLadung);
+  private readonly richtlinie = computed<'laedt' | 'fehler' | 'geladen'>(() =>
+    this.richtlinieGrund() ? 'fehler' : this.geladeneRegeln() ? 'geladen' : 'laedt',
+  );
 
   /**
    * Was unter dem Passwort steht. Fehlt ein Dienst, steht der Grund schon oben, und die Seite lädt die Richtlinie
    * neu, sobald er wieder da ist: dann wie beim Laden.
    */
   protected readonly richtlinieAnzeige = computed(() => {
-    const { zustand } = this.richtlinie();
+    const zustand = this.richtlinie();
     return zustand === 'fehler' && this.systemstatus.gesperrt() ? 'laedt' : zustand;
   });
 
   protected readonly richtlinieFehler = computed(() => {
-    const richtlinie = this.richtlinie();
-    return richtlinie.zustand === 'fehler' ? richtlinie.text : '';
+    const grund = this.richtlinieGrund();
+    return grund ? `${RICHTLINIE_FEHLER} ${grund}` : '';
   });
 
-  private readonly passwortregeln = computed(() => {
-    const richtlinie = this.richtlinie();
-    return richtlinie.zustand === 'geladen' ? richtlinie.regeln : [];
-  });
+  private readonly passwortregeln = computed<Passwortregel[]>(() => this.geladeneRegeln() ?? []);
 
   private readonly fehler = new Formularfehler<Feld>({
     pruefen: () => registrierungPruefen(this.aktuelleWerte(), this.passwortregeln()),
@@ -133,7 +130,7 @@ export class RegistrierungSeite {
 
   /** Absenden erst mit Passwortrichtlinie, sonst ließe sich das Passwort nicht vorab prüfen. */
   protected readonly gesperrt = computed(
-    () => this.sendet() || this.systemstatus.gesperrt() || this.richtlinie().zustand !== 'geladen',
+    () => this.sendet() || this.systemstatus.gesperrt() || this.richtlinie() !== 'geladen',
   );
 
   /** Abhakliste unter dem Passwortfeld; vor der ersten Eingabe neutral. */
@@ -143,13 +140,11 @@ export class RegistrierungSeite {
   });
 
   constructor() {
-    this.richtlinieLaden();
-
     // Konnte die Richtlinie nicht geladen werden, weil ein Dienst fehlte, sobald er wieder da ist neu versuchen.
     let warGesperrt = false;
     effect(() => {
       const gesperrt = this.systemstatus.gesperrt();
-      if (warGesperrt && !gesperrt && untracked(this.richtlinie).zustand === 'fehler') {
+      if (warGesperrt && !gesperrt && untracked(this.richtlinie) === 'fehler') {
         untracked(() => this.richtlinieLaden());
       }
       warGesperrt = gesperrt;
@@ -175,18 +170,7 @@ export class RegistrierungSeite {
   }
 
   protected richtlinieLaden(): void {
-    this.richtlinie.set({ zustand: 'laedt' });
-    this.auth
-      .passwortrichtlinie()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (regeln) => this.richtlinie.set({ zustand: 'geladen', regeln }),
-        error: (error: unknown) =>
-          this.richtlinie.set({
-            zustand: 'fehler',
-            text: `${RICHTLINIE_FEHLER} ${fehlerGrund(error)}`,
-          }),
-      });
+    this.richtlinieLadung.reload();
   }
 
   /** Ein Feld verliert den Fokus. */
