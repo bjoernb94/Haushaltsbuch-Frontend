@@ -129,6 +129,16 @@ describe('Sitzung', () => {
     expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(true);
   });
 
+  it('prüft beim Zurückkehren in den Tab, erst nach dem laufenden Code', async () => {
+    antwort(10 * 60);
+    vi.setSystemTime(Date.now() + 9 * MINUTE);
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(sitzung.zustand()).toBe('aktiv');
+    await Promise.resolve();
+    expect(sitzung.zustand()).toBe('warnung');
+  });
+
   it('läuft nach dem Standby sofort ab, ohne Warnung dazwischen', () => {
     antwort(30 * 60);
     vi.setSystemTime(Date.now() + 2 * 60 * MINUTE);
