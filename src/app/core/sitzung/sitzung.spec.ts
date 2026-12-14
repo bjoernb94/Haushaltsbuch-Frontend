@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { DestroyRef, LOCALE_ID, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { ProfilAntwort } from '../api/api';
 import { AuthService } from '../auth/auth.service';
 import { Benachrichtigungen } from '../benachrichtigungen/benachrichtigungen';
@@ -11,6 +11,28 @@ import { DROSSEL_MS, Sitzung, WARNUNG_MS } from './sitzung';
 
 const MAX: ProfilAntwort = { vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' };
 const MINUTE = 60_000;
+
+/** Kanal zu den anderen Tabs, ohne echtes BroadcastChannel: zeigt, was gesendet wurde, und liefert Nachrichten. */
+class TestKanal extends EventTarget {
+  static letzter: TestKanal;
+  readonly gesendet: unknown[] = [];
+  readonly name: string;
+  constructor(name: string) {
+    super();
+    this.name = name;
+    TestKanal.letzter = this;
+  }
+  postMessage(nachricht: unknown): void {
+    this.gesendet.push(nachricht);
+  }
+  close(): void {
+    // Nichts zu schließen.
+  }
+  /** Nachricht aus einem anderen Tab. */
+  empfangen(data: unknown): void {
+    this.dispatchEvent(new MessageEvent('message', { data }));
+  }
+}
 
 describe('Sitzung', () => {
   const nutzer = signal<ProfilAntwort | null>(MAX);
@@ -33,7 +55,10 @@ describe('Sitzung', () => {
       new HttpHeaders({ 'Sitzung-Rest': String(rest), 'Sitzung-Max-Rest': String(maxRest) }),
     );
 
+  const kanal = () => TestKanal.letzter;
+
   beforeEach(() => {
+    vi.stubGlobal('BroadcastChannel', TestKanal);
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-06T18:00:00'));
     nutzer.set(MAX);
@@ -57,11 +82,15 @@ describe('Sitzung', () => {
     } as unknown as DestroyRef);
     beenden = () => callbacks.forEach((f) => f());
     TestBed.tick();
+    // Angemeldet: Die anderen Tabs erfahren es, ihre Uhr läuft wieder.
+    expect(kanal().gesendet).toEqual([{ typ: 'angemeldet' }]);
+    kanal().gesendet.length = 0;
   });
 
   afterEach(() => {
     beenden();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it('warnt zwei Minuten vor dem Ablauf und zählt die Sekunden herunter', () => {
@@ -245,5 +274,145 @@ describe('Sitzung', () => {
     expect(benachrichtigungen.leeren).toHaveBeenCalledOnce();
     expect(auth.abmelden).toHaveBeenCalledOnce();
     expect(sitzung.zustand()).toBe('beendet');
+  });
+  it('verlängert nur einmal, solange „Angemeldet bleiben“ läuft', () => {
+    const antwortKommt = new Subject<void>();
+    auth.sitzungVerlaengern.mockReturnValueOnce(antwortKommt);
+    antwort(100);
+
+    sitzung.bleiben();
+    sitzung.bleiben();
+    expect(auth.sitzungVerlaengern).toHaveBeenCalledOnce();
+    expect(sitzung.verlaengert()).toBe(true);
+
+    antwortKommt.complete();
+    expect(sitzung.verlaengert()).toBe(false);
+  });
+
+  it('bleibt auf der Seite, auch wenn das Beenden der Session nach dem Ablauf scheitert', () => {
+    auth.sitzungBeenden.mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({ status: 503 })),
+    );
+    TestBed.inject(UngespeicherteEingaben).melden(true);
+    antwort(1);
+    vi.advanceTimersByTime(1000);
+
+    expect(sitzung.zustand()).toBe('neu-anmelden');
+    expect(benachrichtigungen.melden).not.toHaveBeenCalled();
+  });
+
+  it('läuft nach 401 nur einmal ab: Ein zweites 401 ändert nichts', () => {
+    sitzung.verloren();
+    sitzung.verloren();
+
+    expect(sitzung.zustand()).toBe('beendet');
+    expect(auth.zuruecksetzen).toHaveBeenCalledOnce();
+    expect(navigiert).toHaveBeenCalledOnce();
+    expect(kanal().gesendet).toEqual([{ typ: 'beendet' }]);
+  });
+
+  it('„Abmelden“ nach dem Ablauf verwirft die Eingaben und geht zum Login', async () => {
+    const eingaben = TestBed.inject(UngespeicherteEingaben);
+    eingaben.melden(true);
+    sitzung.verloren();
+    expect(sitzung.zustand()).toBe('neu-anmelden');
+
+    sitzung.abmeldenNachAblauf();
+    await Promise.resolve();
+
+    expect(eingaben.vorhanden()).toBe(false);
+    expect(benachrichtigungen.leeren).toHaveBeenCalledOnce();
+    expect(auth.zuruecksetzen).toHaveBeenCalledOnce();
+    expect(sitzung.zustand()).toBe('beendet');
+    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/login');
+    expect(benachrichtigungen.melden).toHaveBeenCalledWith({
+      art: 'erfolg',
+      titel: 'Du wurdest abgemeldet.',
+    });
+  });
+
+  describe('mit anderen Tabs', () => {
+    it('meldet jede neue Restzeit an die anderen Tabs', () => {
+      antwort(600, 3600);
+      expect(kanal().gesendet).toEqual([
+        {
+          typ: 'stand',
+          ablauf: Date.now() + 600_000,
+          ende: Date.now() + 3_600_000,
+          zeit: Date.now(),
+        },
+      ]);
+    });
+
+    it('übernimmt die Restzeit eines anderen Tabs', () => {
+      kanal().empfangen({
+        typ: 'stand',
+        ablauf: Date.now() + 100_000,
+        ende: Date.now() + 3_600_000,
+        zeit: Date.now(),
+      });
+      expect(sitzung.zustand()).toBe('warnung');
+    });
+
+    it('geht mit, wenn ein anderer Tab abläuft, ohne selbst abzumelden oder es weiterzusagen', () => {
+      kanal().empfangen({ typ: 'beendet' });
+
+      expect(sitzung.zustand()).toBe('beendet');
+      expect(auth.abmelden).not.toHaveBeenCalled();
+      expect(auth.zuruecksetzen).toHaveBeenCalledOnce();
+      expect(kanal().gesendet).toEqual([]);
+    });
+
+    it('geht nach dem neu Anmelden in einem anderen Tab weiter', () => {
+      kanal().empfangen({ typ: 'angemeldet' });
+      expect(sitzung.zustand()).toBe('aktiv');
+
+      TestBed.inject(UngespeicherteEingaben).melden(true);
+      sitzung.verloren();
+      expect(sitzung.zustand()).toBe('neu-anmelden');
+      kanal().empfangen({ typ: 'angemeldet' });
+      expect(sitzung.zustand()).toBe('aktiv');
+    });
+
+    it('kündigt das feste Ende nicht noch einmal an, wenn ein anderer Tab es schon tat', () => {
+      const ende = Date.now() + 9 * MINUTE;
+      kanal().empfangen({ typ: 'angekuendigt', ende, stufe: 1 });
+      // Eine ältere Stufe zum selben Ende ändert nichts.
+      kanal().empfangen({ typ: 'angekuendigt', ende, stufe: 0 });
+      antwort(9 * 60, 9 * 60);
+      expect(benachrichtigungen.melden).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(7 * MINUTE);
+      expect(benachrichtigungen.melden).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ dauerhaft: true }),
+      );
+    });
+
+    it('kündigt ein neues festes Ende wieder an', () => {
+      kanal().empfangen({ typ: 'angekuendigt', ende: Date.now() + 5 * MINUTE, stufe: 2 });
+      antwort(9 * 60, 9 * 60);
+      expect(benachrichtigungen.melden).toHaveBeenCalledOnce();
+    });
+  });
+});
+
+describe('Sitzung ohne BroadcastChannel', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('läuft auch ohne Abstimmung zwischen den Tabs', () => {
+    vi.stubGlobal('BroadcastChannel', undefined);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: { nutzer: signal(MAX), sitzungVerlaengern: () => of<void>(undefined) },
+        },
+        { provide: Benachrichtigungen, useValue: { melden: vi.fn() } },
+      ],
+    });
+    const sitzung = TestBed.inject(Sitzung);
+    sitzung.kopf(new HttpHeaders({ 'Sitzung-Rest': '100', 'Sitzung-Max-Rest': '3600' }));
+    expect(sitzung.zustand()).toBe('warnung');
   });
 });
