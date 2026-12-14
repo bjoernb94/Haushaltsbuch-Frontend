@@ -114,18 +114,20 @@ src/app/
     einstellungen/ Konto, Systemstatus, Version und Umgebung, rechtliche Links (über das Kontomenü),
                  Unterseiten profil/ und komponenten/
     rechtliches/ Impressum und Datenschutz, mit und ohne Session erreichbar
-    start/       Startseite nach der Anmeldung
+    start/       Startseite nach der Anmeldung: kacheln.ts ordnet jeder Komponente ihre Kachel zu (lazy aus dem
+                 Fachbereich), dazu die Platzhalter-Kacheln noch nicht verfügbarer Bereiche
     vertraege/   je ein Backend-Modul (weitere kommen mit ihren Seiten dazu), nach Bereich gegliedert:
       liste/       Seite mit Kennzahlen und Liste, Zeile, Chips, Navigation der Kind-Routen
+      kachel/      Kachel „Vertragsübersicht“ der Startseite
       details/     Details mit Preisen, Preisverlauf und Einmalkosten
       formular/    Formular mit je einer Komponente pro Tab, Prüfung, Neuer Vertrag, Bearbeiten
                    und die Bausteine der Tabs (Preisliste, Einmalkosten, Preissteigerung, Zusammenfassung)
                    oben: Service, Routen und vertrag-texte.ts
   shared/      Bausteine für mehrere Bereiche: benachrichtigungen/ (Toasts), bestaetigen-dialog/, chip/,
                format/, formular/, fusszeile/, glocke/ (mit Meldungscenter), herkunft/, hinweis-box/,
-               in-den-blick/, info-knopf/, kopfzeile/, layout/, logo/, nutzermenue/, rechtliche-links/,
-               seitenaktionen/, systemstatus-leiste/, tabliste/, version-anzeige/, verwerfen-dialog/,
-               zustaende/
+               in-den-blick/, info-knopf/, kachel/ (Rahmen der Kacheln der Startseite), kopfzeile/, layout/,
+               logo/, nutzermenue/, rechtliche-links/, seitenaktionen/, systemstatus-leiste/, tabliste/,
+               version-anzeige/, verwerfen-dialog/, zustaende/
   shell/       Rahmen der angemeldeten Bereiche, auf allen Seiten gleich: hauptmenue/ als Seitenleiste,
                bis 900 px als Tab-Leiste, daneben Kopfzeile mit Titel und Hauptaktion, Fußzeile
 src/styles.scss          Farb-Tokens (--app-*) des Designs und Grundstile

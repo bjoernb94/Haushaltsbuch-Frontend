@@ -5,56 +5,26 @@
 </div>
 
 <div class="raster">
-  @if (zeigen('FINANZUEBERSICHT')) {
-    <app-finanz-kachel [waehrung]="waehrung()" />
-  }
-
-  @if (zeigen('VERTRAGSUEBERSICHT')) {
-    <app-vertrag-kachel />
-  }
-
-  @if (zeigen('VERSORGUNGSVERTRAEGE')) {
-    <app-kachel komponente="VERSORGUNGSVERTRAEGE" titel="Versorgungsverträge">
-      <div class="kennzahl">
-        <span>Abschläge gesamt pro Monat</span><b>{{ 240 | betrag: waehrung() }}</b>
-      </div>
-      <div class="karten">
-        <div class="karte">
-          <b>Strom</b><span>Stadtwerke · {{ 92 | betrag: waehrung() }}/Monat</span>
-        </div>
-        <div class="karte">
-          <b>Gas</b><span>Stadtwerke · {{ 110 | betrag: waehrung() }}/Monat</span>
-        </div>
-        <div class="karte">
-          <b>Wasser</b><span>Wasserverband · {{ 38 | betrag: waehrung() }}/Monat</span>
-        </div>
-      </div>
-    </app-kachel>
-  }
-
-  @if (zeigen('PORTFOLIO')) {
-    <app-kachel komponente="PORTFOLIO" titel="Portfolio">
-      <div class="kennzahl">
-        <span>Gesamtwert</span><b>{{ 24580.4 | betrag: waehrung() }}</b>
-      </div>
-      <div class="aufteilung">
-        <span class="teil-1"></span><span class="teil-2"></span><span class="teil-3"></span
-        ><span class="teil-4"></span>
-      </div>
-      <div class="liste">
-        <div class="zeile">
-          <b>ETF MSCI World</b><span>{{ 15239.85 | betrag: waehrung() }}</span>
-        </div>
-        <div class="zeile">
-          <b>Tagesgeld</b><span>{{ 5997.62 | betrag: waehrung() }}</span>
-        </div>
-        <div class="zeile">
-          <b>ETF Schwellenländer</b><span>{{ 2138.49 | betrag: waehrung() }}</span>
-        </div>
-        <div class="zeile">
-          <b>Bausparvertrag</b><span>{{ 1204.44 | betrag: waehrung() }}</span>
-        </div>
-      </div>
-    </app-kachel>
+  @for (kachel of kacheln(); track kachel.eintrag.komponente) {
+    @if (kachel.komponente(); as komponente) {
+      <ng-container
+        *ngComponentOutlet="
+          komponente;
+          inputs: kachel.eintrag.mitWaehrung ? { waehrung: waehrung() } : {}
+        "
+      />
+    } @else {
+      <app-kachel [komponente]="kachel.eintrag.komponente" [titel]="kachel.eintrag.titel">
+        @if (kachel.fehler(); as grund) {
+          <app-hinweis-box
+            [text]="kachel.eintrag.ladefehler + ' ' + grund"
+            aktionText="Erneut versuchen"
+            (aktion)="kachel.laden()"
+          />
+        } @else {
+          <p class="laedt" role="status">Wird geladen …</p>
+        }
+      </app-kachel>
+    }
   }
 </div>

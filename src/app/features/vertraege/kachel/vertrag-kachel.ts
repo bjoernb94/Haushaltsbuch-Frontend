@@ -23,9 +23,9 @@ import {
   infoUmrechnung,
   vertragName,
   ZAHLWEISE_EINHEIT,
-} from '../../vertraege/vertrag-texte';
-import { VertragService } from '../../vertraege/vertrag.service';
-import { Kachel } from '../kachel/kachel';
+} from '../vertrag-texte';
+import { VertragService } from '../vertrag.service';
+import { Kachel } from '../../../shared/kachel/kachel';
 
 /** Kachel „Vertragsübersicht“ mit Kennzahlen und nächsten Fristen; lädt beim Öffnen der Seite. */
 @Component({

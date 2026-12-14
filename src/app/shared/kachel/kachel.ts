@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { Komponente } from '../../../core/api/api';
-import { Chip } from '../../../shared/chip/chip';
-import { istVerfuegbar, KOMPONENTE_ICON } from '../../../core/komponenten/komponente';
+import { Komponente } from '../../core/api/api';
+import { Chip } from '../chip/chip';
+import { istVerfuegbar, KOMPONENTE_ICON } from '../../core/komponenten/komponente';
 
 /**
  * Kachel eines Fachbereichs auf der Startseite. Bereiche ohne Backend erscheinen ausgegraut; ihr

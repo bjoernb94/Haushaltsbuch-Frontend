@@ -1,7 +1,5 @@
-@use 'kennzahl';
+@use '../../shared/zustaende/zustaende';
 @use 'masse' as *;
-
-@include kennzahl.kennzahl;
 
 .kopf {
   display: flex;
@@ -30,67 +28,4 @@
   gap: $abstand-6;
 }
 
-// Beispielwerte der noch nicht verfügbaren Bereiche.
-
-.liste {
-  display: flex;
-  flex-direction: column;
-}
-
-.zeile {
-  display: flex;
-  justify-content: space-between;
-  gap: $abstand-3;
-  padding: $abstand-3 0;
-  border-top: 1px solid var(--app-trenner-innen);
-  font-size: $schrift-text;
-}
-
-.karten {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: $abstand-3;
-}
-
-.karte {
-  display: flex;
-  flex-direction: column;
-  gap: $abstand-2;
-  padding: $abstand-4;
-  border: 1px solid var(--app-trenner);
-  border-radius: $radius-karte;
-  font-size: $schrift-beschriftung;
-
-  b {
-    font-size: $schrift-text;
-    font-weight: 800;
-  }
-}
-
-.aufteilung {
-  display: flex;
-  gap: $abstand-halb;
-  height: 14px;
-  overflow: hidden;
-  border-radius: $radius-pille;
-}
-
-.teil-1 {
-  width: 62%;
-  background: var(--app-gruen);
-}
-
-.teil-2 {
-  width: 24.4%;
-  background: var(--app-diagramm-2);
-}
-
-.teil-3 {
-  width: 8.7%;
-  background: var(--app-gruen-hell-rand);
-}
-
-.teil-4 {
-  width: 4.9%;
-  background: var(--app-diagramm-4);
-}
+@include zustaende.laedt;
