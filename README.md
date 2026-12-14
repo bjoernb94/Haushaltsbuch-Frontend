@@ -105,8 +105,9 @@ Code geändert und geprüft und passt zu jedem Release-Tag
 
 ```
 src/app/
-  core/        Dienste ohne eigene Oberfläche: api/, auth/, benachrichtigungen/, fehler/, instanz/,
-               komponenten/, systemstatus/, ungespeichert/, version/
+  core/        Dienste ohne eigene Oberfläche: api/, auth/ (Nutzer und Session), benachrichtigungen/, fehler/,
+               haushalt/ (Haushalt und gebuchte Komponenten), instanz/, komponenten/, pruefung/, sitzung/,
+               systemstatus/, ungespeichert/, version/, waehrung/
   features/    Seiten, lazy geladen
     anmeldung/   login/, registrierung/ (Schritt 1), haushalt-einrichten/ (Schritt 2) und ihr gemeinsamer
                  anmelde-rahmen/

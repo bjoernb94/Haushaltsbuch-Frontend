@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  HaushaltAnfrage,
   HaushaltAntwort,
   HaushaltKomponentenAenderung,
   HaushaltWaehrungAenderung,
@@ -22,6 +23,11 @@ export class HaushaltService {
 
   lesen(): Observable<HaushaltAntwort> {
     return this.http.get<HaushaltAntwort>(HAUSHALT_URL);
+  }
+
+  /** Richtet den Haushalt ein (Schritt 2 der Registrierung); gibt es ihn schon, 409 {@code KONFLIKT}. */
+  einrichten(anfrage: HaushaltAnfrage): Observable<HaushaltAntwort> {
+    return this.http.post<HaushaltAntwort>(HAUSHALT_URL, anfrage);
   }
 
   /**

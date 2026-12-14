@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Komponente } from '../../core/api/api';
-import { AuthService } from '../../core/auth/auth.service';
+import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { KOMPONENTE_ICON } from '../../core/komponenten/komponente';
 import { Bereich, Hauptmenue, HAUPTMENUE_BEREICHE } from './hauptmenue';
 
@@ -36,7 +36,7 @@ describe('Hauptmenue', () => {
             children: [],
           })),
         ),
-        { provide: AuthService, useValue: { komponenten, komponentenFehler } },
+        { provide: HaushaltZustand, useValue: { komponenten, komponentenFehler } },
         ...(bereiche ? [{ provide: HAUPTMENUE_BEREICHE, useValue: bereiche }] : []),
       ],
     });

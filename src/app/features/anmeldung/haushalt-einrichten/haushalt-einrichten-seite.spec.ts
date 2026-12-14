@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { HaushaltZustand } from '../../../core/haushalt/haushalt-zustand';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { Sitzung } from '../../../core/sitzung/sitzung';
 import { Systemstatus, SystemstatusService } from '../../../core/systemstatus/systemstatus.service';
@@ -22,13 +23,11 @@ describe('HaushaltEinrichtenSeite', () => {
   let fixture: ComponentFixture<HaushaltEinrichtenSeite>;
   let element: HTMLElement;
   let haushaltEinrichten: ReturnType<typeof vi.fn>;
-  let komponentenLaden: ReturnType<typeof vi.fn>;
   let router: Router;
   let systemstatus: BehaviorSubject<Systemstatus>;
 
   beforeEach(async () => {
     haushaltEinrichten = vi.fn(() => of(undefined));
-    komponentenLaden = vi.fn(() => of(undefined));
     melden.mockClear();
     abmelden.mockClear();
     systemstatus = new BehaviorSubject<Systemstatus>({
@@ -43,11 +42,10 @@ describe('HaushaltEinrichtenSeite', () => {
         {
           provide: AuthService,
           useValue: {
-            haushaltEinrichten,
-            komponentenLaden,
             nutzer: signal({ vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' }),
           },
         },
+        { provide: HaushaltZustand, useValue: { einrichten: haushaltEinrichten } },
         { provide: Sitzung, useValue: { abmelden } },
         { provide: Benachrichtigungen, useValue: { melden } },
         { provide: SystemstatusService, useValue: { beobachten: () => systemstatus } },
@@ -122,7 +120,7 @@ describe('HaushaltEinrichtenSeite', () => {
     expect(hinweis()).toBeUndefined();
   });
 
-  it('richtet den Haushalt ein, lädt die Komponenten und geht zur Startseite', async () => {
+  it('richtet den Haushalt ein und geht danach zur Startseite', async () => {
     const antwort = new Subject<void>();
     haushaltEinrichten.mockReturnValue(antwort);
     waehrung().value = 'CHF';
@@ -141,18 +139,7 @@ describe('HaushaltEinrichtenSeite', () => {
     antwort.next();
     antwort.complete();
     await fixture.whenStable();
-    expect(komponentenLaden).toHaveBeenCalled();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/start');
-  });
-
-  it('geht bei 409 KONFLIKT (Haushalt gibt es schon) wie nach dem Einrichten weiter', async () => {
-    haushaltEinrichten.mockReturnValue(throwError(() => problem(409, 'KONFLIKT')));
-    await komponenteWaehlen('Portfolio');
-    await absenden();
-
-    expect(komponentenLaden).toHaveBeenCalled();
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/start');
-    expect(melden).not.toHaveBeenCalled();
   });
 
   it('meldet andere Fehler als Toast, die Auswahl bleibt', async () => {

@@ -114,7 +114,10 @@ always does this, on :4302).
   `/login?returnUrl=…&grund=sitzung` (info box, no toast), with unsaved input the page stays and a dialog with
   fixed email and password logs in again (no time limit, page behind blurred and inert, input kept in memory).
   Tabs sync via `BroadcastChannel`. `fehlerMelden()` ignores `NICHT_ANGEMELDET`.
-- Booked components: `AuthService` loads them with the user from the household (`GET /api/haushalt`, ADR 0034). The
+- Booked components: `HaushaltZustand` (`core/haushalt/haushalt-zustand.ts`) holds them; `AuthService` (only user,
+  login/logout, registration, password policy, session) loads them with the user from the household
+  (`GET /api/haushalt`, ADR 0034) and resets them with it; `HaushaltZustand` does not know `AuthService`,
+  `HaushaltService` stays the stateless HTTP access. The
   navigation links booked, available areas only; switched off and not yet available ones (`verfuegbar` in
   `core/komponenten`) stay without a link; not yet available ones always show „Demnächst verfügbar“ and their
   placeholder tile on the start page, booked or not (only available ones count as „Ausgeschaltet“); `bereichGuard` sends everything else to `/start`. A failed load keeps the
@@ -123,13 +126,14 @@ always does this, on :4302).
   steps, `/registrierung` (account only) and `/haushalt-einrichten` (currency and components, `POST /api/haushalt`,
   login frame, no shell, no session clock); `haushaltGuard` (shell) and `abgemeldetGuard` send to step 2,
   `ohneHaushaltGuard` sends step 2 to `/start` once a household exists; the user menu hides "Einstellungen" without one.
-  403 `KEIN_ZUGRIFF` reloads them in `authInterceptor` and goes to `/start`. `/einstellungen/komponenten` loads the
+  403 `KEIN_ZUGRIFF` reloads them in `authInterceptor` and goes to `/start` (once, shared by parallel 403s).
+  Step 2 posts via `HaushaltZustand.einrichten()`, which takes the components from the answer (409 `KONFLIKT`: loads). `/einstellungen/komponenten` loads the
   household itself via `HaushaltService` (with its `version`, shared with the currency); every switch saves at once via
   `PUT /api/haushalt/komponenten` (no save button, not an unsaved form), feedback as a toast with the short name
   (`kurz`). While a `PUT` runs no switch takes input (`aria-disabled`, only the clicked one dimmed); on an error the
   switch flips back; the last switched-on one is locked with a hint. 409 `KONFLIKT`: reload, info box above the list
   (the one exception to the 409 rule in Conventions). Every response (load, save, reload after 409) goes to
-  `komponentenUebernehmen()` so navigation and start page follow without a request; leaving the page does not cancel the
+  `HaushaltZustand.uebernehmen()` so navigation and start page follow without a request; leaving the page does not cancel the
   `PUT`.
 - System status: `systemstatusBeobachten()` (injection context) polls `/actuator/health/systemstatus` every
   30 s. No answer within 5 s (e.g. while the DB check waits for the pool) → all three services count as
@@ -243,7 +247,7 @@ Details in `docs/entwicklung.md`, section "Konventionen". ADRs are in the backen
   `details/`, `formular/`), no file over 400 lines without blank and comment lines (specs exempt; `npm run lint`
   checks it); checklist in `docs/entwicklung.md` "Fachbereich anlegen".
   Services hold no business data (ADR 0018): pages load it when opened and reload after changes, so nothing is
-  left for the next user after logout. Exempt: session data in `AuthService`, the system status and the
+  left for the next user after logout. Exempt: session data in `AuthService` and `HaushaltZustand`, the system status and the
   notification centre (`sessionStorage` of the tab, cleared on logout).
 - No import cycles under `src/app` (`scripts/zyklen-pruefen.mjs` in `npm run lint`; `import type` does not count):
   move pure functions without DI into their own file, as `core/fehler/fehler-text.ts`. Promises nobody awaits are
@@ -256,7 +260,7 @@ Details in `docs/entwicklung.md`, section "Konventionen". ADRs are in the backen
 
 ## Tests
 
-- Unit tests mock `AuthService`/`SystemstatusService` via `useValue`; HTTP via `provideHttpClientTesting`.
+- Unit tests mock `AuthService`/`HaushaltZustand`/`SystemstatusService` via `useValue`; HTTP via `provideHttpClientTesting`.
 - E2E: extend `backendSimulieren()` for new endpoints instead of needing a running backend. Every simulated JSON
   response names its type: `antwort<Typ>(route, …)` and `problem(route, status, code)` from `e2e/antwort.ts` (`code`
   is `Fehlercode`, derived from the OpenAPI), so `npm run e2e:typen` fails when the API changes.

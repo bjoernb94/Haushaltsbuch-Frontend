@@ -14,6 +14,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { Sitzung } from '../../core/sitzung/sitzung';
 import { HERKUNFT, herkunftAus } from '../herkunft/herkunft';
 import { initialen } from './initialen';
@@ -69,7 +70,7 @@ export class Nutzermenue {
   private readonly hintergrund = viewChild<ElementRef<HTMLButtonElement>>('hintergrund');
 
   protected readonly nutzer = this.auth.nutzer;
-  protected readonly ohneHaushalt = this.auth.ohneHaushalt;
+  protected readonly ohneHaushalt = inject(HaushaltZustand).ohneHaushalt;
   /** Offen oder zu; die Kopfzeile hebt sich bis 900 px, solange es offen ist. */
   readonly offen = model(false);
 

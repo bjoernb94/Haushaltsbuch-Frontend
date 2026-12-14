@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ProfilAntwort } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
+import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { Aktionen, Seitenaktionen } from '../seitenaktionen/seitenaktionen';
 import { kopfAusrichten, Kopfzeile } from './kopfzeile';
 
@@ -20,8 +21,9 @@ describe('Kopfzeile', () => {
         provideRouter([]),
         {
           provide: AuthService,
-          useValue: { nutzer, angemeldet: computed(() => !!nutzer()), ohneHaushalt: signal(false) },
+          useValue: { nutzer, angemeldet: computed(() => !!nutzer()) },
         },
+        { provide: HaushaltZustand, useValue: { ohneHaushalt: signal(false) } },
       ],
     }).compileComponents();
   });

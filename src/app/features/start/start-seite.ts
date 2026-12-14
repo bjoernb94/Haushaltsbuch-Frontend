@@ -10,6 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Komponente, Waehrung } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
+import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { HaushaltService } from '../../core/haushalt/haushalt.service';
 import { istVerfuegbar } from '../../core/komponenten/komponente';
 import { BetragPipe } from '../../shared/format/betrag.pipe';
@@ -31,6 +32,7 @@ import { VertragKachel } from './vertrag-kachel/vertrag-kachel';
 })
 export class StartSeite {
   private readonly auth = inject(AuthService);
+  private readonly haushalt = inject(HaushaltZustand);
 
   protected readonly vorname = computed(() => this.auth.nutzer()?.vorname);
 
@@ -56,9 +58,9 @@ export class StartSeite {
 
   /** Ohne geladene Komponenten keine Kachel: Die Shell zeigt dann einen Hinweis. */
   protected zeigen(komponente: Komponente): boolean {
-    if (this.auth.komponentenFehler()) {
+    if (this.haushalt.komponentenFehler()) {
       return false;
     }
-    return !istVerfuegbar(komponente) || this.auth.komponenten().includes(komponente);
+    return !istVerfuegbar(komponente) || this.haushalt.komponenten().includes(komponente);
   }
 }
