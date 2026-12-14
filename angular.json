@@ -96,6 +96,12 @@
               "watch": false,
               "coverage": true,
               "coverageReporters": ["text-summary", "json-summary", "html"],
+              "coverageThresholds": {
+                "statements": 97,
+                "branches": 96,
+                "functions": 95,
+                "lines": 98
+              },
               "reporters": ["default", ["junit", { "outputFile": "junit/unit.xml" }]]
             }
           }

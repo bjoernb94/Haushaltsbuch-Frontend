@@ -371,9 +371,19 @@ neuer Job gehört aber in `needs` von „CI ok“.
 
 Die Testergebnisse stehen im PR als eigene Checks („Ergebnisse Unit-Tests“, „Ergebnisse E2E …“ je
 Teil, „Ergebnisse Container-Image“) und im Summary des jeweiligen Jobs, auch bei grünem Build. Die
-Abdeckung der Unit-Tests steht im Check und im Job-Summary, ohne Mindestwert; den HTML-Bericht lädt
-die CI immer als Artefakt `abdeckung` hoch. Alle Tests schreiben JUnit nach `junit/`. Die
-Playwright-Berichte lädt die CI nur bei Fehlern hoch.
+Abdeckung der Unit-Tests steht im Check und im Job-Summary; den HTML-Bericht lädt die CI immer als
+Artefakt `abdeckung` hoch. Alle Tests schreiben JUnit nach `junit/`. Die Playwright-Berichte lädt die
+CI nur bei Fehlern hoch.
+
+`npm run test:ci` scheitert, wenn die Abdeckung insgesamt unter die Mindestwerte fällt
+(`coverageThresholds` in der Konfiguration `ci` des Test-Builders in `angular.json`, für Anweisungen,
+Zweige, Funktionen und Zeilen; nicht je Datei). Sie liegen je 1 Prozentpunkt unter dem gemessenen
+Stand, abgerundet (#109). Steigt die Abdeckung deutlich, die Werte nach derselben Regel nachziehen;
+gesenkt werden sie nur mit Begründung im PR. Keine Datei soll mehr als 2 ungetestete Zweige haben:
+eine Lücke bekommt einen Test, oder der unnötige Zweig fällt weg. Ein Zweig, der nur den Typ
+eingrenzt oder vor einem Zustand schützt, den die Oberfläche nicht erreicht (z. B. `close` eines
+Dialogs nach dem Zerstören), darf ungetestet bleiben. Einen eigenen Unit-Test bekommt nur, was eigene
+Logik hat (etwa Tastaturbedienung, Dialoge, Guards); reine Darstellung ist über die Eltern abgedeckt.
 
 ## API-Typen
 
