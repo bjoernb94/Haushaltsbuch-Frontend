@@ -276,7 +276,8 @@ describe('VertraegeSeite', () => {
 
   afterEach(() => TestBed.inject(UngespeicherteEingaben).melden(false));
 
-  async function seite(url = '/vertraege') {
+  /** {@code warten}: Ohne Antwort hält die Resource eine offene Aufgabe, {@code whenStable()} käme nie zurück. */
+  async function seite(url = '/vertraege', warten = true) {
     const harness = await RouterTestingHarness.create(url);
     const fixture = harness.fixture;
     const element = harness.routeNativeElement as HTMLElement;
@@ -285,7 +286,9 @@ describe('VertraegeSeite', () => {
       await naechsteRunde();
       await fixture.whenStable();
     };
-    await stabil();
+    if (warten) {
+      await stabil();
+    }
     /** Öffnet den Info-Knopf, liest die Sätze der Blase und schließt ihn wieder; ohne Knopf null. */
     const info = async (beschriftung: string) => {
       const knopf = element.querySelector<HTMLButtonElement>(
@@ -500,7 +503,8 @@ describe('VertraegeSeite', () => {
 
     it('zeigt den Ladezustand', async () => {
       auflisten.mockReturnValue(NEVER);
-      expect(text((await seite()).element.querySelector('[role="status"]'))).toBe('Wird geladen …');
+      const { element } = await seite('/vertraege', false);
+      expect(text(element.querySelector('[role="status"]'))).toBe('Wird geladen …');
     });
 
     it.each([
@@ -536,8 +540,13 @@ describe('VertraegeSeite', () => {
       const { instanz, element, stabil } = await seite();
       auflisten.mockReturnValueOnce(langsam).mockReturnValueOnce(of([BEENDET]));
       instanz().laden();
+      await naechsteRunde();
+      expect(langsam.observed).toBe(true);
+      // Die bisherigen Zeilen bleiben stehen, solange neu geladen wird.
+      expect(zeilen(element)).toHaveLength(3);
       instanz().laden();
       await stabil();
+      expect(langsam.observed).toBe(false);
       langsam.next([JAEHRLICH, PFLICHT]);
       langsam.complete();
       await stabil();

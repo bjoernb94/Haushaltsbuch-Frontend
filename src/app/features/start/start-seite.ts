@@ -2,17 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   effect,
   inject,
   LOCALE_ID,
   PendingTasks,
-  signal,
   untracked,
 } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Komponente, Waehrung } from '../../core/api/api';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
+import { Komponente } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
 import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { HaushaltService } from '../../core/haushalt/haushalt.service';
@@ -20,6 +19,7 @@ import { istVerfuegbar } from '../../core/komponenten/komponente';
 import { HinweisBox } from '../../shared/hinweis-box/hinweis-box';
 import { Kachel } from '../../shared/kachel/kachel';
 import { seitenaktionenMelden } from '../../shared/seitenaktionen/seitenaktionen';
+import { geladen } from '../../shared/zustaende/ladezustand';
 import { KachelLadung } from './kachel-ladung';
 import { KACHELN } from './kacheln';
 
@@ -52,7 +52,11 @@ export class StartSeite {
    * Währung des Haushalts für die Beispielbeträge der Platzhalter-Kacheln. Reine Beispielwerte ohne fachliche
    * Bedeutung, daher ohne Lade- und Fehlerzustand: bis zur Antwort und ohne Antwort Euro.
    */
-  protected readonly waehrung = signal<Waehrung>('EUR');
+  private readonly haushalte = inject(HaushaltService);
+  private readonly haushaltswaehrung = geladen(
+    rxResource({ stream: () => this.haushalte.lesen().pipe(map(({ waehrung }) => waehrung)) }),
+  );
+  protected readonly waehrung = computed(() => this.haushaltswaehrung() ?? 'EUR');
 
   private readonly ladungen = KACHELN.map(
     (eintrag) => new KachelLadung(eintrag, inject(PendingTasks)),
@@ -68,10 +72,6 @@ export class StartSeite {
       untracked(() => kacheln.forEach((kachel) => kachel.laden()));
     });
     seitenaktionenMelden(() => ({ titel: 'Übersicht' }));
-    inject(HaushaltService)
-      .lesen()
-      .pipe(takeUntilDestroyed(inject(DestroyRef)))
-      .subscribe({ next: ({ waehrung }) => this.waehrung.set(waehrung), error: () => undefined });
   }
 
   /** Ohne geladene Komponenten keine Kachel: Die Shell zeigt dann einen Hinweis. */

@@ -9,14 +9,14 @@ import {
   inject,
   Injector,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Feldfehler, HaushaltAntwort, Waehrung } from '../../../core/api/api';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
-import { fehlerGrund } from '../../../core/fehler/fehler-text';
 import { problemCode } from '../../../core/fehler/problem';
 import { HaushaltService } from '../../../core/haushalt/haushalt.service';
 import { anfragePruefen } from '../../../core/pruefung/pruefung';
@@ -30,6 +30,7 @@ import {
   nachDemKlick,
 } from '../../../shared/formular/formularfehler';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
+import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import { zurueckZuEinstellungen } from '../unterseite';
 
 /** Titel des Fehler-Toasts; die Auswahl bleibt stehen. */
@@ -64,11 +65,15 @@ export class WaehrungSeite {
 
   protected readonly waehrungen = WAEHRUNGEN;
 
-  protected readonly zustand = signal<'laedt' | 'fehler' | 'da'>('laedt');
-  /** Grund des Ladefehlers ({@code fehlerGrund()}). */
-  protected readonly ladefehler = signal('');
+  /** Lädt beim Öffnen und nach 409; nach dem Speichern steht dort die Antwort ({@code set()}). */
+  private readonly ladung = rxResource({ stream: () => this.service.lesen() });
+  /** Beim Neuladen (nach 409) verschwindet das Formular bis zur Antwort. */
+  protected readonly zustand = computed<'laedt' | 'fehler' | 'da'>(() =>
+    this.ladung.isLoading() ? 'laedt' : this.ladung.error() ? 'fehler' : 'da',
+  );
+  protected readonly ladefehler = ladefehler(this.ladung);
   /** Der gespeicherte Stand samt {@code version}. */
-  private readonly gespeichert = signal<HaushaltAntwort | null>(null);
+  private readonly gespeichert = geladen(this.ladung);
 
   protected readonly auswahl = new FormControl<Waehrung>('EUR', { nonNullable: true });
   private readonly gewaehlt = toSignal(this.auswahl.valueChanges, {
@@ -106,24 +111,17 @@ export class WaehrungSeite {
       .subscribe(() => this.fehler.geaendert('waehrung'));
     effect(() => this.ungespeichert.melden(this.geaendert()));
     this.destroyRef.onDestroy(() => this.ungespeichert.melden(false));
-    this.laden();
+    // Jeder neue Stand (geladen oder gespeichert) ersetzt die Auswahl.
+    effect(() => {
+      const antwort = this.gespeichert();
+      if (antwort) {
+        untracked(() => this.uebernehmen(antwort));
+      }
+    });
   }
 
   protected laden(): void {
-    this.zustand.set('laedt');
-    this.service
-      .lesen()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (antwort) => {
-          this.uebernehmen(antwort);
-          this.zustand.set('da');
-        },
-        error: (error: unknown) => {
-          this.ladefehler.set(fehlerGrund(error));
-          this.zustand.set('fehler');
-        },
-      });
+    this.ladung.reload();
   }
 
   protected fehlerText(): string | null {
@@ -151,7 +149,7 @@ export class WaehrungSeite {
     this.service.waehrungAendern({ waehrung, version: gespeichert.version }).subscribe({
       next: (antwort) => {
         this.sendet.set(false);
-        this.uebernehmen(antwort);
+        this.ladung.set(antwort);
         this.benachrichtigungen.melden({
           art: 'erfolg',
           titel: `Währung auf ${antwort.waehrung} geändert.`,
@@ -179,7 +177,6 @@ export class WaehrungSeite {
   }
 
   private uebernehmen(antwort: HaushaltAntwort): void {
-    this.gespeichert.set(antwort);
     this.auswahl.setValue(antwort.waehrung);
     this.fehler.entfernen(['waehrung']);
   }

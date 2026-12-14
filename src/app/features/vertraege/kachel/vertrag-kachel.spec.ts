@@ -63,9 +63,14 @@ describe('VertragKachel', () => {
     }).compileComponents();
   });
 
-  async function kachel() {
+  /** {@code warten}: Ohne Antwort hält die Resource eine offene Aufgabe, {@code whenStable()} käme nie zurück. */
+  async function kachel(warten = true) {
     const fixture = TestBed.createComponent(VertragKachel);
-    await fixture.whenStable();
+    if (warten) {
+      await fixture.whenStable();
+    } else {
+      fixture.detectChanges();
+    }
     return { fixture, element: fixture.nativeElement as HTMLElement };
   }
 
@@ -162,7 +167,9 @@ describe('VertragKachel', () => {
 
   it('zeigt den Ladezustand', async () => {
     uebersicht.mockReturnValue(NEVER);
-    expect(text((await kachel()).element.querySelector('[role="status"]'))).toBe('Wird geladen …');
+    expect(text((await kachel(false)).element.querySelector('[role="status"]'))).toBe(
+      'Wird geladen …',
+    );
   });
 
   it('bietet nach einem Fehler einen neuen Versuch an', async () => {

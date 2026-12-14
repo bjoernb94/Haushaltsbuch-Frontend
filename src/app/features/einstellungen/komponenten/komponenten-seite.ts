@@ -2,20 +2,22 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
+  effect,
   inject,
+  linkedSignal,
   signal,
+  untracked,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { HaushaltAntwort, Komponente } from '../../../core/api/api';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { Komponente } from '../../../core/api/api';
 import { HaushaltZustand } from '../../../core/haushalt/haushalt-zustand';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
-import { fehlerGrund } from '../../../core/fehler/fehler-text';
 import { problemCode } from '../../../core/fehler/problem';
 import { HaushaltService } from '../../../core/haushalt/haushalt.service';
 import { KOMPONENTEN } from '../../../core/komponenten/komponente';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
+import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import { zurueckZuEinstellungen } from '../unterseite';
 
 type Eintrag = (typeof KOMPONENTEN)[number];
@@ -38,17 +40,25 @@ export class KomponentenSeite {
   private readonly service = inject(HaushaltService);
   private readonly haushaltZustand = inject(HaushaltZustand);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
-  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly komponenten = KOMPONENTEN;
 
-  protected readonly zustand = signal<'laedt' | 'fehler' | 'da'>('laedt');
-  /** Grund des Ladefehlers ({@code fehlerGrund()}). */
-  protected readonly ladefehler = signal('');
+  /** Lädt beim Öffnen und nach 409; nach dem Speichern steht dort die Antwort ({@code set()}). */
+  private readonly ladung = rxResource({ stream: () => this.service.lesen() });
   /** Der gespeicherte Stand samt {@code version}. */
-  private readonly gespeichert = signal<HaushaltAntwort | null>(null);
+  private readonly gespeichert = geladen(this.ladung);
+  /**
+   * Einmal geladen bleibt die Liste stehen: auch während des Neuladens nach 409 und wenn es scheitert (dann gilt
+   * weiter der bisherige Stand, der Hinweis zum Konflikt steht schon).
+   */
+  protected readonly zustand = computed<'laedt' | 'fehler' | 'da'>(() =>
+    this.gespeichert() ? 'da' : this.ladefehler() ? 'fehler' : 'laedt',
+  );
+  protected readonly ladefehler = ladefehler(this.ladung);
   /** Was die Schalter zeigen: der gespeicherte Stand, während einer Anfrage schon mit der Änderung. */
-  protected readonly auswahl = signal<ReadonlySet<Komponente>>(new Set());
+  protected readonly auswahl = linkedSignal<ReadonlySet<Komponente>>(
+    () => new Set(this.gespeichert()?.komponenten),
+  );
   /** Die Komponente, deren Änderung gerade gespeichert wird; solange nimmt kein Schalter Eingaben an. */
   protected readonly speichert = signal<Komponente | null>(null);
   protected readonly konflikt = signal(false);
@@ -57,24 +67,17 @@ export class KomponentenSeite {
 
   constructor() {
     zurueckZuEinstellungen('Komponenten');
-    this.laden();
+    // Jeder geladene Stand geht an HaushaltZustand, damit Hauptmenü und Startseite ohne Anfrage nachziehen.
+    effect(() => {
+      const antwort = this.ladung.status() === 'resolved' ? this.ladung.value() : undefined;
+      if (antwort) {
+        untracked(() => this.haushaltZustand.uebernehmen(antwort.komponenten));
+      }
+    });
   }
 
   protected laden(): void {
-    this.zustand.set('laedt');
-    this.service
-      .lesen()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (antwort) => {
-          this.uebernehmen(antwort);
-          this.zustand.set('da');
-        },
-        error: (error: unknown) => {
-          this.ladefehler.set(fehlerGrund(error));
-          this.zustand.set('fehler');
-        },
-      });
+    this.ladung.reload();
   }
 
   /** Die letzte eingeschaltete Komponente lässt sich nicht ausschalten. */
@@ -103,7 +106,9 @@ export class KomponentenSeite {
     this.service.komponentenAendern({ komponenten, version: gespeichert.version }).subscribe({
       next: (antwort) => {
         this.speichert.set(null);
-        this.uebernehmen(antwort);
+        // Auch nach dem Verlassen der Seite; die Resource nimmt dann nichts mehr an.
+        this.haushaltZustand.uebernehmen(antwort.komponenten);
+        this.ladung.set(antwort);
         this.benachrichtigungen.melden(
           an
             ? {
@@ -130,10 +135,7 @@ export class KomponentenSeite {
       // Geändert wurde anderswo (anderer Tab), die eigene Version stammt aus der letzten Antwort (ADR 0034). Der neue
       // Stand ersetzt die eigene Auswahl; Hauptmenü und Startseite ziehen mit ihm nach.
       this.konflikt.set(true);
-      this.service
-        .lesen()
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({ next: (antwort) => this.uebernehmen(antwort), error: () => undefined });
+      this.laden();
       return;
     }
     fehlerMelden(
@@ -141,11 +143,5 @@ export class KomponentenSeite {
       `${eintrag.kurz} konnte nicht ${an ? 'eingeschaltet' : 'ausgeschaltet'} werden.`,
       error,
     );
-  }
-
-  private uebernehmen(antwort: HaushaltAntwort): void {
-    this.gespeichert.set(antwort);
-    this.auswahl.set(new Set(antwort.komponenten));
-    this.haushaltZustand.uebernehmen(antwort.komponenten);
   }
 }
