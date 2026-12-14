@@ -12,6 +12,7 @@ that way. Running the image and `instanz.json`: `docs/betrieb.md`; behaviour, te
 ```bash
 npm start              # dev server on :4200, proxies the same paths as nginx to :8080 (proxy.conf.json)
 npm run build          # production build (budgets: initial 500 kB warning)
+npm run build:pruefen  # production build as in CI and npm run pruefen: any WARNING (e.g. a budget) fails it
 npm run lint           # import cycles under src/app (scripts/zyklen-pruefen.mjs), then ESLint incl. angular-eslint
                        # template + accessibility rules, max-lines and no-floating/misused-promises (typed)
 npm run format:check   # Prettier; npm run format to fix (ng add/generate may reformat angular.json)
@@ -42,7 +43,7 @@ always does this, on :4302).
 ## Git workflow
 
 - Never commit to `main` directly. Every change goes on its own branch and reaches `main` via pull request
-  (CI must be green). Branch names: `feature/<kurzname>`, `fix/<kurzname>`, `docs/<kurzname>`, `chore/<kurzname>`,
+  (CI must be green; the only required check is "CI ok" in `build.yml`, so a new job goes into its `needs`). Branch names: `feature/<kurzname>`, `fix/<kurzname>`, `docs/<kurzname>`, `chore/<kurzname>`,
   prefixed with the issue number if there is one (e.g. `feature/12-haushalt`). Link the issue in the PR with
   `Closes #<n>`.
 - Before starting work, create the branch from an up-to-date `main` if you are still on `main`.

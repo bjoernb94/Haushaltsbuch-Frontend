@@ -87,12 +87,14 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Der Download der Systempakete hängt manchmal; dann lieber schnell neu starten.
-      - run: npx playwright install --with-deps chromium firefox
-        timeout-minutes: 5
       # Podman, denn nur Podman liest .containerignore. Veröffentlicht wird genau das geprüfte Image.
       - run: npm run image
-      - run: npm run image:pruefen
+      # Wie in build.yml: Die Tests laufen im Playwright-Image, so installiert der Job keine Systempakete per
+      # apt (die hängen manchmal). Dessen Version muss genau zu Playwright im Lockfile passen.
+      - name: Image prüfen
+        run: |
+          version=$(jq -er '.packages["node_modules/playwright-core"].version' package-lock.json)
+          PLAYWRIGHT_IMAGE="mcr.microsoft.com/playwright:v$version-noble" npm run image:pruefen
       - name: Image veröffentlichen
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}

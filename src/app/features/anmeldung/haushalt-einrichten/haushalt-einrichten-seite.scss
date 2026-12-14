@@ -23,28 +23,6 @@
   }
 }
 
-// „Abmelden“ ist eine Handlung, kein Ziel: ein Knopf, der wie die Links daneben aussieht.
-.link {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 700;
-  color: var(--app-gruen);
-  text-decoration: underline;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--app-gruen-dunkel);
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--app-gruen-fokus-rand);
-    outline-offset: 2px;
-    border-radius: $radius-klein;
-  }
-}
-
 .komponenten {
   margin: 0;
   padding: 0;

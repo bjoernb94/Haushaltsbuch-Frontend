@@ -1,4 +1,5 @@
 @use 'app/shared/formular/formular';
+@use 'masse' as *;
 
 html {
   height: 100%;
@@ -98,6 +99,29 @@ a {
 
   &:hover {
     color: var(--app-gruen-dunkel);
+  }
+}
+
+// Eine Handlung statt eines Ziels (z. B. „Abmelden“ unter „Haushalt einrichten“): ein Knopf, der wie ein Link
+// im Text aussieht.
+.link-knopf {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--app-gruen);
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--app-gruen-dunkel);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--app-gruen-fokus-rand);
+    outline-offset: 2px;
+    border-radius: $radius-klein;
   }
 }
 
