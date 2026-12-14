@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { Komponente } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
+import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { HaushaltService } from '../../core/haushalt/haushalt.service';
 import { VertragService } from '../vertraege/vertrag.service';
 import { Seitenaktionen } from '../../shared/seitenaktionen/seitenaktionen';
@@ -49,10 +50,9 @@ describe('StartSeite', () => {
           provide: AuthService,
           useValue: {
             nutzer: signal({ vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' }),
-            komponenten,
-            komponentenFehler,
           },
         },
+        { provide: HaushaltZustand, useValue: { komponenten, komponentenFehler } },
       ],
     }).compileComponents();
   });

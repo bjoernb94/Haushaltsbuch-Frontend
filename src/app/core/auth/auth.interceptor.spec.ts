@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { Benachrichtigungen } from '../benachrichtigungen/benachrichtigungen';
 import { OHNE_ANMELDE_UMLEITUNG } from './auth-context';
 import { authInterceptor } from './auth.interceptor';
+import { HaushaltZustand } from '../haushalt/haushalt-zustand';
 import { HAUSHALT_URL } from '../haushalt/haushalt.service';
 import { AuthService } from './auth.service';
 import { Sitzung } from '../sitzung/sitzung';
@@ -118,8 +119,29 @@ describe('authInterceptor', () => {
         .expectOne(HAUSHALT_URL)
         .flush({ waehrung: 'EUR', komponenten: ['PORTFOLIO'], version: 0 });
 
-      expect(TestBed.inject(AuthService).komponenten()).toEqual(['PORTFOLIO']);
+      expect(TestBed.inject(HaushaltZustand).komponenten()).toEqual(['PORTFOLIO']);
       expect(zurStartseite).toHaveBeenCalledWith('/start');
+    });
+
+    it('lädt bei mehreren gleichzeitigen KEIN_ZUGRIFF nur einmal und navigiert einmal', () => {
+      const { body, optionen } = verboten('KEIN_ZUGRIFF');
+      http.get('/api/vertraege').subscribe({ error: () => undefined });
+      http.get('/api/vertraege/uebersicht').subscribe({ error: () => undefined });
+      backend.expectOne('/api/vertraege').flush(body, optionen);
+      backend.expectOne('/api/vertraege/uebersicht').flush(body, optionen);
+
+      backend
+        .expectOne(HAUSHALT_URL)
+        .flush({ waehrung: 'EUR', komponenten: ['PORTFOLIO'], version: 0 });
+      expect(zurStartseite).toHaveBeenCalledOnce();
+
+      // Ein späteres 403 lädt wieder.
+      http.get('/api/vertraege').subscribe({ error: () => undefined });
+      backend.expectOne('/api/vertraege').flush(body, optionen);
+      backend
+        .expectOne(HAUSHALT_URL)
+        .flush({ waehrung: 'EUR', komponenten: ['PORTFOLIO'], version: 0 });
+      expect(zurStartseite).toHaveBeenCalledTimes(2);
     });
 
     it('lässt CSRF_TOKEN_UNGUELTIG unberührt', () => {
@@ -132,7 +154,7 @@ describe('authInterceptor', () => {
     });
 
     it('lädt nicht in einer Schleife, wenn der Komponentenabruf selbst 403 liefert', () => {
-      TestBed.inject(AuthService).komponentenLaden().subscribe();
+      TestBed.inject(HaushaltZustand).laden().subscribe();
       const { body, optionen } = verboten('KEIN_ZUGRIFF');
       backend.expectOne(HAUSHALT_URL).flush(body, optionen);
 

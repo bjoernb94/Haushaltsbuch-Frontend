@@ -26,6 +26,17 @@ describe('HaushaltService', () => {
     expect(gelesen).toEqual(antwort);
   });
 
+  it('richtet den Haushalt per POST ein und liefert ihn', () => {
+    let eingerichtet: unknown;
+    service
+      .einrichten({ waehrung: 'EUR', komponenten: ['PORTFOLIO'] })
+      .subscribe((a) => (eingerichtet = a));
+    const req = http.expectOne({ url: '/api/haushalt', method: 'POST' });
+    expect(req.request.body).toEqual({ waehrung: 'EUR', komponenten: ['PORTFOLIO'] });
+    req.flush(antwort, { status: 201, statusText: 'Created' });
+    expect(eingerichtet).toEqual(antwort);
+  });
+
   it('ändert Währung und Komponenten je mit eigenem PUT und liefert den ganzen Haushalt', () => {
     let geaendert: unknown;
     service.waehrungAendern({ waehrung: 'CHF', version: 2 }).subscribe();

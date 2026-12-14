@@ -14,7 +14,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Komponente } from '../../core/api/api';
-import { AuthService } from '../../core/auth/auth.service';
+import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { istVerfuegbar, KOMPONENTE_ICON } from '../../core/komponenten/komponente';
 import { Logo } from '../../shared/logo/logo';
 import { EINSTELLUNGEN, einstellungenStateBeobachten } from '../../shared/nutzermenue/nutzermenue';
@@ -100,7 +100,7 @@ type Inaktiv = 'Ausgeschaltet' | 'Demnächst verfügbar';
   styleUrl: './hauptmenue.scss',
 })
 export class Hauptmenue {
-  private readonly auth = inject(AuthService);
+  private readonly haushalt = inject(HaushaltZustand);
   private readonly router = inject(Router);
   private readonly alleBereiche = inject(HAUPTMENUE_BEREICHE);
 
@@ -115,7 +115,7 @@ export class Hauptmenue {
 
   /** Ohne geladene Komponenten keine Bereiche: Die Shell zeigt dann einen Hinweis. */
   protected readonly bereiche = computed(() => {
-    if (this.auth.komponentenFehler()) {
+    if (this.haushalt.komponentenFehler()) {
       return [];
     }
     const mitMehr = this.alleBereiche.length + 1 > TABS;
@@ -189,6 +189,6 @@ export class Hauptmenue {
     if (!istVerfuegbar(komponente)) {
       return 'Demnächst verfügbar';
     }
-    return this.auth.komponenten().includes(komponente) ? null : 'Ausgeschaltet';
+    return this.haushalt.komponenten().includes(komponente) ? null : 'Ausgeschaltet';
   }
 }

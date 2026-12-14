@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { HAUSHALT_EINRICHTEN } from '../core/auth/auth.guards';
-import { AuthService } from '../core/auth/auth.service';
+import { HaushaltZustand } from '../core/haushalt/haushalt-zustand';
 import { Sitzung } from '../core/sitzung/sitzung';
 import { Fusszeile } from '../shared/fusszeile/fusszeile';
 import { HinweisBox } from '../shared/hinweis-box/hinweis-box';
@@ -38,9 +38,9 @@ import { SitzungWarnung } from './sitzung/sitzung-warnung';
   styleUrl: './shell.scss',
 })
 export class Shell {
-  private readonly auth = inject(AuthService);
+  private readonly haushalt = inject(HaushaltZustand);
 
-  protected readonly komponentenFehler = this.auth.komponentenFehlerGrund;
+  protected readonly komponentenFehler = this.haushalt.komponentenFehlerGrund;
   protected readonly aktionen = inject(Seitenaktionen).aktionen;
 
   constructor() {
@@ -48,13 +48,13 @@ export class Shell {
 
     const router = inject(Router);
     effect(() => {
-      if (this.auth.ohneHaushalt()) {
+      if (this.haushalt.ohneHaushalt()) {
         void router.navigateByUrl(HAUSHALT_EINRICHTEN);
       }
     });
   }
 
   protected komponentenLaden(): void {
-    this.auth.komponentenLaden().subscribe();
+    this.haushalt.laden().subscribe();
   }
 }

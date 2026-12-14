@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { Instanzangaben, Instanzstand, InstanzService } from '../../core/instanz/instanz.service';
 import { SystemstatusService } from '../../core/systemstatus/systemstatus.service';
 import { Stand, VersionService } from '../../core/version/version.service';
@@ -45,9 +46,9 @@ describe('Impressum und Datenschutz', () => {
             angemeldet,
             sitzungPruefen,
             nutzer: signal(null),
-            ohneHaushalt: signal(false),
           },
         },
+        { provide: HaushaltZustand, useValue: { ohneHaushalt: signal(false) } },
         { provide: InstanzService, useValue: { stand, laden: instanzLaden } },
         {
           provide: SystemstatusService,

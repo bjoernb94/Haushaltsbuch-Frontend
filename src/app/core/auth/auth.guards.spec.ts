@@ -8,6 +8,7 @@ import {
 } from '@angular/router';
 import { firstValueFrom, Observable, of } from 'rxjs';
 import { Komponente } from '../api/api';
+import { HaushaltZustand } from '../haushalt/haushalt-zustand';
 import {
   abgemeldetGuard,
   angemeldetGuard,
@@ -31,13 +32,13 @@ describe('Auth-Guards', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        { provide: AuthService, useValue: { sitzungPruefen: () => of(angemeldet) } },
         {
-          provide: AuthService,
+          provide: HaushaltZustand,
           useValue: {
-            sitzungPruefen: () => of(angemeldet),
             ohneHaushalt: () => angemeldet && ohneHaushalt,
             komponentenFehler: () => komponentenFehler,
-            komponentenLaden,
+            laden: komponentenLaden,
           },
         },
       ],
@@ -131,11 +132,11 @@ describe('bereichGuard', () => {
       providers: [
         provideRouter([]),
         {
-          provide: AuthService,
+          provide: HaushaltZustand,
           useValue: {
             komponenten: () => gebucht,
             komponentenFehler: () => fehler,
-            komponentenLaden,
+            laden: komponentenLaden,
           },
         },
       ],

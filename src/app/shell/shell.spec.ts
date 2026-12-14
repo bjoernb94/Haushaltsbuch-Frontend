@@ -5,6 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { Komponente } from '../core/api/api';
 import { AuthService } from '../core/auth/auth.service';
+import { HaushaltZustand } from '../core/haushalt/haushalt-zustand';
 import { SystemstatusService } from '../core/systemstatus/systemstatus.service';
 import { Seitenaktionen } from '../shared/seitenaktionen/seitenaktionen';
 import { Shell } from './shell';
@@ -32,14 +33,19 @@ describe('Shell', () => {
         {
           provide: AuthService,
           useValue: {
+            nutzer: signal({ vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' }),
+            angemeldet: computed(() => true),
+          },
+        },
+        {
+          provide: HaushaltZustand,
+          useValue: {
             komponenten,
             komponentenFehler,
             komponentenFehlerGrund: computed(() =>
               komponentenFehler() ? 'Der Server ist gerade nicht erreichbar.' : null,
             ),
-            komponentenLaden,
-            nutzer: signal({ vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' }),
-            angemeldet: computed(() => true),
+            laden: komponentenLaden,
             ohneHaushalt,
           },
         },

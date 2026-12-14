@@ -13,13 +13,13 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { catchError, map, of, switchMap, throwError } from 'rxjs';
+import { map } from 'rxjs';
 import { Komponente, Waehrung } from '../../../core/api/api';
 import { STARTSEITE } from '../../../core/auth/auth.guards';
 import { AuthService } from '../../../core/auth/auth.service';
+import { HaushaltZustand } from '../../../core/haushalt/haushalt-zustand';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
-import { problemCode } from '../../../core/fehler/problem';
 import { KOMPONENTEN } from '../../../core/komponenten/komponente';
 import { Sitzung } from '../../../core/sitzung/sitzung';
 import { systemstatusBeobachten } from '../../../core/systemstatus/systemstatus.service';
@@ -61,6 +61,7 @@ const FEHLER_ALLGEMEIN = 'Dein Haushalt konnte nicht eingerichtet werden.';
 })
 export class HaushaltEinrichtenSeite {
   private readonly auth = inject(AuthService);
+  private readonly haushalt = inject(HaushaltZustand);
   private readonly sitzung = inject(Sitzung);
   private readonly router = inject(Router);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
@@ -149,16 +150,10 @@ export class HaushaltEinrichtenSeite {
     }
 
     this.sendet.set(true);
-    this.auth
-      .haushaltEinrichten(haushaltAnfrage(this.aktuelleWerte()))
-      .pipe(
-        // Den Haushalt gibt es schon (z. B. in einem anderen Tab eingerichtet): weiter wie nach dem Einrichten.
-        catchError((error: unknown) =>
-          problemCode(error) === 'KONFLIKT' ? of(undefined) : throwError(() => error),
-        ),
-        switchMap(() => this.auth.komponentenLaden()),
-        takeUntilDestroyed(this.destroyRef),
-      )
+    // Gibt es den Haushalt schon (z. B. in einem anderen Tab eingerichtet), geht es weiter wie nach dem Einrichten.
+    this.haushalt
+      .einrichten(haushaltAnfrage(this.aktuelleWerte()))
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => void this.router.navigateByUrl(STARTSEITE),
         error: (error: unknown) => {

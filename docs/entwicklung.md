@@ -25,7 +25,8 @@ Backend, die Gründe in den
 | `GET /actuator/health/systemstatus` | Erreichbarkeit von Datenbank und Anmeldeserver       |
 | `GET /actuator/health/wechselkurse` | Stand der Wechselkurse der EZB (Einstellungen)       |
 
-- `AuthService` (`core/auth`) hält den angemeldeten Nutzer als Signal. Die Guards schicken
+- `AuthService` (`core/auth`) hält den angemeldeten Nutzer als Signal, sonst nur An- und Abmelden, Registrierung,
+  Passwortrichtlinie und Sitzung. Die Guards schicken
   Abgemeldete zum Login (mit `returnUrl`) und Angemeldete von Login und Registrierung zur
   Startseite.
 - Die Registrierung hat zwei Schritte (ADR 0032 und 0034 im Backend): `/registrierung` legt nur das Konto an und meldet
@@ -33,21 +34,25 @@ Backend, die Gründe in den
   den Haushalt mit Währung und Komponenten ein. Ein Konto ohne Haushalt ist ein gültiger Zwischenzustand: Liefert `GET
 /api/haushalt` 404 `KEIN_HAUSHALT`, ist `ohneHaushalt` gesetzt (kein Ladefehler). Dann schickt `haushaltGuard` jede
   Seite der Shell und `abgemeldetGuard` Login und Registrierung zu Schritt 2, `ohneHaushaltGuard` umgekehrt Schritt 2
-  mit Haushalt zur Startseite; so landet auch ein Login dort, die `returnUrl` entfällt. Nach dem Einrichten (oder 409
-  `KONFLIKT`, den Haushalt gibt es schon) lädt die Seite die Komponenten und geht zur Startseite. Schritt 2 hat keine
+  mit Haushalt zur Startseite; so landet auch ein Login dort, die `returnUrl` entfällt. Nach dem Einrichten übernimmt
+  `HaushaltZustand.einrichten()` die Komponenten aus der Antwort (bei 409 `KONFLIKT`, den Haushalt gibt es schon,
+  lädt er sie), dann geht die Seite zur Startseite. Schritt 2 hat keine
   Uhr der Sitzung: Ein 401 führt zum Login mit Rücksprung, die Auswahl geht verloren. Das Nutzermenü (Impressum,
   Datenschutz) zeigt ohne Haushalt keine „Einstellungen“.
 - Der `authInterceptor` gibt die Restzeit der Sitzung aus jeder Antwort unter `/api/**` an `core/sitzung`
   (siehe „Ablauf der Sitzung“). Bei 401 läuft derselbe Ablauf wie bei 0. Aufrufe, bei denen 401 erwartet ist
   (Login, Statusabfrage), setzen dafür `OHNE_ANMELDE_UMLEITUNG`. Auf `/login` leitet er nicht erneut um, damit
   ein weiteres 401 die `returnUrl` nicht überschreibt.
-- `AuthService` lädt mit dem Nutzer auch die gebuchten Komponenten (aus `GET /api/haushalt`). Die Navigation verlinkt nur
+- Die gebuchten Komponenten hält `HaushaltZustand` (`core/haushalt/haushalt-zustand.ts`): `komponenten`,
+  `komponentenFehler(Grund)`, `ohneHaushalt`, `laden()`, `uebernehmen()`, `einrichten()`, `zuruecksetzen()`.
+  `AuthService` lädt sie mit dem Nutzer (`GET /api/haushalt`) und setzt sie mit ihm zurück; der Zustand kennt
+  `AuthService` nicht. `HaushaltService` bleibt der zustandslose HTTP-Zugriff. Die Navigation verlinkt nur
   gebuchte, verfügbare Bereiche; ausgeschaltete stehen ausgegraut als „Ausgeschaltet“ ohne Link da. Noch nicht
   verfügbare bleiben „Demnächst verfügbar“ (Menü) und zeigen ihre Platzhalter-Kachel (Startseite), auch wenn sie
   ausgeschaltet sind. `bereichGuard` leitet alles
   andere zur Startseite um. Scheitert das Laden, zeigt die Shell einen Hinweis mit „Erneut
   versuchen“. Bei 403 `KEIN_ZUGRIFF` lädt der `authInterceptor` die Komponenten neu und geht zur
-  Startseite.
+  Startseite; scheitern mehrere Anfragen gleichzeitig, teilen sie sich ein Neuladen und eine Navigation.
 - CSRF: Angular schickt den Header `X-XSRF-TOKEN` aus dem Cookie `XSRF-TOKEN` mit (nur bei
   relativen URLs, deshalb laufen alle Aufrufe über `/api`).
 
@@ -121,7 +126,7 @@ nach dem Löschen), setzt die Seite ihn sinnvoll neu.
   (ein anderer Nutzer verwirft es). Es übersteht Neuladen und Seitenwechsel; Abmelden leert es vorher
   (`leeren()`), eine abgelaufene Sitzung blendet es aus, bis sich derselbe Nutzer wieder anmeldet (nach dem
   neu Anmelden im Dialog bleibt es stehen). Das ist
-  neben `AuthService` und Systemstatus die Ausnahme zu ADR&nbsp;0018 und steht in der Datenschutzerklärung.
+  neben `AuthService`, `HaushaltZustand` und Systemstatus die Ausnahme zu ADR&nbsp;0018 und steht in der Datenschutzerklärung.
 - **Vor dem Login** nur Toasts, jeweils 8&nbsp;s: abgemeldet, Konto angelegt ohne automatische Anmeldung. Die
   abgelaufene Sitzung steht als Hinweis-Box auf dem Login.
 - **Was am Ort bleibt:** Feldfehler am Feld, die Fehlerbox über dem Formular, Ladefehler mit „Erneut
@@ -241,7 +246,7 @@ ungespeicherten Eingaben. Die Rückmeldung kommt als Toast mit dem kurzen Namen 
 werden.“, und der Schalter springt zurück. Solange ein `PUT` läuft, nimmt kein Schalter Eingaben an (`aria-disabled`,
 damit der Fokus bleibt; gedimmt nur der geklickte), sonst erzeugten schnelle Klicks mit derselben `version` selbst einen 409. Die letzte eingeschaltete Komponente ist gesperrt, darunter „Mindestens eine Komponente bleibt eingeschaltet.“;
 maßgeblich ist aber `VALIDIERUNG` aus dem Backend. Die Komponenten jeder Antwort (auch des Ladens) gibt sie mit
-`komponentenUebernehmen()` an `AuthService`, damit Hauptmenü und Startseite ohne eigene Anfrage passen; wer die Seite
+`uebernehmen()` an `HaushaltZustand`, damit Hauptmenü und Startseite ohne eigene Anfrage passen; wer die Seite
 vorher verlässt, bricht den `PUT` nicht ab. Bei 409 `KONFLIKT` lädt sie den aktuellen Stand und weist in einer
 Hinweis-Box „Info“ darauf hin, bis zur nächsten Änderung (Ausnahme von der Regel für 409, siehe „Konventionen“).
 
@@ -537,7 +542,8 @@ im Backend.
 - **Aufbau eines Fachbereichs:** ein Ordner je Backend-Modul unter `features/` mit Service und
   Seiten. Services halten keine Fachdaten (ADR 0018): Die Daten liegen in der Seite und werden beim Öffnen
   geladen, nach einer Änderung neu. So bleibt nach dem Abmelden nichts für den nächsten Nutzer im
-  Speicher. Ausgenommen sind Sitzungsdaten im `AuthService`, der Systemstatus und das Meldungscenter
+  Speicher. Ausgenommen sind Sitzungsdaten im `AuthService` (Nutzer) und im `HaushaltZustand` (gebuchte
+  Komponenten), der Systemstatus und das Meldungscenter
   (im `sessionStorage` des Tabs, beim Abmelden geleert).
 - **409 `KONFLIKT`** (ADR 0012 im Backend, veraltete `version`): Die Seite verwirft die Eingaben, lädt den aktuellen
   Stand und meldet einen Info-Toast „… wurde inzwischen geändert. Bitte prüfen und erneut …“ (z.&nbsp;B. „Der

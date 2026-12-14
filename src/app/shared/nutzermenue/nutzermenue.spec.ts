@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ProfilAntwort } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
+import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { Benachrichtigungen } from '../../core/benachrichtigungen/benachrichtigungen';
 import { UngespeicherteEingaben } from '../../core/ungespeichert/ungespeicherte-eingaben';
 import { istEinstellungen, Nutzermenue } from './nutzermenue';
@@ -32,7 +33,8 @@ describe('Nutzermenue', () => {
           { path: 'einstellungen', children: [] },
           { path: 'einstellungen/profil', children: [] },
         ]),
-        { provide: AuthService, useValue: { nutzer, abmelden, ohneHaushalt } },
+        { provide: AuthService, useValue: { nutzer, abmelden } },
+        { provide: HaushaltZustand, useValue: { ohneHaushalt } },
         { provide: Benachrichtigungen, useValue: benachrichtigungen },
       ],
     }).compileComponents();
