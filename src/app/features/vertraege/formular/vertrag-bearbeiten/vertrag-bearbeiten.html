@@ -26,7 +26,7 @@
         aktionText="Erneut versuchen"
         (aktion)="laden()"
       />
-    } @else if (kategorien() && vertrag()) {
+    } @else if (offen() && kategorien() && vertrag()) {
       <app-vertrag-formular
         [vertrag]="vertrag()"
         [kategorien]="kategorien()!"

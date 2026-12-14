@@ -53,6 +53,12 @@ export class VertragBearbeiten {
   protected readonly ladefehler = signal<string | null>(null);
   protected readonly sendet = signal(false);
   protected readonly speicherfehler = signal<unknown>(null);
+  /**
+   * Der Dialog ist offen. Erst dann entsteht das Formular: {@code showModal()} setzt seinen eigenen
+   * Anfangsfokus, und der des Formulars (z. B. „Gilt ab“ der neuen Preiszeile) muss danach kommen,
+   * egal wann die Kategorien ankommen (#240).
+   */
+  protected readonly offen = signal(false);
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private zerstoert = false;
@@ -61,7 +67,10 @@ export class VertragBearbeiten {
     this.laden();
     // Der Dialog verschwindet mit der Route, ohne close(): Den Fokus gibt es dann von hier zurück.
     const vorher = document.activeElement;
-    afterNextRender(() => this.dialog().nativeElement.showModal());
+    afterNextRender(() => {
+      this.dialog().nativeElement.showModal();
+      this.offen.set(true);
+    });
     this.destroyRef.onDestroy(() => {
       this.zerstoert = true;
       if (vorher instanceof HTMLElement && vorher.isConnected) {
