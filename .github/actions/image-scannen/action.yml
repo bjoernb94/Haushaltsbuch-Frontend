@@ -1,0 +1,39 @@
+name: Image scannen
+description: >-
+  Scannt das mit npm run image gebaute Image haushaltsbuch-frontend:latest mit Trivy auf bekannte Schwachstellen.
+  Scheitert bei HIGH oder CRITICAL, wenn es einen Fix gibt; das Ergebnis steht als Tabelle im Job-Summary.
+  Ausnahmen mit Begründung in .trivyignore (siehe docs/entwicklung.md, „Tests und CI“).
+
+runs:
+  using: composite
+  steps:
+    # Trivy liest das Archiv, braucht also weder Docker noch den Podman-Socket.
+    - name: Image als Archiv speichern
+      shell: bash
+      run: podman save --output "$RUNNER_TEMP/image.tar" haushaltsbuch-frontend:latest
+    - name: Schwachstellen suchen
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      with:
+        input: ${{ runner.temp }}/image.tar
+        severity: HIGH,CRITICAL
+        ignore-unfixed: true
+        exit-code: '1'
+        format: table
+        output: ${{ runner.temp }}/trivy.txt
+        trivyignores: .trivyignore
+    - name: Ergebnis ins Job-Summary
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: |
+        {
+          echo '### Schwachstellen im Image (Trivy, HIGH und CRITICAL mit Fix)'
+          echo
+          if [ -s "$RUNNER_TEMP/trivy.txt" ]; then
+            echo '```'
+            cat "$RUNNER_TEMP/trivy.txt"
+            echo '```'
+          else
+            echo 'Kein Ergebnis, der Scan ist nicht gelaufen.'
+          fi
+        } >> "$GITHUB_STEP_SUMMARY"
+        rm -f "$RUNNER_TEMP/image.tar"

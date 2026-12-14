@@ -13,7 +13,8 @@ that way. Running the image and `instanz.json`: `docs/betrieb.md`; behaviour, te
 npm start              # dev server on :4200, proxies the same paths as nginx to :8080 (proxy.conf.json)
 npm run build          # production build (budgets: initial 500 kB warning)
 npm run build:pruefen  # production build as in CI and npm run pruefen: any WARNING (e.g. a budget) fails it
-npm run lint           # import cycles under src/app (scripts/zyklen-pruefen.mjs), then ESLint incl. angular-eslint
+npm run lint           # import cycles under src/app (scripts/zyklen-pruefen.mjs), every GitHub Action pinned by commit SHA
+                       # with a version comment (scripts/actions-pruefen.mjs), then ESLint incl. angular-eslint
                        # template + accessibility rules, max-lines and no-floating/misused-promises (typed)
 npm run format:check   # Prettier; npm run format to fix (ng add/generate may reformat angular.json)
 npm run test:ci        # Vitest unit tests once, with coverage and JUnit as in CI (npm test = watch)
@@ -48,6 +49,9 @@ always does this, on :4302).
   `Closes #<n>`.
 - Before starting work, create the branch from an up-to-date `main` if you are still on `main`.
 - PR descriptions follow `.github/pull_request_template.md`.
+- GitHub Actions only as `uses: <owner>/<repo>@<sha> # v1.2.3` (Dependabot bumps both). The job `image` and the
+  release scan the image with Trivy (`.github/actions/image-scannen`, HIGH/CRITICAL with a fix fail); an exception
+  goes in `.trivyignore` with a reason, issue, date and `exp:`. The `Containerfile` runs `apk upgrade` on purpose.
 - Releases come only from a tag `v<version>` on `main` that matches `package.json` (`.github/workflows/release.yml`,
   README section "Veröffentlichen"); it requires an open milestone named exactly like the tag without open issues
   and closes it at the end. Release notes are grouped by PR labels, so label PRs by branch prefix: `feature/` →

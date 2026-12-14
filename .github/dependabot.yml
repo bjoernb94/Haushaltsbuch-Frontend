@@ -51,9 +51,12 @@ updates:
           - minor
           - patch
 
-  # GitHub Actions in .github/workflows (checkout, setup-node, upload-artifact)
+  # GitHub Actions in .github/workflows und .github/actions (checkout, setup-node, upload-artifact, Trivy …).
+  # Sie sind per Commit-SHA eingebunden (scripts/actions-pruefen.mjs); Dependabot hebt SHA und Versionskommentar an.
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: monthly
     commit-message:
@@ -63,11 +66,15 @@ updates:
         patterns:
           - '*'
 
-  # Basis-Images im Containerfile (node, nginx)
+  # Basis-Images im Containerfile (node, nginx); wöchentlich, damit Fixes für Schwachstellen bald im Image sind
+  # (der Trivy-Scan im Job image prüft jeden dieser PRs).
   - package-ecosystem: docker
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
     commit-message:
       prefix: 'deps'
     ignore:

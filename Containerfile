@@ -11,6 +11,12 @@ RUN npx ng build --define "HAUSHALTSBUCH_COMMIT='${COMMIT}'" --define "HAUSHALTS
 
 # Laufzeit: nginx liefert die SPA aus und leitet Backend-Pfade weiter (gleicher Origin für BFF-Cookies)
 FROM docker.io/nginxinc/nginx-unprivileged:1.31-alpine
+# Upstream baut das Basis-Image nur ab und zu neu; Alpine-Fixes kämen sonst erst Wochen später an (#251: im
+# Dezember 2026 ein CRITICAL und 26 HIGH aus dem Image vom Oktober). Kostet rund 15 MB, und ein späterer Build
+# desselben Commits kann neuere Pakete bekommen. Danach wieder als nginx (101) wie im Basis-Image.
+USER root
+RUN apk upgrade --no-cache
+USER 101
 ENV BACKEND_URL=http://backend:8080 \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 COPY docker/nginx/default.conf.template /etc/nginx/templates/default.conf.template

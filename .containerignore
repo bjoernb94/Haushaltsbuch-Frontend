@@ -7,3 +7,12 @@ dist
 .vscode
 playwright-report
 test-results
+# Test- und Skriptausgaben, Tests und Claude-Einstellungen: ng build liest nur src/, public/ und die
+# Konfigurationen (angular.json, tsconfig*, package*.json). Hält den Build-Kontext klein und den Cache stabil.
+coverage
+junit
+ausgaben
+.claude
+e2e
+e2e-image
+e2e-screenshots
