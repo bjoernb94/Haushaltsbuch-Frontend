@@ -60,10 +60,16 @@ jobs:
       # CSP und nginx-Regeln greifen nur im Image, deshalb starten und prüfen. Der Job braucht Podman und
       # läuft deshalb auf dem Runner; die Tests selbst laufen im Playwright-Image wie die E2E-Tests, so
       # installiert auch er keine Systempakete per apt (die hängen manchmal).
-      - run: npm run image:pruefen
+      - id: playwright
         if: ${{ !cancelled() && steps.image.outcome == 'success' }}
+        uses: ./.github/actions/playwright-image
+        with:
+          version: ${{ needs.playwright.outputs.version }}
+          laden: podman
+      - run: npm run image:pruefen
+        if: ${{ !cancelled() && steps.playwright.outcome == 'success' }}
         env:
-          PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v${{ needs.playwright.outputs.version }}-noble
+          PLAYWRIGHT_IMAGE: ${{ steps.playwright.outputs.image }}
       - uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
         if: ${{ !cancelled() }}
         with:
@@ -133,28 +139,32 @@ jobs:
           retention-days: 14
 
   # Die Version des Playwright-Images muss genau zu Playwright im Lockfile passen, sonst fehlen ihm die
-  # Browser. Sie kommt deshalb von dort, so zieht ein Update durch Dependabot das Image mit.
+  # Browser. Sie kommt deshalb von dort, so zieht ein Update durch Dependabot das Image mit. Das Image legt
+  # dieser Job einmal in den Actions-Cache; die E2E-Jobs und der Image-Job holen es von dort statt jeder
+  # einzeln von mcr.microsoft.com, die beim Laden manchmal minutenlang hängt.
   playwright:
-    name: Playwright-Version
+    name: Playwright-Image
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: package-lock.json
+          sparse-checkout: |
+            package-lock.json
+            .github/actions/playwright-image
           sparse-checkout-cone-mode: false
       - id: version
         run: echo "version=$(jq -er '.packages["node_modules/playwright-core"].version' package-lock.json)" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/playwright-image
+        with:
+          version: ${{ steps.version.outputs.version }}
 
   e2e:
     name: E2E-Tests (${{ matrix.browser }} ${{ matrix.teil }}/${{ matrix.teile }})
     needs: playwright
     runs-on: ubuntu-latest
-    # Browser und Systempakete sind im Image schon installiert.
-    container:
-      image: mcr.microsoft.com/playwright:v${{ needs.playwright.outputs.version }}-noble
     permissions:
       contents: read
       checks: write
@@ -177,13 +187,27 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: >-
-          npm run e2e -- --project=${{ matrix.browser }}
-          ${{ matrix.mobil && format('--project={0}', matrix.mobil) || '' }}
-          --shard=${{ matrix.teil }}/${{ matrix.teile }}
+      - id: playwright
+        uses: ./.github/actions/playwright-image
+        with:
+          version: ${{ needs.playwright.outputs.version }}
+          laden: docker
+      # Die Tests laufen im Playwright-Image, dort sind Browser und Systempakete schon installiert. Ein
+      # container: im Job ginge nicht, denn der startet vor dem ersten Schritt, also bevor das Image aus dem
+      # Cache kommt. Node und node_modules kommen vom Runner (auch Ubuntu 24.04, wie noble).
+      - name: E2E-Tests
         env:
-          # Der Runner setzt HOME auf ein Verzeichnis, das nicht root gehört; damit startet Firefox nicht.
-          HOME: /root
+          IMAGE: ${{ steps.playwright.outputs.image }}
+          ARGUMENTE: >-
+            --project=${{ matrix.browser }}
+            ${{ matrix.mobil && format('--project={0}', matrix.mobil) || '' }}
+            --shard=${{ matrix.teil }}/${{ matrix.teile }}
+        run: |
+          node_ordner=$(dirname "$(dirname "$(command -v node)")")
+          # ARGUMENTE ohne Anführungszeichen, es sind mehrere.
+          docker run --rm --init --ipc host -v "$PWD:/w" -w /w -v "$node_ordner:/opt/node:ro" \
+            -e PATH="/opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" -e CI \
+            "$IMAGE" npm run e2e -- $ARGUMENTE
       # Je Teil ein eigener Check; Wiederholungen, die bestehen, zählen nicht als Fehlschlag.
       - uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
         if: ${{ !cancelled() }}

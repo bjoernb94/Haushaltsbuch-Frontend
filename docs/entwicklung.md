@@ -310,7 +310,11 @@ Budget über der Warngrenze in `angular.json`; `ng build` selbst scheitert nur �
 auf fünf Jobs: Chromium mit Mobile Chrome, Firefox in zwei Teilen und WebKit mit Mobile Safari in
 zwei Teilen. Diese laufen im offiziellen Playwright-Image, in dem Browser und Systempakete schon
 installiert sind. Seine Version liest die CI aus `package-lock.json`, sie folgt also jedem Update
-von Playwright. Außerdem baut sie das Container-Image,
+von Playwright. Das Image lädt nur der Job `playwright` von `mcr.microsoft.com` (die Registry hängt manchmal
+minutenlang, deshalb mit Zeitlimit und bis zu drei Versuchen) und legt es in den Actions-Cache, einmal pro
+Playwright-Version; alle anderen Jobs holen es von dort (`.github/actions/playwright-image`). Die E2E-Jobs
+starten es deshalb per `docker run` statt als `container:` des Jobs, denn der startet vor dem ersten Schritt.
+Außerdem baut sie das Container-Image,
 startet es und prüft es. Dieser Job läuft wegen Podman direkt auf dem Runner, die Prüfung startet
 Playwright aber im selben Image (`PLAYWRIGHT_IMAGE` für `npm run image:pruefen`). Lokal nutzt sie
 ohne diese Variable die installierten Browser. Der Release-Workflow prüft sein eigenes Image genauso,
