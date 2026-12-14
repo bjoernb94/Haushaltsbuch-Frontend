@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HaushaltAntwort, Komponente } from '../../../core/api/api';
-import { AuthService } from '../../../core/auth/auth.service';
+import { HaushaltZustand } from '../../../core/haushalt/haushalt-zustand';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { fehlerGrund } from '../../../core/fehler/fehler-text';
@@ -23,7 +23,7 @@ type Eintrag = (typeof KOMPONENTEN)[number];
 /**
  * Komponenten ein- und ausschalten; jeder Schalter speichert sofort. Lädt den Haushalt beim Öffnen selbst
  * (ADR 0018) und schickt jede Änderung mit seiner {@code version}; die Komponenten jeder Antwort gehen an
- * {@code AuthService}, damit Hauptmenü und Startseite sofort passen. Rückmeldung als Toast, nur der 409-Hinweis
+ * {@code HaushaltZustand}, damit Hauptmenü und Startseite sofort passen. Rückmeldung als Toast, nur der 409-Hinweis
  * steht auf der Seite. Ob mindestens eine aktiv bleibt, entscheidet das Backend (VALIDIERUNG); die Sperre
  * der letzten dient nur der Bedienung.
  */
@@ -36,7 +36,7 @@ type Eintrag = (typeof KOMPONENTEN)[number];
 })
 export class KomponentenSeite {
   private readonly service = inject(HaushaltService);
-  private readonly auth = inject(AuthService);
+  private readonly haushaltZustand = inject(HaushaltZustand);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -146,6 +146,6 @@ export class KomponentenSeite {
   private uebernehmen(antwort: HaushaltAntwort): void {
     this.gespeichert.set(antwort);
     this.auswahl.set(new Set(antwort.komponenten));
-    this.auth.komponentenUebernehmen(antwort.komponenten);
+    this.haushaltZustand.uebernehmen(antwort.komponenten);
   }
 }

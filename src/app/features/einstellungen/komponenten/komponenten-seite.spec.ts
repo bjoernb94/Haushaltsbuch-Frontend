@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { AuthService } from '../../../core/auth/auth.service';
+import { HaushaltZustand } from '../../../core/haushalt/haushalt-zustand';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { Seitenaktionen } from '../../../shared/seitenaktionen/seitenaktionen';
 import { KomponentenSeite } from './komponenten-seite';
@@ -37,7 +37,7 @@ describe('KomponentenSeite', () => {
         ]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { komponentenUebernehmen } },
+        { provide: HaushaltZustand, useValue: { uebernehmen: komponentenUebernehmen } },
         { provide: Benachrichtigungen, useValue: { melden } },
       ],
     });

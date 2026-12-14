@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { map, of, switchMap } from 'rxjs';
 import { Komponente } from '../api/api';
+import { HaushaltZustand } from '../haushalt/haushalt-zustand';
 import { istVerfuegbar } from '../komponenten/komponente';
 import { AuthService } from './auth.service';
 
@@ -30,12 +31,14 @@ export const angemeldetGuard: CanActivateFn = (_route, state) => {
  */
 export const abgemeldetGuard: CanActivateFn = () => {
   const router = inject(Router);
-  const auth = inject(AuthService);
-  return auth
+  const haushalt = inject(HaushaltZustand);
+  return inject(AuthService)
     .sitzungPruefen()
     .pipe(
       map((angemeldet) =>
-        angemeldet ? router.parseUrl(auth.ohneHaushalt() ? HAUSHALT_EINRICHTEN : STARTSEITE) : true,
+        angemeldet
+          ? router.parseUrl(haushalt.ohneHaushalt() ? HAUSHALT_EINRICHTEN : STARTSEITE)
+          : true,
       ),
     );
 };
@@ -46,10 +49,10 @@ export const abgemeldetGuard: CanActivateFn = () => {
  */
 export const haushaltGuard: CanActivateFn = () => {
   const router = inject(Router);
-  const auth = inject(AuthService);
-  return auth
+  const haushalt = inject(HaushaltZustand);
+  return inject(AuthService)
     .sitzungPruefen()
-    .pipe(map(() => !auth.ohneHaushalt() || router.parseUrl(HAUSHALT_EINRICHTEN)));
+    .pipe(map(() => !haushalt.ohneHaushalt() || router.parseUrl(HAUSHALT_EINRICHTEN)));
 };
 
 /**
@@ -59,20 +62,22 @@ export const haushaltGuard: CanActivateFn = () => {
  */
 export const ohneHaushaltGuard: CanActivateFn = (_route, state) => {
   const router = inject(Router);
-  const auth = inject(AuthService);
-  return auth.sitzungPruefen().pipe(
-    switchMap((angemeldet) =>
-      angemeldet && auth.komponentenFehler()
-        ? auth.komponentenLaden().pipe(map(() => angemeldet))
-        : of(angemeldet),
-    ),
-    map((angemeldet) => {
-      if (!angemeldet) {
-        return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
-      }
-      return auth.ohneHaushalt() || router.parseUrl(STARTSEITE);
-    }),
-  );
+  const haushalt = inject(HaushaltZustand);
+  return inject(AuthService)
+    .sitzungPruefen()
+    .pipe(
+      switchMap((angemeldet) =>
+        angemeldet && haushalt.komponentenFehler()
+          ? haushalt.laden().pipe(map(() => angemeldet))
+          : of(angemeldet),
+      ),
+      map((angemeldet) => {
+        if (!angemeldet) {
+          return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+        }
+        return haushalt.ohneHaushalt() || router.parseUrl(STARTSEITE);
+      }),
+    );
 };
 
 /**
@@ -82,12 +87,12 @@ export const ohneHaushaltGuard: CanActivateFn = (_route, state) => {
  */
 export function bereichGuard(komponente: Komponente): CanActivateFn {
   return () => {
-    const auth = inject(AuthService);
+    const haushalt = inject(HaushaltZustand);
     const router = inject(Router);
-    return (auth.komponentenFehler() ? auth.komponentenLaden() : of(undefined)).pipe(
+    return (haushalt.komponentenFehler() ? haushalt.laden() : of(undefined)).pipe(
       map(
         () =>
-          (auth.komponenten().includes(komponente) && istVerfuegbar(komponente)) ||
+          (haushalt.komponenten().includes(komponente) && istVerfuegbar(komponente)) ||
           router.parseUrl(STARTSEITE),
       ),
     );
