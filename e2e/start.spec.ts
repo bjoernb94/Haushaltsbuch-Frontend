@@ -67,11 +67,14 @@ test.describe('Finanzübersicht', () => {
       'bis 30.11.2026',
     );
 
-    const zeilen = finanzen(page).locator('.zeile');
-    await expect.poll(() => zeilen.count()).toBeGreaterThanOrEqual(3);
-    for (const hoehe of await zeilen.evaluateAll((e: HTMLElement[]) =>
-      e.map((z) => z.offsetHeight),
-    )) {
+    // Die Kachel beginnt mit den 5 Zeilen für „allein“ und kürzt, sobald sie neben der Vertragskachel gemessen hat
+    // (min-height dann 3 × 45 px). Vorher gelesen, wären entfernte Zeilen schon abgehängt und 0 px hoch.
+    await expect(finanzen(page).locator('.platz')).toHaveCSS('min-height', '135px');
+    const hoehen = await finanzen(page).evaluate((e) =>
+      [...e.querySelectorAll<HTMLElement>('.zeile')].map((z) => z.offsetHeight),
+    );
+    expect(hoehen.length).toBeGreaterThanOrEqual(3);
+    for (const hoehe of hoehen) {
       expect(hoehe).toBe(45);
     }
     const [finanz, vertrag] = await page
