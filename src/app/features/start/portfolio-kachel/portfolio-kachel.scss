@@ -1,0 +1,52 @@
+@use '../../../shared/kachel/kennzahl';
+@use 'masse' as *;
+
+@include kennzahl.kennzahl;
+
+:host {
+  // Raster statt Block: Die Kachel wird so hoch wie die Nachbarkarte in der Zeile.
+  display: grid;
+  min-width: 0;
+}
+
+.liste {
+  display: flex;
+  flex-direction: column;
+}
+
+.zeile {
+  display: flex;
+  justify-content: space-between;
+  gap: $abstand-3;
+  padding: $abstand-3 0;
+  border-top: 1px solid var(--app-trenner-innen);
+  font-size: $schrift-text;
+}
+
+.aufteilung {
+  display: flex;
+  gap: $abstand-halb;
+  height: 14px; // Höhe des Balkens wie im Design
+  overflow: hidden;
+  border-radius: $radius-pille;
+}
+
+.teil-1 {
+  width: 62%;
+  background: var(--app-gruen);
+}
+
+.teil-2 {
+  width: 24.4%;
+  background: var(--app-diagramm-2);
+}
+
+.teil-3 {
+  width: 8.7%;
+  background: var(--app-gruen-hell-rand);
+}
+
+.teil-4 {
+  width: 4.9%;
+  background: var(--app-diagramm-4);
+}

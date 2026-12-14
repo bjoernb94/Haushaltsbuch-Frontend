@@ -3,29 +3,35 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   LOCALE_ID,
+  PendingTasks,
   signal,
+  untracked,
 } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Komponente, Waehrung } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
 import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { HaushaltService } from '../../core/haushalt/haushalt.service';
 import { istVerfuegbar } from '../../core/komponenten/komponente';
-import { BetragPipe } from '../../shared/format/betrag.pipe';
+import { HinweisBox } from '../../shared/hinweis-box/hinweis-box';
+import { Kachel } from '../../shared/kachel/kachel';
 import { seitenaktionenMelden } from '../../shared/seitenaktionen/seitenaktionen';
-import { FinanzKachel } from './finanz-kachel/finanz-kachel';
-import { Kachel } from './kachel/kachel';
-import { VertragKachel } from './vertrag-kachel/vertrag-kachel';
+import { KachelLadung } from './kachel-ladung';
+import { KACHELN } from './kacheln';
 
 /**
  * Überblick nach der Anmeldung: je gebuchter Komponente eine Kachel, von dort geht es weiter. Noch nicht verfügbare
- * Bereiche zeigen ihre Platzhalter-Kachel immer, auch wenn sie ausgeschaltet sind.
+ * Bereiche zeigen ihre Platzhalter-Kachel immer, auch wenn sie ausgeschaltet sind. Die Kacheln liefern die
+ * Fachbereiche ({@link KACHELN}); ihr Code lädt erst, wenn sie angezeigt werden, bis dahin steht der Rahmen mit
+ * „Wird geladen …“ wie beim Laden ihrer Daten.
  */
 @Component({
   selector: 'app-start-seite',
-  imports: [Kachel, FinanzKachel, VertragKachel, BetragPipe],
+  imports: [NgComponentOutlet, Kachel, HinweisBox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './start-seite.html',
   styleUrl: './start-seite.scss',
@@ -48,7 +54,19 @@ export class StartSeite {
    */
   protected readonly waehrung = signal<Waehrung>('EUR');
 
+  private readonly ladungen = KACHELN.map(
+    (eintrag) => new KachelLadung(eintrag, inject(PendingTasks)),
+  );
+  /** Angezeigte Kacheln in fester Reihenfolge. */
+  protected readonly kacheln = computed(() =>
+    this.ladungen.filter(({ eintrag }) => this.zeigen(eintrag.komponente)),
+  );
+
   constructor() {
+    effect(() => {
+      const kacheln = this.kacheln();
+      untracked(() => kacheln.forEach((kachel) => kachel.laden()));
+    });
     seitenaktionenMelden(() => ({ titel: 'Übersicht' }));
     inject(HaushaltService)
       .lesen()
@@ -57,7 +75,7 @@ export class StartSeite {
   }
 
   /** Ohne geladene Komponenten keine Kachel: Die Shell zeigt dann einen Hinweis. */
-  protected zeigen(komponente: Komponente): boolean {
+  private zeigen(komponente: Komponente): boolean {
     if (this.haushalt.komponentenFehler()) {
       return false;
     }

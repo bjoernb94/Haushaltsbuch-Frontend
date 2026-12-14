@@ -509,8 +509,13 @@ Ein neuer Bereich (z.&nbsp;B. Finanzübersicht) folgt dem Muster von `features/v
       (`'<Seite> – Haushaltsbuch'`), Formulare mit `ungespeichertGuard`. Seiten, zu denen „Zurück“ führen
       kann, bekommen ihren Namen in `shared/herkunft`.
 - [ ] **Zustände:** Laden, Fehler mit „Erneut versuchen“ und leer; Fehlertexte nach `code`.
-- [ ] **Navigation:** `verfuegbar: true` in `core/komponenten`, Pfad und Icon in `shell/hauptmenue`,
-      Kachel auf der Startseite.
+- [ ] **Navigation:** `verfuegbar: true` in `core/komponenten`, Pfad und Icon in `shell/hauptmenue`.
+- [ ] **Kachel auf der Startseite:** im eigenen Ordner `features/<modul>/kachel/` mit dem Rahmen `shared/kachel`
+      (Kennzahlen mit dem Mixin `shared/kachel/kennzahl`), lädt ihre Daten selbst und hat Lade- und Fehlerzustand.
+      In `features/start/kacheln.ts` eintragen bzw. den Platzhalter dort ersetzen, nur per
+      `laden: () => import('…').then((m) => m.…)`: Die Startseite lädt den Code erst, wenn sie die Kachel zeigt;
+      bis dahin steht der Rahmen mit „Wird geladen …“. Gibt es den Bereich noch nicht, liegt seine Platzhalter-Kachel
+      in `features/start/` und zieht mit dem Fachbereich um.
 - [ ] **Tests:** Unit-Tests je Seite, Endpunkte in `backendSimulieren()` (`e2e/backend-mock.ts`, eigene
       Datei wie `e2e/vertraege-mock.ts`), E2E für Desktop und 390 px.
 
@@ -564,6 +569,9 @@ versuchen"` und `(aktion)`; der Knopf steht dann neben der Box.
   - Kein unbehandeltes Promise (`no-floating-promises`, `no-misused-promises`, typbewusst über `projectService`):
     Was niemand abwartet, wird mit `void` markiert, z.&nbsp;B. `void this.router.navigate(…)`. Jede geprüfte
     `.ts`-Datei muss darum in einer tsconfig stehen (`tsconfig.json` verweist auf app, spec und e2e).
+  - Kein statischer Import aus einem anderen Fachbereich unter `features/` (`no-restricted-imports`, auch in
+    Specs): Gemeinsames gehört nach `core/` oder `shared/`. Einzige Verbindung ist der dynamische Import der
+    Kacheln in `features/start/kacheln.ts`, den die Regel nicht prüft.
   - Keine Import-Zyklen unter `src/app` (`scripts/zyklen-pruefen.mjs`, läuft vor `ng lint`): `import type` zählt
     nicht. Bei einem Zyklus reine Funktionen ohne DI in eine eigene Datei ziehen, wie `core/fehler/fehler-text.ts`
     neben `allgemeiner-fehler.ts`.

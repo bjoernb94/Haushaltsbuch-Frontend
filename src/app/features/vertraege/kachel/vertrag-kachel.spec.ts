@@ -4,8 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NEVER, of, throwError } from 'rxjs';
 import { VertragsuebersichtAntwort } from '../../../core/api/api';
-import { INFO_RUNDUNG } from '../../vertraege/vertrag-texte';
-import { VertragService } from '../../vertraege/vertrag.service';
+import { INFO_RUNDUNG } from '../vertrag-texte';
+import { VertragService } from '../vertrag.service';
 import { VertragKachel } from './vertrag-kachel';
 
 const UEBERSICHT: VertragsuebersichtAntwort = {
