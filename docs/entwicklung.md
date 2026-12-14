@@ -512,7 +512,9 @@ Ein neuer Bereich (z.&nbsp;B. Finanzübersicht) folgt dem Muster von `features/v
 - [ ] **Service ohne Daten** (ADR 0018): nur Aufrufe mit `HttpClient`, die Seite lädt beim Öffnen und
       nach Änderungen neu. Typen aus `core/api/api.ts`, nach einer API-Änderung `npm run api:typen`.
 - [ ] **Routen:** lazy in `app.routes.ts` mit `bereichGuard('<KOMPONENTE>')`, jede Route mit Seitentitel
-      (`'<Seite> – Haushaltsbuch'`), Formulare mit `ungespeichertGuard`. Seiten, zu denen „Zurück“ führen
+      (`'<Seite> – Haushaltsbuch'`), Formulare mit `ungespeichertGuard` und per `loadComponent` in eigenen Chunks
+      (ohne Preloading), damit Liste und Details nicht mit jedem Formular wachsen; Liste und Details importieren
+      nichts aus `formular/`. Seiten, zu denen „Zurück“ führen
       kann, bekommen ihren Namen in `shared/herkunft`.
 - [ ] **Zustände:** Laden, Fehler mit „Erneut versuchen“ und leer; Fehlertexte nach `code`. Laden mit `rxResource`
       und `geladen()`/`ladefehler()` aus `shared/zustaende` (Konventionen, „Daten laden“).
