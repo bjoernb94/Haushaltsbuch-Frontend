@@ -50,6 +50,8 @@ describe('KomponentenSeite', () => {
     return {
       element,
       stabil: () => harness.fixture.whenStable(),
+      /** Neues Laden der Resource beginnt im nächsten Durchlauf, nicht schon beim Klick; whenStable wartete auf die Antwort. */
+      anstossen: () => harness.detectChanges(),
       schalter: () => [...element.querySelectorAll<HTMLInputElement>('input[role="switch"]')],
       an: () =>
         [...element.querySelectorAll<HTMLInputElement>('input[role="switch"]')].map(
@@ -129,6 +131,7 @@ describe('KomponentenSeite', () => {
     expect(s.meldung()?.textContent).toContain('konnten nicht geladen werden');
 
     s.knopf('Erneut versuchen').click();
+    s.anstossen();
     http.expectOne(HAUSHALT_URL).flush(haushalt(['PORTFOLIO'], 1));
     await s.stabil();
     expect(s.schalter()).toHaveLength(4);
@@ -232,6 +235,9 @@ describe('KomponentenSeite', () => {
     await umschalten(s, 0);
     const { body, optionen } = problem(409, 'KONFLIKT');
     http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' }).flush(body, optionen);
+    s.anstossen();
+    // Die Liste bleibt stehen, bis der neue Stand da ist.
+    expect(s.schalter()).toHaveLength(4);
     http
       .expectOne({ url: HAUSHALT_URL, method: 'GET' })
       .flush(haushalt(['FINANZUEBERSICHT', 'PORTFOLIO'], 5));
@@ -252,6 +258,26 @@ describe('KomponentenSeite', () => {
     await umschalten(s, 1);
     expect(s.meldung()).toBeNull();
     expect(http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' }).request.body.version).toBe(5);
+  });
+
+  it('behält nach 409 den bisherigen Stand, wenn das Neuladen scheitert', async () => {
+    const s = await geladen();
+    await umschalten(s, 0);
+    const { body, optionen } = problem(409, 'KONFLIKT');
+    http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' }).flush(body, optionen);
+    s.anstossen();
+    http
+      .expectOne({ url: HAUSHALT_URL, method: 'GET' })
+      .flush(null, { status: 503, statusText: 'Fehler' });
+    await s.stabil();
+
+    expect(s.meldung()?.textContent).toContain(
+      'Dein Haushalt wurde inzwischen an anderer Stelle geändert',
+    );
+    expect(s.element.textContent).not.toContain('konnten nicht geladen werden');
+    expect(s.an()).toEqual([false, true, false, true]);
+    expect(komponentenUebernehmen).not.toHaveBeenCalled();
+    expect(melden).not.toHaveBeenCalled();
   });
 
   it.each([

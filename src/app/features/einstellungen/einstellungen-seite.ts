@@ -1,13 +1,6 @@
 import { Location, NgTemplateOutlet } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  LOCALE_ID,
-  signal,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, inject, LOCALE_ID } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { STARTSEITE } from '../../core/auth/auth.guards';
 import { HaushaltService } from '../../core/haushalt/haushalt.service';
@@ -22,6 +15,7 @@ import { datumText } from '../../shared/format/datum.pipe';
 import { zeitpunktText } from '../../shared/format/zeitpunkt';
 import { HERKUNFT, herkunftAus, zurueckLabel } from '../../shared/herkunft/herkunft';
 import { seitenaktionenMelden } from '../../shared/seitenaktionen/seitenaktionen';
+import { geladen } from '../../shared/zustaende/ladezustand';
 import { EINSTELLUNGEN, istEinstellungen } from '../../shared/nutzermenue/nutzermenue';
 import { UNTERSEITE_STATE } from './unterseite';
 
@@ -59,7 +53,13 @@ export class EinstellungenSeite {
    * Die Währung des Haushalts rechts in ihrer Zeile: beim Laden leer, ohne Antwort „Unbekannt“. Der Link bleibt; die
    * Unterseite lädt selbst und zeigt ihren Fehler mit „Erneut versuchen“.
    */
-  protected readonly waehrung = signal<string | null>(null);
+  protected readonly waehrung = computed(() => {
+    const haushalt = this.haushalt();
+    return this.haushaltLadung.error() ? 'Unbekannt' : haushalt && waehrungText(haushalt.waehrung);
+  });
+  private readonly haushalte = inject(HaushaltService);
+  private readonly haushaltLadung = rxResource({ stream: () => this.haushalte.lesen() });
+  private readonly haushalt = geladen(this.haushaltLadung);
 
   /** Bis zur ersten Antwort ohne Angabe. */
   protected readonly dienste = computed(() => {
@@ -72,7 +72,11 @@ export class EinstellungenSeite {
   });
 
   /** Stand der Wechselkurse, einmal beim Öffnen geladen: {@code undefined} beim Laden, {@code null} ohne Antwort. */
-  private readonly kursstand = signal<Wechselkursstand | null | undefined>(undefined);
+  private readonly kursstand = computed<Wechselkursstand | null | undefined>(() =>
+    this.kursLadung.error() ? null : (this.kursLadung.value() ?? undefined),
+  );
+  private readonly wechselkurse = inject(WechselkurseService);
+  private readonly kursLadung = rxResource({ stream: () => this.wechselkurse.lesen() });
 
   private readonly locale = inject(LOCALE_ID);
 
@@ -116,19 +120,5 @@ export class EinstellungenSeite {
       titel: 'Einstellungen',
       zurueck: { ziel: this.zurueck, label: this.zurueckLabel },
     }));
-    inject(HaushaltService)
-      .lesen()
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: (haushalt) => this.waehrung.set(waehrungText(haushalt.waehrung)),
-        error: () => this.waehrung.set('Unbekannt'),
-      });
-    inject(WechselkurseService)
-      .lesen()
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: (stand) => this.kursstand.set(stand),
-        error: () => this.kursstand.set(null),
-      });
   }
 }

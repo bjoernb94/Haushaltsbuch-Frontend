@@ -49,6 +49,8 @@ describe('WaehrungSeite', () => {
     return {
       element,
       stabil: () => harness.fixture.whenStable(),
+      /** Neues Laden der Resource beginnt im nächsten Durchlauf, nicht schon beim Klick; whenStable wartete auf die Antwort. */
+      anstossen: () => harness.detectChanges(),
       auswahl: () => element.querySelector<HTMLSelectElement>('select'),
       knopf: () => element.querySelector<HTMLButtonElement>('button[type="submit"]')!,
       meldung: () => element.querySelector('app-hinweis-box [role]'),
@@ -109,6 +111,7 @@ describe('WaehrungSeite', () => {
     expect(s.auswahl()).toBeNull();
 
     s.element.querySelector<HTMLButtonElement>('app-hinweis-box button')!.click();
+    s.anstossen();
     http.expectOne(URL).flush({ waehrung: 'EUR', komponenten: ['VERTRAGSUEBERSICHT'], version: 1 });
     await s.stabil();
     expect(s.auswahl()?.value).toBe('EUR');
@@ -175,11 +178,12 @@ describe('WaehrungSeite', () => {
     await speichern(s);
     const { body, optionen } = problem(409, 'KONFLIKT');
     http.expectOne(PUT_URL).flush(body, optionen);
-    await s.stabil();
+    s.anstossen();
     expect(melden).toHaveBeenCalledExactlyOnceWith({
       art: 'info',
       titel: 'Dein Haushalt wurde inzwischen geändert. Bitte prüfen und erneut speichern.',
     });
+    expect(s.element.querySelector('[role="status"].laedt')?.textContent).toBe('Wird geladen …');
 
     http
       .expectOne({ url: URL, method: 'GET' })

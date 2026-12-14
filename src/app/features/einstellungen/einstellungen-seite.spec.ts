@@ -23,6 +23,8 @@ describe('EinstellungenSeite', () => {
       herkunft?: unknown;
       haushalt?: Observable<HaushaltAntwort>;
       kurse?: Observable<Wechselkursstand>;
+      /** Ohne Antwort hält eine Resource eine offene Aufgabe, {@code whenStable()} käme nie zurück. */
+      warten?: boolean;
     } = {},
   ) {
     TestBed.configureTestingModule({
@@ -49,7 +51,7 @@ describe('EinstellungenSeite', () => {
         },
         {
           provide: WechselkurseService,
-          useValue: { lesen: () => optionen.kurse ?? NEVER },
+          useValue: { lesen: () => optionen.kurse ?? of({ status: 'UNKNOWN' }) },
         },
         {
           provide: VersionService,
@@ -61,7 +63,11 @@ describe('EinstellungenSeite', () => {
     await TestBed.inject(Router).navigateByUrl('/einstellungen', {
       state: optionen.herkunft === undefined ? {} : { herkunft: optionen.herkunft },
     });
-    await harness.fixture.whenStable();
+    if (optionen.warten === false) {
+      harness.fixture.detectChanges();
+    } else {
+      await harness.fixture.whenStable();
+    }
     return harness.routeNativeElement!;
   }
 
@@ -75,6 +81,8 @@ describe('EinstellungenSeite', () => {
   it('zeigt Überschrift und den Status der drei Dienste', async () => {
     const element = await seite({
       status: { backend: true, datenbank: false, anmeldeserver: true },
+      kurse: NEVER,
+      warten: false,
     });
     expect(element.querySelector('h1')?.textContent).toBe('Einstellungen');
     expect([...zeilen(element, 'Systemstatus')].map(text)).toEqual([
@@ -180,7 +188,7 @@ describe('EinstellungenSeite', () => {
   });
 
   it('zeigt die Währung beim Laden nicht, ohne Antwort „Unbekannt“; der Link bleibt', async () => {
-    let element = await seite({ haushalt: NEVER });
+    let element = await seite({ haushalt: NEVER, warten: false });
     let waehrung = zeilen(element, 'Haushalt')[0];
     expect(waehrung.textContent?.trim()).toBe('Währung');
     expect(waehrung.querySelector('a')).not.toBeNull();
