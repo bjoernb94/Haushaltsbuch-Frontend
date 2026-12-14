@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { problem } from './antwort';
 import {
   abmelden,
   backendSimulieren,
@@ -24,11 +25,7 @@ async function loeschen(page: Page, name: string) {
 /** 401 auf alles unter /api: Die Sitzung ist abgelaufen. */
 async function sitzungAbgelaufen(page: Page) {
   await page.route('/api/**', (route) =>
-    route.fulfill({
-      status: 401,
-      contentType: 'application/problem+json',
-      json: { status: 401, code: 'NICHT_ANGEMELDET', detail: 'Authentication required.' },
-    }),
+    problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.'),
   );
 }
 
@@ -95,11 +92,7 @@ test.describe('Benachrichtigungen', () => {
 
   test('höchstens drei Toasts; Fehler bleiben, bis man sie schließt', async ({ page }) => {
     await page.route('/api/vertraege/kurs?version=0', (route) =>
-      route.fulfill({
-        status: 500,
-        contentType: 'application/problem+json',
-        json: { status: 500, code: 'INTERNER_FEHLER' },
-      }),
+      problem(route, 500, 'INTERNER_FEHLER'),
     );
     await loeschen(page, 'Kfz-Versicherung');
     await loeschen(page, 'Rundfunkbeitrag');
@@ -274,13 +267,7 @@ test('nach der Registrierung ohne automatische Anmeldung: Toast auf dem Login', 
   await backendSimulieren(page);
   await page.goto('/registrierung');
   // Die automatische Anmeldung scheitert.
-  await page.route('/api/nutzer/ich', (route) =>
-    route.fulfill({
-      status: 401,
-      contentType: 'application/problem+json',
-      json: { status: 401, code: 'NICHT_ANGEMELDET' },
-    }),
-  );
+  await page.route('/api/nutzer/ich', (route) => problem(route, 401, 'NICHT_ANGEMELDET'));
   await page.getByLabel('E-Mail-Adresse').fill('neu@beispiel.de');
   await page.getByLabel('Passwort', { exact: true }).fill('Geheim12!');
   await page.getByLabel('Name', { exact: true }).fill('Muster');

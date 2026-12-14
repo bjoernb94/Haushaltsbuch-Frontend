@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { problem } from './antwort';
 import { backendSimulieren, nutzerKnopf, toasts } from './backend-mock';
 
 const WAEHRUNG_URL = '/api/haushalt/waehrung';
@@ -105,13 +106,7 @@ test('bei 409 (Komponenten inzwischen geändert) verwirft die Seite die Auswahl 
 
 test('ein Fehler kommt als Toast, die Auswahl bleibt', async ({ page }) => {
   await backendSimulieren(page, { angemeldet: true });
-  await page.route(WAEHRUNG_URL, (route) =>
-    route.fulfill({
-      status: 500,
-      contentType: 'application/problem+json',
-      json: { type: 'about:blank', status: 500, code: 'INTERNER_FEHLER' },
-    }),
-  );
+  await page.route(WAEHRUNG_URL, (route) => problem(route, 500, 'INTERNER_FEHLER'));
   await page.goto('/einstellungen/waehrung');
   await auswahl(page).selectOption('SEK');
   await speichern(page).click();
@@ -136,16 +131,9 @@ test('Ladefehler mit „Erneut versuchen“', async ({ page }) => {
   await page.goto('/einstellungen');
   const link = page.getByRole('main').getByRole('link', { name: /Währung/ });
   await expect(link).toContainText('EUR');
-  await page.route(
-    '/api/haushalt',
-    (route) =>
-      route.fulfill({
-        status: 500,
-        contentType: 'application/problem+json',
-        json: { type: 'about:blank', status: 500, code: 'INTERNER_FEHLER' },
-      }),
-    { times: 1 },
-  );
+  await page.route('/api/haushalt', (route) => problem(route, 500, 'INTERNER_FEHLER'), {
+    times: 1,
+  });
   await link.click();
   await expect(page.getByRole('main').getByRole('alert')).toContainText(
     'Die Währung konnte nicht geladen werden.',

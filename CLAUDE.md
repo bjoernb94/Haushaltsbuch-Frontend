@@ -257,7 +257,9 @@ Details in `docs/entwicklung.md`, section "Konventionen". ADRs are in the backen
 ## Tests
 
 - Unit tests mock `AuthService`/`SystemstatusService` via `useValue`; HTTP via `provideHttpClientTesting`.
-- E2E: extend `backendSimulieren()` for new endpoints instead of needing a running backend.
+- E2E: extend `backendSimulieren()` for new endpoints instead of needing a running backend. Every simulated JSON
+  response names its type: `antwort<Typ>(route, …)` and `problem(route, status, code)` from `e2e/antwort.ts` (`code`
+  is `Fehlercode`, derived from the OpenAPI), so `npm run e2e:typen` fails when the API changes.
 - E2E on phones (`mobile-chrome`, `mobile-safari`) runs only tests tagged `@mobil`; tag every test that checks a
   width up to 900 px. Mobile WebKit has no `mouse.wheel`; scroll via `window.scrollBy`.
 - CSP and nginx rules (ADR 0019) only apply in the image; `e2e-image/` covers them. Check there when changing

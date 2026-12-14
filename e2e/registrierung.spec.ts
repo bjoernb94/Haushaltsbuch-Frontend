@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { problem } from './antwort';
 import { ABGELEHNT, backendSimulieren, PASSWORT_GESPERRT, VERGEBEN } from './backend-mock';
 
 async function ausfuellen(page: Page, email: string) {
@@ -103,9 +104,7 @@ test('ohne Passwortrichtlinie kein Absenden, „Erneut versuchen“ lädt sie', 
   await backendSimulieren(page);
   let fehlschlagen = true;
   await page.route('/api/nutzer/passwortrichtlinie', (route) =>
-    fehlschlagen
-      ? route.fulfill({ status: 500, json: { code: 'INTERNER_FEHLER' } })
-      : route.fallback(),
+    fehlschlagen ? problem(route, 500, 'INTERNER_FEHLER') : route.fallback(),
   );
   await page.goto('/registrierung');
 

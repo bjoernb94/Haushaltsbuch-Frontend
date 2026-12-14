@@ -280,6 +280,16 @@ Die E2E-Tests simulieren das Backend im Browser (`e2e/backend-mock.ts`) und brau
 Backend noch Keycloak. Playwright startet den Dev-Server selbst oder nutzt einen bereits
 laufenden auf Port 4200. Die Browser installiert einmalig `npx playwright install chromium firefox`.
 
+Jede simulierte Antwort nennt ihren Typ, im Mock wie in den Specs und `e2e-screenshots/szenarien.ts` (#253):
+`antwort<HaushaltAntwort>(route, …)` aus `e2e/antwort.ts` (ohne Typ ist `json` `never`), Fehler über
+`problem(route, status, code, detail?, felder?)` bzw. `problemAntwort()`, `code` vom Typ `Fehlercode` (alle Codes
+der OpenAPI, abgeleitet in `core/api/api.ts`). Typen aus `core/api/api.ts`, fehlt ein Alias, kommt er dorthin;
+`/actuator/**` und `instanz.json` stehen nicht in der OpenAPI und nutzen die Typen der SPA (`SystemstatusAntwort`,
+`WechselkurseAntwort`, `InfoAntwort`, `Instanzangaben`). Liest der Mock Felder einer Anfrage, bekommt
+`postDataJSON()` den Anfrage-Typ. So scheitert `npm run e2e:typen`, wenn sich die API ändert, statt dass die Tests
+mit dem alten Format grün bleiben. `route.fulfill()` direkt nur ohne JSON (Status ohne Inhalt, 502 von nginx).
+`e2e-image/backend-attrappe.mjs` bleibt untypisiert: Sie prüft nur Routing und Header des Images.
+
 Die Tests laufen am Desktop in Chromium, Firefox und WebKit (Safari), auf dem Handy in Mobile Chrome
 (Pixel 7) und Mobile Safari (iPhone 15). Auf dem Handy nur die Tests mit Tag `@mobil`
 (`test('…', { tag: '@mobil' }, …)`), denn die übrigen gehen von der Desktop-Ansicht aus. Ein neuer

@@ -1,6 +1,7 @@
 import { Page, Route } from '@playwright/test';
-import {
+import type {
   Betrag,
+  Fehlercode,
   Feldfehler,
   Kuendigung,
   Preispunkt,
@@ -16,6 +17,7 @@ import {
   VertragWiederaufnahme,
   Waehrung,
 } from '../src/app/core/api/api';
+import { antwort, problem } from './antwort';
 
 /** Die Währung des Haushalts im Test ({@code GET /api/haushalt}). */
 export const HAUSHALT_WAEHRUNG: Waehrung = 'EUR';
@@ -963,28 +965,18 @@ function feldfehler(anfrage: VertragAnfrage): Feldfehler[] {
 }
 
 /** Antwort auf eine ungültige Eingabe, sonst `null`. */
-function eingabePruefen(route: Route, problem: FehlerAntwort): Promise<void> | null {
+function eingabePruefen(route: Route): Promise<void> | null {
   const anfrage = route.request().postDataJSON();
   if (nichtLesbar(anfrage)) {
     return problem(route, 400, 'ANFRAGE_UNGUELTIG', 'Request body is not readable.');
   }
   const felder = feldfehler(anfrage);
   return felder.length
-    ? route.fulfill({
-        status: 400,
-        contentType: 'application/problem+json',
-        json: {
-          type: 'about:blank',
-          status: 400,
-          detail: 'Request contains invalid fields.',
-          code: 'VALIDIERUNG',
-          felder,
-        },
-      })
+    ? problem(route, 400, 'VALIDIERUNG', 'Request contains invalid fields.', felder)
     : null;
 }
 
-type Fehlschlag = { status: 409; code: string } | { status: 400; felder: Feldfehler[] };
+type Fehlschlag = { status: 409; code: Fehlercode } | { status: 400; felder: Feldfehler[] };
 
 /**
  * Grob wie das Backend: Die Lücke zwischen Vertragsende und Datum wird eine Unterbrechung, ab dem Datum
@@ -1059,13 +1051,10 @@ function wiederaufnehmen(
   };
 }
 
-type FehlerAntwort = (route: Route, status: number, code: string, detail: string) => Promise<void>;
-
 /** Endpunkte unter /api/vertraege; Anlegen, Ändern und Löschen ändern den Stand im Test. */
 export async function vertraegeSimulieren(
   page: Page,
   start: VertragAntwort[],
-  problem: FehlerAntwort,
   zugriff: () => 'ok' | 'abgemeldet' | 'nicht-gebucht',
   umrechnung: () => Umrechnung = () => ({ waehrung: HAUSHALT_WAEHRUNG, kursFehlt: false }),
 ) {
@@ -1086,30 +1075,29 @@ export async function vertraegeSimulieren(
     const pfad = url.pathname.replace('/api/vertraege', '').replace('/', '');
 
     if (pfad === 'kategorien') {
-      return route.fulfill({ json: KATEGORIEN });
+      return antwort<VertragKategorieAntwort[]>(route, KATEGORIEN);
     }
     if (pfad === 'uebersicht') {
-      return route.fulfill({ json: uebersicht(vertraege, umrechnung()) });
+      return antwort<VertragsuebersichtAntwort>(route, uebersicht(vertraege, umrechnung()));
     }
     if (pfad === 'vorschau') {
-      return route.fulfill({ json: vorschauAntwort(anfrage.postDataJSON()) });
+      return antwort<VertragVorschauAntwort>(route, vorschauAntwort(anfrage.postDataJSON()));
     }
     if (!pfad && anfrage.method() === 'POST') {
-      const ungueltig = eingabePruefen(route, problem);
+      const ungueltig = eingabePruefen(route);
       if (ungueltig) {
         return ungueltig;
       }
       const id = `neu-${naechsteId++}`;
       const neu = ausAnfrage(anfrage.postDataJSON(), id, 0);
       vertraege = [...vertraege, neu];
-      return route.fulfill({
+      return antwort<VertragAntwort>(route, neu, {
         status: 201,
         headers: { Location: `${url.origin}/api/vertraege/${id}` },
-        json: neu,
       });
     }
     if (!pfad) {
-      return route.fulfill({ json: vertraege });
+      return antwort<VertragAntwort[]>(route, vertraege);
     }
 
     const [id, unterpfad] = pfad.split('/');
@@ -1118,17 +1106,14 @@ export async function vertraegeSimulieren(
       if (!bisher) {
         return problem(route, 404, 'NICHT_GEFUNDEN', `Contract ${id} not found.`);
       }
-      const antwort = wiederaufnehmen(bisher, anfrage.postDataJSON());
-      if ('status' in antwort) {
-        return antwort.status === 400
-          ? route.fulfill({
-              status: 400,
-              json: { code: 'VALIDIERUNG', status: 400, felder: antwort.felder },
-            })
-          : problem(route, antwort.status, antwort.code, 'Resumption failed.');
+      const ergebnis = wiederaufnehmen(bisher, anfrage.postDataJSON());
+      if ('status' in ergebnis) {
+        return ergebnis.status === 400
+          ? problem(route, 400, 'VALIDIERUNG', 'Resumption failed.', ergebnis.felder)
+          : problem(route, ergebnis.status, ergebnis.code, 'Resumption failed.');
       }
-      vertraege = vertraege.map((v) => (v.id === id ? antwort : v));
-      return route.fulfill({ json: antwort });
+      vertraege = vertraege.map((v) => (v.id === id ? ergebnis : v));
+      return antwort<VertragAntwort>(route, ergebnis);
     }
 
     const vorhanden = vertraege.find((v) => v.id === pfad);
@@ -1136,12 +1121,12 @@ export async function vertraegeSimulieren(
       return problem(route, 404, 'NICHT_GEFUNDEN', `Contract ${pfad} not found.`);
     }
     if (anfrage.method() === 'GET') {
-      return route.fulfill({ json: vorhanden });
+      return antwort<VertragAntwort>(route, vorhanden);
     }
 
     const aenderung: VertragAenderung | null =
       anfrage.method() === 'PUT' ? anfrage.postDataJSON() : null;
-    const ungueltig = aenderung && eingabePruefen(route, problem);
+    const ungueltig = aenderung && eingabePruefen(route);
     if (ungueltig) {
       return ungueltig;
     }
@@ -1152,7 +1137,7 @@ export async function vertraegeSimulieren(
     if (aenderung) {
       const geaendert = ausAnfrage(aenderung, pfad, version + 1, vorhanden);
       vertraege = vertraege.map((v) => (v.id === pfad ? geaendert : v));
-      return route.fulfill({ json: geaendert });
+      return antwort<VertragAntwort>(route, geaendert);
     }
     vertraege = vertraege.filter((v) => v.id !== pfad);
     return route.fulfill({ status: 204 });

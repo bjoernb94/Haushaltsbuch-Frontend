@@ -1,7 +1,8 @@
-import { components } from './api.generated';
+import { components, operations } from './api.generated';
 
 type Schemas = components['schemas'];
 
+export type AnmeldungAnfrage = Schemas['AnmeldungAnfrage'];
 export type AnstehendeKuendigung = Schemas['AnstehendeKuendigung'];
 export type Betrag = Schemas['Betrag'];
 export type Erhoehungsrhythmus = Schemas['Erhoehungsrhythmus'];
@@ -52,3 +53,15 @@ export type Zahlweise = Schemas['Zahlweise'];
  * Feld {@code detail} fehlt hier bewusst: Es ist englisch und nur für Entwickler gedacht.
  */
 export type Problem = Omit<Schemas['Problem'], 'detail'>;
+
+/** Jede Antwort jeder Operation der OpenAPI. */
+type JedeAntwort<R> = R extends unknown ? R[keyof R] : never;
+type Problemcode<A> = A extends { content: { 'application/problem+json': { code?: infer C } } }
+  ? NonNullable<C>
+  : never;
+
+/**
+ * Alle Fehlercodes, die eine Antwort der OpenAPI nennt (je Antwort ein enum, ADR 0027 im Backend). Abgeleitet,
+ * nicht von Hand gepflegt: Fällt ein Code im Backend weg, scheitert jede Stelle, die ihn noch nennt.
+ */
+export type Fehlercode = Problemcode<JedeAntwort<operations[keyof operations]['responses']>>;

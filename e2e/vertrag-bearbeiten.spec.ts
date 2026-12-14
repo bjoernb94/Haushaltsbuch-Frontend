@@ -1,5 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
-import { VertragAntwort } from '../src/app/core/api/api';
+import type { VertragAntwort } from '../src/app/core/api/api';
+import { antwort, problem } from './antwort';
 import { backendSimulieren, BEISPIEL_VERTRAEGE, tabsEinzeilig, toasts } from './backend-mock';
 
 const KFZ = 'Kfz-Versicherung';
@@ -397,13 +398,7 @@ test.describe('Vertrag bearbeiten', () => {
   test('409: Info-Toast, Sheet zu, Stand neu geladen', async ({ page }) => {
     const formular = await bearbeiten(page);
     await formular.getByLabel('Notiz').fill('Meine Eingabe');
-    await page.route('/api/vertraege/kfz', (route) =>
-      route.fulfill({
-        status: 409,
-        contentType: 'application/problem+json',
-        json: { status: 409, code: 'KONFLIKT', detail: 'Changed' },
-      }),
-    );
+    await page.route('/api/vertraege/kfz', (route) => problem(route, 409, 'KONFLIKT', 'Changed'));
     const neu = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/vertraege');
     await sheet(page).getByRole('button', { name: 'Sichern' }).click();
     await neu;
@@ -417,14 +412,13 @@ test.describe('Vertrag bearbeiten', () => {
   test('404: Info-Toast, Zeile fehlt nach dem Neuladen', async ({ page }) => {
     await bearbeiten(page);
     await page.route('/api/vertraege/kfz', (route) =>
-      route.fulfill({
-        status: 404,
-        contentType: 'application/problem+json',
-        json: { status: 404, code: 'NICHT_GEFUNDEN', detail: 'Gone' },
-      }),
+      problem(route, 404, 'NICHT_GEFUNDEN', 'Gone'),
     );
     await page.route('/api/vertraege', (route) =>
-      route.fulfill({ json: BEISPIEL_VERTRAEGE.filter((v) => v.id !== 'kfz') }),
+      antwort<VertragAntwort[]>(
+        route,
+        BEISPIEL_VERTRAEGE.filter((v) => v.id !== 'kfz'),
+      ),
     );
     await sheet(page).getByRole('button', { name: 'Sichern' }).click();
 
@@ -520,11 +514,7 @@ test.describe('Vertrag bearbeiten', () => {
     }) => {
       await mitAenderung(page);
       await page.route('/api/vertraege/kfz', (route) =>
-        route.fulfill({
-          status: 401,
-          contentType: 'application/problem+json',
-          json: { status: 401, code: 'NICHT_ANGEMELDET', detail: 'Authentication required.' },
-        }),
+        problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.'),
       );
       await sheet(page).getByRole('button', { name: 'Sichern' }).click();
       await expect(
@@ -537,11 +527,7 @@ test.describe('Vertrag bearbeiten', () => {
     test('abbestellte Komponente leitet ohne Dialog zur Startseite', async ({ page }) => {
       await mitAenderung(page);
       await page.route('/api/vertraege/kfz', (route) =>
-        route.fulfill({
-          status: 403,
-          contentType: 'application/problem+json',
-          json: { status: 403, code: 'KEIN_ZUGRIFF', detail: 'Access denied.' },
-        }),
+        problem(route, 403, 'KEIN_ZUGRIFF', 'Access denied.'),
       );
       await sheet(page).getByRole('button', { name: 'Sichern' }).click();
       await expect(page).toHaveURL(/\/start$/);

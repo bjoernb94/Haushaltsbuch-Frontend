@@ -15,8 +15,9 @@ export interface Wechselkursstand {
   neuesterKurs?: string;
 }
 
-/** Ausschnitt der Antwort von /actuator/health/wechselkurse. */
-interface HealthAntwort {
+/** Ausschnitt der Antwort von /actuator/health/wechselkurse; prüft auch die Antworten im E2E-Mock. */
+export interface WechselkurseAntwort {
+  status?: string;
   components?: {
     ezb?: { status?: string; details?: Record<string, string | undefined> };
   };
@@ -33,19 +34,19 @@ export class WechselkurseService {
 
   /** 503 heißt {@code DOWN} und trägt den Stand; alles andere, auch ein Timeout, ist ein Fehler. */
   lesen(): Observable<Wechselkursstand> {
-    return this.http.get<HealthAntwort>('/actuator/health/wechselkurse').pipe(
+    return this.http.get<WechselkurseAntwort>('/actuator/health/wechselkurse').pipe(
       timeout(ANTWORT_TIMEOUT_MS),
       map(auswerten),
       catchError((error: unknown) =>
         error instanceof HttpErrorResponse && error.status === 503 && error.error?.components
-          ? [auswerten(error.error as HealthAntwort)]
+          ? [auswerten(error.error as WechselkurseAntwort)]
           : throwError(() => error),
       ),
     );
   }
 }
 
-function auswerten(antwort: HealthAntwort): Wechselkursstand {
+function auswerten(antwort: WechselkurseAntwort): Wechselkursstand {
   const ezb = antwort.components?.ezb;
   const status = ezb?.status === 'UP' || ezb?.status === 'DOWN' ? ezb.status : 'UNKNOWN';
   const details = ezb?.details ?? {};

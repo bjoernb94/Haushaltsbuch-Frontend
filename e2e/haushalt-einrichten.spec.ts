@@ -1,4 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
+import type { HaushaltAntwort } from '../src/app/core/api/api';
+import { antwort, problem } from './antwort';
 import { backendSimulieren, MAX, nutzerKnopf, toasts } from './backend-mock';
 
 const einrichten = (page: Page) => page.getByRole('button', { name: 'Haushalt einrichten' });
@@ -76,13 +78,11 @@ test('gibt es den Haushalt schon (409), geht es zur Startseite', async ({ page }
   // Der Haushalt entsteht „in einem anderen Tab“: Danach lädt er wieder, samt Komponenten.
   await page.route('/api/haushalt', (route) =>
     route.request().method() === 'POST'
-      ? route.fulfill({
-          status: 409,
-          contentType: 'application/problem+json',
-          json: { code: 'KONFLIKT' },
-        })
-      : route.fulfill({
-          json: { waehrung: 'EUR', komponenten: ['VERTRAGSUEBERSICHT'], version: 0 },
+      ? problem(route, 409, 'KONFLIKT')
+      : antwort<HaushaltAntwort>(route, {
+          waehrung: 'EUR',
+          komponenten: ['VERTRAGSUEBERSICHT'],
+          version: 0,
         }),
   );
   await page.getByLabel(/Portfolio/).check();
@@ -139,13 +139,7 @@ test('Sitzung abgelaufen: zum Login mit Rücksprung zu Schritt 2', async ({ page
   await expect(page.getByLabel(/Portfolio/)).toBeVisible();
   // Die Session ist im Backend abgelaufen.
   for (const pfad of ['/api/haushalt', '/api/nutzer/ich']) {
-    await page.route(pfad, (route) =>
-      route.fulfill({
-        status: 401,
-        contentType: 'application/problem+json',
-        json: { code: 'NICHT_ANGEMELDET' },
-      }),
-    );
+    await page.route(pfad, (route) => problem(route, 401, 'NICHT_ANGEMELDET'));
   }
   await page.getByLabel(/Portfolio/).check();
   await einrichten(page).click();

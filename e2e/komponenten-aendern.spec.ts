@@ -1,4 +1,6 @@
 import { expect, Page, Route, test } from '@playwright/test';
+import type { HaushaltAntwort } from '../src/app/core/api/api';
+import { antwort, problem } from './antwort';
 import { backendSimulieren, nutzerKnopf, toasts } from './backend-mock';
 
 const HAUSHALT_URL = '/api/haushalt';
@@ -160,16 +162,14 @@ test('bei 409 lädt die Seite den aktuellen Stand und weist darauf hin', async (
   let geaendert = false;
   await page.route(KOMPONENTEN_URL, (route) => {
     geaendert = true;
-    return route.fulfill({
-      status: 409,
-      contentType: 'application/problem+json',
-      json: { type: 'about:blank', status: 409, code: 'KONFLIKT' },
-    });
+    return problem(route, 409, 'KONFLIKT');
   });
   await page.route(HAUSHALT_URL, (route) =>
     geaendert
-      ? route.fulfill({
-          json: { waehrung: 'EUR', komponenten: ['FINANZUEBERSICHT'], version: 7 },
+      ? antwort<HaushaltAntwort>(route, {
+          waehrung: 'EUR',
+          komponenten: ['FINANZUEBERSICHT'],
+          version: 7,
         })
       : route.fallback(),
   );
