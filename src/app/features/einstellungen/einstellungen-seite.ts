@@ -49,6 +49,12 @@ export class EinstellungenSeite {
   /** Von Impressum und Datenschutz führt „Zurück“ hierher. */
   protected readonly rechtlichState = { [HERKUNFT]: EINSTELLUNGEN };
 
+  private readonly haushalte = inject(HaushaltService);
+  private readonly haushaltLadung = rxResource({ stream: () => this.haushalte.lesen() });
+  private readonly haushalt = geladen(this.haushaltLadung);
+  private readonly wechselkurse = inject(WechselkurseService);
+  private readonly kursLadung = rxResource({ stream: () => this.wechselkurse.lesen() });
+
   /**
    * Die Währung des Haushalts rechts in ihrer Zeile: beim Laden leer, ohne Antwort „Unbekannt“. Der Link bleibt; die
    * Unterseite lädt selbst und zeigt ihren Fehler mit „Erneut versuchen“.
@@ -57,9 +63,6 @@ export class EinstellungenSeite {
     const haushalt = this.haushalt();
     return this.haushaltLadung.error() ? 'Unbekannt' : haushalt && waehrungText(haushalt.waehrung);
   });
-  private readonly haushalte = inject(HaushaltService);
-  private readonly haushaltLadung = rxResource({ stream: () => this.haushalte.lesen() });
-  private readonly haushalt = geladen(this.haushaltLadung);
 
   /** Bis zur ersten Antwort ohne Angabe. */
   protected readonly dienste = computed(() => {
@@ -73,10 +76,8 @@ export class EinstellungenSeite {
 
   /** Stand der Wechselkurse, einmal beim Öffnen geladen: {@code undefined} beim Laden, {@code null} ohne Antwort. */
   private readonly kursstand = computed<Wechselkursstand | null | undefined>(() =>
-    this.kursLadung.error() ? null : (this.kursLadung.value() ?? undefined),
+    this.kursLadung.error() ? null : this.kursLadung.value(),
   );
-  private readonly wechselkurse = inject(WechselkurseService);
-  private readonly kursLadung = rxResource({ stream: () => this.wechselkurse.lesen() });
 
   private readonly locale = inject(LOCALE_ID);
 

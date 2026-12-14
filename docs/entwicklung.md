@@ -301,6 +301,12 @@ Die Tests laufen am Desktop in Chromium, Firefox und WebKit (Safari), auf dem Ha
 Test, der eine Breite bis 900 px prüft, bekommt den Tag; erst Desktop, dann Handy in einem Test bleibt
 ohne. Abweichungen einzelner Browser nur per `test.skip` mit Grund.
 
+Eine Resource, die lädt, zählt als offene Aufgabe (`PendingTasks`): `fixture.whenStable()` wartet, bis die Antwort
+da ist. Bleibt sie im Test aus (`NEVER`, offener `Subject`, unbeantwortete Anfrage am `HttpTestingController`), die
+Seite mit `fixture.detectChanges()` statt `whenStable()` zeichnen (die Specs haben dafür `warten = false` bzw.
+`anstossen()`). `reload()` und neue `params` laden erst im nächsten Durchlauf: Nach dem Klick auf „Erneut versuchen“
+erst `detectChanges()`, dann die Anfrage mit `expectOne()` erwarten.
+
 Unit-Tests für etwas, das in Frames (`requestAnimationFrame`) oder nach Zeit geschieht, laufen mit
 `vi.useFakeTimers()` (bildet auch `requestAnimationFrame` nach) und schalten mit
 `vi.advanceTimersByTimeAsync()` weiter; das Rendern danach (zoneless über `setTimeout` bzw.
@@ -508,7 +514,8 @@ Ein neuer Bereich (z.&nbsp;B. Finanzübersicht) folgt dem Muster von `features/v
 - [ ] **Routen:** lazy in `app.routes.ts` mit `bereichGuard('<KOMPONENTE>')`, jede Route mit Seitentitel
       (`'<Seite> – Haushaltsbuch'`), Formulare mit `ungespeichertGuard`. Seiten, zu denen „Zurück“ führen
       kann, bekommen ihren Namen in `shared/herkunft`.
-- [ ] **Zustände:** Laden, Fehler mit „Erneut versuchen“ und leer; Fehlertexte nach `code`.
+- [ ] **Zustände:** Laden, Fehler mit „Erneut versuchen“ und leer; Fehlertexte nach `code`. Laden mit `rxResource`
+      und `geladen()`/`ladefehler()` aus `shared/zustaende` (Konventionen, „Daten laden“).
 - [ ] **Navigation:** `verfuegbar: true` in `core/komponenten`, Pfad und Icon in `shell/hauptmenue`.
 - [ ] **Kachel auf der Startseite:** im eigenen Ordner `features/<modul>/kachel/` mit dem Rahmen `shared/kachel`
       (Kennzahlen mit dem Mixin `shared/kachel/kennzahl`), lädt ihre Daten selbst und hat Lade- und Fehlerzustand.
@@ -559,6 +566,33 @@ im Backend.
 - **Zustände einer Seite:** Jede Seite mit Daten hat einen Lade- und einen Fehlerzustand mit
   „Erneut versuchen“ sowie einen Leerzustand. Den Fehler zeigt `shared/hinweis-box` mit `aktionText="Erneut
 versuchen"` und `(aktion)`; der Knopf steht dann neben der Box.
+- **Daten laden** (#256): Eine Seite lädt mit `rxResource` über die Services, nicht mit eigenem Signalpaar und
+  `subscribe()`; mehrere Aufrufe zusammen über `forkJoin({ … })` im `stream`. `shared/zustaende/ladezustand.ts`
+  macht daraus die Signale des Templates: `geladen(resource)` ist der zuletzt geladene Stand (vor dem ersten
+  `null`), bleibt beim Neuladen und nach einem Fehler stehen und wirft anders als `value()` nie;
+  `ladefehler(resource)` ist der Satz aus `fehlerGrund()`, während eines neuen Versuchs `null`. Das Template prüft
+  den Fehler zuerst, dann die Daten, sonst „Wird geladen …“:
+
+  ```ts
+  private readonly ladung = rxResource({ stream: () => this.service.lesen() });
+  protected readonly daten = geladen(this.ladung);
+  protected readonly fehler = ladefehler(this.ladung);
+  protected laden(): void { this.ladung.reload(); } // „Erneut versuchen“
+  ```
+
+  - `reload()` tut nichts, solange die Resource lädt. Kann sich der Stand ändern, während noch geladen wird (Liste
+    der Verträge: Speichern oder Löschen in den Details), zählt ein Signal als `params` hoch: Andere `params`
+    brechen das laufende Laden ab, so überschreibt ein älterer Stand keinen neueren; `geladen()` lässt die
+    bisherigen Daten dabei stehen.
+  - Was nach dem Laden geschehen soll (Fokus nach dem Löschen), wartet in einem `effect` auf `status()` und den
+    Stand, nicht in einem Callback des Ladens.
+  - Formulare übernehmen den geladenen Stand in einem `effect` ins `FormControl`; die Antwort des Speicherns geht mit
+    `ladung.set(antwort)` in die Resource, so gilt sie als neuer Stand (Währung, Komponenten). Was auch nach dem
+    Verlassen der Seite noch ankommen muss (Komponenten an `HaushaltZustand`), ruft die Antwort des Speicherns
+    selbst auf: Nach dem Zerstören nimmt die Resource nichts mehr an.
+  - Schreibende Aufrufe (Speichern, Löschen) bleiben `subscribe()` nach den bestehenden Regeln.
+  - Nicht `httpResource`: Die Services bleiben die API-Schicht (ADR 0018), Specs mocken sie weiter per `useValue`.
+
 - **Meldungen und Chips:** genau die vier Zustände des Design Systems, Fehler, Warnung, Info und Erfolg
   (`art` der Hinweis-Box), bei Chips (`shared/chip`, `ton`) statt Fehler „neutral“. „Hinweis“ ist kein Zustand.
 - **Angular:** Standalone-Komponenten, Signals, `OnPush` und zoneless (ADR 0017); `strict` und

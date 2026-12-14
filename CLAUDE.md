@@ -259,7 +259,15 @@ Details in `docs/entwicklung.md`, section "Konventionen". ADRs are in the backen
   move pure functions without DI into their own file, as `core/fehler/fehler-text.ts`. Promises nobody awaits are
   marked with `void` (`no-floating-promises`, typed via `projectService`, so every linted `.ts` must be in a
   tsconfig). Test data shared by several specs goes in `*-testdaten.ts` (spec tsconfig only, not in the app build).
-- Every page with data has loading, error (with "Erneut versuchen") and empty states.
+- Every page with data has loading, error (with "Erneut versuchen") and empty states. Pages load with `rxResource`
+  over the services (not `httpResource`, not their own signal pair with `subscribe()`), `forkJoin` for several
+  calls; `geladen()` and `ladefehler()` (`shared/zustaende/ladezustand.ts`) turn it into the template's signals
+  (last loaded state kept while reloading; reason via `fehlerGrund()`). "Erneut versuchen" calls `reload()`, which
+  does nothing while loading: where a newer state may arrive meanwhile (contract list) a counter signal as `params`
+  restarts the load. Forms copy the loaded state into their controls in an `effect`; a save answer goes in via
+  `set()`. Writes stay `subscribe()`. In specs a loading resource is a pending task: without an answer use
+  `detectChanges()` instead of `whenStable()`; `reload()` starts on the next change detection. Docs:
+  `docs/entwicklung.md` „Daten laden“.
 - 409 `KONFLIKT` (stale `version`): the page discards the input, reloads and shows an info toast „… wurde
   inzwischen geändert. Bitte prüfen und erneut …“. The household `version` is shared by currency
   (`/einstellungen/waehrung`, saved with „Speichern“) and components, so their texts name the household.
