@@ -11,13 +11,12 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
-import { defer, forkJoin, map, shareReplay, Subscription } from 'rxjs';
+import { defer, forkJoin, map, shareReplay } from 'rxjs';
 import { VertragAntwort, VertragsuebersichtAntwort, Waehrung } from '../../../core/api/api';
 import { Benachrichtigungen, Meldung } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
-import { fehlerGrund } from '../../../core/fehler/fehler-text';
 import { HaushaltService } from '../../../core/haushalt/haushalt.service';
 import { problemCode } from '../../../core/fehler/problem';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
@@ -27,6 +26,7 @@ import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { InfoKnopf } from '../../../shared/info-knopf/info-knopf';
 import { inDenBlick } from '../../../shared/in-den-blick/in-den-blick';
 import { seitenaktionenMelden } from '../../../shared/seitenaktionen/seitenaktionen';
+import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import {
   INFO_KALENDERJAHR,
   INFO_KALENDERJAHR_MIT_PROGNOSE,
@@ -83,9 +83,25 @@ export class VertraegeSeite {
   private readonly ungespeichert = inject(UngespeicherteEingaben);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
 
-  readonly daten = signal<Daten | null>(null);
-  /** Grund des Ladefehlers ({@code fehlerGrund()}), sonst {@code null}. */
-  readonly fehler = signal<string | null>(null);
+  /**
+   * Jedes {@link laden} zählt hoch: Andere {@code params} brechen ein laufendes Laden ab, so überschreibt ein
+   * älterer Stand keinen neueren ({@code reload()} täte während des Ladens nichts).
+   */
+  private readonly stand = signal(0);
+  private readonly ladung = rxResource({
+    params: () => this.stand(),
+    stream: () =>
+      forkJoin({
+        vertraege: this.vertraege.auflisten(),
+        uebersicht: this.vertraege.uebersicht(),
+        waehrung: this.haushalt.lesen().pipe(map(({ waehrung }) => waehrung)),
+      }),
+  });
+  /** Bleibt beim Neuladen stehen. */
+  readonly daten = geladen<Daten>(this.ladung);
+  readonly fehler = ladefehler(this.ladung);
+  /** Läuft nach dem nächsten erfolgreichen Laden, sobald gezeichnet ist (siehe {@link laden}). */
+  private danach?: () => void;
 
   /** Erst beim ersten Bearbeiten laden; nach einem Fehler lädt der nächste Versuch neu. */
   readonly kategorien$ = defer(() => this.vertraege.kategorien()).pipe(shareReplay(1));
@@ -128,14 +144,25 @@ export class VertraegeSeite {
     return [...umrechnung, ...this.anteil(), ...(gerundet ? [INFO_RUNDUNG] : [])];
   });
 
-  private ladevorgang?: Subscription;
-
   constructor() {
     seitenaktionenMelden(() => ({
       titel: 'Verträge',
       neu: { ziel: NEU, text: 'Neuer Vertrag', taste: 'n' },
     }));
-    this.laden();
+
+    // Hängt am Stand selbst, nicht nur am Status: Eine schnelle Antwort kann zwischen zwei Läufen kommen.
+    effect(() => {
+      const status = this.ladung.status();
+      this.daten();
+      if (status === 'loading' || status === 'reloading') {
+        return;
+      }
+      const danach = this.danach;
+      this.danach = undefined;
+      if (danach && status === 'resolved') {
+        afterNextRender(danach, { injector: this.injector });
+      }
+    });
 
     // Zur offenen Zeile scrollen (z. B. nach einem geteilten Link). Nach dem Schließen geht der Fokus,
     // falls er mit den Details verschwunden ist, an die Zeile, von der aus geöffnet wurde.
@@ -165,26 +192,13 @@ export class VertraegeSeite {
     });
   }
 
-  /** Lädt Liste, Kennzahlen und die Währung des Haushalts; danach z. B. den Fokus setzen ({@code danach}). */
+  /**
+   * Lädt Liste, Kennzahlen und die Währung des Haushalts neu und bricht ein laufendes Laden ab; die bisherigen
+   * Daten bleiben bis zur Antwort stehen. {@code danach} z. B. den Fokus setzen, nur nach Erfolg.
+   */
   laden(danach?: () => void): void {
-    this.fehler.set(null);
-    // Ein älterer Stand darf einen neueren nicht überschreiben.
-    this.ladevorgang?.unsubscribe();
-    this.ladevorgang = forkJoin({
-      vertraege: this.vertraege.auflisten(),
-      uebersicht: this.vertraege.uebersicht(),
-      waehrung: this.haushalt.lesen().pipe(map(({ waehrung }) => waehrung)),
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (daten) => {
-          this.daten.set(daten);
-          if (danach) {
-            afterNextRender(danach, { injector: this.injector });
-          }
-        },
-        error: (error: unknown) => this.fehler.set(fehlerGrund(error)),
-      });
+    this.danach = danach;
+    this.stand.update((stand) => stand + 1);
   }
 
   loeschenFragen(vertrag: VertragAntwort): void {

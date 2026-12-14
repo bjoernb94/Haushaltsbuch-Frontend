@@ -8,12 +8,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { fehlerGrund } from '../../../../core/fehler/fehler-text';
-import { VertragKategorieAntwort } from '../../../../core/api/api';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { problemCode } from '../../../../core/fehler/problem';
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
 import { HinweisBox } from '../../../../shared/hinweis-box/hinweis-box';
+import { geladen, ladefehler } from '../../../../shared/zustaende/ladezustand';
 import { VertragDetails } from '../../details/vertrag-details';
 import { VertragFormular } from '../vertrag-formular';
 import { VertraegeSeite } from '../../liste/vertraege-seite';
@@ -48,9 +47,9 @@ export class VertragBearbeiten {
   protected readonly neuerPreis = this.navigation.neuerPreis();
   protected readonly vertrag = this.details.vertrag;
 
-  protected readonly kategorien = signal<VertragKategorieAntwort[] | null>(null);
-  /** Grund des Ladefehlers ({@code fehlerGrund()}), sonst {@code null}. */
-  protected readonly ladefehler = signal<string | null>(null);
+  private readonly kategorienLadung = rxResource({ stream: () => this.seite.kategorien$ });
+  protected readonly kategorien = geladen(this.kategorienLadung);
+  protected readonly ladefehler = ladefehler(this.kategorienLadung);
   protected readonly sendet = signal(false);
   protected readonly speicherfehler = signal<unknown>(null);
   /**
@@ -64,7 +63,6 @@ export class VertragBearbeiten {
   private zerstoert = false;
 
   constructor() {
-    this.laden();
     // Der Dialog verschwindet mit der Route, ohne close(): Den Fokus gibt es dann von hier zurück.
     const vorher = document.activeElement;
     afterNextRender(() => {
@@ -79,12 +77,9 @@ export class VertragBearbeiten {
     });
   }
 
+  /** Nach einem Fehler lädt {@code kategorien$} der Seite neu. */
   protected laden(): void {
-    this.ladefehler.set(null);
-    this.seite.kategorien$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (kategorien) => this.kategorien.set(kategorien),
-      error: (error: unknown) => this.ladefehler.set(fehlerGrund(error)),
-    });
+    this.kategorienLadung.reload();
   }
 
   protected abbrechen(): void {

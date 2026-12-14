@@ -1,14 +1,13 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin } from 'rxjs';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin, map } from 'rxjs';
 import { Router } from '@angular/router';
-import { fehlerGrund } from '../../../../core/fehler/fehler-text';
-import { VertragKategorieAntwort, Waehrung } from '../../../../core/api/api';
 import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
 import { HaushaltService } from '../../../../core/haushalt/haushalt.service';
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
 import { HinweisBox } from '../../../../shared/hinweis-box/hinweis-box';
 import { seitenaktionenMelden } from '../../../../shared/seitenaktionen/seitenaktionen';
+import { geladen, ladefehler } from '../../../../shared/zustaende/ladezustand';
 import { VertragFormular } from '../vertrag-formular';
 import { vertragName } from '../../vertrag-texte';
 import { VertragEingabe, VertragService } from '../../vertrag.service';
@@ -33,13 +32,16 @@ export class NeuerVertragSeite {
   private readonly ungespeichert = inject(UngespeicherteEingaben);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
 
+  private readonly ladung = rxResource({
+    stream: () =>
+      forkJoin({
+        kategorien: this.vertraege.kategorien(),
+        waehrung: this.haushalt.lesen().pipe(map(({ waehrung }) => waehrung)),
+      }),
+  });
   /** Kategorien und Vorbelegung der Währung; {@code null}, solange sie laden. */
-  protected readonly daten = signal<{
-    kategorien: VertragKategorieAntwort[];
-    waehrung: Waehrung;
-  } | null>(null);
-  /** Grund des Ladefehlers ({@code fehlerGrund()}), sonst {@code null}. */
-  protected readonly ladefehler = signal<string | null>(null);
+  protected readonly daten = geladen(this.ladung);
+  protected readonly ladefehler = ladefehler(this.ladung);
   protected readonly sendet = signal(false);
   protected readonly speicherfehler = signal<unknown>(null);
   protected readonly formularId = 'neuer-vertrag';
@@ -50,18 +52,10 @@ export class NeuerVertragSeite {
       pfad: { ziel: '/vertraege', label: null, text: 'Verträge' },
       eigeneLeiste: true,
     }));
-    this.laden();
   }
 
   protected laden(): void {
-    this.ladefehler.set(null);
-    forkJoin({ kategorien: this.vertraege.kategorien(), haushalt: this.haushalt.lesen() })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: ({ kategorien, haushalt }) =>
-          this.daten.set({ kategorien, waehrung: haushalt.waehrung }),
-        error: (error: unknown) => this.ladefehler.set(fehlerGrund(error)),
-      });
+    this.ladung.reload();
   }
 
   protected speichern(eingabe: VertragEingabe): void {

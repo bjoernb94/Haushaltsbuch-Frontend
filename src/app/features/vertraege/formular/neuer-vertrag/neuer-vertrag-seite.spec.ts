@@ -21,9 +21,11 @@ const HAUSHALT: HaushaltAntwort = {
   komponenten: ['VERTRAGSUEBERSICHT'],
 };
 
+/** {@code warten}: Ohne Antwort hält die Resource eine offene Aufgabe, {@code whenStable()} käme nie zurück. */
 async function erstellen(
   service: Partial<VertragService>,
   haushalt: Partial<HaushaltService> = { lesen: () => of(HAUSHALT) },
+  warten = true,
 ) {
   TestBed.configureTestingModule({
     providers: [
@@ -35,7 +37,11 @@ async function erstellen(
   });
   const navigieren = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   const fixture = TestBed.createComponent(NeuerVertragSeite);
-  await fixture.whenStable();
+  if (warten) {
+    await fixture.whenStable();
+  } else {
+    fixture.detectChanges();
+  }
   const el: HTMLElement = fixture.nativeElement;
   const setzen = (name: string, wert: string) => {
     const control = el.querySelector<HTMLInputElement>(`[formcontrolname="${name}"]`)!;
@@ -56,7 +62,7 @@ async function erstellen(
 
 describe('NeuerVertragSeite', () => {
   it('zeigt den Ladezustand, bis Kategorien und Währung des Haushalts da sind', async () => {
-    const { el } = await erstellen({ kategorien: () => NEVER });
+    const { el } = await erstellen({ kategorien: () => NEVER }, undefined, false);
     expect(el.querySelector('[role="status"]')?.textContent).toContain('Wird geladen');
     expect(el.querySelector('form')).toBeNull();
   });
@@ -65,6 +71,7 @@ describe('NeuerVertragSeite', () => {
     const { el } = await erstellen(
       { kategorien: () => of([...KATEGORIEN]) },
       { lesen: () => NEVER },
+      false,
     );
     expect(el.querySelector('[role="status"]')?.textContent).toContain('Wird geladen');
     expect(el.querySelector('form')).toBeNull();
@@ -175,7 +182,7 @@ describe('NeuerVertragSeite', () => {
       [...leiste(el).querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Sichern')!;
 
     it('meldet der Shell eine eigene Leiste, bis die Seite geht', async () => {
-      const { fixture } = await erstellen({ kategorien: () => NEVER });
+      const { fixture } = await erstellen({ kategorien: () => NEVER }, undefined, false);
       const aktionen = TestBed.inject(Seitenaktionen).aktionen;
       expect(aktionen()).toEqual({
         titel: 'Neuer Vertrag',
@@ -201,7 +208,7 @@ describe('NeuerVertragSeite', () => {
     });
 
     it('„Sichern“ ist gesperrt, solange die Kategorien fehlen oder gesendet wird', async () => {
-      const { el } = await erstellen({ kategorien: () => NEVER });
+      const { el } = await erstellen({ kategorien: () => NEVER }, undefined, false);
       expect(sichern(el).disabled).toBe(true);
     });
 

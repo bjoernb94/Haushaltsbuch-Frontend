@@ -1,21 +1,13 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  DestroyRef,
-  inject,
-  signal,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { VertragsuebersichtAntwort } from '../../../core/api/api';
-import { fehlerGrund } from '../../../core/fehler/fehler-text';
 import { problemCode } from '../../../core/fehler/problem';
 import { Chip } from '../../../shared/chip/chip';
 import { BetragPipe } from '../../../shared/format/betrag.pipe';
 import { DatumPipe } from '../../../shared/format/datum.pipe';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { InfoKnopf } from '../../../shared/info-knopf/info-knopf';
+import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import {
   INFO_NUR_ANTEIL,
   INFO_OHNE_NICHT_BEGONNENE,
@@ -37,13 +29,14 @@ import { Kachel } from '../../../shared/kachel/kachel';
 })
 export class VertragKachel {
   private readonly vertraege = inject(VertragService);
-  private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly uebersicht = signal<VertragsuebersichtAntwort | null>(null);
-  /** Grund des Ladefehlers ({@code fehlerGrund()}), sonst {@code null}. */
-  protected readonly fehler = signal<string | null>(null);
+  private readonly ladung = rxResource({ stream: () => this.vertraege.uebersicht() });
+  protected readonly uebersicht = geladen(this.ladung);
+  protected readonly fehler = ladefehler(this.ladung);
   /** Komponente inzwischen abbestellt: keine Fehlermeldung, die Kachel verschwindet. */
-  protected readonly keinZugriff = signal(false);
+  protected readonly keinZugriff = computed(
+    () => problemCode(this.ladung.error()) === 'KEIN_ZUGRIFF',
+  );
 
   /** Hinweise zu „Kosten pro Monat“, nur die zutreffenden; gerundet ist der Wert immer. */
   protected readonly infoKosten = computed(() => {
@@ -64,21 +57,7 @@ export class VertragKachel {
     })),
   );
 
-  constructor() {
-    this.laden();
-  }
-
   protected laden(): void {
-    this.fehler.set(null);
-    this.vertraege
-      .uebersicht()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (uebersicht) => this.uebersicht.set(uebersicht),
-        error: (error: unknown) =>
-          problemCode(error) === 'KEIN_ZUGRIFF'
-            ? this.keinZugriff.set(true)
-            : this.fehler.set(fehlerGrund(error)),
-      });
+    this.ladung.reload();
   }
 }
