@@ -1,5 +1,5 @@
 import { Directive, input } from '@angular/core';
-import { EinzelFeld, VertragFeld } from './vertrag-pruefung';
+import { EinzelFeld, VertragFeld } from './vertrag-werte';
 
 export const TABS = [
   { key: 'allgemein', label: 'Allgemein' },

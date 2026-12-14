@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import { VertragVorschauAntwort } from '../../../core/api/api';
 import { preisSchluessel } from './vertrag-preisliste/vertrag-preisliste';
-import { VertragWerte } from './vertrag-pruefung';
+import { VertragWerte } from './vertrag-werte';
 
 /** Die Felder der Regel; weichen sie vom gespeicherten Stand ab, ist die Regel geändert. */
 const REGEL_FELDER = [

@@ -35,6 +35,26 @@ module.exports = defineConfig([
     },
   },
   {
+    // Typbewusst nur diese zwei Regeln (#249), nicht recommendedTypeChecked: Ein vergessenes Promise (z. B.
+    // router.navigate() ohne void) verschluckt Fehler still.
+    files: ['**/*.ts'],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: __dirname },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+    },
+  },
+  {
+    // Höchstens 400 Zeilen je Datei ohne Leer- und Kommentarzeilen (docs/entwicklung.md, „Fachbereich anlegen“).
+    files: ['src/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
     rules: {},

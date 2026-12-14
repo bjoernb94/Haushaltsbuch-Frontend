@@ -6,7 +6,7 @@ import { VertragAntwort, VertragVorschauAnfrage } from '../../../../core/api/api
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
 import { VertragService } from '../../vertrag.service';
 import { VertragFormular } from '../vertrag-formular';
-import { VertragSpeichern } from '../vertrag-pruefung';
+import { VertragSpeichern } from '../vertrag-werte';
 
 // Unterbrechungen im Formular „Vertrag bearbeiten“: entfernen erst beim Sichern, bis dahin
 // rückgängig zu machen; die Vorschau rechnet mit den verbleibenden.

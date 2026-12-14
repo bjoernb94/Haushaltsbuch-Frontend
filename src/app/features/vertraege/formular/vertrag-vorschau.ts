@@ -2,7 +2,8 @@ import { Feldfehler, VertragAntwort, VertragVorschauAnfrage } from '../../../cor
 import { nachkommastellenPruefen } from '../../../core/pruefung/pruefung';
 import { PreisEingabe, PreissteigerungEingabe } from '../vertrag.service';
 import { verbleibendeUnterbrechungen } from './unterbrechungen';
-import { anfrageAus, VertragWerte } from './vertrag-pruefung';
+import { anfrageAus } from './vertrag-anfrage';
+import { VertragWerte } from './vertrag-werte';
 
 // Wie das Backend (1 bis 100, höchstens eine Nachkommastelle); nur damit die Vorschau nicht scheitert.
 const ANTEIL_VORSCHAU = /^\d{1,3}(,\d)?$/;

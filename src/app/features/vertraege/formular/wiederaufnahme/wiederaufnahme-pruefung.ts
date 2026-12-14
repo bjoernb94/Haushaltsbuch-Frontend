@@ -7,7 +7,8 @@ import {
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { anfragePruefen, nachkommastellenPruefen } from '../../../../core/pruefung/pruefung';
 import { Eingabe } from '../../vertrag.service';
-import { BETRAG_POSITIV_TEXT, betragLesen, UNLESBAR } from '../vertrag-pruefung';
+import { BETRAG_POSITIV_TEXT, UNLESBAR } from '../vertrag-fehlertexte';
+import { betragLesen } from '../vertrag-werte';
 
 /** Werte der Felder im Dialog „Wieder aufnehmen“, unverändert wie eingegeben. */
 export interface WiederaufnahmeWerte {

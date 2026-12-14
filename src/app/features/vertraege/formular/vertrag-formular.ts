@@ -46,21 +46,19 @@ import { VertragTabKosten } from './tab-kosten/tab-kosten';
 import { VertragTabLaufzeit } from './tab-laufzeit/tab-laufzeit';
 import { VertragTabPreise } from './tab-preise/tab-preise';
 import { einmalkostenZeile, preisZeile, vertragGruppe, zeileEntfernt } from './vertrag-gruppe';
+import { anfrageAus, werteAus } from './vertrag-anfrage';
+import { formularFeld, vertragFehlerText } from './vertrag-fehlertexte';
+import { vertragPruefen } from './vertrag-pruefung';
 import {
-  anfrageAus,
   betragPlatzhalter,
   EinmalkostenWerte,
   einmalkostenFeld,
   EinzelFeld,
-  formularFeld,
   PreisEingabeFeld,
   preisFeld,
   VertragFeld,
-  vertragFehlerText,
-  vertragPruefen,
   VertragSpeichern,
-  werteAus,
-} from './vertrag-pruefung';
+} from './vertrag-werte';
 import { vorschauAuswahl, vorschauFelder } from './vertrag-vorschau';
 import { PreissteigerungZustand } from './preissteigerung-zustand';
 import { verbleibendeUnterbrechungen } from './unterbrechungen';

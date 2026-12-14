@@ -7,7 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "lint": "ng lint",
+    "lint": "node scripts/zyklen-pruefen.mjs && ng lint",
     "test:ci": "ng test --configuration ci",
     "e2e": "playwright test",
     "e2e:typen": "tsc -p tsconfig.e2e.json",

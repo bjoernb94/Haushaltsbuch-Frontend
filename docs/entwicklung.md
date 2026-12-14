@@ -129,7 +129,8 @@ nach dem Löschen), setzt die Seite ihn sinnvoll neu.
 
 ### Allgemeine Fehler
 
-Fehler, die keine Seite selbst behandelt, sehen überall gleich aus (`core/fehler/allgemeiner-fehler.ts`).
+Fehler, die keine Seite selbst behandelt, sehen überall gleich aus (`core/fehler/fehler-text.ts` ohne DI,
+`fehlerMelden()` in `core/fehler/allgemeiner-fehler.ts`).
 `fehlerGrund()` unterscheidet zwei Fälle:
 
 - **Nicht erreichbar** – keine Antwort (Status 0), Fehlerseite von nginx (502–504) oder
@@ -449,7 +450,8 @@ Ein neuer Bereich (z.&nbsp;B. Finanzübersicht) folgt dem Muster von `features/v
       sind fertig, neue Farben oder Bausteine stehen zuerst im Design System.
 - [ ] **Ordner:** `features/<modul>/` wie das Backend-Modul, darin oben Service, Routen und Texte, darunter
       ein Unterordner je Bereich der Oberfläche (`liste/`, `details/`, `formular/`), nicht je Schicht. Keine Datei
-      über 400 Zeilen: große Formulare je Tab aufteilen, Navigation oder Hilfsfunktionen in eigene Dateien.
+      über 400 Zeilen ohne Leer- und Kommentarzeilen (Specs ausgenommen; prüft `npm run lint`): große Formulare
+      je Tab aufteilen, Navigation oder Hilfsfunktionen in eigene Dateien.
 - [ ] **Service ohne Daten** (ADR 0018): nur Aufrufe mit `HttpClient`, die Seite lädt beim Öffnen und
       nach Änderungen neu. Typen aus `core/api/api.ts`, nach einer API-Änderung `npm run api:typen`.
 - [ ] **Routen:** lazy in `app.routes.ts` mit `bereichGuard('<KOMPONENTE>')`, jede Route mit Seitentitel
@@ -471,7 +473,7 @@ im Backend.
   maßgeblich sind die Feldfehler des Backends.
 - **Fehlertexte nach `code`** (ADR 0007): `core/fehler` liest nur `code` und `felder` aus der
   Fehlerantwort, die Texte stehen in der Seite, die den Fehler zeigt. `detail` ist nur für Entwickler und wird nie
-  angezeigt. Ohne bekannten `code` erscheint der allgemeine Text aus `core/fehler/allgemeiner-fehler.ts`
+  angezeigt. Ohne bekannten `code` erscheint der allgemeine Text aus `core/fehler/fehler-text.ts`
   (siehe „Allgemeine Fehler“).
 - **Geld** (ADR 0030 im Backend): nie EUR annehmen. Beträge innerhalb eines Vertrags sind reine Zahlen in seiner
   `waehrung` (Anzeige mit `geldText()` bzw. `betrag: waehrung`), außerhalb (Summen der Übersicht, anstehende
@@ -504,6 +506,17 @@ versuchen"` und `(aktion)`; der Knopf steht dann neben der Box.
   (`art` der Hinweis-Box), bei Chips (`shared/chip`, `ton`) statt Fehler „neutral“. „Hinweis“ ist kein Zustand.
 - **Angular:** Standalone-Komponenten, Signals, `OnPush` und zoneless (ADR 0017); `strict` und
   `strictTemplates` sind an.
+- **Was `npm run lint` außer den Regeln von ESLint und angular-eslint prüft:**
+  - Höchstens 400 Zeilen je Datei unter `src/`, ohne Leer- und Kommentarzeilen (`max-lines`); Specs sind
+    ausgenommen.
+  - Kein unbehandeltes Promise (`no-floating-promises`, `no-misused-promises`, typbewusst über `projectService`):
+    Was niemand abwartet, wird mit `void` markiert, z.&nbsp;B. `void this.router.navigate(…)`. Jede geprüfte
+    `.ts`-Datei muss darum in einer tsconfig stehen (`tsconfig.json` verweist auf app, spec und e2e).
+  - Keine Import-Zyklen unter `src/app` (`scripts/zyklen-pruefen.mjs`, läuft vor `ng lint`): `import type` zählt
+    nicht. Bei einem Zyklus reine Funktionen ohne DI in eine eigene Datei ziehen, wie `core/fehler/fehler-text.ts`
+    neben `allgemeiner-fehler.ts`.
+  - Gemeinsame Testdaten mehrerer Specs stehen in `*-testdaten.ts` (nur in `tsconfig.spec.json`, nicht im
+    App-Build), z.&nbsp;B. `features/vertraege/formular/vertrag-testdaten.ts`.
 - **Oberfläche ohne UI-Bibliothek** (ADR 0016): Markup nach Design, Icons als Inline-SVG, die Schrift
   Manrope lokal aus `@fontsource-variable/manrope`, Formularfelder und Buttons als Mixins in
   `shared/formular/_formular.scss`. Jedes `<select>` steht in `app-auswahl` (`shared/formular/auswahl.ts`): Sie zeichnet

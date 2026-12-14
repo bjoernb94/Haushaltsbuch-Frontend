@@ -12,7 +12,7 @@ import { Verlaengerung, VertragAntwort } from '../../../../core/api/api';
 import { waehrungZeichen } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { fristenMit, VERLAENGERUNGEN } from '../tab-laufzeit/tab-laufzeit';
-import { betragEingabe } from '../vertrag-pruefung';
+import { betragEingabe } from '../vertrag-werte';
 import { WiederaufnahmeFeld } from './wiederaufnahme-pruefung';
 import { Auswahl } from '../../../../shared/formular/auswahl';
 

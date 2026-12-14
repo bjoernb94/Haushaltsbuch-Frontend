@@ -16,7 +16,7 @@ import {
   PrognoseAnzeige,
   VertragPreissteigerung,
 } from '../vertrag-preissteigerung/vertrag-preissteigerung';
-import { PreisEingabeFeld, VertragWerte } from '../vertrag-pruefung';
+import { PreisEingabeFeld, VertragWerte } from '../vertrag-werte';
 import { VertragTab } from '../vertrag-tabs';
 
 const PROGNOSE_UNVOLLSTAENDIG =

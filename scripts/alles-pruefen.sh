@@ -57,7 +57,7 @@ sauber() {
 zusammenfassen() {
   local log=$1
   case "$2" in
-    lint) sauber "$log" | grep -E 'All files pass linting|problems? \(' | tail -1 ;;
+    lint) sauber "$log" | grep -E 'Import-Zyklen unter|All files pass linting|problems? \(' | tail -1 ;;
     e2e-typen) sauber "$log" | grep -cE 'error TS' | sed -E 's/^0$/keine Typfehler/; s/^([1-9][0-9]*)$/\1 Typfehler/' ;;
     format) sauber "$log" | grep -E 'Prettier code style|Code style issues' | tail -1 ;;
     unit) sauber "$log" | grep -E '^\s*Tests ' | tail -1 | sed -E 's/^\s*Tests\s+//' ;;

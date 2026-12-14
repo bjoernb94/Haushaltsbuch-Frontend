@@ -9,7 +9,7 @@ import {
 } from '../../../core/api/api';
 import { EinmalkostenZeile } from './vertrag-einmalkosten-zeilen/vertrag-einmalkosten-zeilen';
 import { PreisZeile } from './vertrag-preisliste/vertrag-preisliste';
-import { VertragFeld } from './vertrag-pruefung';
+import { VertragFeld } from './vertrag-werte';
 
 /** Die Felder des Vertragsformulars, leer; {@code getRawValue()} ergibt {@code VertragWerte}. */
 export function vertragGruppe(fb: NonNullableFormBuilder) {
