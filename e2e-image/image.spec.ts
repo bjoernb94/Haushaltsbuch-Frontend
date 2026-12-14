@@ -7,6 +7,8 @@ const SICHERHEITS_HEADER = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'same-origin',
   'permissions-policy': 'camera=(), geolocation=(), microphone=(), payment=(), usb=()',
+  'cross-origin-opener-policy': 'same-origin',
+  'cross-origin-resource-policy': 'same-origin',
 };
 
 function sicherheitsHeaderPruefen(antwort: APIResponse) {
