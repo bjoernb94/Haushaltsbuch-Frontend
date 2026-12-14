@@ -69,7 +69,11 @@ wenn die Betreiberangaben fehlen):
 Die Sicherheits-Header stehen in `docker/nginx/sicherheits-header.conf`, darunter eine strenge
 Content Security Policy. `style-src` erlaubt `'unsafe-inline'`, weil Angular Komponenten-Styles zur
 Laufzeit anlegt. Damit `script-src 'self'` ohne Hashes reicht, ist `inlineCritical` im
-Production-Build aus, denn es schreibt ein Inline-Skript in `index.html`. HSTS gehört zur
+Production-Build aus, denn es schreibt ein Inline-Skript in `index.html`.
+`Cross-Origin-Opener-Policy: same-origin` trennt die App von fremden Fenstern (kein `window.opener` in
+beide Richtungen), `Cross-Origin-Resource-Policy: same-origin` verhindert, dass fremde Seiten ihre Dateien
+einbinden. `Cross-Origin-Embedder-Policy` fehlt bewusst: Die App braucht keine Cross-Origin-Isolation.
+Antworten des Backends (`/api`, Systemstatus, Version) bringen ihre eigenen Header mit. HSTS gehört zur
 TLS-Terminierung und folgt mit v1.0. Die Header greifen nur im Image, nicht bei `npm start`.
 
 Deshalb prüft `npm run image:pruefen` (`e2e-image/`) das laufende Image: Die App läuft ohne
