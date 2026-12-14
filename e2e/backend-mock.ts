@@ -1,11 +1,30 @@
 import { readFileSync } from 'node:fs';
 import { expect, Locator, Page, Route } from '@playwright/test';
-import { VertragAntwort } from '../src/app/core/api/api';
+import type {
+  AnmeldungAnfrage,
+  HaushaltAnfrage,
+  HaushaltAntwort,
+  HaushaltKomponentenAenderung,
+  HaushaltWaehrungAenderung,
+  Komponente,
+  KontoLoeschungAnfrage,
+  KontoLoeschungAntwort,
+  Passwortregel,
+  PasswortrichtlinieAntwort,
+  ProfilAntwort,
+  RegistrierungAnfrage,
+  VertragAntwort,
+} from '../src/app/core/api/api';
+import type { Instanzangaben, Quellcode } from '../src/app/core/instanz/instanz.service';
+import type { SystemstatusAntwort } from '../src/app/core/systemstatus/systemstatus.service';
+import type { WechselkurseAntwort } from '../src/app/core/systemstatus/wechselkurse.service';
+import type { InfoAntwort } from '../src/app/core/version/version.service';
+import { antwort, problem } from './antwort';
 import { HAUSHALT_WAEHRUNG, vertraegeSimulieren } from './vertraege-mock';
 
 export { BEISPIEL_VERTRAEGE, KATEGORIEN } from './vertraege-mock';
 
-export const MAX = { vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' };
+export const MAX: ProfilAntwort = { vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' };
 
 /** Alle Tabs in einer Zeile, ohne dass die Leiste waagerecht scrollt oder ein Text übersteht. */
 export async function tabsEinzeilig(liste: Locator) {
@@ -48,9 +67,10 @@ export function glocke(page: Page) {
 }
 
 /** Beispielangaben des Betreibers, dieselben wie bei `npm start` und in `docs/betrieb.md`. */
-export const INSTANZ = JSON.parse(readFileSync('beispiel/instanz.json', 'utf-8')) as {
-  betreiber: { name: string; anschrift: string[]; email: string };
-};
+export const INSTANZ = JSON.parse(readFileSync('beispiel/instanz.json', 'utf-8')) as Instanzangaben;
+
+/** Inhalt von `instanz.json`; der Betreiber kann Angaben weglassen (dann zeigt die SPA einen Hinweis). */
+type InstanzDatei = Partial<Instanzangaben> & { quellcode?: Quellcode };
 
 /** E-Mail-Adresse, für die die Registrierung mit 409 abgelehnt wird. */
 export const VERGEBEN = 'vergeben@beispiel.de';
@@ -62,7 +82,7 @@ export const ABGELEHNT = 'abgelehnt@beispiel.de';
 export const PASSWORT_GESPERRT = 'leicht@beispiel.de';
 
 /** Passwortrichtlinie wie im Realm, in seiner Reihenfolge ({@code GET /api/nutzer/passwortrichtlinie}). */
-export const PASSWORTRICHTLINIE = [
+export const PASSWORTRICHTLINIE: Passwortregel[] = [
   { code: 'Size', parameter: { min: 8 } },
   { code: 'NichtEmail', parameter: {} },
   { code: 'Ziffern', parameter: { min: 1 } },
@@ -84,21 +104,9 @@ export const PASSWORT_KONTO_GESPERRT = 'zu-oft';
 /** Konto nur in Keycloak, ohne Haushalt im Backend (z. B. nach abgebrochener Registrierung). */
 export const UNVOLLSTAENDIG = 'unvollstaendig@beispiel.de';
 
-/** Fehlerantwort im Format des Backends (`docs/api.md`): `detail` ist englisch und nur für Entwickler. */
-function problem(route: Route, status: number, code: string, detail: string) {
-  return route.fulfill({
-    status,
-    contentType: 'application/problem+json',
-    json: { type: 'about:blank', status, detail, code },
-  });
-}
-
 /** Restzeit der Sitzung in Sekunden, wie in den Headern `Sitzung-Rest` und `Sitzung-Max-Rest`. */
 /** Komponente `ezb` von `/actuator/health/wechselkurse` (Backend docs/api.md „Wechselkurse“). */
-export interface WechselkurseStand {
-  status: 'UP' | 'DOWN' | 'UNKNOWN';
-  details?: { letzterErfolg?: string; letzterFehler?: string; neuesterKurs?: string };
-}
+export type WechselkurseStand = NonNullable<NonNullable<WechselkurseAntwort['components']>['ezb']>;
 
 export const WECHSELKURSE_AKTUELL: WechselkurseStand = {
   status: 'UP',
@@ -115,8 +123,8 @@ function mitSitzungKopf(route: Route, kopf: () => Record<string, string>): Route
   return new Proxy(route, {
     get(ziel, name) {
       if (name === 'fulfill') {
-        return (antwort: Parameters<Route['fulfill']>[0] = {}) =>
-          ziel.fulfill({ ...antwort, headers: { ...kopf(), ...antwort.headers } });
+        return (optionen: Parameters<Route['fulfill']>[0] = {}) =>
+          ziel.fulfill({ ...optionen, headers: { ...kopf(), ...optionen.headers } });
       }
       const wert = Reflect.get(ziel, name);
       return typeof wert === 'function' ? wert.bind(ziel) : wert;
@@ -124,7 +132,7 @@ function mitSitzungKopf(route: Route, kopf: () => Record<string, string>): Route
   });
 }
 
-const ALLE_KOMPONENTEN = [
+const ALLE_KOMPONENTEN: Komponente[] = [
   'FINANZUEBERSICHT',
   'VERTRAGSUEBERSICHT',
   'VERSORGUNGSVERTRAEGE',
@@ -160,7 +168,7 @@ export async function backendSimulieren(
     komponenten: gebucht = ALLE_KOMPONENTEN,
     vertraege = [] as VertragAntwort[],
     stage = 'PROD',
-    instanz = INSTANZ as object | null,
+    instanz = INSTANZ as InstanzDatei | null,
     sitzung: sitzungStart = { rest: 1800, maxRest: 36000 } as SitzungStand,
     kursFehlt = false,
     wechselkurse = WECHSELKURSE_AKTUELL as WechselkurseStand | null,
@@ -192,49 +200,49 @@ export async function backendSimulieren(
   // für den ganzen Haushalt, Komponenten und Währung teilen sie.
   let komponenten = [...gebucht];
   let haushaltVersion = 0;
-  // Wie `HaushaltAntwort`: der ganze Haushalt, Komponenten sortiert (ADR 0034 im Backend).
-  const haushaltAntwort = () => ({
+  // Der ganze Haushalt, Komponenten sortiert (ADR 0034 im Backend).
+  const haushaltAntwort = (): HaushaltAntwort => ({
     waehrung: haushaltWaehrung,
     komponenten: [...komponenten].sort(),
     version: haushaltVersion,
   });
   const komponente = (up: boolean) => ({ status: up ? 'UP' : 'DOWN' });
   await page.route('/actuator/health/systemstatus', (route) =>
-    route.fulfill({
-      status: datenbank && keycloak ? 200 : 503,
-      json: {
+    antwort<SystemstatusAntwort>(
+      route,
+      {
         status: datenbank && keycloak ? 'UP' : 'DOWN',
         components: { db: komponente(datenbank), keycloak: komponente(keycloak) },
       },
-    }),
+      { status: datenbank && keycloak ? 200 : 503 },
+    ),
   );
   await page.route('/actuator/health/wechselkurse', (route) =>
     wechselkurse
-      ? route.fulfill({
-          status: wechselkurse.status === 'DOWN' ? 503 : 200,
-          json: { status: wechselkurse.status, components: { ezb: wechselkurse } },
-        })
-      : route.fulfill({ status: 500, json: {} }),
+      ? antwort<WechselkurseAntwort>(
+          route,
+          { status: wechselkurse.status, components: { ezb: wechselkurse } },
+          { status: wechselkurse.status === 'DOWN' ? 503 : 200 },
+        )
+      : route.fulfill({ status: 500, body: '' }),
   );
   await page.route('/actuator/info', (route) =>
-    route.fulfill({
-      json: {
-        build: { version: '0.1.0', time: '2026-11-05T17:00:00Z' },
-        git: { commit: { id: '48eaea5' } },
-        app: { stage },
-      },
+    antwort<InfoAntwort>(route, {
+      build: { version: '0.1.0', time: '2026-11-05T17:00:00Z' },
+      git: { commit: { id: '48eaea5' } },
+      app: { stage },
     }),
   );
   await page.route('/instanz.json', (route) =>
-    instanz ? route.fulfill({ json: instanz }) : route.fulfill({ status: 404, body: '' }),
+    instanz ? antwort<InstanzDatei>(route, instanz) : route.fulfill({ status: 404, body: '' }),
   );
   await api.route('/api/nutzer/ich', (route) =>
     session
-      ? route.fulfill({ json: MAX })
+      ? antwort<ProfilAntwort>(route, MAX)
       : problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.'),
   );
   await api.route('/api/anmeldung', async (route) => {
-    const { email, passwort } = route.request().postDataJSON();
+    const { email, passwort }: AnmeldungAnfrage = route.request().postDataJSON();
     if (email === MAX.email && passwort === 'geheim123') {
       session = true;
       return route.fulfill({ status: 204 });
@@ -249,21 +257,15 @@ export async function backendSimulieren(
   });
   await api.route('/api/nutzer/passwortrichtlinie', (route) =>
     keycloak
-      ? route.fulfill({ json: { regeln: PASSWORTRICHTLINIE } })
+      ? antwort<PasswortrichtlinieAntwort>(route, { regeln: PASSWORTRICHTLINIE })
       : problem(route, 503, 'KEYCLOAK_NICHT_ERREICHBAR', 'Keycloak timed out.'),
   );
   await api.route('/api/registrierung', (route) => {
-    const { email } = route.request().postDataJSON();
+    const { email }: RegistrierungAnfrage = route.request().postDataJSON();
     if (email === PASSWORT_GESPERRT) {
-      return route.fulfill({
-        status: 400,
-        contentType: 'application/problem+json',
-        json: {
-          code: 'VALIDIERUNG',
-          detail: 'Password is blacklisted.',
-          felder: [{ feld: 'passwort', code: 'NichtGesperrt', parameter: {} }],
-        },
-      });
+      return problem(route, 400, 'VALIDIERUNG', 'Password is blacklisted.', [
+        { feld: 'passwort', code: 'NichtGesperrt', parameter: {} },
+      ]);
     }
     if (email === VERGEBEN) {
       return problem(route, 409, 'EMAIL_BEREITS_VERGEBEN', `Account exists for ${email}.`);
@@ -282,23 +284,17 @@ export async function backendSimulieren(
     if (!keycloak) {
       return problem(route, 503, 'KEYCLOAK_NICHT_ERREICHBAR', 'Keycloak timed out.');
     }
-    const { passwort } = route.request().postDataJSON();
+    const { passwort }: KontoLoeschungAnfrage = route.request().postDataJSON();
     if (passwort === PASSWORT_KONTO_GESPERRT) {
       return problem(route, 403, 'ANMELDUNG_GESPERRT', 'Account is locked.');
     }
     if (passwort !== 'geheim123' && passwort !== PASSWORT_KONTO_BLEIBT) {
-      return route.fulfill({
-        status: 400,
-        contentType: 'application/problem+json',
-        json: {
-          code: 'VALIDIERUNG',
-          detail: 'Wrong password.',
-          felder: [{ feld: 'passwort', code: 'PasswortFalsch', parameter: {} }],
-        },
-      });
+      return problem(route, 400, 'VALIDIERUNG', 'Wrong password.', [
+        { feld: 'passwort', code: 'PasswortFalsch', parameter: {} },
+      ]);
     }
     session = false;
-    return route.fulfill({ json: { kontoGeloescht: passwort === 'geheim123' } });
+    return antwort<KontoLoeschungAntwort>(route, { kontoGeloescht: passwort === 'geheim123' });
   });
   await api.route('/api/abmeldung', (route) => {
     session = false;
@@ -313,18 +309,17 @@ export async function backendSimulieren(
       if (haushalt) {
         return problem(route, 409, 'KONFLIKT', 'User already has a household.');
       }
-      const anfrage = route.request().postDataJSON();
+      const anfrage: HaushaltAnfrage = route.request().postDataJSON();
       haushalt = true;
       haushaltWaehrung = anfrage.waehrung;
       komponenten = [...anfrage.komponenten];
       haushaltVersion = 0;
-      return route.fulfill({
+      return antwort<HaushaltAntwort>(route, haushaltAntwort(), {
         status: 201,
         headers: { Location: '/api/haushalt' },
-        json: haushaltAntwort(),
       });
     }
-    return haushalt ? route.fulfill({ json: haushaltAntwort() }) : keinHaushalt(route);
+    return haushalt ? antwort<HaushaltAntwort>(route, haushaltAntwort()) : keinHaushalt(route);
   });
   // Die Währung ändern (Einstellungen › Währung); die Summen der Verträge folgen ihr.
   await api.route('/api/haushalt/waehrung', (route) => {
@@ -334,7 +329,7 @@ export async function backendSimulieren(
     if (!haushalt) {
       return keinHaushalt(route);
     }
-    const aenderung = route.request().postDataJSON();
+    const aenderung: HaushaltWaehrungAenderung = route.request().postDataJSON();
     if (aenderung.version !== haushaltVersion) {
       return problem(route, 409, 'KONFLIKT', 'Version veraltet.');
     }
@@ -342,7 +337,7 @@ export async function backendSimulieren(
       haushaltWaehrung = aenderung.waehrung;
       haushaltVersion++;
     }
-    return route.fulfill({ json: haushaltAntwort() });
+    return antwort<HaushaltAntwort>(route, haushaltAntwort());
   });
   // Die Komponenten ändern (Einstellungen › Komponenten).
   await api.route('/api/haushalt/komponenten', (route) => {
@@ -352,7 +347,7 @@ export async function backendSimulieren(
     if (!haushalt) {
       return keinHaushalt(route);
     }
-    const aenderung = route.request().postDataJSON();
+    const aenderung: HaushaltKomponentenAenderung = route.request().postDataJSON();
     if (aenderung.version !== haushaltVersion) {
       return problem(route, 409, 'KONFLIKT', 'Version veraltet.');
     }
@@ -364,7 +359,7 @@ export async function backendSimulieren(
       komponenten = neu;
       haushaltVersion++;
     }
-    return route.fulfill({ json: haushaltAntwort() });
+    return antwort<HaushaltAntwort>(route, haushaltAntwort());
   });
   await api.route('/api/sitzung/verlaengern', (route) => {
     if (!session) {
@@ -378,7 +373,6 @@ export async function backendSimulieren(
   await vertraegeSimulieren(
     api,
     vertraege,
-    problem,
     () => {
       if (!session) {
         return 'abgemeldet';

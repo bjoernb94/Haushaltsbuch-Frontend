@@ -1,4 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
+import type { VertragAntwort } from '../src/app/core/api/api';
+import { antwort, problem } from './antwort';
 import { backendSimulieren, BEISPIEL_VERTRAEGE, toasts } from './backend-mock';
 
 const KFZ = 'Kfz-Versicherung';
@@ -21,14 +23,6 @@ async function loeschenFragen(page: Page, name: string) {
 async function loeschenBestaetigen(page: Page, name = KFZ) {
   await loeschenFragen(page, name);
   await dialog(page, name).getByRole('button', { name: 'Ja, löschen' }).click();
-}
-
-function problem(status: number, code: string) {
-  return {
-    status,
-    contentType: 'application/problem+json',
-    json: { status, code, detail: 'English detail' },
-  };
 }
 
 test.describe('Vertrag löschen', () => {
@@ -125,10 +119,13 @@ test.describe('Vertrag löschen', () => {
     // Erst wenn die Liste da ist, sonst träfe die Umleitung unten schon das erste Laden.
     await expect(mehr(page, KFZ)).toBeVisible();
     await page.route('/api/vertraege/kfz?version=0', (route) =>
-      route.fulfill(problem(404, 'NICHT_GEFUNDEN')),
+      problem(route, 404, 'NICHT_GEFUNDEN', 'English detail'),
     );
     await page.route('/api/vertraege', (route) =>
-      route.fulfill({ json: BEISPIEL_VERTRAEGE.filter((v) => v.id !== 'kfz') }),
+      antwort<VertragAntwort[]>(
+        route,
+        BEISPIEL_VERTRAEGE.filter((v) => v.id !== 'kfz'),
+      ),
     );
     await loeschenBestaetigen(page);
     await expect(page.getByText(`„${KFZ}“ wurde gelöscht.`)).toBeVisible();
@@ -137,7 +134,7 @@ test.describe('Vertrag löschen', () => {
 
   test('409: Info-Toast, der Vertrag bleibt', async ({ page }) => {
     await page.route('/api/vertraege/kfz?version=0', (route) =>
-      route.fulfill(problem(409, 'KONFLIKT')),
+      problem(route, 409, 'KONFLIKT', 'English detail'),
     );
     await loeschenBestaetigen(page);
     await expect(toasts(page).getByRole('status')).toHaveText(
@@ -151,7 +148,7 @@ test.describe('Vertrag löschen', () => {
   }) => {
     await page.route(
       '/api/vertraege/kfz?version=0',
-      (route) => route.fulfill(problem(500, 'INTERNER_FEHLER')),
+      (route) => problem(route, 500, 'INTERNER_FEHLER', 'English detail'),
       { times: 1 },
     );
     await loeschenBestaetigen(page);

@@ -1,4 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
+import type { HaushaltAntwort } from '../src/app/core/api/api';
+import { antwort, problem } from './antwort';
 import { backendSimulieren, BEISPIEL_VERTRAEGE } from './backend-mock';
 
 /** Titel der Kacheln; die Begrüßung darüber ist auch eine h2. */
@@ -282,16 +284,16 @@ test.describe('Vertragskachel', () => {
     let abbestellt = false;
     await page.route('/api/haushalt', (route) =>
       abbestellt
-        ? route.fulfill({ json: { waehrung: 'EUR', komponenten: ['PORTFOLIO'], version: 1 } })
+        ? antwort<HaushaltAntwort>(route, {
+            waehrung: 'EUR',
+            komponenten: ['PORTFOLIO'],
+            version: 1,
+          })
         : route.fallback(),
     );
     await page.route(UEBERSICHT, (route) => {
       abbestellt = true;
-      return route.fulfill({
-        status: 403,
-        contentType: 'application/problem+json',
-        json: { status: 403, code: 'KEIN_ZUGRIFF', detail: 'Access denied.' },
-      });
+      return problem(route, 403, 'KEIN_ZUGRIFF', 'Access denied.');
     });
     await page.goto('/start');
 

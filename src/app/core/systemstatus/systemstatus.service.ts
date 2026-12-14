@@ -11,8 +11,9 @@ export interface Systemstatus {
   anmeldeserver: boolean;
 }
 
-/** Ausschnitt der Antwort von /actuator/health/systemstatus. */
-interface HealthAntwort {
+/** Ausschnitt der Antwort von /actuator/health/systemstatus; prüft auch die Antworten im E2E-Mock. */
+export interface SystemstatusAntwort {
+  status?: string;
   components?: Record<string, { status?: string } | undefined>;
 }
 
@@ -58,7 +59,7 @@ export class SystemstatusService {
   }
 
   abfragen(): Observable<Systemstatus> {
-    return this.http.get<HealthAntwort>('/actuator/health/systemstatus').pipe(
+    return this.http.get<SystemstatusAntwort>('/actuator/health/systemstatus').pipe(
       timeout(ANTWORT_TIMEOUT_MS),
       map(auswerten),
       catchError((error: unknown) =>
@@ -66,7 +67,7 @@ export class SystemstatusService {
         // auch ein Timeout, zählt als keine Antwort.
         of(
           error instanceof HttpErrorResponse && error.status === 503 && error.error?.components
-            ? auswerten(error.error as HealthAntwort)
+            ? auswerten(error.error as SystemstatusAntwort)
             : NICHTS_ERREICHBAR,
         ),
       ),
@@ -74,7 +75,7 @@ export class SystemstatusService {
   }
 }
 
-function auswerten(antwort: HealthAntwort): Systemstatus {
+function auswerten(antwort: SystemstatusAntwort): Systemstatus {
   const up = (name: string) => antwort.components?.[name]?.status === 'UP';
   return { backend: true, datenbank: up('db'), anmeldeserver: up('keycloak') };
 }

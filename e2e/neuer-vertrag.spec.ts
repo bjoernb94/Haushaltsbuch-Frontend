@@ -1,4 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
+import type { VertragVorschauAnfrage } from '../src/app/core/api/api';
+import { problem } from './antwort';
 import {
   abmelden,
   backendSimulieren,
@@ -241,7 +243,7 @@ test.describe('Neuer Vertrag', () => {
       await pflichtfelderFuellen(page);
       let sperren = true;
       await page.route('**/api/vertraege/uebersicht', (route) =>
-        sperren ? route.fulfill({ status: 500, json: {} }) : route.fallback(),
+        sperren ? problem(route, 500, 'INTERNER_FEHLER') : route.fallback(),
       );
       await speichernUndAnfrageLesen(page);
       await expect(page.getByText('Die Verträge konnten nicht geladen werden.')).toBeVisible();
@@ -441,11 +443,7 @@ test.describe('Neuer Vertrag', () => {
       '/api/vertraege',
       (route) =>
         route.request().method() === 'POST'
-          ? route.fulfill({
-              status: 500,
-              contentType: 'application/problem+json',
-              json: { status: 500, code: 'INTERNER_FEHLER', detail: 'Boom in English' },
-            })
+          ? problem(route, 500, 'INTERNER_FEHLER', 'Boom in English')
           : route.fallback(),
       { times: 1 },
     );
@@ -569,13 +567,13 @@ test.describe('Neuer Vertrag', () => {
       await expect(zeile(page)).toContainText('Kein Termin bekannt');
     });
 
-    for (const [name, status, json] of [
-      ['400', 400, { code: 'VALIDIERUNG', felder: [] }],
-      ['500', 500, {}],
+    for (const [name, status, code] of [
+      ['400', 400, 'VALIDIERUNG'],
+      ['500', 500, 'INTERNER_FEHLER'],
     ] as const) {
       test(`${name}: „–“ ohne Fehlerbox, Speichern bleibt möglich`, async ({ page }) => {
         await page.route(VORSCHAU, (route) =>
-          route.fulfill({ status, contentType: 'application/problem+json', json }),
+          problem(route, status, code, undefined, code === 'VALIDIERUNG' ? [] : undefined),
         );
         await page.goto('/vertraege/neu');
         await tab(page, 'Laufzeit');
@@ -591,18 +589,13 @@ test.describe('Neuer Vertrag', () => {
       page,
     }) => {
       await page.route(VORSCHAU, async (route) => {
-        const anfrage = route.request().postDataJSON() as { laufzeitende: string | null };
+        const anfrage: VertragVorschauAnfrage = route.request().postDataJSON();
         if (anfrage.laufzeitende !== '2020-12-31') {
           return route.fallback();
         }
-        return route.fulfill({
-          status: 400,
-          contentType: 'application/problem+json',
-          json: {
-            code: 'VALIDIERUNG',
-            felder: [{ feld: 'laufzeitende', code: 'LaufzeitendeNachBeginn', parameter: {} }],
-          },
-        });
+        return problem(route, 400, 'VALIDIERUNG', undefined, [
+          { feld: 'laufzeitende', code: 'LaufzeitendeNachBeginn', parameter: {} },
+        ]);
       });
       await page.goto('/vertraege/neu');
       await pflichtfelderFuellen(page);
@@ -632,9 +625,7 @@ test.describe('Neuer Vertrag', () => {
       await page.goto('/vertraege/neu');
       await tab(page, 'Laufzeit');
       await expect(zeile(page)).toBeVisible();
-      await page.route(VORSCHAU, (route) =>
-        route.fulfill({ status: 401, contentType: 'application/problem+json', json: {} }),
-      );
+      await page.route(VORSCHAU, (route) => problem(route, 401, 'NICHT_ANGEMELDET'));
       await page.getByLabel('Laufzeitende').fill('2027-12-31');
       await expect(
         page.getByRole('alertdialog', { name: 'Deine Sitzung ist abgelaufen' }),

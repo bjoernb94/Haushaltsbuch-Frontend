@@ -1,4 +1,5 @@
 import { Page } from '@playwright/test';
+import { problem } from '../e2e/antwort';
 import {
   backendSimulieren,
   BEISPIEL_VERTRAEGE,
@@ -73,7 +74,7 @@ export const SZENARIEN: Record<string, Szenario> = {
     backend: {},
     schritte: async (page) => {
       await page.route('/api/nutzer/passwortrichtlinie', (route) =>
-        route.fulfill({ status: 500, json: { code: 'INTERNER_FEHLER' } }),
+        problem(route, 500, 'INTERNER_FEHLER'),
       );
       await page.reload();
       await page.getByRole('button', { name: 'Erneut versuchen' }).waitFor();

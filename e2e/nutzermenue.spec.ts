@@ -1,4 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
+import type { ProfilAntwort } from '../src/app/core/api/api';
+import { antwort } from './antwort';
 import { backendSimulieren, MAX, nutzerKnopf } from './backend-mock';
 
 function panel(page: Page) {
@@ -115,7 +117,7 @@ test('lange E-Mail-Adressen brechen um', { tag: '@mobil' }, async ({ page }) => 
   await page.unrouteAll();
   await backendSimulieren(page, { angemeldet: true });
   const email = `${'sehr.lange.adresse.'.repeat(6)}@beispiel.de`;
-  await page.route('/api/nutzer/ich', (route) => route.fulfill({ json: { ...MAX, email } }));
+  await page.route('/api/nutzer/ich', (route) => antwort<ProfilAntwort>(route, { ...MAX, email }));
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/start');
 

@@ -1,4 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
+import type { HaushaltAntwort, Komponente } from '../src/app/core/api/api';
+import { antwort } from './antwort';
 import { abmelden, backendSimulieren, nutzerKnopf } from './backend-mock';
 
 const HAUSHALT_URL = '/api/haushalt';
@@ -27,7 +29,7 @@ test('Navigation verlinkt gebuchte Bereiche, die übrigen stehen ohne Link da', 
 for (const { titel, pfad, komponenten } of [
   { titel: 'nicht gebuchter', pfad: '/vertraege', komponenten: ['PORTFOLIO'] },
   { titel: 'noch nicht verfügbarer', pfad: '/portfolio', komponenten: ['PORTFOLIO'] },
-]) {
+] satisfies { titel: string; pfad: string; komponenten: Komponente[] }[]) {
   test(`direkter Aufruf eines ${titel} Bereichs führt zur Startseite`, async ({ page }) => {
     await backendSimulieren(page, { angemeldet: true, komponenten });
     await page.goto(pfad);
@@ -79,7 +81,7 @@ test('nach dem Abmelden sieht der nächste Nutzer nur seine Bereiche', async ({ 
   await expect(page).toHaveURL(/\/login$/);
 
   await page.route(HAUSHALT_URL, (route) =>
-    route.fulfill({ json: { waehrung: 'EUR', komponenten: ['PORTFOLIO'], version: 1 } }),
+    antwort<HaushaltAntwort>(route, { waehrung: 'EUR', komponenten: ['PORTFOLIO'], version: 1 }),
   );
   await page.getByLabel('E-Mail-Adresse').fill('max@beispiel.de');
   await page.getByLabel('Passwort').fill('geheim123');

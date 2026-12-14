@@ -8,7 +8,8 @@ Closes #
 
 <!-- Nur, was die CI nicht prüft. Lint, Format, Build, Unit-, E2E-Tests und das Container-Image prüft sie selbst. -->
 
-- [ ] Neue oder geänderte Endpunkte in `backendSimulieren()` (`e2e/backend-mock.ts`) im echten Format
+- [ ] Neue oder geänderte Endpunkte in `backendSimulieren()` (`e2e/backend-mock.ts`) im echten Format, jede
+      Antwort mit Typ (`antwort<Typ>()`, `problem()`)
 - [ ] API im Backend geändert? `npm run api:typen` ausgeführt, Ergebnis eingecheckt, Backend-PR verlinkt
 - [ ] API-Anbindung geändert? Gegen das echte Backend geprüft
 - [ ] Neue Fehlercodes mit Text versehen

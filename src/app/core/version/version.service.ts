@@ -10,8 +10,11 @@ export interface Stand {
   buildZeit?: string;
 }
 
-/** Ausschnitt von /actuator/info; steht nicht in openapi.json (siehe docs/api.md im Backend). */
-interface InfoAntwort {
+/**
+ * Ausschnitt von /actuator/info; steht nicht in openapi.json (siehe docs/api.md im Backend). Prüft auch die Antworten
+ * im E2E-Mock.
+ */
+export interface InfoAntwort {
   build?: { version?: string; time?: string };
   git?: { commit?: { id?: string } };
   app?: { stage?: string };
