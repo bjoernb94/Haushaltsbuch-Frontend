@@ -6,13 +6,17 @@
 
 @include sheet.vollbild;
 
-// Am Desktop in der Fenstermitte, die Seite dahinter abgedunkelt.
+// Am Desktop in der Fenstermitte (waagrecht und senkrecht, wie „Wieder aufnehmen“), die Seite dahinter
+// abgedunkelt.
 @media (min-width: 901px) {
   .sheet {
-    inset: 4vh max(24px, calc(50% - 400px)) auto;
+    inset: 0;
+    // Höchstens 800 px breit, mindestens 24 px Rand (Layoutmaße).
+    width: min(800px, calc(100% - 48px));
+    margin: auto;
     // So hoch wie der Inhalt, höchstens 92vh (dann scrollt das Formular, die Leiste bleibt stehen). Die
     // Mindesthöhe (Layoutmaß) hält das Sheet beim Wechsel der Tabs ruhig.
-    height: auto;
+    height: fit-content;
     max-height: 92vh;
     min-height: min(600px, 92vh);
     overflow: hidden;
