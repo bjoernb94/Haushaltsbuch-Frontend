@@ -85,15 +85,15 @@ describe('Shell', () => {
     expect(links(element)).toEqual(['/start', '/vertraege', '/einstellungen']);
   });
 
-  it('zeigt nicht gebuchte Bereiche gedimmt als ausgeschaltet, ohne Link', async () => {
+  it('zeigt nicht gebuchte Bereiche gedimmt ohne Link, noch nicht verfügbare als „Demnächst“', async () => {
     const element = await shell();
     expect(links(element)).toEqual(['/start', '/einstellungen']);
     expect(eintraege(element)).toEqual([
       'Übersicht',
-      'FinanzübersichtFinanzenAusgeschaltet',
+      'FinanzübersichtFinanzenDemnächst verfügbar',
       'Verträge Ausgeschaltet',
-      'VersorgungsverträgeVersorgungAusgeschaltet',
-      'Portfolio Ausgeschaltet',
+      'VersorgungsverträgeVersorgungDemnächst verfügbar',
+      'Portfolio Demnächst verfügbar',
       'Einstellungen',
     ]);
     expect(element.querySelectorAll('nav[aria-label="Hauptmenü"] .inaktiv')).toHaveLength(4);

@@ -5,15 +5,15 @@
 </div>
 
 <div class="raster">
-  @if (gebucht('FINANZUEBERSICHT')) {
+  @if (zeigen('FINANZUEBERSICHT')) {
     <app-finanz-kachel [waehrung]="waehrung()" />
   }
 
-  @if (gebucht('VERTRAGSUEBERSICHT')) {
+  @if (zeigen('VERTRAGSUEBERSICHT')) {
     <app-vertrag-kachel />
   }
 
-  @if (gebucht('VERSORGUNGSVERTRAEGE')) {
+  @if (zeigen('VERSORGUNGSVERTRAEGE')) {
     <app-kachel komponente="VERSORGUNGSVERTRAEGE" titel="Versorgungsverträge">
       <div class="kennzahl">
         <span>Abschläge gesamt pro Monat</span><b>{{ 240 | betrag: waehrung() }}</b>
@@ -32,7 +32,7 @@
     </app-kachel>
   }
 
-  @if (gebucht('PORTFOLIO')) {
+  @if (zeigen('PORTFOLIO')) {
     <app-kachel komponente="PORTFOLIO" titel="Portfolio">
       <div class="kennzahl">
         <span>Gesamtwert</span><b>{{ 24580.4 | betrag: waehrung() }}</b>

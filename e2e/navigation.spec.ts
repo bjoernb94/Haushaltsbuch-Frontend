@@ -94,11 +94,14 @@ test('auf dem Desktop: Seitenleiste mit Logo, Einstellungen und Copyright, Kopfz
 });
 
 test('ausgeschaltete Bereiche stehen gedimmt im Hauptmenü, ohne Link', async ({ page }) => {
-  await backendSimulieren(page, { angemeldet: true, komponenten: ['VERTRAGSUEBERSICHT'] });
+  await backendSimulieren(page, { angemeldet: true, komponenten: ['PORTFOLIO'] });
   await page.goto('/start');
   const hauptmenue = page.getByRole('navigation', { name: 'Hauptmenü' });
-  await expect(hauptmenue.getByText('Ausgeschaltet')).toHaveCount(3);
-  await expect(hauptmenue.getByRole('link')).toHaveText(['Übersicht', 'Verträge', 'Einstellungen']);
+  // Nur verfügbare Bereiche gelten als ausgeschaltet, die übrigen bleiben „Demnächst verfügbar“.
+  await expect(hauptmenue.getByText('Ausgeschaltet')).toHaveCount(1);
+  await expect(hauptmenue).toContainText(/Verträge\s*Ausgeschaltet/);
+  await expect(hauptmenue.getByText('Demnächst verfügbar')).toHaveCount(3);
+  await expect(hauptmenue.getByRole('link')).toHaveText(['Übersicht', 'Einstellungen']);
 });
 
 test(

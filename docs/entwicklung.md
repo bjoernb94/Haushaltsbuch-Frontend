@@ -41,8 +41,10 @@ Backend, die Gründe in den
   (siehe „Ablauf der Sitzung“). Bei 401 läuft derselbe Ablauf wie bei 0. Aufrufe, bei denen 401 erwartet ist
   (Login, Statusabfrage), setzen dafür `OHNE_ANMELDE_UMLEITUNG`. Auf `/login` leitet er nicht erneut um, damit
   ein weiteres 401 die `returnUrl` nicht überschreibt.
-- `AuthService` lädt mit dem Nutzer auch die gebuchten Komponenten (aus `GET /api/haushalt`). Die Navigation zeigt nur
-  gebuchte Bereiche, noch nicht verfügbare ausgegraut ohne Link; `bereichGuard` leitet alles
+- `AuthService` lädt mit dem Nutzer auch die gebuchten Komponenten (aus `GET /api/haushalt`). Die Navigation verlinkt nur
+  gebuchte, verfügbare Bereiche; ausgeschaltete stehen ausgegraut als „Ausgeschaltet“ ohne Link da. Noch nicht
+  verfügbare bleiben „Demnächst verfügbar“ (Menü) und zeigen ihre Platzhalter-Kachel (Startseite), auch wenn sie
+  ausgeschaltet sind. `bereichGuard` leitet alles
   andere zur Startseite um. Scheitert das Laden, zeigt die Shell einen Hinweis mit „Erneut
   versuchen“. Bei 403 `KEIN_ZUGRIFF` lädt der `authInterceptor` die Komponenten neu und geht zur
   Startseite.

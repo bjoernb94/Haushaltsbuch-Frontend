@@ -11,6 +11,7 @@ import { StartSeite } from './start-seite';
 
 describe('StartSeite', () => {
   const komponenten = signal<Komponente[]>([]);
+  const komponentenFehler = signal(false);
   const uebersicht = vi.fn();
   const haushalt = vi.fn();
 
@@ -18,6 +19,7 @@ describe('StartSeite', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 10, 15));
     komponenten.set([]);
+    komponentenFehler.set(false);
     uebersicht.mockReset();
     haushalt.mockReset();
     haushalt.mockReturnValue(of({ waehrung: 'EUR', version: 0 }));
@@ -48,6 +50,7 @@ describe('StartSeite', () => {
           useValue: {
             nutzer: signal({ vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' }),
             komponenten,
+            komponentenFehler,
           },
         },
       ],
@@ -73,9 +76,15 @@ describe('StartSeite', () => {
     expect(element.querySelector('.kopf p')?.textContent).toBe('Dein Überblick für November 2026.');
   });
 
-  it('zeigt nur Kacheln gebuchter Komponenten', async () => {
-    komponenten.set(['VERTRAGSUEBERSICHT', 'PORTFOLIO']);
-    expect(titel(await seite())).toEqual(['Vertragsübersicht', 'Portfolio']);
+  it('zeigt die Vertragskachel nur gebucht, noch nicht verfügbare Kacheln immer', async () => {
+    komponenten.set(['PORTFOLIO']);
+    expect(titel(await seite())).toEqual(['Finanzübersicht', 'Versorgungsverträge', 'Portfolio']);
+  });
+
+  it('zeigt ohne geladene Komponenten keine Kachel', async () => {
+    komponenten.set([]);
+    komponentenFehler.set(true);
+    expect(titel(await seite())).toEqual([]);
   });
 
   it('zeigt alle Kacheln in der Reihenfolge des Designs', async () => {
@@ -109,12 +118,13 @@ describe('StartSeite', () => {
     komponenten.set(['VERTRAGSUEBERSICHT']);
     const element = await seite();
     expect(element.querySelector('a')?.getAttribute('href')).toBe('/vertraege');
-    expect(element.querySelector('.kopf app-chip')).toBeNull();
-    expect(element.querySelector('.inhalt')?.hasAttribute('aria-hidden')).toBe(false);
+    const kachel = element.querySelector('app-vertrag-kachel')!;
+    expect(kachel.querySelector('.kopf app-chip')).toBeNull();
+    expect(kachel.querySelector('.inhalt')?.hasAttribute('aria-hidden')).toBe(false);
   });
 
   it('zeigt noch nicht verfügbare Kacheln ohne Link und verbirgt ihren Aufbau', async () => {
-    komponenten.set(['FINANZUEBERSICHT', 'VERSORGUNGSVERTRAEGE', 'PORTFOLIO']);
+    komponenten.set(['PORTFOLIO']);
     const element = await seite();
     expect(element.querySelector('a')).toBeNull();
     expect(element.querySelectorAll('.kopf app-chip').length).toBe(3);

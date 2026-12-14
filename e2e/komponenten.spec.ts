@@ -17,8 +17,10 @@ test('Navigation verlinkt gebuchte Bereiche, die übrigen stehen ohne Link da', 
   await expect(navigation(page).getByRole('link', { name: 'Verträge' })).toBeVisible();
   await expect(navigation(page).getByRole('link', { name: 'Portfolio' })).toHaveCount(0);
   await expect(navigation(page)).toContainText(/Portfolio\s*Demnächst verfügbar/);
-  await expect(navigation(page)).toContainText(/Finanzübersicht.*Ausgeschaltet/);
-  await expect(navigation(page)).toContainText(/Versorgungsverträge.*Ausgeschaltet/);
+  // Noch nicht verfügbare bleiben „Demnächst verfügbar“, auch ausgeschaltet.
+  await expect(navigation(page)).toContainText(/Finanzübersicht.*Demnächst verfügbar/);
+  await expect(navigation(page)).toContainText(/Versorgungsverträge.*Demnächst verfügbar/);
+  await expect(navigation(page).getByText('Ausgeschaltet')).toHaveCount(0);
   await expect(navigation(page).getByRole('link', { name: /Finanz|Versorgung/ })).toHaveCount(0);
 });
 

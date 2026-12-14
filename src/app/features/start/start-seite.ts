@@ -11,13 +11,17 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Komponente, Waehrung } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
 import { HaushaltService } from '../../core/haushalt/haushalt.service';
+import { istVerfuegbar } from '../../core/komponenten/komponente';
 import { BetragPipe } from '../../shared/format/betrag.pipe';
 import { seitenaktionenMelden } from '../../shared/seitenaktionen/seitenaktionen';
 import { FinanzKachel } from './finanz-kachel/finanz-kachel';
 import { Kachel } from './kachel/kachel';
 import { VertragKachel } from './vertrag-kachel/vertrag-kachel';
 
-/** Überblick nach der Anmeldung: je gebuchter Komponente eine Kachel, von dort geht es weiter. */
+/**
+ * Überblick nach der Anmeldung: je gebuchter Komponente eine Kachel, von dort geht es weiter. Noch nicht verfügbare
+ * Bereiche zeigen ihre Platzhalter-Kachel immer, auch wenn sie ausgeschaltet sind.
+ */
 @Component({
   selector: 'app-start-seite',
   imports: [Kachel, FinanzKachel, VertragKachel, BetragPipe],
@@ -50,7 +54,11 @@ export class StartSeite {
       .subscribe({ next: ({ waehrung }) => this.waehrung.set(waehrung), error: () => undefined });
   }
 
-  protected gebucht(komponente: Komponente): boolean {
-    return this.auth.komponenten().includes(komponente);
+  /** Ohne geladene Komponenten keine Kachel: Die Shell zeigt dann einen Hinweis. */
+  protected zeigen(komponente: Komponente): boolean {
+    if (this.auth.komponentenFehler()) {
+      return false;
+    }
+    return !istVerfuegbar(komponente) || this.auth.komponenten().includes(komponente);
   }
 }

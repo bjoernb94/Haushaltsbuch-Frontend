@@ -94,6 +94,12 @@ export const SZENARIEN: Record<string, Szenario> = {
     },
   },
   start: { beschreibung: 'Startseite mit Kacheln', pfad: '/start' },
+  'start-ausgeschaltet': {
+    beschreibung:
+      'Startseite, nur Portfolio eingeschaltet: Verträge aus, „Demnächst“-Bereiche bleiben',
+    pfad: '/start',
+    backend: { angemeldet: true, komponenten: ['PORTFOLIO'] },
+  },
   vertraege: { beschreibung: 'Vertragsliste', pfad: '/vertraege', ganzeSeite: true },
   'vertraege-menue': {
     beschreibung: 'Kontextmenü einer Zeile offen (nur Desktop; bis 900 px die Liste)',
