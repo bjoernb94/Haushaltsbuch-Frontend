@@ -304,14 +304,23 @@ die für Linux. Der erste Lauf und jeder nach einer Änderung an `package-lock.j
 startet dort also immer im Container. Bei Problemen hilft `podman volume rm` der beiden Volumes.
 
 Die CI (`.github/workflows/build.yml`) führt Lint, Formatprüfung, Production-Build,
-`npm audit` für die Laufzeit-Abhängigkeiten, Unit- und E2E-Tests aus. Die E2E-Tests verteilt sie
+`npm audit` für die Laufzeit-Abhängigkeiten, Unit- und E2E-Tests aus. Der Build läuft als
+`npm run build:pruefen` (`scripts/build-pruefen.sh`) und scheitert auch bei Warnungen, z.&nbsp;B. einem
+Budget über der Warngrenze in `angular.json`; `ng build` selbst scheitert nur über `maximumError`. Die E2E-Tests verteilt sie
 auf fünf Jobs: Chromium mit Mobile Chrome, Firefox in zwei Teilen und WebKit mit Mobile Safari in
 zwei Teilen. Diese laufen im offiziellen Playwright-Image, in dem Browser und Systempakete schon
 installiert sind. Seine Version liest die CI aus `package-lock.json`, sie folgt also jedem Update
 von Playwright. Außerdem baut sie das Container-Image,
 startet es und prüft es. Dieser Job läuft wegen Podman direkt auf dem Runner, die Prüfung startet
 Playwright aber im selben Image (`PLAYWRIGHT_IMAGE` für `npm run image:pruefen`). Lokal nutzt sie
-ohne diese Variable die installierten Browser.
+ohne diese Variable die installierten Browser. Der Release-Workflow prüft sein eigenes Image genauso,
+installiert also auch keine Systempakete per apt.
+
+Pflicht für den Merge nach `main` ist nur der Check „CI ok“ (Ruleset „Main Protection“). Der Job wartet auf
+alle anderen, läuft auch, wenn einer scheitert, und scheitert, sobald einer nicht erfolgreich war;
+übersprungen sein darf nur das Image, wenn der Release-Workflow `build.yml` mit `ohne_image` aufruft. So
+muss das Ruleset nicht nachziehen, wenn Jobs dazukommen oder die E2E-Tests anders aufgeteilt werden; ein
+neuer Job gehört aber in `needs` von „CI ok“.
 
 Die Testergebnisse stehen im PR als eigene Checks („Ergebnisse Unit-Tests“, „Ergebnisse E2E …“ je
 Teil, „Ergebnisse Container-Image“) und im Summary des jeweiligen Jobs, auch bei grünem Build. Die
@@ -416,7 +425,8 @@ Wiederkehrende Schritte eines Tickets liegen als Skripte in `scripts/`; jedes er
   `<typ>/<issue>-<kurzname>` ohne Upstream an (mit `origin/main` als Upstream ginge `git push` nach `main`)
   und zeigt das Issue mit Kommentaren sowie den Stand aller darin genannten Issues und PRs, auch im
   Backend. `--zeigen <issue>` zeigt nur, ohne Branch.
-- **`npm run pruefen`:** alle Prüfungen der CI nacheinander (Lint, Format, Unit-Tests, Build, E2E,
+- **`npm run pruefen`:** alle Prüfungen der CI nacheinander (Lint, Format, Unit-Tests, Build mit Warnungen
+  als Fehler, E2E,
   WebKit, Image und Image-Prüfung), auch nach einem Fehlschlag weiter, am Ende eine Übersicht; die
   Ausgaben liegen in `ausgaben/pruefen/`. E2E und WebKit laufen gegen einen frischen Dev-Server auf :4302
   (`E2E_PORT`), nicht gegen einen schon laufenden auf :4200, der ein veraltetes Bundle liefern oder mitten

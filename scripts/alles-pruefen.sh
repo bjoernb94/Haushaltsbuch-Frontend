@@ -61,7 +61,7 @@ zusammenfassen() {
     e2e-typen) sauber "$log" | grep -cE 'error TS' | sed -E 's/^0$/keine Typfehler/; s/^([1-9][0-9]*)$/\1 Typfehler/' ;;
     format) sauber "$log" | grep -E 'Prettier code style|Code style issues' | tail -1 ;;
     unit) sauber "$log" | grep -E '^\s*Tests ' | tail -1 | sed -E 's/^\s*Tests\s+//' ;;
-    build) sauber "$log" | grep -E 'Initial total|ERROR|bundle initial exceeded' | head -2 | tr -s ' ' | paste -sd ';' - ;;
+    build) sauber "$log" | grep -E 'Initial total|ERROR|WARNING|bundle initial exceeded' | head -2 | tr -s ' ' | paste -sd ';' - ;;
     e2e | webkit | image-pruefen)
       sauber "$log" | grep -E '^\s+[0-9]+ (passed|failed|flaky|skipped|did not run)' | tr -s ' ' | paste -sd ',' - ;;
     image) sauber "$log" | grep -E 'Successfully tagged|COMMIT|Error' | tail -1 ;;
@@ -92,7 +92,7 @@ schritt lint npm run -s lint
 schritt e2e-typen npm run -s e2e:typen
 schritt format npm run -s format:check
 schritt unit npm run -s test:ci
-schritt build npm run -s build
+schritt build npm run -s build:pruefen
 schritt e2e npx playwright test --reporter=line
 if [ $SCHNELL -eq 0 ]; then
   schritt webkit npm run -s e2e:webkit -- --reporter=line

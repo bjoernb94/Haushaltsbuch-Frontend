@@ -46,6 +46,7 @@ unter Umständen noch das alte Bundle aus.
 
 ```bash
 npm run build          # Production-Build nach dist/
+npm run build:pruefen  # Production-Build wie in der CI: scheitert auch bei Warnungen (z. B. Budgets)
 npm run lint           # Import-Zyklen, dann ESLint inkl. Template-Regeln, Dateigröße und Promises
 npm run format:check   # Prettier (npm run format formatiert)
 npm test               # Unit-Tests (Vitest), im Watch-Modus
@@ -69,7 +70,8 @@ Tests, CI und API-Typen beschreibt [`docs/entwicklung.md`](docs/entwicklung.md#t
 
 Ein Release entsteht aus einem Tag auf `main`, nicht von Hand. Der Workflow `.github/workflows/release.yml`
 prüft, dass der Tag zur Version in der `package.json` passt, führt die CI aus (`build.yml`), baut das Image,
-prüft es mit `npm run image:pruefen` und veröffentlicht genau dieses Image als
+prüft es mit `npm run image:pruefen` (wie in der CI im Playwright-Image, ohne Systempakete per apt) und
+veröffentlicht genau dieses Image als
 `ghcr.io/bjoernb94/haushaltsbuch-frontend`. Danach legt er das GitHub Release mit generierten Notes an
 (gruppiert nach den Labels der Pull Requests, siehe `.github/release.yml`).
 

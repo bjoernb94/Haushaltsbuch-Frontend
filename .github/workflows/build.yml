@@ -30,8 +30,8 @@ jobs:
       # Playwright übersetzt die Tests ohne Typprüfung; ein Tippfehler fiele sonst erst beim Lauf auf.
       - run: npm run e2e:typen
       - run: npm run format:check
-      # Production-Build, damit auch Fehler bei Templates und Budgets auffallen.
-      - run: npm run build
+      # Production-Build, damit auch Fehler bei Templates und Budgets auffallen; Warnungen zählen als Fehler.
+      - run: npm run build:pruefen
       # Nur Laufzeit-Abhängigkeiten; Hinweise unter high sollen nicht jeden PR blockieren.
       - run: npm audit --omit=dev --audit-level=high
 
@@ -194,3 +194,29 @@ jobs:
           name: playwright-report-${{ matrix.browser }}-${{ matrix.teil }}
           path: playwright-report/
           retention-days: 14
+
+  # Der einzige Pflicht-Check im Ruleset „Main Protection“. So muss das Ruleset nicht nachziehen, wenn sich
+  # Jobs oder die Aufteilung der E2E-Tests ändern. Er läuft auch, wenn ein Job scheitert oder abgebrochen
+  # wird, und scheitert dann selbst; übersprungen darf nur das Image sein (Aufruf aus dem Release).
+  ci-ok:
+    name: CI ok
+    if: ${{ always() }}
+    needs: [pruefung, image, unit, playwright, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          ERGEBNISSE: ${{ toJSON(needs) }}
+          OHNE_IMAGE: ${{ inputs.ohne_image || false }}
+        run: |
+          fehler=$(jq -r --argjson ohne_image "$OHNE_IMAGE" '
+            to_entries[]
+            | select(.value.result != "success")
+            | select((.key == "image" and .value.result == "skipped" and $ohne_image) | not)
+            | "\(.key): \(.value.result)"' <<< "$ERGEBNISSE")
+          if [ -n "$fehler" ]; then
+            echo "::error::Nicht alle Jobs waren erfolgreich:"
+            echo "$fehler"
+            exit 1
+          fi
+          echo "Alle Jobs erfolgreich."
