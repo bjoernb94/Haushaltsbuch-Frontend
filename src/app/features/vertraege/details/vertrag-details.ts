@@ -249,11 +249,8 @@ export class VertragDetails {
     this.navigation.bearbeiten(this.id(), true);
   }
 
-  protected loeschen(): void {
-    const vertrag = this.vertrag();
-    if (vertrag) {
-      this.seite.loeschenFragen(vertrag);
-    }
+  protected loeschen(vertrag: VertragAntwort): void {
+    this.seite.loeschenFragen(vertrag);
   }
 
   protected tabWaehlen(tab: string): void {

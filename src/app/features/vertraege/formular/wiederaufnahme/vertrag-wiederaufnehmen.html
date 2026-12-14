@@ -25,8 +25,8 @@
       <div class="kopf">
         <h2 id="wieder-titel" class="titel">„{{ name() }}“ wieder aufnehmen</h2>
         <p class="name" aria-hidden="true">{{ name() }}</p>
-        @if (vertrag()) {
-          <p id="wieder-text" class="text">{{ text() }}</p>
+        @if (vertrag(); as v) {
+          <p id="wieder-text" class="text">{{ text(v) }}</p>
         }
       </div>
 

@@ -81,12 +81,9 @@ export class VertragWiederaufnehmen {
     const vertrag = this.vertrag();
     return vertrag ? vertragName(vertrag) : '';
   });
-  protected readonly text = computed(() => {
-    const vertrag = this.vertrag();
-    return vertrag
-      ? `${endeText(vertrag.berechnet)} Bis zur Wiederaufnahme gilt er als unterbrochen, ohne Abbuchungen.`
-      : '';
-  });
+  protected text(vertrag: VertragAntwort): string {
+    return `${endeText(vertrag.berechnet)} Bis zur Wiederaufnahme gilt er als unterbrochen, ohne Abbuchungen.`;
+  }
   protected readonly formularId = WIEDERAUFNAHME_FORMULAR_ID;
   protected readonly formular = wiederaufnahmeGruppe(this.fb);
 

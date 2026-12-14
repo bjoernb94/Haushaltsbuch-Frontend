@@ -574,6 +574,43 @@ describe('VertragFormular', () => {
     expect(document.activeElement).toBe(feld('anbieter'));
   });
 
+  it('zeigt Fehler des Backends an jedem Feld, auch in den anderen Tabs', async () => {
+    const { fixture, el, host, fehlerText } = await erstellen();
+    const felder: Record<string, string[]> = {
+      Allgemein: ['bezeichnung', 'vertragsnummer'],
+      Kosten: ['waehrung', 'zahlungsweg', 'anteilProzent'],
+      Laufzeit: ['verlaengerung', 'kuendigungsfristMonate'],
+    };
+    host.fehler.set(
+      validierung(
+        ...Object.values(felder).flatMap((namen) =>
+          namen.map((n): [string, string] => [n, 'NotNull']),
+        ),
+      ),
+    );
+    await fixture.whenStable();
+    for (const [tab, namen] of Object.entries(felder)) {
+      [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+        .find((t) => t.textContent?.includes(tab))!
+        .click();
+      await fixture.whenStable();
+      for (const name of namen) {
+        expect(fehlerText(name)?.trim(), name).toMatch(/^Bitte (fülle|wähle|gib) /);
+      }
+    }
+  });
+
+  it('verliert ein Symbol den Fokus, prüft das kein Feld', async () => {
+    const { fixture, el, setzen, fehlerText } = await erstellen();
+    setzen('betrag', 'abc');
+    await fixture.whenStable();
+    el.querySelector('app-auswahl svg')!.dispatchEvent(
+      new FocusEvent('focusout', { bubbles: true }),
+    );
+    await fixture.whenStable();
+    expect(fehlerText('betrag')).toBeUndefined();
+  });
+
   it('prüft ein geändertes Feld beim Verlassen, ohne Box; mit Fehler sofort bei jeder Änderung', async () => {
     const { fixture, feld, setzen, fehlerText, box } = await erstellen();
     const verlassen = async (name: string) => {
@@ -1150,6 +1187,15 @@ describe('VertragFormular', () => {
       expect(document.activeElement).toBe(el.querySelector('.preis input[type="date"]'));
     });
 
+    it('Entfernen der letzten Zeile gibt den Fokus an „Preis hinzufügen“', async () => {
+      const { fixture, el, hinzufuegen } = await imTabPreise();
+      await hinzufuegen();
+      el.querySelector<HTMLButtonElement>('.preis:not(.erster) .entfernen')!.click();
+      await fixture.whenStable();
+      expect(el.querySelectorAll('.preis:not(.erster)')).toHaveLength(0);
+      expect(document.activeElement).toBe(el.querySelector('[id$="-preis-hinzufuegen"]'));
+    });
+
     it('kennzeichnet die Zeilen nach der Vorschau, ohne Infobox „Preisverlauf“', async () => {
       TestBed.overrideProvider(LOCALE_ID, { useValue: 'de-DE' });
       vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
@@ -1267,6 +1313,33 @@ describe('VertragFormular', () => {
         'Beim Speichern wird 1 automatischer Preis angelegt (2022)',
       );
       expect(el.querySelector('.preis-vorschau')).toBeNull();
+    });
+    it('ohne spätere Zeile steht der Hinweis auf neue Stufen am Ende', async () => {
+      TestBed.overrideProvider(LOCALE_ID, { useValue: 'de-DE' });
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      const antwort = new ReplaySubject<VertragVorschauAntwort>(1);
+      vorschau.mockReturnValue(antwort);
+      const { el, fixture, setzen } = await imTabPreise();
+      setzen('beginn', '2021-03-01');
+      vi.advanceTimersByTime(1000);
+      antwort.next(
+        vorschauAntwort(KEINE, {
+          preise: [
+            vorschauPreis('2021-03-01', 100, 'FRUEHER'),
+            vorschauPreis('2022-03-01', 102, 'AKTUELL', { automatisch: true, neu: true }),
+          ],
+        }),
+      );
+      TestBed.tick();
+      await fixture.whenStable();
+
+      const liste = [...el.querySelector('.preise')!.children].map(
+        (k) => k.className.split(' ')[0],
+      );
+      expect(liste).toEqual(['preis', 'neu-hinweis', 'preis-vorschau']);
     });
   });
 

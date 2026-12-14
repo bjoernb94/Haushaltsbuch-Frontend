@@ -228,7 +228,8 @@ describe('Vertrag wieder aufnehmen', () => {
 
   afterEach(() => TestBed.inject(UngespeicherteEingaben).melden(false));
 
-  async function seite(url: string) {
+  /** {@code warten}: Ohne Antwort hält die Resource eine offene Aufgabe, {@code whenStable()} käme nie zurück. */
+  async function seite(url: string, warten = true) {
     const harness = await RouterTestingHarness.create(url);
     const fixture = harness.fixture;
     const element = harness.routeNativeElement as HTMLElement;
@@ -237,7 +238,13 @@ describe('Vertrag wieder aufnehmen', () => {
       await naechsteRunde();
       await fixture.whenStable();
     };
-    await stabil();
+    if (warten) {
+      await stabil();
+    } else {
+      fixture.detectChanges();
+      await naechsteRunde();
+      fixture.detectChanges();
+    }
     const dialog = () =>
       element.querySelector<HTMLDialogElement>('app-vertrag-wiederaufnehmen dialog');
     const feld = <T extends HTMLElement = HTMLInputElement>(name: string) =>
@@ -600,6 +607,135 @@ describe('Vertrag wieder aufnehmen', () => {
       fragen.antworten(true);
       await stabil();
       expect(url()).toBe('/vertraege/stream');
+    });
+
+    it('solange der Vertrag lädt: „Wird geladen …“, „Sichern“ gesperrt', async () => {
+      auflisten.mockReturnValue(NEVER);
+      const { dialog } = await seite('/vertraege/stream/wiederaufnehmen', false);
+      expect(dialog()?.open).toBe(true);
+      expect(text(dialog()!.querySelector('[role="status"]'))).toBe('Wird geladen …');
+      expect(dialog()!.getAttribute('aria-describedby')).toBeNull();
+      expect(text(dialog()!.querySelector('h2'))).toBe('„“ wieder aufnehmen');
+      expect(schaltflaeche(dialog()!, 'Sichern')!.disabled).toBe(true);
+    });
+
+    it('Ladefehler: Hinweis mit „Erneut versuchen“, das lädt neu', async () => {
+      auflisten.mockReturnValueOnce(fehler(500, 'INTERNER_FEHLER'));
+      const { dialog, stabil, feld } = await seite('/vertraege/stream/wiederaufnehmen');
+      const box = dialog()!.querySelector('app-hinweis-box')!;
+      expect(text(box)).toContain('Der Vertrag konnte nicht geladen werden.');
+
+      schaltflaeche(box, 'Erneut versuchen')!.click();
+      await stabil();
+      expect(auflisten).toHaveBeenCalledTimes(2);
+      expect(feld('datum')!.value).toBe('2026-11-24');
+    });
+
+    it('„Abbrechen“ in der Leiste und unter dem Formular schließen über die Route', async () => {
+      const { dialog, stabil, url } = await seite('/vertraege/stream/wiederaufnehmen');
+      schaltflaeche(dialog()!.querySelector('.leiste')!, 'Abbrechen')!.click();
+      await stabil();
+      expect(url()).toBe('/vertraege/stream');
+
+      await TestBed.inject(Router).navigateByUrl('/vertraege/stream/wiederaufnehmen');
+      await stabil();
+      schaltflaeche(dialog()!.querySelector('.aktionen')!, 'Abbrechen')!.click();
+      await stabil();
+      expect(url()).toBe('/vertraege/stream');
+    });
+
+    it('schließt der Browser den Dialog selbst, öffnet er wieder und schließt über die Route', async () => {
+      const { dialog, stabil, url } = await seite('/vertraege/stream/wiederaufnehmen');
+      const element = dialog()!;
+      element.open = false;
+      element.dispatchEvent(new Event('close'));
+      expect(element.open).toBe(true);
+      await stabil();
+      expect(url()).toBe('/vertraege/stream');
+    });
+
+    it('sendet nicht doppelt, solange gespeichert wird', async () => {
+      wiederaufnehmen.mockReturnValue(NEVER);
+      const { absenden, dialog } = await seite('/vertraege/stream/wiederaufnehmen');
+      await absenden();
+      await absenden();
+      expect(wiederaufnehmen).toHaveBeenCalledOnce();
+      expect(text(dialog()!.querySelector('.aktionen button[type="submit"]'))).toBe(
+        'Wird gespeichert …',
+      );
+    });
+
+    it('Verlassen eines Knopfs prüft kein Feld', async () => {
+      const { dialog, stabil, setzen, fehlerText } = await seite(
+        '/vertraege/stream/wiederaufnehmen',
+      );
+      await setzen('betrag', 'abc');
+      schaltflaeche(dialog()!.querySelector('.aktionen')!, 'Abbrechen')!.dispatchEvent(
+        new FocusEvent('focusout', { bubbles: true }),
+      );
+      await stabil();
+      expect(fehlerText('betrag')).toBeUndefined();
+    });
+
+    it('400 an Laufzeitende und Frist: Fehler an den Feldern', async () => {
+      wiederaufnehmen.mockReturnValue(
+        fehler(400, 'VALIDIERUNG', [
+          { feld: 'laufzeitende', code: 'LaufzeitendeNachBeginn', parameter: {} },
+          { feld: 'kuendigungsfristMonate', code: 'Max', parameter: { value: 24 } },
+        ]),
+      );
+      const { absenden, fehlerText, feld } = await seite('/vertraege/stream/wiederaufnehmen');
+      await absenden();
+      expect(fehlerText('laufzeitende')).toBe('Das Laufzeitende liegt vor der Wiederaufnahme.');
+      expect(fehlerText('kuendigungsfristMonate')).toBe('Höchstens 24 Monate.');
+      expect(document.activeElement).toBe(feld('laufzeitende'));
+    });
+
+    it('404: schließt zur Liste, lädt neu und meldet es als Info', async () => {
+      wiederaufnehmen.mockReturnValue(fehler(404, 'NICHT_GEFUNDEN'));
+      const { absenden, url } = await seite('/vertraege/stream/wiederaufnehmen');
+      await absenden();
+      expect(url()).toBe('/vertraege');
+      expect(auflisten).toHaveBeenCalledTimes(2);
+      expect(melden).toHaveBeenCalledExactlyOnceWith({
+        art: 'info',
+        titel: 'Diesen Vertrag gibt es nicht mehr.',
+      });
+      expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(false);
+    });
+
+    it('gibt den Fokus beim Schließen zurück, nicht an ein inzwischen entferntes Element', async () => {
+      const { stabil, url } = await seite('/vertraege/stream');
+      const router = TestBed.inject(Router);
+      const vorher = document.createElement('button');
+      document.body.appendChild(vorher);
+      vorher.focus();
+      await router.navigateByUrl('/vertraege/stream/wiederaufnehmen');
+      await stabil();
+      await router.navigateByUrl('/vertraege/stream');
+      await stabil();
+      expect(document.activeElement).toBe(vorher);
+
+      vorher.focus();
+      await router.navigateByUrl('/vertraege/stream/wiederaufnehmen');
+      await stabil();
+      vorher.remove();
+      await router.navigateByUrl('/vertraege/stream');
+      await stabil();
+      expect(url()).toBe('/vertraege/stream');
+      expect(document.activeElement).not.toBe(vorher);
+    });
+
+    it('verliert ein Symbol den Fokus, prüft das kein Feld', async () => {
+      const { dialog, stabil, setzen, fehlerText } = await seite(
+        '/vertraege/stream/wiederaufnehmen',
+      );
+      await setzen('betrag', 'abc');
+      dialog()!
+        .querySelector('app-wiederaufnahme-felder svg')!
+        .dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      await stabil();
+      expect(fehlerText('betrag')).toBeUndefined();
     });
 
     it('„Sichern“ in der Leiste gehört zum Formular', async () => {
