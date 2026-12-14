@@ -96,6 +96,25 @@ describe('Benachrichtigungen', () => {
     b.melden({ art: 'erfolg', titel: 'Drei' });
     expect(b.toasts().map((t) => t.titel)).toEqual(['Fehler', 'Zwei', 'Drei']);
     expect(b.eintraege()).toMatchObject([{ titel: 'Eins', gelesen: false }]);
+
+    // Die Zeit des verdrängten läuft ab, ohne ihn ein zweites Mal abzulegen.
+    vi.advanceTimersByTime(5000);
+    expect(b.eintraege().map((e) => e.titel)).toEqual(['Drei', 'Zwei', 'Eins']);
+  });
+
+  it('übergeht Schließen, Anhalten und Fortsetzen unbekannter Toasts; Fortsetzen startet nur einmal', () => {
+    const b = dienst();
+    b.schliessen('weg');
+    b.anhalten('weg');
+    b.fortsetzen('weg');
+    expect(b.eintraege()).toEqual([]);
+
+    b.melden({ art: 'erfolg', titel: 'x' });
+    const id = b.toasts()[0].id;
+    vi.advanceTimersByTime(3000);
+    b.fortsetzen(id);
+    vi.advanceTimersByTime(2000);
+    expect(b.toasts()).toEqual([]);
   });
 
   it('ohne zeitgesteuerten Toast weicht der älteste', () => {
@@ -217,6 +236,12 @@ describe('Benachrichtigungen', () => {
 
   describe('vor dem Login', () => {
     beforeEach(() => nutzer.set(null));
+
+    it('ändert das Center ohne Nutzer nur im Speicher des Dienstes, nicht im sessionStorage', () => {
+      const b = dienst();
+      b.alleEntfernen();
+      expect(sessionStorage.getItem(SPEICHER)).toBeNull();
+    });
 
     it('zeigt nur Toasts, 8 s lang, ohne Center', () => {
       const b = dienst();

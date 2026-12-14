@@ -126,6 +126,24 @@ describe('feldPruefen', () => {
     expect(vertrag('kuendigungsfristMonate', null)).toEqual([]);
   });
 
+  it('Size ohne Grenzen und DecimalMax ohne inclusive wie im Backend', () => {
+    const codes = (
+      code: 'Size' | 'DecimalMax',
+      parameter: Record<string, unknown>,
+      wert: unknown,
+    ) => feldPruefen({ regeln: [{ code, parameter }] }, wert).map((r) => r.code);
+    expect(codes('Size', {}, '')).toEqual([]);
+    expect(codes('Size', {}, 'x'.repeat(10_000))).toEqual([]);
+    expect(codes('DecimalMax', { value: '100', inclusive: false }, 100)).toEqual(['DecimalMax']);
+    expect(codes('DecimalMax', { value: '100', inclusive: false }, 99.99)).toEqual([]);
+  });
+
+  it('prüft Einträge einer Liste nicht, wenn statt der Liste etwas anderes kommt', () => {
+    expect(
+      anfragePruefen('VertragAnfrage', { ...GUELTIG, preise: null }).map(({ feld }) => feld),
+    ).toEqual(['preise']);
+  });
+
   it('PlausiblesDatum: Grenzen gehören dazu', () => {
     expect(vertrag('beginn', '1900-01-01')).toEqual([]);
     expect(vertrag('beginn', '2199-12-31')).toEqual([]);
