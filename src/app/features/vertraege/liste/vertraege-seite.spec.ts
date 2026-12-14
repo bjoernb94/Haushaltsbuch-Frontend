@@ -882,6 +882,28 @@ describe('VertraegeSeite', () => {
       expect(formular.querySelectorAll('.preis:not(.erster)')).toHaveLength(1);
     });
 
+    it('„Preis hinzufügen“ fokussiert „Gilt ab“ erst nach dem Anfangsfokus des Dialogs (#240)', async () => {
+      // Wie der Browser: showModal() fokussiert das erste fokussierbare Element im Dialog.
+      const formularBeimOeffnen: (Element | null)[] = [];
+      HTMLDialogElement.prototype.showModal = function () {
+        this.open = true;
+        formularBeimOeffnen.push(this.querySelector('form'));
+        this.querySelector<HTMLElement>('button, input, select, textarea')?.focus();
+      };
+      const { element, stabil } = await seite('/vertraege/kfz?tab=preise');
+      schaltflaeche(element.querySelector('app-vertrag-preise')!, 'Preis hinzufügen').click();
+      await stabil();
+      expect(formularBeimOeffnen).toEqual([null]);
+      const etikett = [
+        ...element.querySelectorAll<HTMLLabelElement>(
+          'app-vertrag-bearbeiten .preis:not(.erster) label',
+        ),
+      ].find((label) => text(label) === 'Gilt ab *');
+      const datum = document.getElementById(etikett!.htmlFor);
+      expect(datum).not.toBeNull();
+      expect(document.activeElement).toBe(datum);
+    });
+
     it('Kachel „Laufzeit“ je nach Status, Mindestlaufzeit und Verlängerung', async () => {
       const offen: VertragAntwort = { ...JAEHRLICH, id: 'offen', laufzeitende: null };
       auflisten.mockReturnValue(of([BEENDET, PFLICHT, SPAETER, STORNIERT, offen]));
