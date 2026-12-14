@@ -11,7 +11,7 @@ import {
   RegistrierungAnfrage,
 } from '../api/api';
 import { OHNE_ANMELDE_UMLEITUNG } from './auth-context';
-import { fehlerGrund } from '../fehler/allgemeiner-fehler';
+import { fehlerGrund } from '../fehler/fehler-text';
 import { problemCode } from '../fehler/problem';
 import { HAUSHALT_URL } from '../haushalt/haushalt.service';
 

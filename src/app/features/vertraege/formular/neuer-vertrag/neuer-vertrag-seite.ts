@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { Router } from '@angular/router';
-import { fehlerGrund } from '../../../../core/fehler/allgemeiner-fehler';
+import { fehlerGrund } from '../../../../core/fehler/fehler-text';
 import { VertragKategorieAntwort, Waehrung } from '../../../../core/api/api';
 import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
 import { HaushaltService } from '../../../../core/haushalt/haushalt.service';

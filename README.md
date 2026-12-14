@@ -46,7 +46,7 @@ unter Umständen noch das alte Bundle aus.
 
 ```bash
 npm run build          # Production-Build nach dist/
-npm run lint           # ESLint inkl. Template-Regeln
+npm run lint           # Import-Zyklen, dann ESLint inkl. Template-Regeln, Dateigröße und Promises
 npm run format:check   # Prettier (npm run format formatiert)
 npm test               # Unit-Tests (Vitest), im Watch-Modus
 npm run test:ci        # Unit-Tests einmalig, mit Abdeckung (coverage/) und JUnit (junit/)

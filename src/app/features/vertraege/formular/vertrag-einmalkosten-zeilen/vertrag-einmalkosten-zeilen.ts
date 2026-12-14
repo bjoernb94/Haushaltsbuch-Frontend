@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { EinmalkostenWerte, einmalkostenFeld, VertragFeld } from '../vertrag-pruefung';
+import { EinmalkostenWerte, einmalkostenFeld, VertragFeld } from '../vertrag-werte';
 
 export type EinmalkostenZeile = FormGroup<{
   [F in keyof EinmalkostenWerte]: FormControl<string>;

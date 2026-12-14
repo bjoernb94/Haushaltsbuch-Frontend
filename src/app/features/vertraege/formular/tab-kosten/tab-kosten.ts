@@ -23,7 +23,7 @@ import {
   EinmalkostenZeile,
   VertragEinmalkostenZeilen,
 } from '../vertrag-einmalkosten-zeilen/vertrag-einmalkosten-zeilen';
-import { EinmalkostenWerte, VertragWerte } from '../vertrag-pruefung';
+import { EinmalkostenWerte, VertragWerte } from '../vertrag-werte';
 import { optionen, VertragTab } from '../vertrag-tabs';
 import { Auswahl } from '../../../../shared/formular/auswahl';
 

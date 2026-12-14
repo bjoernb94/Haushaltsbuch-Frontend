@@ -10,7 +10,7 @@ import {
   PREISAENDERUNG_ART_TEXT,
   ZAHLWEISE_TEXT,
 } from '../../vertrag-texte';
-import { VertragWerte } from '../vertrag-pruefung';
+import { VertragWerte } from '../vertrag-werte';
 
 export interface Uebersicht {
   name: string;

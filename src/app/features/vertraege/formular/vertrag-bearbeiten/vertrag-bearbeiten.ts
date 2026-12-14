@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { fehlerGrund } from '../../../../core/fehler/allgemeiner-fehler';
+import { fehlerGrund } from '../../../../core/fehler/fehler-text';
 import { VertragKategorieAntwort } from '../../../../core/api/api';
 import { problemCode } from '../../../../core/fehler/problem';
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
@@ -19,7 +19,7 @@ import { VertragFormular } from '../vertrag-formular';
 import { VertraegeSeite } from '../../liste/vertraege-seite';
 import { VertragNavigation } from '../../liste/vertrag-navigation';
 import { VertragService } from '../../vertrag.service';
-import { VertragSpeichern } from '../vertrag-pruefung';
+import { VertragSpeichern } from '../vertrag-werte';
 
 /**
  * Bearbeiten als Sheet (Route {@code :id/bearbeiten} unter den Details): am Desktop in der

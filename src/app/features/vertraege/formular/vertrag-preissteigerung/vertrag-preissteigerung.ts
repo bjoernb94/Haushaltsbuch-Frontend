@@ -3,7 +3,7 @@ import { ControlContainer, FormGroupDirective, ReactiveFormsModule } from '@angu
 import { Erhoehungsrhythmus, Steigerungsart } from '../../../../core/api/api';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { InfoKnopf } from '../../../../shared/info-knopf/info-knopf';
-import { VertragFeld } from '../vertrag-pruefung';
+import { VertragFeld } from '../vertrag-werte';
 import { INFO_RUNDUNG_PROGNOSE, RHYTHMUS_TEXT } from '../../vertrag-texte';
 import { Auswahl } from '../../../../shared/formular/auswahl';
 

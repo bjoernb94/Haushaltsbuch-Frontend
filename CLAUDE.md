@@ -12,7 +12,8 @@ that way. Running the image and `instanz.json`: `docs/betrieb.md`; behaviour, te
 ```bash
 npm start              # dev server on :4200, proxies the same paths as nginx to :8080 (proxy.conf.json)
 npm run build          # production build (budgets: initial 500 kB warning)
-npm run lint           # ESLint incl. angular-eslint template + accessibility rules
+npm run lint           # import cycles under src/app (scripts/zyklen-pruefen.mjs), then ESLint incl. angular-eslint
+                       # template + accessibility rules, max-lines and no-floating/misused-promises (typed)
 npm run format:check   # Prettier; npm run format to fix (ng add/generate may reformat angular.json)
 npm run test:ci        # Vitest unit tests once, with coverage and JUnit as in CI (npm test = watch)
 npm run e2e            # Playwright (Chromium, Firefox, Mobile Chrome), backend simulated in the browser (e2e/backend-mock.ts)
@@ -214,9 +215,10 @@ Details in `docs/entwicklung.md`, section "Konventionen". ADRs are in the backen
   backend. Form checks are for usability only; the backend's field errors decide.
 - Error texts by `code` (ADR 0007), never show `detail`: `core/fehler` only reads `code` and `felder` from the
   problem response, the texts live in the page that shows the error. Everything a page does not handle itself
-  (`default`) goes through `core/fehler/allgemeiner-fehler.ts`: `fehlerGrund()` tells "not reachable" (status 0,
-  502–504, `KEYCLOAK_NICHT_ERREICHBAR`) from "unexpected" (500, `ANFRAGE_UNGUELTIG`, `METHODE_NICHT_ERLAUBT`,
-  `CSRF_TOKEN_UNGUELTIG`, unknown). After an action `fehlerMelden()` shows an error toast (page title +
+  (`default`) goes through `core/fehler`: `fehlerGrund()` (`fehler-text.ts`, pure, no DI) tells "not reachable"
+  (status 0, 502–504, `KEYCLOAK_NICHT_ERREICHBAR`) from "unexpected" (500, `ANFRAGE_UNGUELTIG`,
+  `METHODE_NICHT_ERLAUBT`, `CSRF_TOKEN_UNGUELTIG`, unknown). After an action `fehlerMelden()`
+  (`allgemeiner-fehler.ts`) shows an error toast (page title +
   `fehlerText()`); load errors put the page's sentence before `fehlerGrund()` in the hint box. No automatic retry
   on `CSRF_TOKEN_UNGUELTIG` (only happens when cookies are deleted, then the session is gone as well).
 - Money (ADR 0030 in the backend): never assume EUR. Amounts inside a contract are plain numbers in the contract's
@@ -233,10 +235,15 @@ Details in `docs/entwicklung.md`, section "Konventionen". ADRs are in the backen
 - Business dates are ISO without time and the backend decides what "today" is. Only exception: display without
   business meaning, e.g. the month in the greeting, may come from the browser.
 - A feature is one folder per backend module with service and pages, inside grouped by UI area (`liste/`,
-  `details/`, `formular/`), no file over 400 lines; checklist in `docs/entwicklung.md` "Fachbereich anlegen".
+  `details/`, `formular/`), no file over 400 lines without blank and comment lines (specs exempt; `npm run lint`
+  checks it); checklist in `docs/entwicklung.md` "Fachbereich anlegen".
   Services hold no business data (ADR 0018): pages load it when opened and reload after changes, so nothing is
   left for the next user after logout. Exempt: session data in `AuthService`, the system status and the
   notification centre (`sessionStorage` of the tab, cleared on logout).
+- No import cycles under `src/app` (`scripts/zyklen-pruefen.mjs` in `npm run lint`; `import type` does not count):
+  move pure functions without DI into their own file, as `core/fehler/fehler-text.ts`. Promises nobody awaits are
+  marked with `void` (`no-floating-promises`, typed via `projectService`, so every linted `.ts` must be in a
+  tsconfig). Test data shared by several specs goes in `*-testdaten.ts` (spec tsconfig only, not in the app build).
 - Every page with data has loading, error (with "Erneut versuchen") and empty states.
 - 409 `KONFLIKT` (stale `version`): the page discards the input, reloads and shows an info toast „… wurde
   inzwischen geändert. Bitte prüfen und erneut …“. The household `version` is shared by currency

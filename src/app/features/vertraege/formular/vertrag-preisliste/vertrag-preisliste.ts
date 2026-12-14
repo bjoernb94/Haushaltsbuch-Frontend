@@ -28,7 +28,7 @@ import {
   PreisEingabeFeld,
   PreisWerte,
   VertragFeld,
-} from '../vertrag-pruefung';
+} from '../vertrag-werte';
 
 export type PreisZeile = FormGroup<{
   gueltigAb: FormControl<string>;
