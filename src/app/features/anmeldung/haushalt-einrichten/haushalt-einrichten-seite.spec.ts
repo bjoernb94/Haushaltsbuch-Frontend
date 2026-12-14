@@ -2,7 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, of, Subject, throwError } from 'rxjs';
+import { ProfilAntwort } from '../../../core/api/api';
 import { AuthService } from '../../../core/auth/auth.service';
 import { HaushaltZustand } from '../../../core/haushalt/haushalt-zustand';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
@@ -26,7 +27,10 @@ describe('HaushaltEinrichtenSeite', () => {
   let router: Router;
   let systemstatus: BehaviorSubject<Systemstatus>;
 
+  const nutzer = signal<ProfilAntwort | null>(null);
+
   beforeEach(async () => {
+    nutzer.set({ vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' });
     haushaltEinrichten = vi.fn(() => of(undefined));
     melden.mockClear();
     abmelden.mockClear();
@@ -42,7 +46,7 @@ describe('HaushaltEinrichtenSeite', () => {
         {
           provide: AuthService,
           useValue: {
-            nutzer: signal({ vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' }),
+            nutzer,
           },
         },
         { provide: HaushaltZustand, useValue: { einrichten: haushaltEinrichten } },
@@ -169,6 +173,32 @@ describe('HaushaltEinrichtenSeite', () => {
 
     expect(komponentenFehler()).toBe('Bitte wähle mindestens eine Komponente aus.');
     expect(melden).not.toHaveBeenCalled();
+  });
+
+  it('zeigt Feldfehler des Backends an der Währung', async () => {
+    haushaltEinrichten.mockReturnValue(
+      throwError(() =>
+        problem(400, 'VALIDIERUNG', [
+          { feld: 'waehrung', code: 'ErlaubteWaehrung', parameter: { waehrungen: ['EUR'] } },
+        ]),
+      ),
+    );
+    await komponenteWaehlen('Portfolio');
+    await absenden();
+
+    expect(element.querySelector('#haushalt-waehrung-fehler')?.textContent?.trim()).toBeTruthy();
+    expect(waehrung().getAttribute('aria-invalid')).toBe('true');
+    expect(melden).not.toHaveBeenCalled();
+  });
+
+  it('ohne Nutzer und vor dem ersten Systemstatus: weder E-Mail-Adresse noch Statusleiste', async () => {
+    nutzer.set(null);
+    TestBed.inject(SystemstatusService).beobachten = () => NEVER;
+    const neu = TestBed.createComponent(HaushaltEinrichtenSeite);
+    await neu.whenStable();
+    const el = neu.nativeElement as HTMLElement;
+    expect(el.querySelector('.wechsel')).toBeNull();
+    expect(el.querySelector('app-systemstatus-leiste')).toBeNull();
   });
 
   it('sperrt das Einrichten, solange ein Dienst fehlt', async () => {

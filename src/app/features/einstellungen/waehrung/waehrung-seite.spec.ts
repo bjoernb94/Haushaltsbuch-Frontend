@@ -198,6 +198,44 @@ describe('WaehrungSeite', () => {
     expect(http.expectOne(PUT_URL).request.body).toEqual({ waehrung: 'NOK', version: 5 });
   });
 
+  it('ohne Auswahl: Fehler am Feld und Fokus dorthin, nichts gesendet', async () => {
+    const s = await geladen();
+    await waehlen(s, '');
+    await speichern(s);
+
+    expect(s.element.querySelector('#waehrung-fehler')?.textContent?.trim()).toBe(
+      'Bitte wähle eine Währung aus.',
+    );
+    expect(document.activeElement).toBe(s.auswahl());
+    http.expectNone(PUT_URL);
+  });
+
+  it('sendet ohne Änderung auch nicht per Enter', async () => {
+    const s = await geladen();
+    s.element.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await s.stabil();
+    http.expectNone(PUT_URL);
+  });
+
+  it('ein Fehler des Backends an einem anderen Feld kommt als Toast', async () => {
+    const s = await geladen();
+    await waehlen(s, 'USD');
+    await speichern(s);
+    const { body, optionen } = problem(400, 'VALIDIERUNG', [
+      { feld: 'version', code: 'NotNull', parameter: {} },
+    ]);
+    http.expectOne(PUT_URL).flush(body, optionen);
+    await s.stabil();
+
+    expect(melden).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        art: 'fehler',
+        titel: 'Die Währung konnte nicht geändert werden.',
+      }),
+    );
+    expect(s.element.querySelector('#waehrung-fehler')).toBeNull();
+  });
+
   it('zeigt einen Feldfehler des Backends am Feld, mit Fehlerbox', async () => {
     const s = await geladen();
     await waehlen(s, 'USD');
