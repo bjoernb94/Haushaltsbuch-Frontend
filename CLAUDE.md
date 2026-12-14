@@ -249,6 +249,12 @@ Details in `docs/entwicklung.md`, section "Konventionen". ADRs are in the backen
   Services hold no business data (ADR 0018): pages load it when opened and reload after changes, so nothing is
   left for the next user after logout. Exempt: session data in `AuthService` and `HaushaltZustand`, the system status and the
   notification centre (`sessionStorage` of the tab, cleared on logout).
+- No static import from one feature into another (`no-restricted-imports` per `features/*` in `eslint.config.js`,
+  specs included): shared code goes to `core/` or `shared/`. The start page knows the features only through
+  `features/start/kacheln.ts`: per component a tile loaded with `import()` (own folder `features/<modul>/kachel/`,
+  frame `shared/kachel`), rendered via `NgComponentOutlet`; while the chunk loads the frame shows „Wird geladen …“,
+  a failed load the hint box with "Erneut versuchen". Placeholder tiles of not yet available areas live in
+  `features/start/` until their feature exists.
 - No import cycles under `src/app` (`scripts/zyklen-pruefen.mjs` in `npm run lint`; `import type` does not count):
   move pure functions without DI into their own file, as `core/fehler/fehler-text.ts`. Promises nobody awaits are
   marked with `void` (`no-floating-promises`, typed via `projectService`, so every linted `.ts` must be in a

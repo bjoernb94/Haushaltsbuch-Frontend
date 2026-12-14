@@ -17,6 +17,11 @@ async function angemeldet(page: Page, pfad: string, rest: number, maxRest = 36_0
   const backend = await backendSimulieren(page, { angemeldet: true, sitzung: { rest, maxRest } });
   await page.goto(pfad);
   await expect(nutzerKnopf(page)).toBeVisible();
+  if (pfad === '/start') {
+    // Die Vertragskachel lädt ihren Code nach und fragt erst dann die Übersicht ab; deren Antwort setzt die Uhr der
+    // Sitzung neu. Erst danach darf der Test die Zeit vorspulen.
+    await expect(page.getByText('Laufende Verträge')).toBeVisible();
+  }
   return backend;
 }
 

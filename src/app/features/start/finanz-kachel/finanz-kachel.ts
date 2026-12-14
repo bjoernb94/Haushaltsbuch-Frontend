@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { Waehrung } from '../../../core/api/api';
 import { BetragPipe, geldText } from '../../../shared/format/betrag.pipe';
-import { Kachel } from '../kachel/kachel';
+import { Kachel } from '../../../shared/kachel/kachel';
 
 /** Feste Höhe einer Buchungszeile, wie im Design. */
 export const ZEILENHOEHE = 45;

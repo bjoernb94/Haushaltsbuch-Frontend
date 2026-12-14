@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { LOCALE_ID, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -6,14 +8,13 @@ import { Komponente } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
 import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { HaushaltService } from '../../core/haushalt/haushalt.service';
-import { VertragService } from '../vertraege/vertrag.service';
 import { Seitenaktionen } from '../../shared/seitenaktionen/seitenaktionen';
+import { KACHELN } from './kacheln';
 import { StartSeite } from './start-seite';
 
 describe('StartSeite', () => {
   const komponenten = signal<Komponente[]>([]);
   const komponentenFehler = signal(false);
-  const uebersicht = vi.fn();
   const haushalt = vi.fn();
 
   beforeEach(async () => {
@@ -21,30 +22,15 @@ describe('StartSeite', () => {
     vi.setSystemTime(new Date(2026, 10, 15));
     komponenten.set([]);
     komponentenFehler.set(false);
-    uebersicht.mockReset();
     haushalt.mockReset();
     haushalt.mockReturnValue(of({ waehrung: 'EUR', version: 0 }));
-    uebersicht.mockReturnValue(
-      of({
-        laufendeVertraege: 0,
-        kostenProMonat: { wert: 0, waehrung: 'EUR' },
-        kostenImJahr: { wert: 0, waehrung: 'EUR' },
-        kostenImJahrMitPrognose: false,
-        einmalkostenImJahr: { wert: 0, waehrung: 'EUR' },
-        umgerechnet: false,
-        unvollstaendig: false,
-        kursVom: null,
-        hatAnteile: false,
-        jahr: 2026,
-        naechsteKuendigungsfristen: [],
-      }),
-    );
     await TestBed.configureTestingModule({
       imports: [StartSeite],
       providers: [
         provideRouter([]),
         { provide: LOCALE_ID, useValue: 'de-DE' },
-        { provide: VertragService, useValue: { uebersicht } },
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: HaushaltService, useValue: { lesen: haushalt } },
         {
           provide: AuthService,
@@ -57,7 +43,14 @@ describe('StartSeite', () => {
     }).compileComponents();
   });
 
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  /** Abfragen der Vertragsübersicht; die Vertragskachel lädt sie selbst, die Antwort spielt hier keine Rolle. */
+  const uebersichtAbfragen = () =>
+    TestBed.inject(HttpTestingController).match('/api/vertraege/uebersicht').length;
 
   async function seite() {
     const fixture = TestBed.createComponent(StartSeite);
@@ -105,13 +98,13 @@ describe('StartSeite', () => {
   it('fragt die Vertragsübersicht ohne gebuchte Komponente nicht ab', async () => {
     komponenten.set(['PORTFOLIO']);
     await seite();
-    expect(uebersicht).not.toHaveBeenCalled();
+    expect(uebersichtAbfragen()).toBe(0);
   });
 
   it('fragt die Vertragsübersicht mit gebuchter Komponente ab', async () => {
     komponenten.set(['VERTRAGSUEBERSICHT']);
     await seite();
-    expect(uebersicht).toHaveBeenCalledOnce();
+    expect(uebersichtAbfragen()).toBe(1);
   });
 
   it('verlinkt die verfügbare Vertragskachel', async () => {
@@ -147,11 +140,51 @@ describe('StartSeite', () => {
       'Beispielwerte, nicht deine Daten',
     );
   });
+
+  describe('Laden einer Kachel', () => {
+    const vertrag = KACHELN.find((k) => k.komponente === 'VERTRAGSUEBERSICHT')!;
+
+    beforeEach(() => komponenten.set(['VERTRAGSUEBERSICHT']));
+
+    it('zeigt den Rahmen mit „Wird geladen …“, bis der Code da ist', () => {
+      vi.spyOn(vertrag, 'laden').mockReturnValue(new Promise(() => undefined));
+      const fixture = TestBed.createComponent(StartSeite);
+      fixture.detectChanges();
+      const element = fixture.nativeElement as HTMLElement;
+      expect(titel(element)).toEqual([
+        'Finanzübersicht',
+        'Vertragsübersicht',
+        'Versorgungsverträge',
+        'Portfolio',
+      ]);
+      expect(element.querySelector('app-vertrag-kachel')).toBeNull();
+      expect(element.querySelector('.laedt')?.textContent).toBe('Wird geladen …');
+    });
+
+    it('zeigt einen Ladefehler mit „Erneut versuchen“ und lädt dann erneut', async () => {
+      const laden = vi.spyOn(vertrag, 'laden').mockRejectedValueOnce(new TypeError('Chunk fehlt'));
+      const fixture = TestBed.createComponent(StartSeite);
+      await fixture.whenStable();
+      const element = fixture.nativeElement as HTMLElement;
+      expect(element.querySelector('app-hinweis-box')?.textContent).toContain(
+        'Die Vertragsübersicht konnte nicht geladen werden. Es ist ein unerwarteter Fehler aufgetreten.',
+      );
+
+      [...element.querySelectorAll('button')]
+        .find((knopf) => knopf.textContent?.includes('Erneut versuchen'))!
+        .click();
+      await fixture.whenStable();
+      expect(laden).toHaveBeenCalledTimes(2);
+      expect(element.querySelector('app-hinweis-box')).toBeNull();
+      expect(element.querySelector('app-vertrag-kachel')).not.toBeNull();
+    });
+  });
+
   describe('Beispielbeträge der Platzhalter-Kacheln', () => {
     const betraege = (element: HTMLElement) =>
       [
         ...element.querySelectorAll(
-          'app-finanz-kachel b, app-kachel[komponente="VERSORGUNGSVERTRAEGE"] .kennzahl b, app-kachel[komponente="PORTFOLIO"] .kennzahl b',
+          'app-finanz-kachel b, app-versorgung-kachel .kennzahl b, app-portfolio-kachel .kennzahl b',
         ),
       ].map((b) => b.textContent?.replace(/\u00a0/g, ' '));
 

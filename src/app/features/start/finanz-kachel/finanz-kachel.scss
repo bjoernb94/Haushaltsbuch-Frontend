@@ -1,4 +1,4 @@
-@use '../kennzahl';
+@use '../../../shared/kachel/kennzahl';
 @use 'masse' as *;
 
 @include kennzahl.kennzahl;
