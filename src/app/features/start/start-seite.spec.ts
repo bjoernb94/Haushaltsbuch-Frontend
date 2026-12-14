@@ -1,16 +1,36 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpInterceptorFn,
+  HttpResponse,
+  provideHttpClient,
+  withInterceptors,
+} from '@angular/common/http';
 import { LOCALE_ID, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { Komponente } from '../../core/api/api';
+import { Komponente, VertragsuebersichtAntwort } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
 import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { HaushaltService } from '../../core/haushalt/haushalt.service';
 import { Seitenaktionen } from '../../shared/seitenaktionen/seitenaktionen';
 import { KACHELN } from './kacheln';
 import { StartSeite } from './start-seite';
+
+const EUR0 = { wert: 0, waehrung: 'EUR' } as const;
+const UEBERSICHT: VertragsuebersichtAntwort = {
+  laufendeVertraege: 0,
+  kostenProMonat: EUR0,
+  kostenImJahr: EUR0,
+  kostenImJahrMitPrognose: false,
+  einmalkostenImJahr: EUR0,
+  umgerechnet: false,
+  unvollstaendig: false,
+  kursVom: null,
+  hatAnteile: false,
+  hatNichtBegonnene: false,
+  jahr: 2026,
+  naechsteKuendigungsfristen: [],
+};
 
 describe('StartSeite', () => {
   const komponenten = signal<Komponente[]>([]);
@@ -22,6 +42,7 @@ describe('StartSeite', () => {
     vi.setSystemTime(new Date(2026, 10, 15));
     komponenten.set([]);
     komponentenFehler.set(false);
+    uebersichtAbfragen = 0;
     haushalt.mockReset();
     haushalt.mockReturnValue(of({ waehrung: 'EUR', version: 0 }));
     await TestBed.configureTestingModule({
@@ -29,8 +50,7 @@ describe('StartSeite', () => {
       providers: [
         provideRouter([]),
         { provide: LOCALE_ID, useValue: 'de-DE' },
-        provideHttpClient(),
-        provideHttpClientTesting(),
+        provideHttpClient(withInterceptors([uebersichtBeantworten])),
         { provide: HaushaltService, useValue: { lesen: haushalt } },
         {
           provide: AuthService,
@@ -48,9 +68,18 @@ describe('StartSeite', () => {
     vi.restoreAllMocks();
   });
 
-  /** Abfragen der Vertragsübersicht; die Vertragskachel lädt sie selbst, die Antwort spielt hier keine Rolle. */
-  const uebersichtAbfragen = () =>
-    TestBed.inject(HttpTestingController).match('/api/vertraege/uebersicht').length;
+  /**
+   * Abfragen der Vertragsübersicht; die Vertragskachel lädt sie selbst, die Antwort spielt hier keine Rolle. Sie
+   * kommt sofort: Eine offene Abfrage hielte als Aufgabe der Resource {@code whenStable()} auf.
+   */
+  let uebersichtAbfragen = 0;
+  const uebersichtBeantworten: HttpInterceptorFn = (anfrage, weiter) => {
+    if (anfrage.url !== '/api/vertraege/uebersicht') {
+      return weiter(anfrage);
+    }
+    uebersichtAbfragen++;
+    return of(new HttpResponse({ status: 200, body: UEBERSICHT }));
+  };
 
   async function seite() {
     const fixture = TestBed.createComponent(StartSeite);
@@ -98,13 +127,13 @@ describe('StartSeite', () => {
   it('fragt die Vertragsübersicht ohne gebuchte Komponente nicht ab', async () => {
     komponenten.set(['PORTFOLIO']);
     await seite();
-    expect(uebersichtAbfragen()).toBe(0);
+    expect(uebersichtAbfragen).toBe(0);
   });
 
   it('fragt die Vertragsübersicht mit gebuchter Komponente ab', async () => {
     komponenten.set(['VERTRAGSUEBERSICHT']);
     await seite();
-    expect(uebersichtAbfragen()).toBe(1);
+    expect(uebersichtAbfragen).toBe(1);
   });
 
   it('verlinkt die verfügbare Vertragskachel', async () => {
