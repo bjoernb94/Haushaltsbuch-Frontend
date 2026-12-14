@@ -119,6 +119,33 @@ describe('InfoKnopf', () => {
     expect(status()).toBeNull();
   });
 
+  it('Esc bei geschlossener Blase lässt den Fokus, wo er ist', async () => {
+    const { element, knopf } = await aufbauen();
+    const daneben = document.createElement('input');
+    element.appendChild(daneben);
+    daneben.focus();
+    element
+      .querySelector('app-info-knopf')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(document.activeElement).toBe(daneben);
+    expect(knopf()?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('ohne Rahmen gilt die Breite des Fensters', async () => {
+    const { element, knopf, klicken } = await aufbauen();
+    const info = element.querySelector('app-info-knopf')!;
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(390);
+    Object.defineProperty(info, 'offsetParent', { value: element });
+    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(rechteck(0, 0, 390, 800));
+    vi.spyOn(knopf()!, 'getBoundingClientRect').mockReturnValue(rechteck(370, 98, 24, 24));
+
+    await klicken(knopf());
+
+    const blase = element.querySelector<HTMLElement>('.blase')!;
+    expect(parseFloat(blase.style.left) + parseFloat(blase.style.width)).toBeLessThanOrEqual(390);
+    expect(parseFloat(blase.style.left)).toBeGreaterThan(0);
+  });
+
   it('hält die Blase im Rahmen: unter dem Knopf, links verschoben, höchstens so breit wie er', async () => {
     const fixture = TestBed.createComponent(ImRahmen);
     document.body.appendChild(fixture.nativeElement);

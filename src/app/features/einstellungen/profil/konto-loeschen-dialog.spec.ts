@@ -147,6 +147,19 @@ describe('KontoLoeschenDialog', () => {
     const esc = new Event('cancel', { cancelable: true });
     dialog().dispatchEvent(esc);
     expect(esc.defaultPrevented).toBe(true);
+
+    // Auch nicht über das Formular selbst (Enter) oder einen trotzdem ausgelösten Klick.
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    abbrechenKnopf().disabled = false;
+    abbrechenKnopf().click();
+    expect(loeschen).toHaveBeenCalledOnce();
+    expect(dialog().open).toBe(true);
+  });
+
+  it('Esc schließt, solange nichts gesendet wird', () => {
+    const esc = new Event('cancel', { cancelable: true });
+    dialog().dispatchEvent(esc);
+    expect(esc.defaultPrevented).toBe(false);
   });
 
   it('gelöscht: vergisst alles, geht zum Login und meldet den Erfolg', async () => {
@@ -183,10 +196,41 @@ describe('KontoLoeschenDialog', () => {
     expect(loeschen).not.toHaveBeenCalled();
   });
 
-  it('fehlt ein Dienst, lässt sich nicht absenden', async () => {
+  it('fehlt ein Dienst, lässt sich nicht absenden, auch nicht per Enter', async () => {
     systemstatus.next({ backend: true, datenbank: true, anmeldeserver: false });
     await eingeben('geheim');
     await fixture.whenStable();
     expect(loeschenKnopf().disabled).toBe(true);
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(loeschen).not.toHaveBeenCalled();
+  });
+
+  it('ein anderer Feldfehler des Backends am Passwort: mit dem allgemeinen Text', async () => {
+    loeschen.mockReturnValue(
+      fehler(400, {
+        code: 'VALIDIERUNG',
+        felder: [{ feld: 'passwort', code: 'Size', parameter: { min: 1, max: 255 } }],
+      }),
+    );
+    await eingeben('geheim');
+    await absenden();
+    expect(feldfehler()).toBe('Bitte 1 bis 255 Zeichen.');
+    expect(melden).not.toHaveBeenCalled();
+  });
+
+  it('ein Feldfehler des Backends ohne Feld im Dialog: Fehler-Toast', async () => {
+    loeschen.mockReturnValue(
+      fehler(400, {
+        code: 'VALIDIERUNG',
+        felder: [{ feld: 'bestaetigung', code: 'NotNull', parameter: {} }],
+      }),
+    );
+    await eingeben('geheim');
+    await absenden();
+    expect(melden).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ art: 'fehler', titel: 'Dein Konto konnte nicht gelöscht werden.' }),
+    );
+    expect(feldfehler()).toBeNull();
   });
 });

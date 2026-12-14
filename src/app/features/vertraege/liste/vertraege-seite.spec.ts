@@ -584,6 +584,27 @@ describe('VertraegeSeite', () => {
       expect(document.activeElement).toBe(tippen);
     });
 
+    it('solange die Liste lädt: ohne Namen, Kacheln und „Bearbeiten“', async () => {
+      auflisten.mockReturnValue(NEVER);
+      const { element } = await seite('/vertraege/kfz', false);
+      expect(text(panel(element)?.querySelector('h2'))).toBe('');
+      expect(element.querySelector('.kachel')).toBeNull();
+      expect(panel(element)?.querySelector('.bearbeiten')).toBeNull();
+    });
+
+    it('Ladefehler: Hinweis in den Details, „Erneut versuchen“ lädt neu', async () => {
+      auflisten.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })));
+      const { element, stabil, url } = await seite('/vertraege/kfz');
+      const box = panel(element)!.querySelector('app-hinweis-box')!;
+      expect(text(box)).toContain('Der Vertrag konnte nicht geladen werden.');
+      expect(url()).toBe('/vertraege/kfz');
+
+      schaltflaeche(box, 'Erneut versuchen').click();
+      await stabil();
+      expect(auflisten).toHaveBeenCalledTimes(2);
+      expect(text(panel(element)?.querySelector('h2'))).toBe(NAME);
+    });
+
     it('zeigt Kacheln und die Tabs Allgemein, Kosten, Preisverlauf und Laufzeit', async () => {
       const { element, stabil, url, info } = await seite('/vertraege/kfz');
       expect([...element.querySelectorAll('.kachel')].map(text)).toEqual([
@@ -1081,6 +1102,39 @@ describe('VertraegeSeite', () => {
       expect(menue(element)).toBeNull();
     });
 
+    it('Tab verlässt das Menü, ohne den Fokus zurückzuholen; andere Tasten ändern nichts', async () => {
+      const { element, stabil } = await offen();
+      const [details] = eintraegeImMenue(element);
+      taste(details, 'a');
+      await stabil();
+      expect(menue(element)).not.toBeNull();
+      expect(document.activeElement).toBe(details);
+
+      taste(details, 'Tab');
+      await stabil();
+      expect(menue(element)).toBeNull();
+      expect(document.activeElement).not.toBe(knopf(element, 'Aktionen für Kfz-Versicherung'));
+    });
+
+    it('ein Rechtsklick daneben schließt es, ohne das Menü des Browsers', async () => {
+      const { element, stabil } = await offen();
+      const rechtsklick = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+      element.querySelector('.hintergrund')!.dispatchEvent(rechtsklick);
+      await stabil();
+      expect(rechtsklick.defaultPrevented).toBe(true);
+      expect(menue(element)).toBeNull();
+    });
+
+    it('bei offenen Details heißt der erste Eintrag „Details schließen“', async () => {
+      const { element, stabil, url } = await seite('/vertraege/kfz');
+      knopf(element, 'Aktionen für Kfz-Versicherung').click();
+      await stabil();
+      expect(text(eintraegeImMenue(element)[0])).toBe('Details schließen');
+      eintraegeImMenue(element)[0].click();
+      await stabil();
+      expect(url()).toBe('/vertraege');
+    });
+
     it('„Details anzeigen“ öffnet die Details', async () => {
       const { element, stabil, url } = await offen();
       eintraegeImMenue(element)[0].click();
@@ -1163,6 +1217,24 @@ describe('VertraegeSeite', () => {
       await stabil();
       expect(url()).toBe('/vertraege');
       feld.remove();
+    });
+
+    it('auch, wenn der Fokus nirgends liegt (Ziel ist das Dokument)', async () => {
+      const { stabil, url } = await seite();
+      expect(druecken(document).defaultPrevented).toBe(true);
+      await stabil();
+      expect(url()).toBe('/vertraege/neu');
+    });
+
+    it('Esc schließt die Details; ohne Details bleibt es beim Browser', async () => {
+      const { stabil, url } = await seite('/vertraege/kfz');
+      expect(druecken(document.body, { key: 'Escape' }).defaultPrevented).toBe(true);
+      await stabil();
+      expect(url()).toBe('/vertraege');
+
+      druecken(document.body, { key: 'Escape' });
+      await stabil();
+      expect(url()).toBe('/vertraege');
     });
 
     it('nicht, solange das Sheet offen ist', async () => {
@@ -1282,6 +1354,37 @@ describe('VertraegeSeite', () => {
       sheet(element)!.click();
       await stabil();
       expect(url()).toBe('/vertraege/kfz');
+    });
+
+    it('schließt der Browser das Sheet selbst, öffnet es wieder und schließt über die Route', async () => {
+      const { element, stabil, url } = await geoeffnet();
+      const dialog = sheet(element)!;
+      dialog.open = false;
+      dialog.dispatchEvent(new Event('close'));
+      expect(dialog.open).toBe(true);
+      await stabil();
+      expect(url()).toBe('/vertraege/kfz');
+    });
+
+    it('gibt den Fokus beim Schließen zurück, nicht an ein inzwischen entferntes Element', async () => {
+      const { stabil } = await seite('/vertraege/kfz');
+      const router = TestBed.inject(Router);
+      const vorher = document.createElement('button');
+      document.body.appendChild(vorher);
+      vorher.focus();
+      await router.navigateByUrl('/vertraege/kfz/bearbeiten');
+      await stabil();
+      await router.navigateByUrl('/vertraege/kfz');
+      await stabil();
+      expect(document.activeElement).toBe(vorher);
+
+      vorher.focus();
+      await router.navigateByUrl('/vertraege/kfz/bearbeiten');
+      await stabil();
+      vorher.remove();
+      await router.navigateByUrl('/vertraege/kfz');
+      await stabil();
+      expect(document.activeElement).not.toBe(vorher);
     });
 
     it('ein Klick im Sheet schließt nicht', async () => {
@@ -1458,6 +1561,22 @@ describe('VertraegeSeite', () => {
       expect(element.querySelector('app-hinweis-box')).toBeNull();
       await vi.waitFor(() =>
         expect(document.activeElement).toBe(knopf(element, 'Aktionen für Alt GmbH')),
+      );
+    });
+
+    it('bis 900 px (ohne „…“) geht der Fokus auf die nächste Zeile selbst', async () => {
+      const sichtbar = vi.fn(() => false);
+      HTMLElement.prototype.checkVisibility = sichtbar;
+      onTestFinished(() => {
+        delete (HTMLElement.prototype as Partial<HTMLElement>).checkVisibility;
+      });
+      loeschen.mockReturnValue(of(undefined));
+      auflisten
+        .mockReturnValueOnce(of([JAEHRLICH, BEENDET, PFLICHT]))
+        .mockReturnValueOnce(of([BEENDET, PFLICHT]));
+      const { element } = await bestaetigt();
+      await vi.waitFor(() =>
+        expect(document.activeElement).toBe(knopf(element, 'Details zu Alt GmbH anzeigen')),
       );
     });
 

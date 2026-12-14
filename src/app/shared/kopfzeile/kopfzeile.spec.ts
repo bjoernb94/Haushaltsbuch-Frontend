@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { ProfilAntwort } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
 import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
@@ -142,6 +142,36 @@ describe('Kopfzeile', () => {
     element.querySelector<HTMLButtonElement>('.hintergrund')!.click();
     await fixture.whenStable();
     expect(element.classList.contains('menue-offen')).toBe(false);
+  });
+
+  it('hebt sich auch, solange das Meldungscenter offen ist', async () => {
+    const { fixture, element } = await kopfzeile();
+    element.querySelector<HTMLButtonElement>('button.glocke')!.click();
+    await fixture.whenStable();
+    expect(element.classList.contains('menue-offen')).toBe(true);
+
+    element.querySelector<HTMLButtonElement>('button.glocke')!.click();
+    await fixture.whenStable();
+    expect(element.classList.contains('menue-offen')).toBe(false);
+  });
+
+  it('zeigt die Hauptaktion außerhalb der Shell nur als „+“', async () => {
+    const { element } = await kopfzeile({ neu: { ziel: '/x', text: 'Neu' } });
+    expect(element.querySelector('a.plus')).not.toBeNull();
+    expect(element.querySelector('a.hauptaktion')).toBeNull();
+    expect(element.querySelector('.trenner')).toBeNull();
+  });
+
+  it('ein Pfad ohne Angabe zum Verlauf navigiert, statt zurückzugehen', async () => {
+    const back = vi.spyOn(TestBed.inject(Location), 'back').mockImplementation(() => undefined);
+    const { element } = await kopfzeile(
+      { titel: 'Profil', pfad: { ziel: '/einstellungen', label: null, text: 'Einstellungen' } },
+      'app',
+    );
+    const navigiert = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    element.querySelector<HTMLAnchorElement>('a.pfad')!.click();
+    expect(back).not.toHaveBeenCalled();
+    expect(navigiert).toHaveBeenCalled();
   });
 
   it('zeigt Aktionen auch ohne Session, z. B. auf dem Impressum', async () => {

@@ -97,7 +97,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Mit Abdeckung (ohne Mindestwert) und JUnit, siehe Konfiguration ci in angular.json.
+      # Mit Abdeckung (scheitert unter den Mindestwerten) und JUnit, siehe Konfiguration ci in angular.json.
       - run: npm run test:ci
       - id: abdeckung
         name: Abdeckung zusammenfassen

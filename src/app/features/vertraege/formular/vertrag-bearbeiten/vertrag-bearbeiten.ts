@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { VertragAntwort } from '../../../../core/api/api';
 import { problemCode } from '../../../../core/fehler/problem';
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
 import { HinweisBox } from '../../../../shared/hinweis-box/hinweis-box';
@@ -111,11 +112,7 @@ export class VertragBearbeiten {
     }
   }
 
-  protected speichern(eingabe: VertragSpeichern): void {
-    const vertrag = this.vertrag();
-    if (!vertrag) {
-      return;
-    }
+  protected speichern(vertrag: VertragAntwort, eingabe: VertragSpeichern): void {
     const aenderung = {
       ...eingabe,
       version: vertrag.version,

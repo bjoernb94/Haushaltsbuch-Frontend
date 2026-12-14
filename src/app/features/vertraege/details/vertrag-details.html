@@ -56,7 +56,7 @@
         aktionText="Erneut versuchen"
         (aktion)="seite.laden()"
       />
-    } @else if (vertrag()) {
+    } @else if (vertrag(); as v) {
       @if (ende(); as text) {
         <app-wiederaufnahme-leiste [text]="text" (wiederaufnehmen)="wiederaufnehmen()" />
       }
@@ -118,7 +118,7 @@
         class="loeschen"
         [disabled]="seite.loeschendId() === id()"
         [attr.aria-busy]="seite.loeschendId() === id()"
-        (click)="loeschen()"
+        (click)="loeschen(v)"
       >
         <svg
           width="18"

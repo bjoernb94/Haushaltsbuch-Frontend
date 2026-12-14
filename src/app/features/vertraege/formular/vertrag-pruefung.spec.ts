@@ -527,6 +527,27 @@ describe('Bearbeiten', () => {
       });
     });
 
+    it('ohne Preise steht der Betrag des Vertrags unter „Betrag“', () => {
+      expect(werteAus({ ...VERTRAG, betrag: 12.5, preise: [] }).betrag).toBe('12,50');
+    });
+
+    it('eine Regel ohne Wert zur Art lässt den Wert leer', () => {
+      const regel = {
+        art: 'PROZENT',
+        prozent: null,
+        betrag: null,
+        rhythmus: 'JAEHRLICH',
+        naechsteAm: '2027-01-01',
+      } as const;
+      expect(werteAus({ ...VERTRAG, preissteigerung: regel }).steigerungswert).toBe('');
+      expect(
+        werteAus({ ...VERTRAG, preissteigerung: { ...regel, art: 'BETRAG' } }).steigerungswert,
+      ).toBe('');
+      expect(
+        werteAus({ ...VERTRAG, preissteigerung: { ...regel, prozent: 2.5 } }).steigerungswert,
+      ).toBe('2,5');
+    });
+
     it('der erste Preis steht unter „Betrag“, auch wenn ein späterer aktuell ist', () => {
       const werte = werteAus({
         ...VERTRAG,

@@ -141,3 +141,26 @@ describe('Passwortregeln', () => {
     );
   });
 });
+
+describe('Passwortregeln: Historie und fehlende Parameter', () => {
+  it('nennt das letzte Passwort in der Einzahl, sonst die Anzahl', () => {
+    expect(passwortListe([regel('PasswortHistorie', { anzahl: 1 })], '', EMAIL)[0].text).toBe(
+      'Nicht dein letztes Passwort',
+    );
+    expect(passwortFehlerText(regel('PasswortHistorie', { anzahl: 1 }))).toBe(
+      'Das Passwort darf nicht dein letztes sein.',
+    );
+    expect(passwortFehlerText(regel('PasswortHistorie', { anzahl: 3 }))).toBe(
+      'Das Passwort darf keines deiner letzten 3 sein.',
+    );
+  });
+
+  it('ohne lesbare Anzahl gilt 1, ohne Parameter auch', () => {
+    expect(passwortFehlerText(regel('PasswortHistorie', { anzahl: 'viele' }))).toBe(
+      'Das Passwort darf nicht dein letztes sein.',
+    );
+    expect(passwortFehlerText({ code: 'PasswortHistorie' } as Passwortregel)).toBe(
+      'Das Passwort darf nicht dein letztes sein.',
+    );
+  });
+});

@@ -230,6 +230,24 @@ describe('LoginSeite', () => {
     );
   });
 
+  it('andere Regeln des Backends am Feld mit dem allgemeinen Text', async () => {
+    await ablehnen(400, {
+      code: 'VALIDIERUNG',
+      felder: [{ feld: 'email', code: 'Email', parameter: {} }],
+    });
+    expect(feldfehler('login-email')).toBe('Bitte gib eine gültige E-Mail-Adresse ein.');
+  });
+
+  it('prüft nichts, wenn ein Knopf oder ein Symbol den Fokus verliert', async () => {
+    await eingeben(' ', '');
+    const knopf = element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    for (const ziel of [knopf, element.querySelector('svg')!]) {
+      ziel.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    }
+    await fixture.whenStable();
+    expect(feldfehler('login-email')).toBeUndefined();
+  });
+
   it.each([
     [
       500,

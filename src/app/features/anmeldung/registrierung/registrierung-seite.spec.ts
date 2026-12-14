@@ -368,14 +368,30 @@ describe('RegistrierungSeite', () => {
     expect(hinweis()).toBe('Registrierung gerade nicht möglich.');
     expect(element.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
     expect(element.textContent).toContain('Anmeldeserver nicht erreichbar');
+
+    await gueltigAusfuellen();
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(registrieren).not.toHaveBeenCalled();
   });
 
   it('sendet nur einmal, solange die Registrierung läuft', async () => {
     registrieren.mockReturnValue(new Subject<boolean>());
     await gueltigAusfuellen();
     await absenden();
-    await absenden();
+    // Der Knopf ist gesperrt, Enter im Feld sendet das Formular trotzdem ab.
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
 
     expect(registrieren).toHaveBeenCalledTimes(1);
+  });
+
+  it('prüft nichts, wenn ein Knopf oder ein Symbol den Fokus verliert', async () => {
+    await ausfuellen({ 'reg-passwort': 'geheim' });
+    for (const ziel of [knopf(), element.querySelector('form svg')!]) {
+      ziel.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    }
+    await fixture.whenStable();
+    expect(feldfehler('reg-passwort')).toBeUndefined();
   });
 });

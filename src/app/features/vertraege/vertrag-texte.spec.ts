@@ -1,10 +1,13 @@
 import { Kuendigung, VertragAntwort } from '../../core/api/api';
 import {
   endeText,
+  errechnetText,
   fristDauerText,
+  infoUmrechnung,
   kategorieText,
   kuendigungAnzeige,
   laufzeitZeile,
+  steigerungText,
   vertragName,
   vorbei,
 } from './vertrag-texte';
@@ -112,6 +115,45 @@ describe('Vertragstexte', () => {
 
     it('nimmt sonst den Namen', () => {
       expect(kategorieText({ id: 'k', schluessel: null, name: 'Haustiere' })).toBe('Haustiere');
+    });
+
+    it('ohne Schlüssel und Namen leer', () => {
+      expect(kategorieText({ id: 'k', schluessel: null, name: null })).toBe('');
+    });
+  });
+
+  describe('Preise', () => {
+    it('errechneter Preis, „aktuell“ nur beim aktuellen', () => {
+      const preis = { ab: '2027-01-01', betrag: 110.4 };
+      expect(errechnetText(preis, true, 'EUR', 'de-DE')).toBe(
+        'ab 01.01.2027: 110,40\u00a0€ · aktuell · errechnet',
+      );
+      expect(errechnetText(preis, false, 'EUR', 'de-DE')).toBe(
+        'ab 01.01.2027: 110,40\u00a0€ · errechnet',
+      );
+    });
+
+    it('Preissteigerung in Prozent oder als Betrag', () => {
+      const steigerung = {
+        naechsteAm: '2027-01-01',
+        rhythmus: 'JAEHRLICH',
+        betrag: null,
+        prozent: 2.75,
+      } as const;
+      expect(steigerungText({ ...steigerung, art: 'PROZENT' }, 'EUR', 'de-DE')).toBe(
+        'Jährlich um 2,75 %',
+      );
+      expect(steigerungText({ ...steigerung, art: 'PROZENT', prozent: null }, 'EUR', 'de-DE')).toBe(
+        'Jährlich um 0 %',
+      );
+      expect(
+        steigerungText({ ...steigerung, art: 'BETRAG', prozent: null, betrag: 2 }, 'EUR', 'de-DE'),
+      ).toBe('Jährlich um 2,00\u00a0€');
+    });
+
+    it('ohne Übersicht keine Sätze zur Umrechnung', () => {
+      expect(infoUmrechnung(null, 'monat')).toEqual([]);
+      expect(infoUmrechnung(undefined, 'jahr')).toEqual([]);
     });
   });
 

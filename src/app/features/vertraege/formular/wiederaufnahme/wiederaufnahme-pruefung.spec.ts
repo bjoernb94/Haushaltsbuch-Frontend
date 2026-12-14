@@ -4,6 +4,7 @@ import {
   wiederaufnahmeFehlerText,
   wiederaufnahmeFeld,
   wiederaufnahmePruefen,
+  wiederaufnahmeWerte,
 } from './wiederaufnahme-pruefung';
 
 const LEER = {
@@ -79,6 +80,9 @@ describe('Prüfung „Wieder aufnehmen“', () => {
     expect(text(fehler('kuendigungsfristMonate', 'Max', { value: 24 }))).toBe(
       'Höchstens 24 Monate.',
     );
+    expect(text(fehler('kuendigungsfristMonate', 'Min', { value: 0 }))).toBe(
+      'Mindestens 0 Monate.',
+    );
     expect(text(fehler('betrag', 'Positive'))).toBe('Der Betrag muss größer als 0 sein.');
     expect(text(fehler('betrag', 'NotNull'))).toBe(
       'Bitte gib einen gültigen Betrag ein, z. B. 13,99.',
@@ -88,5 +92,16 @@ describe('Prüfung „Wieder aufnehmen“', () => {
   it('nimmt sonst den allgemeinen Text', () => {
     expect(text(fehler('datum', 'PlausiblesDatum'))).toBeUndefined();
     expect(text(fehler('betrag', 'Nachkommastellen', { stellen: 0 }))).toBeUndefined();
+    expect(text(fehler('laufzeitende', 'NotNull'))).toBeUndefined();
+  });
+
+  it('belegt ohne Angebot des Backends und ohne Laufzeit leer vor', () => {
+    const vertrag = {
+      ...VERTRAG,
+      verlaengerung: null,
+      kuendigungsfristMonate: null,
+      berechnet: { wiederaufnahme: null },
+    } as unknown as VertragAntwort;
+    expect(wiederaufnahmeWerte(vertrag)).toEqual(LEER);
   });
 });

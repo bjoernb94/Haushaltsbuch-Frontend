@@ -26,16 +26,16 @@
         aktionText="Erneut versuchen"
         (aktion)="laden()"
       />
-    } @else if (offen() && kategorien() && vertrag()) {
+    } @else if (offen() && kategorien() && vertrag(); as v) {
       <app-vertrag-formular
-        [vertrag]="vertrag()"
+        [vertrag]="v"
         [kategorien]="kategorien()!"
         [sendet]="sendet()"
         [fehlerAntwort]="speicherfehler()"
         [formularId]="formularId"
         knoepfe="nie"
         [neuerPreis]="neuerPreis"
-        (speichern)="speichern($event)"
+        (speichern)="speichern(v, $event)"
         (abbrechen)="abbrechen()"
       />
     } @else {

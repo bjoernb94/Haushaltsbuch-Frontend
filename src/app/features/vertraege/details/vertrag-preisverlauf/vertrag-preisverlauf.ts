@@ -111,8 +111,9 @@ export class VertragPreisverlauf {
     const punkte = this.punkte().map((p) => ({ ...p, zeit: tag(p.ab) }));
     const heute = tag(this.heute());
     const t0 = punkte[0].zeit;
+    // Mindestens sechs Monate nach dem ersten Punkt, die Spanne ist nie 0.
     const t1 = plusMonate(Math.max(punkte[punkte.length - 1].zeit, heute), 6);
-    const spanne = t1 - t0 || 1;
+    const spanne = t1 - t0;
 
     const werte = punkte.map(({ betrag }) => betrag);
     let min = Math.min(...werte);

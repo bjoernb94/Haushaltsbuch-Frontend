@@ -66,6 +66,15 @@ describe('VertragPreisverlauf', () => {
     expect(links(el.querySelector('.heute-text')!)).toBeLessThan(links(punkte[1]));
   });
 
+  it('Vertrag beginnt erst: nichts durchgezogen, alles gestrichelt', async () => {
+    const { pfad } = await zeichnen([
+      { ab: '2027-01-01', betrag: 10, art: 'ANGEKUENDIGT' },
+      { ab: '2028-01-01', betrag: 12, art: 'PROGNOSE' },
+    ]);
+    expect(pfad('linie:not(.zukunft)')).toBe('');
+    expect(pfad('zukunft')).toMatch(/^M0 /);
+  });
+
   it('gleiche Preise: flache Linie in der Mitte, Achse mit Abstand darüber und darunter', async () => {
     const { text, pfad } = await zeichnen([
       { ab: '2025-01-01', betrag: 10, art: 'GEZAHLT' },
