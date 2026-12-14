@@ -316,6 +316,28 @@ Playwright aber im selben Image (`PLAYWRIGHT_IMAGE` für `npm run image:pruefen`
 ohne diese Variable die installierten Browser. Der Release-Workflow prüft sein eigenes Image genauso,
 installiert also auch keine Systempakete per apt.
 
+Bekannte Schwachstellen im Image findet Trivy (`.github/actions/image-scannen`, im Job `image` jedes PRs, auch der
+Dependabot-PRs für nginx und node, und im Release vor dem Push). Es scannt das Laufzeit-Image als Archiv
+(`podman save`) und scheitert bei `HIGH` oder `CRITICAL`, aber nur, wenn es einen Fix gibt (`--ignore-unfixed`);
+ein Fund ohne Ausweg blockierte sonst jeden PR. Das Ergebnis steht als Tabelle im Job-Summary. `npm audit`
+prüft nur die npm-Pakete, im Image landen davon aber nur die gebauten Dateien. Ein Fund wird behoben, nicht
+weggeklickt: meist reicht ein neuer Build (das `Containerfile` führt `apk upgrade` aus, siehe
+[Betrieb](betrieb.md#container)) oder das nächste Basis-Image von Dependabot (Docker wöchentlich, montags).
+Betrifft ein Fund das Image nachweislich nicht, kommt seine CVE-ID in `.trivyignore`, darüber ein Kommentar mit
+Begründung, Issue und Datum und dahinter ein Ablaufdatum (`exp:JJJJ-MM-TT`), damit er wieder auffällt. Lokal
+läuft der Scan nicht in `npm run pruefen`; bei Bedarf nach `npm run image`:
+
+```bash
+podman save --output /tmp/image.tar haushaltsbuch-frontend:latest
+podman run --rm -v /tmp/image.tar:/image.tar:ro -v ./.trivyignore:/.trivyignore:ro docker.io/aquasec/trivy \
+  image --input /image.tar --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /.trivyignore
+```
+
+Alle Actions in den Workflows sind per Commit-SHA eingebunden, mit der Version als Kommentar
+(`actions/checkout@<sha> # v7.0.1`). Ein Tag wie `@v7` kann der Betreiber einer Action jederzeit auf anderen Code
+umbiegen, ein Commit nicht; Dependabot hebt SHA und Kommentar zusammen an. `npm run lint` prüft das
+(`scripts/actions-pruefen.mjs`); den SHA zu einem Tag liefert `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`.
+
 Pflicht für den Merge nach `main` ist nur der Check „CI ok“ (Ruleset „Main Protection“). Der Job wartet auf
 alle anderen, läuft auch, wenn einer scheitert, und scheitert, sobald einer nicht erfolgreich war;
 übersprungen sein darf nur das Image, wenn der Release-Workflow `build.yml` mit `ohne_image` aufruft. So
@@ -525,6 +547,8 @@ versuchen"` und `(aktion)`; der Knopf steht dann neben der Box.
   - Keine Import-Zyklen unter `src/app` (`scripts/zyklen-pruefen.mjs`, läuft vor `ng lint`): `import type` zählt
     nicht. Bei einem Zyklus reine Funktionen ohne DI in eine eigene Datei ziehen, wie `core/fehler/fehler-text.ts`
     neben `allgemeiner-fehler.ts`.
+  - Jede GitHub Action unter `.github` per Commit-SHA mit Versionskommentar (`scripts/actions-pruefen.mjs`, läuft
+    vor `ng lint`; siehe „Tests und CI“).
   - Gemeinsame Testdaten mehrerer Specs stehen in `*-testdaten.ts` (nur in `tsconfig.spec.json`, nicht im
     App-Build), z.&nbsp;B. `features/vertraege/formular/vertrag-testdaten.ts`.
 - **Oberfläche ohne UI-Bibliothek** (ADR 0016): Markup nach Design, Icons als Inline-SVG, die Schrift

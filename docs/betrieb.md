@@ -16,6 +16,13 @@ aus. nginx leitet `/api`, `/actuator/health/systemstatus`, `/actuator/health/wec
 Commit und Build-Zeit als `--build-arg` (`COMMIT`, `BUILD_ZEIT`) mit; sie stehen später im
 Impressum. Ohne diese Angaben fehlen sie dort, die Version aus der `package.json` steht immer.
 
+Basis ist `nginx-unprivileged` auf Alpine. Der Build aktualisiert dessen Pakete (`apk upgrade`), denn Upstream
+baut das Image nur ab und zu neu, und Fixes für Schwachstellen in Alpine kämen sonst erst Wochen später an. Das
+kostet rund 15 MB, und ein späterer Build desselben Commits kann neuere Pakete enthalten. Jedes Image scannt
+die CI vor dem Merge und vor dem Veröffentlichen mit Trivy (siehe
+[Entwicklung](entwicklung.md#tests-und-ci)). Schon veröffentlichte Tags werden nicht nachträglich gescannt
+oder neu gebaut; einen Fund behebt das nächste Release.
+
 ## Angaben des Betreibers
 
 Impressum und Datenschutzerklärung brauchen die Angaben des Betreibers. Sie stehen nicht im Image,

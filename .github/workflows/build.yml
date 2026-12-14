@@ -20,8 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -45,27 +45,32 @@ jobs:
       checks: write
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       # Podman, denn nur Podman liest .containerignore.
-      - run: npm run image
+      - id: image
+        run: npm run image
+      # Bekannte Schwachstellen mit Fix (HIGH, CRITICAL) im Laufzeit-Image; auch in den Dependabot-PRs für
+      # nginx und node. Läuft vor der Prüfung, ein Fund verhindert sie aber nicht (und umgekehrt).
+      - uses: ./.github/actions/image-scannen
       # CSP und nginx-Regeln greifen nur im Image, deshalb starten und prüfen. Der Job braucht Podman und
       # läuft deshalb auf dem Runner; die Tests selbst laufen im Playwright-Image wie die E2E-Tests, so
       # installiert auch er keine Systempakete per apt (die hängen manchmal).
       - run: npm run image:pruefen
+        if: ${{ !cancelled() && steps.image.outcome == 'success' }}
         env:
           PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v${{ needs.playwright.outputs.version }}-noble
-      - uses: mikepenz/action-junit-report@v6
+      - uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
         if: ${{ !cancelled() }}
         with:
           report_paths: junit/image.xml
           check_name: Ergebnisse Container-Image
           job_summary: true
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-report-image
@@ -80,8 +85,8 @@ jobs:
       contents: read
       checks: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -112,7 +117,7 @@ jobs:
             }
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `tabelle<<ENDE\n${text}\nENDE\n`);
           '
-      - uses: mikepenz/action-junit-report@v6
+      - uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
         if: ${{ !cancelled() }}
         with:
           report_paths: junit/unit.xml
@@ -120,7 +125,7 @@ jobs:
           summary: ${{ steps.abdeckung.outputs.tabelle }}
           job_summary: true
           job_summary_text: ${{ steps.abdeckung.outputs.tabelle }}
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: abdeckung
@@ -136,7 +141,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: package-lock.json
           sparse-checkout-cone-mode: false
@@ -166,8 +171,8 @@ jobs:
           - { browser: webkit, mobil: mobile-safari, teil: 1, teile: 2 }
           - { browser: webkit, mobil: mobile-safari, teil: 2, teile: 2 }
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -180,7 +185,7 @@ jobs:
           # Der Runner setzt HOME auf ein Verzeichnis, das nicht root gehört; damit startet Firefox nicht.
           HOME: /root
       # Je Teil ein eigener Check; Wiederholungen, die bestehen, zählen nicht als Fehlschlag.
-      - uses: mikepenz/action-junit-report@v6
+      - uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
         if: ${{ !cancelled() }}
         with:
           report_paths: junit/e2e.xml
@@ -188,7 +193,7 @@ jobs:
           check_retries: true
           flaky_summary: true
           job_summary: true
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-report-${{ matrix.browser }}-${{ matrix.teil }}

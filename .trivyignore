@@ -1,0 +1,6 @@
+# Ausnahmen für den Trivy-Scan des Images (.github/actions/image-scannen, docs/entwicklung.md „Tests und CI“).
+# Nur für einen Fund, der uns nachweislich nicht betrifft, nie nur, damit die CI grün wird. Je Eintrag eine Zeile
+# mit der CVE-ID, darüber Begründung, Issue und Datum; exp: lässt die Ausnahme verfallen, damit sie wieder auffällt:
+#
+# # libfoo: nur die CLI betroffen, nginx nutzt sie nicht (#123, 2026-12-14)
+# CVE-2026-12345 exp:2027-03-31
