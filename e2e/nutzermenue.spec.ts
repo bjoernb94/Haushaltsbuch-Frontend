@@ -97,7 +97,13 @@ test(
   { tag: '@mobil' },
   async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
-    await expect(nutzerKnopf(page).locator('.vorname')).toBeHidden();
+    // Erst den Knopf abwarten: Vor dem Profil gibt es ihn nicht, und toBeHidden() wäre dann ohne Aussage.
+    await expect(nutzerKnopf(page)).toBeVisible();
+    // Der Vorname bleibt Teil des Namens (Locator oben), ist aber nur visuell versteckt (1 × 1 px mit clip);
+    // für toBeHidden() gilt das als sichtbar.
+    const vorname = (await nutzerKnopf(page).locator('.vorname').boundingBox())!;
+    expect(vorname.width).toBeLessThanOrEqual(1);
+    expect(vorname.height).toBeLessThanOrEqual(1);
     await expect(nutzerKnopf(page).locator('.pfeil')).toBeHidden();
     const knopf = (await nutzerKnopf(page).boundingBox())!;
     expect(knopf.width).toBeGreaterThanOrEqual(44);

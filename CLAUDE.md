@@ -7,8 +7,9 @@ Keycloak, has its own CLAUDE.md). UI text, identifiers, comments, the README and
 that way. This file only holds commands, hard rules and pointers; how things work is described once, in `docs/`.
 Read the matching file before changing an area:
 
-- `docs/architektur.md`: layers, data flow, loading with `rxResource`, login and registration, session clock,
-  system status, version and stage, password rules, booked components, start tiles, table of the relevant ADRs.
+- `docs/architektur.md`: layers, state in services, data flow, loading with `rxResource`, login and registration,
+  session clock, system status, version and stage, password rules, booked components, start tiles, table of the
+  relevant ADRs.
 - `docs/verhalten.md`: toasts and notification centre, general errors, 409, unsaved input, form errors, layout and
   navigation (sidebar, header, tab bar, page actions, dialogs), imprint and privacy policy, contracts, settings.
 - `docs/konventionen.md`: code rules, money, design first, tokens and scales, what lint checks, checklist for a new
@@ -89,8 +90,8 @@ Each rule is described, with its reason, in the linked file.
   get `ungespeichertGuard`; 409 `KONFLIKT` discards input, reloads and shows an info toast (`verhalten.md`).
 - **Loading** with `rxResource` over the services plus `geladen()`/`ladefehler()`; every page with data has loading,
   error ("Erneut versuchen") and empty states (`architektur.md#daten-laden`).
-- **Services hold no business data** (ADR 0018); exceptions: `AuthService`, `HaushaltZustand`, system status,
-  notification centre.
+- **Services hold no user or household data** (ADR 0018); the exceptions are listed only in
+  `architektur.md#zustand`.
 - **Session** (ADR 0029): never call `/api/**` without user action (every request extends the session); never
   redirect to Keycloak.
 - **API types** only from `core/api/api.ts`; never edit `*.generated.ts`, run `npm run api:typen` after a backend API
