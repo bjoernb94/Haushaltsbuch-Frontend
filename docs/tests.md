@@ -13,9 +13,9 @@ Tastaturbedienung, Dialoge, Guards); reine Darstellung ist über die Eltern abge
 
 Eine Resource, die lädt, zählt als offene Aufgabe (`PendingTasks`): `fixture.whenStable()` wartet, bis die Antwort
 da ist. Bleibt sie im Test aus (`NEVER`, offener `Subject`, unbeantwortete Anfrage am `HttpTestingController`), die
-Seite mit `fixture.detectChanges()` statt `whenStable()` zeichnen (die Specs haben dafür `warten = false` bzw.
-`anstossen()`). `reload()` und neue `params` laden erst im nächsten Durchlauf: Nach dem Klick auf „Erneut versuchen“
-erst `detectChanges()`, dann die Anfrage mit `expectOne()` erwarten.
+Seite mit `fixture.detectChanges()` statt `whenStable()` zeichnen (die Specs haben dafür einen Schalter `warten`, auf
+`false` gesetzt, bzw. `anstossen()`). `reload()` und neue `params` laden erst im nächsten Durchlauf: Nach dem Klick
+auf „Erneut versuchen“ erst `detectChanges()`, dann die Anfrage mit `expectOne()` erwarten.
 
 Was in Frames (`requestAnimationFrame`) oder nach Zeit geschieht, läuft mit `vi.useFakeTimers()` (bildet auch
 `requestAnimationFrame` nach) und wird mit `vi.advanceTimersByTimeAsync()` weitergeschaltet; das Rendern danach

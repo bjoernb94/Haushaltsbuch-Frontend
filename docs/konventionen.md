@@ -42,9 +42,7 @@ Währungen („EUR – Euro“) stehen in `core/waehrung`, die Währung des Haus
   Oberfläche gegliedert (`liste/`, `details/`, `formular/`), nicht nach Schicht
   ([Fachbereich anlegen](#fachbereich-anlegen)).
 - **Services halten keine Fachdaten** (ADR 0018): Die Daten liegen in der Seite und werden beim Öffnen geladen, nach
-  einer Änderung neu. So bleibt nach dem Abmelden nichts für den nächsten Nutzer im Speicher. Ausgenommen sind die
-  Sitzungsdaten in `AuthService` (Nutzer) und `HaushaltZustand` (gebuchte Komponenten), der Systemstatus und das
-  Meldungscenter (im `sessionStorage` des Tabs, beim Abmelden geleert).
+  einer Änderung neu. Welche Services Zustand halten dürfen, steht unter [Zustand](architektur.md#zustand).
 - **Daten laden** mit `rxResource`, `geladen()` und `ladefehler()`; jede Seite mit Daten hat Lade-, Fehler- (mit
   „Erneut versuchen“) und Leerzustand ([Daten laden](architektur.md#daten-laden)).
 - **Kein Import zwischen Fachbereichen:** Gemeinsames gehört nach `core/` oder `shared/`; die Startseite kennt die
@@ -134,7 +132,8 @@ Ein neuer Bereich (z.&nbsp;B. Finanzübersicht) folgt dem Muster von `features/v
       nichts aus `formular/`. Seiten, zu denen „Zurück“ führen kann, bekommen ihren Namen in `shared/herkunft`.
 - [ ] **Zustände:** Laden, Fehler mit „Erneut versuchen“ und leer; Fehlertexte nach `code`
       ([Daten laden](architektur.md#daten-laden)).
-- [ ] **Navigation:** `verfuegbar: true` in `core/komponenten`, Pfad und Icon in `shell/hauptmenue`.
+- [ ] **Navigation:** `verfuegbar: true` und Icon (`KOMPONENTE_ICON`) in `core/komponenten`, Pfad in
+      `shell/hauptmenue`.
 - [ ] **Kachel auf der Startseite:** im eigenen Ordner `features/<modul>/kachel/` mit dem Rahmen `shared/kachel`
       (Kennzahlen mit dem Mixin `shared/kachel/kennzahl`), in `features/start/kacheln.ts` eintragen bzw. den
       Platzhalter dort ersetzen ([Kacheln der Startseite](architektur.md#kacheln-der-startseite)).

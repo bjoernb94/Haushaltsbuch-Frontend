@@ -26,8 +26,8 @@ README): Zeigt ein Artboard eine solche Rückmeldung als Box, ist das Artboard f
 - **Speicher:** Das Center liegt im `sessionStorage` des Tabs, gebunden an die E-Mail-Adresse des Nutzers (ein
   anderer Nutzer verwirft es). Es übersteht Neuladen und Seitenwechsel; Abmelden leert es vorher (`leeren()`), eine
   abgelaufene Sitzung blendet es aus, bis sich derselbe Nutzer wieder anmeldet (nach dem neu Anmelden im Dialog
-  bleibt es stehen). Das ist neben `AuthService`, `HaushaltZustand` und Systemstatus die Ausnahme zu ADR&nbsp;0018
-  und steht in der Datenschutzerklärung.
+  bleibt es stehen). Das ist eine der Ausnahmen zu ADR&nbsp;0018 ([Zustand](architektur.md#zustand)) und steht in
+  der Datenschutzerklärung.
 - **Vor dem Login** nur Toasts, jeweils 8&nbsp;s, ohne Center: abgemeldet, Konto angelegt ohne automatische
   Anmeldung. Sie verschwinden beim Anmelden. Die abgelaufene Sitzung steht als Hinweis-Box auf dem Login.
 - **Was am Ort bleibt:** Feldfehler am Feld, die Fehlerbox über dem Formular, Ladefehler mit „Erneut versuchen“,

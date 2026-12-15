@@ -1,8 +1,9 @@
 # Architektur
 
-Aufbau der SPA: Schichten, Datenfluss, Anmeldung und Sitzung, Komponenten und wie Seiten laden. Das Verhalten der
-Oberfläche steht in [`verhalten.md`](verhalten.md), die Regeln für Code in [`konventionen.md`](konventionen.md),
-Tests und CI in [`tests.md`](tests.md). Die Gründe stehen in den [Entscheidungen](#entscheidungen) im Backend.
+Aufbau der SPA: Schichten, Zustand, Datenfluss, Anmeldung und Sitzung, Komponenten und wie Seiten laden. Das
+Verhalten der Oberfläche steht in [`verhalten.md`](verhalten.md), die Regeln für Code in
+[`konventionen.md`](konventionen.md), Tests und CI in [`tests.md`](tests.md). Die Gründe stehen in den
+[Entscheidungen](#entscheidungen) im Backend.
 
 ## Überblick
 
@@ -28,7 +29,7 @@ src/app/
     fehler/      Grund und Text allgemeiner Fehler, Texte der Feldfehler
     haushalt/    HaushaltService (HTTP) und HaushaltZustand (gebuchte Komponenten)
     instanz/     Angaben des Betreibers aus instanz.json
-    komponenten/ Komponenten mit Namen, Pfad und verfuegbar
+    komponenten/ Komponenten mit Titel, Icon und verfuegbar
     pruefung/    Feldregeln aus der OpenAPI anwenden (anfragePruefen)
     sitzung/     Restzeit, Verlängern, Ablauf, Abstimmung der Tabs
     systemstatus/  Erreichbarkeit der Dienste, Wechselkurse der EZB
@@ -49,8 +50,8 @@ src/styles/_masse.scss   Skalen für Schrift, Radien und Abstände
 src/styles/_dialog.scss  Mixin für Dialoge
 ```
 
-- **`core/`** hat keine Oberfläche. Die Services sind zustandslose HTTP-Zugriffe; Zustand halten nur Sitzung
-  (`AuthService`, `HaushaltZustand`, `core/sitzung`), Systemstatus und Meldungscenter (ADR 0018).
+- **`core/`** hat keine Oberfläche. Die Services sind HTTP-Zugriffe ohne Fachdaten; welche Zustand halten, steht
+  unter [Zustand](#zustand).
 - **`features/`** hat einen Ordner je Backend-Modul, dazu `anmeldung/`, `start/`, `einstellungen/` und
   `rechtliches/`. Kein Fachbereich importiert statisch aus einem anderen; die Startseite kennt sie nur über
   [`kacheln.ts`](#kacheln-der-startseite). Aufbau eines Fachbereichs:
@@ -59,6 +60,25 @@ src/styles/_dialog.scss  Mixin für Dialoge
 - **`shell/`** ist der Rahmen der angemeldeten Seiten und lazy geladen, Login und Registrierung laden ihn nicht.
   Er hat die Uhr der Sitzung, den Dialog für ungespeicherte Eingaben und das Layout
   ([Layout und Navigation](verhalten.md#layout-und-navigation)).
+
+## Zustand
+
+Services halten keine Daten eines Nutzers oder Haushalts
+([ADR 0018](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0018-services-halten-keine-fachdaten.md)
+mit seiner Ergänzung): Die Seite lädt sie beim Öffnen und nach jeder Änderung neu ([Daten laden](#daten-laden)),
+so bleibt nach dem Abmelden nichts für den nächsten Nutzer im Speicher. Die Regel gilt für alle Services, nicht nur
+in `features/`.
+
+- **Daten eines Nutzers oder Haushalts** halten nur `AuthService` (angemeldeter Nutzer), `HaushaltZustand`
+  (gebuchte Komponenten) und das Meldungscenter (`Benachrichtigungen`). Abmelden leert sie. Das Meldungscenter liegt
+  im `sessionStorage` des Tabs, gebunden an den angemeldeten Nutzer; als einziges übersteht es das Neuladen und
+  steht deshalb in der Datenschutzerklärung ([Benachrichtigungen](verhalten.md#benachrichtigungen)).
+- **Zustand ohne Nutzer** dürfen Services halten: Zustand der Oberfläche (`UngespeicherteEingaben`,
+  `Seitenaktionen`), Ablauf der Sitzung (`Sitzung`) und Angaben zur Instanz (`SystemstatusService`,
+  `VersionService`, `InstanzService`).
+
+Ein neuer Service mit Zustand ohne Nutzer braucht keinen Eintrag; soll einer Daten eines Nutzers oder Haushalts
+halten, ist das eine neue Ausnahme im ADR und hier, und der Service wird beim Abmelden geleert.
 
 ## Datenfluss
 
