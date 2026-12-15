@@ -49,12 +49,14 @@ function ohneCodebloecke(text) {
   });
 }
 
-/** Anker einer Überschrift wie bei GitHub: klein, ohne Satzzeichen, Leerzeichen zu „-“. */
+/**
+ * Anker einer Überschrift wie bei GitHub: klein, ohne Satzzeichen, Leerzeichen zu „-“. HTML in Überschriften
+ * gibt es im Repo nicht, es wird darum nicht entfernt (seine Zeichen fallen mit den Satzzeichen weg).
+ */
 function anker(ueberschrift) {
   return ueberschrift
     .trim()
     .toLowerCase()
-    .replace(/<[^>]+>/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[^\p{L}\p{N}\s_-]/gu, '')
     .replace(/ /g, '-');
