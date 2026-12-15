@@ -61,17 +61,17 @@ npm run pruefen        # alle Prüfungen der CI nacheinander, mit Übersicht (--
 npm run screenshots -- <Szenario|/pfad>  # Screenshots für Desktop und Handy (--liste zeigt die Szenarien)
 ```
 
-Für den Ablauf eines Tickets gibt es außerdem `npm run ticket:starten` und `npm run pr:anlegen`
-([`docs/entwicklung.md`](docs/entwicklung.md#skripte-für-den-ablauf)).
+Für den Ablauf eines Tickets gibt es außerdem `npm run ticket:starten`, `npm run pr:anlegen` und
+`npm run ci:fehler` ([`docs/entwicklung.md`](docs/entwicklung.md#skripte-für-den-ablauf)).
 
-Tests, CI und API-Typen beschreibt [`docs/entwicklung.md`](docs/entwicklung.md#tests-und-ci).
+Tests, CI und API-Typen beschreibt [`docs/tests.md`](docs/tests.md).
 
 ## Veröffentlichen
 
 Ein Release entsteht aus einem Tag auf `main`, nicht von Hand. Der Workflow `.github/workflows/release.yml`
 prüft, dass der Tag zur Version in der `package.json` passt, führt die CI aus (`build.yml`), baut das Image,
 prüft es mit `npm run image:pruefen` (wie in der CI im Playwright-Image, ohne Systempakete per apt), scannt es
-mit Trivy (siehe [Entwicklung](docs/entwicklung.md#tests-und-ci)) und veröffentlicht genau dieses Image als
+mit Trivy (siehe [Tests und CI](docs/tests.md#schwachstellen-im-image)) und veröffentlicht genau dieses Image als
 `ghcr.io/bjoernb94/haushaltsbuch-frontend`. Danach legt er das GitHub Release mit generierten Notes an
 (gruppiert nach den Labels der Pull Requests, siehe `.github/release.yml`).
 
@@ -90,12 +90,17 @@ ab 1.0 kommt `latest` dazu. Das Image ist öffentlich und lässt sich ohne Anmel
 
 ## Dokumentation
 
-| Datei                                                                                              | Inhalt                                                                                 |
-| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| [`docs/entwicklung.md`](docs/entwicklung.md)                                                       | Anmeldung, Oberfläche, Tests und CI, API-Typen, Git, Fachbereich anlegen, Konventionen |
-| [`docs/betrieb.md`](docs/betrieb.md)                                                               | Container-Image, `instanz.json`, Sicherheits-Header                                    |
-| [Entscheidungen](https://github.com/bjoernb94/Haushaltsbuch-Backend/tree/main/docs/entscheidungen) | Architekturentscheidungen (ADRs) für Backend und Frontend, im Backend                  |
-| [`docs/api.md`](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/api.md)          | API, Fehlercodes und Datenformate, im Backend                                          |
+| Datei                                                                                              | Inhalt                                                                                |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [`docs/architektur.md`](docs/architektur.md)                                                       | Schichten, Datenfluss, Daten laden, Anmeldung und Sitzung, Komponenten, ADR-Übersicht |
+| [`docs/verhalten.md`](docs/verhalten.md)                                                           | Benachrichtigungen, Fehler, 409, Formulare, Layout und Navigation, Bereiche           |
+| [`docs/konventionen.md`](docs/konventionen.md)                                                     | Regeln für den Code, Design und Maße, Lint, Fachbereich anlegen                       |
+| [`docs/tests.md`](docs/tests.md)                                                                   | Unit- und E2E-Tests, Barrierefreiheit, Image, CI, API-Typen und Prüfregeln            |
+| [`docs/entwicklung.md`](docs/entwicklung.md)                                                       | Einrichtung, Git, Skripte für den Ablauf, IntelliJ                                    |
+| [`docs/betrieb.md`](docs/betrieb.md)                                                               | Container-Image, `instanz.json`, Sicherheits-Header                                   |
+| [`CLAUDE.md`](CLAUDE.md)                                                                           | Einstieg für Claude Code (englisch): Befehle, harte Regeln, Verweise                  |
+| [Entscheidungen](https://github.com/bjoernb94/Haushaltsbuch-Backend/tree/main/docs/entscheidungen) | Architekturentscheidungen (ADRs) für Backend und Frontend, im Backend                 |
+| [`docs/api.md`](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/api.md)          | API, Fehlercodes und Datenformate, im Backend                                         |
 
 Die Dokumentation liegt nur in den Repos, ein Wiki gibt es nicht: So wird sie im selben Pull Request wie der
 Code geändert und geprüft und passt zu jedem Release-Tag
@@ -105,33 +110,18 @@ Code geändert und geprüft und passt zu jedem Release-Tag
 
 ```
 src/app/
-  core/        Dienste ohne eigene Oberfläche: api/, auth/ (Nutzer und Session), benachrichtigungen/, fehler/,
-               haushalt/ (Haushalt und gebuchte Komponenten), instanz/, komponenten/, pruefung/, sitzung/,
-               systemstatus/, ungespeichert/, version/, waehrung/
-  features/    Seiten, lazy geladen
-    anmeldung/   login/, registrierung/ (Schritt 1), haushalt-einrichten/ (Schritt 2) und ihr gemeinsamer
-                 anmelde-rahmen/
-    einstellungen/ Konto, Systemstatus, Version und Umgebung, rechtliche Links (über das Kontomenü),
-                 Unterseiten profil/ und komponenten/
-    rechtliches/ Impressum und Datenschutz, mit und ohne Session erreichbar
-    start/       Startseite nach der Anmeldung: kacheln.ts ordnet jeder Komponente ihre Kachel zu (lazy aus dem
-                 Fachbereich), dazu die Platzhalter-Kacheln noch nicht verfügbarer Bereiche
-    vertraege/   je ein Backend-Modul (weitere kommen mit ihren Seiten dazu), nach Bereich gegliedert:
-      liste/       Seite mit Kennzahlen und Liste, Zeile, Chips, Navigation der Kind-Routen
-      kachel/      Kachel „Vertragsübersicht“ der Startseite
-      details/     Details mit Preisen, Preisverlauf und Einmalkosten
-      formular/    Formular mit je einer Komponente pro Tab, Prüfung, Neuer Vertrag, Bearbeiten
-                   und die Bausteine der Tabs (Preisliste, Einmalkosten, Preissteigerung, Zusammenfassung)
-                   oben: Service, Routen und vertrag-texte.ts
-  shared/      Bausteine für mehrere Bereiche: benachrichtigungen/ (Toasts), bestaetigen-dialog/, chip/,
-               format/, formular/, fusszeile/, glocke/ (mit Meldungscenter), herkunft/, hinweis-box/,
-               in-den-blick/, info-knopf/, kachel/ (Rahmen der Kacheln der Startseite), kopfzeile/, layout/,
-               logo/, nutzermenue/, rechtliche-links/, seitenaktionen/, systemstatus-leiste/, tabliste/,
-               version-anzeige/, verwerfen-dialog/, zustaende/
-  shell/       Rahmen der angemeldeten Bereiche, auf allen Seiten gleich: hauptmenue/ als Seitenleiste,
-               bis 900 px als Tab-Leiste, daneben Kopfzeile mit Titel und Hauptaktion, Fußzeile
-src/styles.scss          Farb-Tokens (--app-*) des Designs und Grundstile
+  core/        Dienste ohne eigene Oberfläche (API-Typen, Anmeldung, Sitzung, Haushalt, Fehler …)
+  features/    Seiten, lazy geladen: je Backend-Modul ein Ordner, dazu anmeldung/, start/, einstellungen/,
+               rechtliches/
+  shared/      Bausteine für mehrere Bereiche
+  shell/       Rahmen der angemeldeten Bereiche: Hauptmenü, Kopfzeile, Dialoge der Sitzung
+src/styles.scss, src/styles/   Farb-Tokens, Skalen und Mixins
+e2e/, e2e-image/, e2e-screenshots/   E2E-Tests mit simuliertem Backend, Prüfung des Images, Screenshots
+scripts/     Prüfungen und Skripte für den Ablauf
+docker/      nginx-Konfiguration des Images
 ```
+
+Die Ordner im Einzelnen und wie sie zusammenspielen: [`docs/architektur.md`](docs/architektur.md#schichten).
 
 ## Lizenz
 

@@ -55,7 +55,7 @@ module.exports = defineConfig([
     },
   },
   {
-    // Höchstens 400 Zeilen je Datei ohne Leer- und Kommentarzeilen (docs/entwicklung.md, „Fachbereich anlegen“).
+    // Höchstens 400 Zeilen je Datei ohne Leer- und Kommentarzeilen (docs/konventionen.md, „Was npm run lint prüft“).
     files: ['src/**/*.ts'],
     ignores: ['**/*.spec.ts'],
     rules: {

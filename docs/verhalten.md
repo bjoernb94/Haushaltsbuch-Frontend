@@ -1,0 +1,241 @@
+# Verhalten
+
+Wie sich die Oberfläche verhält: Rückmeldungen, Fehler, Formulare, Layout und die einzelnen Bereiche. Maßgeblich ist
+das Design im [Canvas „Haushaltsbuch“](https://claude.ai/artifact/1MUUwCGUPdDSQ15Ab5QzWb) (ADR 0020); was hier steht,
+muss dazu passen ([Design zuerst](konventionen.md#design-zuerst)). Anmeldung, Sitzung und Komponenten stehen in
+[`architektur.md`](architektur.md).
+
+## Benachrichtigungen
+
+Rückmeldungen nach Aktionen stehen an einem festen Ort, nicht in der Seite: Seiten rufen
+`Benachrichtigungen.melden()` (`core/benachrichtigungen`) mit Art, Titel und optional Text, Link und `dauerhaft`.
+Die Seite springt dafür nicht, der Fokus bleibt, wo er ist; verschwindet sein Element (z.&nbsp;B. nach dem
+Löschen), setzt die Seite ihn sinnvoll neu. Dieselbe Regel gilt im Design System („Toast oder Box?“ in dessen
+README): Zeigt ein Artboard eine solche Rückmeldung als Box, ist das Artboard falsch, nicht der Code.
+
+- **Toasts** (`shared/benachrichtigungen`, einmal in `App`, damit die Live-Region vor der ersten Meldung steht):
+  oben rechts unter der Glocke, neueste oben; bis 900&nbsp;px über die volle Breite unter der Kopfzeile, ohne
+  Kopfzeile (Login, Registrierung) weiter oben. Sie stehen immer im selben Abstand unter dem, was oben steht:
+  Kopfzeile und eigene Leisten tragen `data-kopf`, der Stapel misst deren Unterkante in jedem Frame, solange Toasts
+  stehen. Erfolg 5&nbsp;s, Info 6&nbsp;s, Warnung 8&nbsp;s mit Zeitbalken, Fehler und `dauerhaft` bleiben. Maus
+  oder Fokus halten die Zeit an. Höchstens drei; ein vierter schiebt den ältesten zeitgesteuerten ins Center.
+  Fehler als `alert`, sonst `status`, die Art steht für Screenreader vor dem Titel.
+- **Meldungscenter** hinter der Glocke (`shared/glocke`): Abgelaufene Toasts kommen ungelesen hinein, geschlossene
+  gelesen; höchstens 50. Zähler ab 10 „9+“, „Alle als gelesen“, „Alle entfernen“, je Eintrag gelesen markieren und
+  entfernen, Zeitangabe („Vor 5 Min.“). Bis 640&nbsp;px ein Blatt von unten.
+- **Speicher:** Das Center liegt im `sessionStorage` des Tabs, gebunden an die E-Mail-Adresse des Nutzers (ein
+  anderer Nutzer verwirft es). Es übersteht Neuladen und Seitenwechsel; Abmelden leert es vorher (`leeren()`), eine
+  abgelaufene Sitzung blendet es aus, bis sich derselbe Nutzer wieder anmeldet (nach dem neu Anmelden im Dialog
+  bleibt es stehen). Das ist neben `AuthService`, `HaushaltZustand` und Systemstatus die Ausnahme zu ADR&nbsp;0018
+  und steht in der Datenschutzerklärung.
+- **Vor dem Login** nur Toasts, jeweils 8&nbsp;s, ohne Center: abgemeldet, Konto angelegt ohne automatische
+  Anmeldung. Sie verschwinden beim Anmelden. Die abgelaufene Sitzung steht als Hinweis-Box auf dem Login.
+- **Was am Ort bleibt:** Feldfehler am Feld, die Fehlerbox über dem Formular, Ladefehler mit „Erneut versuchen“,
+  der 409-Hinweis auf der Seite Komponenten.
+
+Meldungen und Chips kennen genau die vier Zustände des Design Systems: Fehler, Warnung, Info und Erfolg (`art` der
+Hinweis-Box), bei Chips (`shared/chip`, `ton`) statt Fehler „neutral“. „Hinweis“ ist kein Zustand.
+
+## Allgemeine Fehler
+
+Fehler, die keine Seite selbst behandelt (`default`), sehen überall gleich aus (`core/fehler/fehler-text.ts` ohne
+DI, `fehlerMelden()` in `core/fehler/allgemeiner-fehler.ts`). `fehlerGrund()` unterscheidet zwei Fälle:
+
+- **Nicht erreichbar** – keine Antwort (Status 0), Fehlerseite von nginx (502–504) oder
+  `KEYCLOAK_NICHT_ERREICHBAR`: „Der Server ist gerade nicht erreichbar.“
+- **Unerwartet** – `INTERNER_FEHLER`, Fehler im Programm (`ANFRAGE_UNGUELTIG`, `METHODE_NICHT_ERLAUBT`,
+  `CSRF_TOKEN_UNGUELTIG`) und alles Unbekannte: „Es ist ein unerwarteter Fehler aufgetreten.“
+
+Nach einer Aktion (Speichern, Löschen, Schalter, Anmeldung, Registrierung) meldet die Seite im `default` mit
+`fehlerMelden()` einen Fehler-Toast: ihren eigenen Titel („Der Vertrag konnte nicht gelöscht werden.“), als Text
+`fehlerText()`, also den Grund mit „Bitte versuche es später erneut.“ bzw. „Bitte versuche es erneut.“ Ladefehler
+bleiben in der Hinweis-Box mit „Erneut versuchen“; die Seite stellt ihren Satz vor den Grund („Die Verträge konnten
+nicht geladen werden. Der Server ist gerade nicht erreichbar.“).
+
+`CSRF_TOKEN_UNGUELTIG` kommt nur, wenn das Cookie `XSRF-TOKEN` fehlt oder verfälscht ist: Das Backend setzt es bei
+jeder Antwort neu, Angular liest es vor jeder Anfrage. In der SPA passiert das praktisch nur, wenn jemand die
+Cookies löscht, während die Seite offen ist; dann fehlt auch die Session, ein neuer Versuch endete mit 401. Es gibt
+deshalb keinen automatischen neuen Versuch.
+
+## Konflikte (409)
+
+Bei 409 `KONFLIKT` (ADR 0012, veraltete `version`) verwirft die Seite die Eingaben, lädt den aktuellen Stand und
+meldet einen Info-Toast „… wurde inzwischen geändert. Bitte prüfen und erneut …“ (z.&nbsp;B. „Der Vertrag wurde
+inzwischen geändert. Bitte prüfen und erneut bearbeiten.“, „Dein Haushalt wurde inzwischen geändert. Bitte prüfen
+und erneut speichern.“). Eingaben zusammenzuführen hieße, fachlich zu entscheiden, welche gelten.
+
+Die `version` des Haushalts gilt für Währung und Komponenten zusammen (ADR 0034), deshalb nennen deren Texte den
+Haushalt. Ausnahme ist die Seite Komponenten: Sie speichert jeden Schalter sofort, es gibt also keine Eingaben zu
+verwerfen; sie zeigt eine Info-Box über der Liste, damit sichtbar bleibt, warum die Schalter anders stehen als
+geklickt ([Einstellungen](#einstellungen)).
+
+## Ungespeicherte Eingaben
+
+Ein Formular meldet Änderungen an `core/ungespeichert`. Wer es verlässt, wird im Dialog der Shell gefragt:
+`ungespeichertGuard` (`canDeactivate`) auf Routen mit Formular, `bestaetigen()` für alles andere, das ein Formular
+schließt oder verlässt; das Abmelden fragt, bevor die Sitzung endet. Umleitungen, die passieren müssen (403, 401
+ohne ungespeicherte Eingaben), und erfolgreiches Speichern rufen vorher `vergessen()` auf. Läuft die Sitzung mit
+ungespeicherten Eingaben ab, bleiben sie: neu anmelden im Dialog
+([Ablauf der Sitzung](architektur.md#ablauf-der-sitzung)). Beim Schließen des Tabs und beim Neuladen erscheint nur
+der Standarddialog des Browsers.
+
+## Formularfehler
+
+Alle Formulare zeigen Fehler gleich (ADR 0025); den Zustand hält `Formularfehler` (`shared/formular/formularfehler.ts`),
+das Formular sagt ihm nur, wie es prüft (meist `anfragePruefen()` mit der Anfrage, die es senden würde, siehe
+[Prüfregeln](architektur.md#prüfregeln)), welches Feld zu welchem Pfad gehört und welche Texte es selbst hat.
+
+- **Wann geprüft wird:** Ein Feld wird geprüft, wenn man es nach einer Änderung verlässt; Felder, die man nur mit
+  Tab durchläuft, bleiben ohne Fehler. Hat ein Feld einen Fehler, prüft jede Änderung es sofort neu: Der Fehler
+  verschwindet, sobald es passt, und wechselt den Text bei einer anderen Regel. Beim Absenden werden alle Felder
+  geprüft. Verlässt man ein Feld mit gedrückter Maus- oder Fingertaste, prüft `nachDemKlick()` erst nach dem Klick;
+  sonst verschöbe der Fehlertext das Layout, und der Klick auf „Speichern“ ginge daneben.
+- **Anzeige:** Text am Feld (`aria-invalid`, `aria-describedby`). Erst nach dem Absenden steht über dem Formular die
+  Hinweis-Box „Bitte prüfe die markierten Felder.“, solange ein Feld einen Fehler hat; der Fokus geht aufs erste Feld
+  mit Fehler (`fehlerFokussieren()`), bei Tabs auf den ersten Tab mit Fehler. Ein Fehler ohne Feld (Serverfehler,
+  keine Verbindung) kommt nicht ins Formular: `antwort()` liefert dann `false`, und die Seite meldet ihn als
+  Fehler-Toast ([Allgemeine Fehler](#allgemeine-fehler)); Eingaben und Fokus bleiben.
+- **Fehler des Backends:** `antwort(error)` ordnet `felder` über ihren Pfad den Feldern zu, auch mit Index
+  (`preise[2].gueltigAb`), und zeigt sie sofort, auch Regeln über mehrere Felder. Sie gehen dem eigenen Fehler am
+  Feld vor und verschwinden, sobald man das Feld ändert.
+- **Fehler der Vorschau:** Prüft das Backend schon beim Tippen (Vertragsformular: `POST /api/vertraege/vorschau`),
+  gibt das Formular die `felder` einer 400 `VALIDIERUNG` an `vorschau(felder, fokus)`; jede Antwort ersetzt die
+  Fehler der vorigen, eine erfolgreiche nimmt sie weg. Sie stehen wie die des Backends am Feld (nach denen beim
+  Speichern, vor den eigenen), ohne Fehlerbox. Hat das Feld mit dem Fokus sich seit dem letzten Verlassen geändert,
+  tippt man noch: Neue Fehler warten, bis man es verlässt, weggefallene verschwinden sofort. Andere Fehler der
+  Vorschau (500, keine Verbindung) lassen die bisherigen stehen, die Zusammenfassung zeigt dann keine Werte. Was
+  schon an einem einzelnen Feld scheitert, schickt das Vertragsformular gar nicht erst mit (`vorschauAuswahl()`),
+  damit die übrigen Werte stehen bleiben; die Positionen der übrigen Zeilen merkt es sich, `vorschauFelder()` legt
+  die Pfade der Antwort auf die Zeilen im Formular zurück.
+- **Texte:** je `code` allgemein in `core/fehler/feldfehler-texte.ts`, Werte wie Grenzen aus den `parameter`n des
+  Feldfehlers. Ein Formular überschreibt einen Text für ein Feld nur, wo der allgemeine nicht passt (z.&nbsp;B.
+  „Bitte gib den Anbieter ein.“), und hat die Texte zu Regeln über mehrere Felder.
+- **Was das Formular selbst prüft:** nur, was sonst still verloren ginge: Eingaben, die sich nicht lesen lassen
+  (z.&nbsp;B. „abc“ als Anteil), der Wert zu einem Schalter, den es nur in der SPA gibt („Gekündigt“ braucht
+  „Gekündigt zum“), und die Nachkommastellen der gewählten Währung (`nachkommastellenPruefen()`). Dazu bei der
+  Registrierung die Passwortrichtlinie ([Passwortregeln](architektur.md#passwortregeln)).
+- **Codes ohne Feld:** Gehört ein Code des Backends ohne `felder` zu einem Feld (z.&nbsp;B.
+  `EMAIL_BEREITS_VERGEBEN`), gibt die Seite ihn als `antwort(error, felder)` an; der Text steht dann am Feld. Fehler
+  der Anmeldung ohne Feld (falsche Zugangsdaten, gesperrtes oder unvollständiges Konto) stehen wie im Design in der
+  Box über dem Login, bis man tippt.
+- **Wo:** alle Formulare: Vertrag anlegen und bearbeiten, „Wieder aufnehmen“, Anmeldung, Registrierung, Haushalt
+  einrichten, Währung, „Konto löschen“ und neu Anmelden nach Ablauf der Sitzung.
+
+## Layout und Navigation
+
+- **Ab 901 px:** Alle Seiten der Shell, auch die Startseite, haben links eine mitlaufende Seitenleiste
+  (`shell/hauptmenue`) mit Logo, allen Bereichen (ausgeschaltete und noch nicht verfügbare gedimmt, ohne Link),
+  unten „Einstellungen“ und dem Copyright. Daneben steht eine mitlaufende, durchscheinende Kopfzeile (der
+  Weichzeichner auf eigener Ebene, damit Menüs nicht darin gefangen sind): der Seitentitel (die `h1`), optional mit
+  Pfad davor („Einstellungen ›“), und die Hauptaktion als kleiner Primärknopf stehen bündig mit dem Inhalt. Der hat
+  links und rechts denselben Abstand: höchstens 1152&nbsp;px breit, mittig neben der Seitenleiste, mindestens
+  24&nbsp;px (`raender.neben-seitenleiste`). Glocke (`shared/glocke`) und Nutzermenü (`shared/nutzermenue`, eine
+  Instanz) stehen am rechten Fensterrand, 24&nbsp;px eingerückt; wo der Seitenteil davor endet, misst
+  `kopfAusrichten()`. Einen Trennstrich gibt es nur, wenn die Hauptaktion direkt neben der Glocke steht. Die
+  Fußzeile der Shell zeigt nur Impressum und Datenschutz, mittig unter der Seitenleiste. Version und Systemstatus
+  stehen in den Einstellungen, die Umgebung zeigt der Streifen
+  ([Version und Umgebung](architektur.md#version-und-umgebung)).
+- **Bis 900 px:** Jede Seite hat eine mitlaufende, durchscheinende Kopfzeile ohne Logo und Titel, mit „Zurück“, „+“
+  (Hauptaktion), Glocke und Nutzermenü (über der Tab-Leiste, solange das Menü offen ist). Die Shell ergänzt die
+  Tab-Leiste und blendet ihre Fußzeile aus; die Einstellungen erreicht man über das Nutzermenü. Mehr als fünf
+  Einträge (mit Übersicht, in fester Reihenfolge): Die Tab-Leiste zeigt vier und „Mehr“, der Rest öffnet sich als
+  Blatt von unten (Fokus hinein, Esc, Klick daneben und Navigation schließen, Fokus zurück auf „Mehr“). Liegt die
+  aktuelle Seite im Blatt, ist „Mehr“ markiert. Heute gibt es genau fünf; die Liste kommt über das Token
+  `HAUPTMENUE_BEREICHE`, damit Unit-Tests „Mehr“ prüfen können.
+- **Seitenaktionen:** Seiten melden Titel, Pfad, „Zurück“ und Hauptaktion mit `seitenaktionenMelden()`
+  (`shared/seitenaktionen`). Ihre eigene `h1` trägt die Klasse `nur-mobil`, so gibt es je Breite genau eine.
+  „Zurück“ und „+“ stehen nur bis 900 px in der Kopfzeile, Titel, Pfad und Hauptaktion ab 901 px. Meldet eine Seite
+  `eigeneLeiste` (Neuer Vertrag: Abbrechen | Sichern), bekommt sie bis 900 px weder Kopfzeile noch Tab-Leiste.
+- **Dialoge** nutzen das Mixin `dialog` aus `src/styles/_dialog.scss` (natives `dialog`, höchstens 420 px, bis
+  900 px als Blatt von unten mit der Handlung über „Abbrechen“), wie `bausteine.css` im Canvas.
+
+### Impressum und Datenschutz
+
+`/impressum` und `/datenschutz` (`features/rechtliches`) sind mit und ohne Session erreichbar, ohne Guard; sie
+prüfen die Session selbst (Nutzermenü, Ziel von „Zurück“). Sie haben die Kopfzeile mit Logo am linken Rand
+(Variante `einfach`), „Zurück“ im Inhalt und eine Fußzeile mit Copyright; ohne Session auch mit Systemstatus und
+Version.
+
+Die Links (`shared/rechtliche-links`) geben die aktuelle Seite als `herkunft` im Navigation-State mit
+(`shared/herkunft`); beim Wechsel zwischen den beiden bleibt sie erhalten. Der Link „Einstellungen“ im Nutzermenü
+macht es ebenso. Die Angaben des Betreibers kommen aus `instanz.json` (`core/instanz`), nie aus dem Code; fehlt die
+Datei oder ist sie unvollständig, steht dort ein Hinweis. Lizenz (fest) und Links zum Quellcode stehen immer
+([Angaben des Betreibers](betrieb.md#angaben-des-betreibers)).
+
+## Verträge
+
+Details (`/vertraege/:id`, Tab in `?tab=`) und Bearbeiten (`/vertraege/:id/bearbeiten`) sind Kind-Routen der Liste.
+Die Liste lädt die Daten und gibt sie weiter; `GET /api/vertraege/{id}` nutzt die SPA deshalb bewusst nicht. Neuer
+Vertrag (`/vertraege/neu`) ist eine eigene Seite.
+
+- Auf dem Desktop stehen die Details in einem Panel neben der Liste, Bearbeiten öffnet ein modales Sheet (natives
+  `dialog`). Bis 900 px nehmen beide den ganzen Bildschirm ein.
+- Schließen geht im Verlauf zurück, wenn die Seite den Eintrag selbst geöffnet hat (Navigation-State `intern`),
+  sonst ersetzt es ihn. So schließt der Zurück-Button, und geteilte Links funktionieren.
+- Esc, ein Klick daneben und der Zurück-Button schließen alle über die Route, damit `ungespeichertGuard` nachfragt.
+  Navigationen innerhalb der Seite übergeben `scroll: 'manual'`.
+
+Beträge eines Vertrags stehen in seiner `waehrung`; Summen der Übersicht in der Währung des Haushalts, mit den
+Hinweisen zur Umrechnung ([Geld](konventionen.md#geld)).
+
+## Einstellungen
+
+Die Einstellungen (`/einstellungen`, über Seitenleiste und Nutzermenü) führen bis 900 px mit „Zurück“ zur Herkunft,
+ohne sie zur Startseite; ab 901 px gibt es dort kein „Zurück“. Ihre Unterseiten (`/einstellungen/profil`,
+`/einstellungen/waehrung`, `/einstellungen/komponenten`, eigene Routen in `einstellungen.routes.ts`) zählen nicht
+dazu und führen mit „Zurück“ bzw. ab 901 px mit dem Pfad „Einstellungen ›“ immer zu den Einstellungen
+(`zurueckZuEinstellungen()`):
+
+- Von den Einstellungen geöffnet (State `intern`) geht „Zurück“ im Verlauf zurück (`shared/zurueck-link`), auf genau
+  den Eintrag der Einstellungen samt ihrer Herkunft. Auch nach dem Neuladen.
+- Direkt aufgerufen navigiert es zu `/einstellungen`, dort ohne Herkunft.
+- „Einstellungen“ im Nutzermenü ist auf den Unterseiten markiert (`aria-current`) und ein neuer Schritt: Die
+  Einstellungen bekommen die Unterseite als Herkunft.
+
+Bis 900 px zeigt der Kopf „‹ Einstellungen“ statt „Zurück“ (`text` der Seitenaktion).
+
+### Komponenten
+
+Die Seite Komponenten lädt den Haushalt (`GET /api/haushalt`) beim Öffnen selbst, samt `version`. Jeder Schalter
+speichert sofort per `PUT /api/haushalt/komponenten`, ohne Speichern-Knopf; die Seite ist deshalb kein Formular mit
+ungespeicherten Eingaben. Die Rückmeldung kommt als Toast mit dem kurzen Namen (`kurz` in `core/komponenten`):
+„Versorgungsverträge eingeschaltet.“ bzw. „… ausgeschaltet.“, bei einem Fehler „… konnte nicht ein-/ausgeschaltet
+werden.“, und der Schalter springt zurück.
+
+Solange ein `PUT` läuft, nimmt kein Schalter Eingaben an (`aria-disabled`, damit der Fokus bleibt; gedimmt nur der
+geklickte), sonst erzeugten schnelle Klicks mit derselben `version` selbst einen 409. Die letzte eingeschaltete
+Komponente ist gesperrt, darunter „Mindestens eine Komponente bleibt eingeschaltet.“; maßgeblich ist aber
+`VALIDIERUNG` aus dem Backend. Die Komponenten jeder Antwort (auch des Ladens und des Neuladens nach 409) gibt sie mit
+`uebernehmen()` an `HaushaltZustand`, damit Hauptmenü und Startseite ohne eigene Anfrage passen; wer die Seite
+vorher verlässt, bricht den `PUT` nicht ab. Bei 409 `KONFLIKT` lädt sie den aktuellen Stand und weist in einer
+Hinweis-Box „Info“ darauf hin, bis zur nächsten Änderung ([Konflikte](#konflikte-409)).
+
+### Währung
+
+Die Einstellungen zeigen im Abschnitt „Haushalt“ rechts neben „Währung“ die aktuelle Währung aus `GET /api/haushalt`
+(„EUR – Euro“), beim Laden nichts, ohne Antwort „Unbekannt“; der Link bleibt, denn die Unterseite lädt selbst.
+
+Die Seite Währung lädt den Haushalt beim Öffnen samt `version`; ohne ihn lässt sich nichts speichern, darum stehen
+beim Laden und bei einem Ladefehler („Erneut versuchen“) Hinweise statt des Formulars. Gespeichert wird erst mit
+„Speichern“ (`PUT /api/haushalt/waehrung`), nicht beim Auswählen: Manche Browser lösen schon beim Blättern mit den
+Pfeiltasten eine Änderung aus. „Speichern“ ist gesperrt ohne Änderung, während des `PUT` und wenn ein Dienst fehlt
+(„Ändern ist gerade nicht möglich.“). Eine geänderte Auswahl meldet sich bei `core/ungespeichert`. Erfolg als Toast
+„Währung auf USD geändert.“ mit „Neue Einträge erfasst du in US-Dollar. Bestehende Einträge bleiben, wie sie
+sind.“; `VALIDIERUNG` am Feld (`Formularfehler`), alles andere als Fehler-Toast „Die Währung konnte nicht geändert
+werden.“, die Auswahl bleibt. Jede Änderung am Haushalt antwortet mit dem ganzen Haushalt, die Seiten übernehmen die
+neue `version`; ein 409 heißt, dass anderswo (etwa in einem anderen Tab) Währung oder Komponenten geändert wurden.
+
+### Profil
+
+Das Profil zeigt die Angaben aus `AuthService` und „Konto löschen“. Der Knopf öffnet die Rückfrage „Konto endgültig
+löschen?“ (`profil/konto-loeschen-dialog`, Design System: Dialog mit Feld) mit dem Passwort; der Fokus liegt im
+Feld. Fehler stehen am Feld, ohne Fehlerbox, und der Dialog bleibt offen: leer „Gib dein Passwort ein.“, falsch (400
+`VALIDIERUNG`, Feldcode `PasswortFalsch`) „Das Passwort stimmt nicht. …“. `ANMELDUNG_GESPERRT` und alles andere
+kommen als Fehler-Toast „Dein Konto konnte nicht gelöscht werden.“; nichts ist gelöscht, die Session gilt weiter.
+Während das Backend löscht, sind beide Knöpfe gesperrt und Esc schließt nicht.
+
+Auf 200 ist die Session beendet: wie beim Abmelden `leeren()`, `zuruecksetzen()`, `vergessen()`, dann zum Login mit
+einem Toast, „Dein Konto wurde gelöscht.“ oder bei `kontoGeloescht: false` (Daten gelöscht, Konto in Keycloak nicht)
+eine dauerhafte Warnung mit Link zum Kontakt im Impressum. Meldet sich der Nutzer dann an, kommt
+`KONTO_UNVOLLSTAENDIG` mit demselben Verweis auf den Support. Fehlt ein Dienst, ist „Konto löschen“ gesperrt
+(„Löschen ist gerade nicht möglich.“).
