@@ -34,8 +34,8 @@ Die App läuft unter http://localhost:4200. Der Dev-Server leitet `/api`, `/actu
 CSRF-Cookie über denselben Origin. Es sind dieselben Pfade wie bei nginx im Image (siehe
 [Betrieb](docs/betrieb.md#container)), damit lokal nichts funktioniert, was im Image scheitert.
 
-Für Login und Registrierung müssen Backend und Keycloak laufen: `./mvnw spring-boot:run` und
-Keycloak z.&nbsp;B. per `docker compose up -d keycloak` (Einrichtung siehe README des Backends).
+Für Login und Registrierung müssen Backend und Keycloak laufen, siehe
+[Lokal mit Keycloak](https://github.com/bjoernb94/Haushaltsbuch-Backend#lokal-mit-keycloak) im Backend.
 Ist Keycloak nicht erreichbar, zeigt die Login-Seite „Anmeldeserver nicht erreichbar“ und sperrt
 das Formular.
 
@@ -68,39 +68,31 @@ Tests, CI und API-Typen beschreibt [`docs/tests.md`](docs/tests.md).
 
 ## Veröffentlichen
 
-Ein Release entsteht aus einem Tag auf `main`, nicht von Hand. Der Workflow `.github/workflows/release.yml`
-prüft, dass der Tag zur Version in der `package.json` passt, führt die CI aus (`build.yml`), baut das Image,
-prüft es mit `npm run image:pruefen` (wie in der CI im Playwright-Image, ohne Systempakete per apt), scannt es
-mit Trivy (siehe [Tests und CI](docs/tests.md#schwachstellen-im-image)) und veröffentlicht genau dieses Image als
-`ghcr.io/bjoernb94/haushaltsbuch-frontend`. Danach legt er das GitHub Release mit generierten Notes an
-(gruppiert nach den Labels der Pull Requests, siehe `.github/release.yml`).
+Wie ein Release beider Repos entsteht (Tag `v<version>` auf `main`, Milestone, Reihenfolge Backend vor Frontend,
+Vorabversionen und Image-Tags), steht im
+[README des Backends](https://github.com/bjoernb94/Haushaltsbuch-Backend#veröffentlichen). Für das Frontend gilt
+zusätzlich:
 
-Zu jeder Version gehört ein Milestone mit genau ihrem Namen, auch für Bugfix-Releases (z.&nbsp;B. `v0.2.1`).
-Der Workflow bricht ab, wenn es ihn nicht gibt, er schon geschlossen ist oder noch Issues darin offen sind,
-und nennt die offenen Issues. Nach einem erfolgreichen Release schließt er ihn.
-
-1. Version per Pull Request anheben: `npm version 0.2.0 --no-git-tag-version` ändert `package.json` und
-   `package-lock.json`.
-2. Nach dem Merge auf `main` taggen: `git tag v0.2.0 && git push origin v0.2.0`.
-
-Frontend und Backend zählen gleich hoch; das Backend wird zuerst veröffentlicht. Solange die Hauptversion 0
-ist, ist jedes Release eine Vorabversion (Pre-release) und das Image bekommt nur die Tags `0.2.0` und `0.2`;
-ab 1.0 kommt `latest` dazu. Das Image ist öffentlich und lässt sich ohne Anmeldung herunterladen
-(`podman pull ghcr.io/bjoernb94/haushaltsbuch-frontend:0.2`). Es gibt nur ein Image für amd64.
+- Die Version hebt `npm version 0.2.0 --no-git-tag-version` an; es ändert `package.json` und `package-lock.json`.
+- Der Workflow `.github/workflows/release.yml` prüft das gebaute Image vor dem Veröffentlichen mit
+  `npm run image:pruefen` (wie in der CI im Playwright-Image, ohne Systempakete per apt) und scannt es mit Trivy
+  ([Schwachstellen im Image](docs/tests.md#schwachstellen-im-image)). Veröffentlicht wird genau dieses Image als
+  `ghcr.io/bjoernb94/haushaltsbuch-frontend`, öffentlich und ohne Anmeldung zu laden
+  (`podman pull ghcr.io/bjoernb94/haushaltsbuch-frontend:0.2`).
 
 ## Dokumentation
 
-| Datei                                                                                              | Inhalt                                                                                |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [`docs/architektur.md`](docs/architektur.md)                                                       | Schichten, Datenfluss, Daten laden, Anmeldung und Sitzung, Komponenten, ADR-Übersicht |
-| [`docs/verhalten.md`](docs/verhalten.md)                                                           | Benachrichtigungen, Fehler, 409, Formulare, Layout und Navigation, Bereiche           |
-| [`docs/konventionen.md`](docs/konventionen.md)                                                     | Regeln für den Code, Design und Maße, Lint, Fachbereich anlegen                       |
-| [`docs/tests.md`](docs/tests.md)                                                                   | Unit- und E2E-Tests, Barrierefreiheit, Image, CI, API-Typen und Prüfregeln            |
-| [`docs/entwicklung.md`](docs/entwicklung.md)                                                       | Einrichtung, Git, Skripte für den Ablauf, IntelliJ                                    |
-| [`docs/betrieb.md`](docs/betrieb.md)                                                               | Container-Image, `instanz.json`, Sicherheits-Header                                   |
-| [`CLAUDE.md`](CLAUDE.md)                                                                           | Einstieg für Claude Code (englisch): Befehle, harte Regeln, Verweise                  |
-| [Entscheidungen](https://github.com/bjoernb94/Haushaltsbuch-Backend/tree/main/docs/entscheidungen) | Architekturentscheidungen (ADRs) für Backend und Frontend, im Backend                 |
-| [`docs/api.md`](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/api.md)          | API, Fehlercodes und Datenformate, im Backend                                         |
+| Datei                                                                                              | Inhalt                                                                                       |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [`docs/architektur.md`](docs/architektur.md)                                                       | Schichten, Datenfluss, Daten laden, Anmeldung und Sitzung, Komponenten, Verweis auf die ADRs |
+| [`docs/verhalten.md`](docs/verhalten.md)                                                           | Benachrichtigungen, Fehler, 409, Formulare, Layout und Navigation, Bereiche                  |
+| [`docs/konventionen.md`](docs/konventionen.md)                                                     | Regeln für den Code, Design und Maße, Lint, Fachbereich anlegen                              |
+| [`docs/tests.md`](docs/tests.md)                                                                   | Unit- und E2E-Tests, Barrierefreiheit, Image, CI, API-Typen und Prüfregeln                   |
+| [`docs/entwicklung.md`](docs/entwicklung.md)                                                       | Einrichtung, Git, Skripte für den Ablauf, IntelliJ                                           |
+| [`docs/betrieb.md`](docs/betrieb.md)                                                               | Container-Image, `instanz.json`, Sicherheits-Header                                          |
+| [`CLAUDE.md`](CLAUDE.md)                                                                           | Einstieg für Claude Code (englisch): Befehle, harte Regeln, Verweise                         |
+| [Entscheidungen](https://github.com/bjoernb94/Haushaltsbuch-Backend/tree/main/docs/entscheidungen) | Architekturentscheidungen (ADRs) für Backend und Frontend, im Backend                        |
+| [`docs/api.md`](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/api.md)          | API, Fehlercodes und Datenformate, im Backend                                                |
 
 Die Dokumentation liegt nur in den Repos, ein Wiki gibt es nicht: So wird sie im selben Pull Request wie der
 Code geändert und geprüft und passt zu jedem Release-Tag
@@ -109,19 +101,15 @@ Code geändert und geprüft und passt zu jedem Release-Tag
 ## Projektstruktur
 
 ```
-src/app/
-  core/        Dienste ohne eigene Oberfläche (API-Typen, Anmeldung, Sitzung, Haushalt, Fehler …)
-  features/    Seiten, lazy geladen: je Backend-Modul ein Ordner, dazu anmeldung/, start/, einstellungen/,
-               rechtliches/
-  shared/      Bausteine für mehrere Bereiche
-  shell/       Rahmen der angemeldeten Bereiche: Hauptmenü, Kopfzeile, Dialoge der Sitzung
-src/styles.scss, src/styles/   Farb-Tokens, Skalen und Mixins
+src/                 Code der App (src/app/: core/, features/, shared/, shell/) und Stile
 e2e/, e2e-image/, e2e-screenshots/   E2E-Tests mit simuliertem Backend, Prüfung des Images, Screenshots
-scripts/     Prüfungen und Skripte für den Ablauf
-docker/      nginx-Konfiguration des Images
+scripts/             Prüfungen und Skripte für den Ablauf
+docker/              nginx-Konfiguration des Images
+docs/                Dokumentation
 ```
 
-Die Ordner im Einzelnen und wie sie zusammenspielen: [`docs/architektur.md`](docs/architektur.md#schichten).
+Die Ordner unter `src/` im Einzelnen und wie sie zusammenspielen:
+[`docs/architektur.md`](docs/architektur.md#schichten).
 
 ## Lizenz
 
