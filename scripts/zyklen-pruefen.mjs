@@ -3,14 +3,13 @@
 // DI erst zur Laufzeit auflöst; er macht die Schichten (core → shared → features) aber unklar und bricht, sobald ein
 // Modul beim Laden auf ein anderes zugreift.
 //
-// Gezählt werden relative Importe in .ts-Dateien: import … from, import '…', export … from und import('…').
-// Nicht gezählt: import type / export type und Importe, deren Namen alle mit type markiert sind (der Compiler
-// entfernt sie), sowie Pakete (@angular/…).
+// Welche Importe zählen, steht in scripts/importgraph.mjs.
 //
 // Aufruf: node scripts/zyklen-pruefen.mjs [<Ordner>]   (Standard src/app; Teil von npm run lint)
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { relative, resolve } from 'node:path';
+
+import { importgraph } from './importgraph.mjs';
 
 const argumente = process.argv.slice(2);
 if (argumente.includes('--help') || argumente.includes('-h')) {
@@ -24,62 +23,10 @@ Läuft als Teil von npm run lint.`);
 
 const wurzel = resolve(argumente[0] ?? 'src/app');
 
-/** Alle .ts-Dateien unter einem Ordner. */
-function dateien(ordner) {
-  return readdirSync(ordner).flatMap((name) => {
-    const pfad = join(ordner, name);
-    if (statSync(pfad).isDirectory()) return dateien(pfad);
-    return name.endsWith('.ts') ? [pfad] : [];
-  });
-}
-
-/** Quelltext ohne Kommentare, damit Beispiele in JSDoc nicht als Import zählen. Zeichenketten bleiben, wie sie sind. */
-function ohneKommentare(text) {
-  return text.replace(/\/\*[\s\S]*?\*\/|(^|[^:'"`\\])\/\/.*$/gm, (_, vor) => vor ?? '');
-}
-
-/** Alle Namen in { … } mit type markiert, z. B. import { type A, type B } from '…'. */
-function nurTypen(klausel) {
-  const namen = /\{([^}]*)\}/.exec(klausel);
-  // Ein Standard- oder Namensraum-Import daneben (A, { type B } / * as A) bleibt zur Laufzeit.
-  if (!namen || /\w/.test(klausel.replace(namen[0], ''))) return false;
-  const teile = namen[1]
-    .split(',')
-    .map((t) => t.trim())
-    .filter(Boolean);
-  return teile.length > 0 && teile.every((t) => t.startsWith('type '));
-}
-
-/** Relative Ziele der Importe einer Datei, die zur Laufzeit bleiben. */
-function importe(text) {
-  const ziele = [];
-  const quelle = ohneKommentare(text);
-  const statisch =
-    /(?:^|[;\n])\s*(import|export)\s+(type\s+)?([^;'"]*?)\s*from\s*['"]([^'"]+)['"]/g;
-  for (const [, , typ, klausel, ziel] of quelle.matchAll(statisch)) {
-    if (!typ && !nurTypen(klausel)) ziele.push(ziel);
-  }
-  for (const [, ziel] of quelle.matchAll(/(?:^|[;\n])\s*import\s*['"]([^'"]+)['"]/g))
-    ziele.push(ziel);
-  for (const [, ziel] of quelle.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)) ziele.push(ziel);
-  return ziele.filter((ziel) => ziel.startsWith('.'));
-}
-
-/** Datei hinter einem relativen Import: <ziel>.ts oder <ziel>/index.ts. */
-function aufloesen(von, ziel) {
-  const basis = resolve(dirname(von), ziel);
-  return [`${basis}.ts`, join(basis, 'index.ts'), basis].find(
-    (pfad) => pfad.endsWith('.ts') && existsSync(pfad),
-  );
-}
-
-const graph = new Map();
-for (const datei of dateien(wurzel)) {
-  const kanten = importe(readFileSync(datei, 'utf8'))
-    .map((ziel) => aufloesen(datei, ziel))
-    .filter(Boolean);
-  graph.set(datei, [...new Set(kanten)]);
-}
+// Statische und dynamische Importe zählen beide: Auch ein Zyklus über import() macht die Schichten unklar.
+const graph = new Map(
+  [...importgraph(wurzel)].map(([datei, kanten]) => [datei, kanten.map(({ ziel }) => ziel)]),
+);
 
 // Stark zusammenhängende Komponenten (Tarjan); jede mit mehr als einer Datei oder einem Selbstimport ist ein Zyklus.
 let zaehler = 0;

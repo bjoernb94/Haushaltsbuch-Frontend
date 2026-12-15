@@ -44,7 +44,7 @@ flowchart TD
   shell --> core
   start --> core
   modul --> core
-  shared --> core
+  shared -.-> core
   core -- HttpClient --> backend
 ```
 
@@ -53,6 +53,51 @@ durchgezogen die erlaubten statischen Importe. Importe laufen nur nach unten: `c
 Features, `shared/` kennt keine Features, und kein Fachmodul importiert ein anderes (das prüft `npm run lint`,
 [Was `npm run lint` prüft](entwicklung.md#was-npm-run-lint-prüft)). Die Einstellungen sind wie ein Fachmodul ein
 eigener Chunk unter der Shell.
+
+### Abhängigkeiten der Ordner
+
+Das Diagramm oben ist von Hand gezeichnet. Das folgende erzeugt `npm run doku:diagramm` aus den Importen unter
+`src/app` (`scripts/diagramm-erzeugen.mjs`, Specs und `*-testdaten.ts` ausgenommen), `npm run lint` scheitert, wenn
+es nicht mehr stimmt. Durchgezogen: mindestens ein statischer Import, gestrichelt: nur `import()`.
+
+<!-- abhaengigkeiten:anfang (erzeugt von npm run doku:diagramm, nicht von Hand ändern) -->
+
+```mermaid
+flowchart TD
+  app["app.*.ts"]
+  shell["shell/"]
+  features_anmeldung["features/anmeldung/"]
+  features_einstellungen["features/einstellungen/"]
+  features_rechtliches["features/rechtliches/"]
+  features_start["features/start/"]
+  features_vertraege["features/vertraege/"]
+  shared["shared/"]
+  core["core/"]
+  app -.-> shell
+  app -.-> features_anmeldung
+  app -.-> features_einstellungen
+  app -.-> features_rechtliches
+  app -.-> features_start
+  app -.-> features_vertraege
+  app --> shared
+  app --> core
+  shell --> shared
+  shell --> core
+  features_anmeldung --> shared
+  features_anmeldung --> core
+  features_einstellungen --> shared
+  features_einstellungen --> core
+  features_rechtliches --> shared
+  features_rechtliches --> core
+  features_start -.-> features_vertraege
+  features_start --> shared
+  features_start --> core
+  features_vertraege --> shared
+  features_vertraege --> core
+  shared --> core
+```
+
+<!-- abhaengigkeiten:ende -->
 
 ## Schichten
 
@@ -140,8 +185,10 @@ halten, ist das eine neue Ausnahme im ADR und hier, und der Service wird beim Ab
 Die Typen der API stehen in `src/app/core/api/api.generated.ts`, die Feldregeln in
 `src/app/core/api/pruefregeln.generated.ts`; beide nie von Hand ändern. `npm run api:typen` erzeugt sie aus
 `../Haushaltsbuch-Backend/docs/openapi.json`, das Backend muss also daneben ausgecheckt sein. Nach einer
-API-Änderung im Backend das Skript ausführen und das Ergebnis mit einchecken. Die CI prüft nur, dass der
-eingecheckte Stand kompiliert, nicht, ob er zur Beschreibung im Backend passt. Sprechende Namen für die Typen stehen
+API-Änderung im Backend das Skript ausführen und das Ergebnis mit einchecken. Der Job „API-Typen gegen das Backend“
+der CI erzeugt die Typen aus der OpenAPI auf dem `main` des Backends und warnt, wenn sie vom eingecheckten Stand
+abweichen; er blockiert nicht, weil das Backend vorauseilen darf ([CI und Actions](entwicklung.md#ci-und-actions)).
+Sprechende Namen für die Typen stehen
 in `core/api/api.ts`.
 
 Die Prüfregeln erzeugt `scripts/pruefregeln-erzeugen.mjs` aus `x-regeln` (ADR 0025). Die Standardangaben von JSON
