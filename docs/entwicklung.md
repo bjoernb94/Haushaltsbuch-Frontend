@@ -3,13 +3,13 @@
 Einrichtung, Arbeitsweise mit Git und die Skripte für den Ablauf eines Tickets. Starten und Befehle stehen im
 [README](../README.md).
 
-| Datei                                | Inhalt                                                                                    |
-| ------------------------------------ | ----------------------------------------------------------------------------------------- |
-| [`architektur.md`](architektur.md)   | Schichten, Datenfluss, Daten laden, Anmeldung und Sitzung, Komponenten, ADRs im Überblick |
-| [`verhalten.md`](verhalten.md)       | Benachrichtigungen, Fehler, 409, ungespeicherte Eingaben, Formulare, Layout, Bereiche     |
-| [`konventionen.md`](konventionen.md) | Regeln für den Code, Design und Maße, Lint, Fachbereich anlegen                           |
-| [`tests.md`](tests.md)               | Unit- und E2E-Tests, Barrierefreiheit, Image, CI, API-Typen und Prüfregeln                |
-| [`betrieb.md`](betrieb.md)           | Container-Image, `instanz.json`, Sicherheits-Header                                       |
+| Datei                                | Inhalt                                                                                       |
+| ------------------------------------ | -------------------------------------------------------------------------------------------- |
+| [`architektur.md`](architektur.md)   | Schichten, Datenfluss, Daten laden, Anmeldung und Sitzung, Komponenten, Verweis auf die ADRs |
+| [`verhalten.md`](verhalten.md)       | Benachrichtigungen, Fehler, 409, ungespeicherte Eingaben, Formulare, Layout, Bereiche        |
+| [`konventionen.md`](konventionen.md) | Regeln für den Code, Design und Maße, Lint, Fachbereich anlegen                              |
+| [`tests.md`](tests.md)               | Unit- und E2E-Tests, Barrierefreiheit, Image, CI, API-Typen und Prüfregeln                   |
+| [`betrieb.md`](betrieb.md)           | Container-Image, `instanz.json`, Sicherheits-Header                                          |
 
 ## Einrichtung
 
@@ -30,21 +30,14 @@ Gemeinsame Run Configurations liegen in `.run/`, u.&nbsp;a. „Run Frontend“, 
 
 ## Arbeitsweise mit Git
 
-Auf `main` wird nicht direkt committet. Jede Änderung entsteht auf einem eigenen Branch und kommt per Pull Request
-nach `main`, sobald die CI grün ist ([Pflicht-Check „CI ok“](tests.md#pflicht-check-ci-ok)).
+Branches, Labels der Pull Requests, Issue- und PR-Vorlagen gelten für Backend und Frontend gleich und stehen im
+Backend unter
+[Arbeitsweise mit Git](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entwicklung.md#arbeitsweise-mit-git),
+der Release unter [Veröffentlichen](../README.md#veröffentlichen). Im Frontend gilt zusätzlich:
 
-- Branch-Namen: `feature/<kurzname>` für neue Funktionen, `fix/<kurzname>` für Fehlerbehebungen, `docs/<kurzname>`
-  für reine Doku-Änderungen, `chore/<kurzname>` für Wartung (Abhängigkeiten, Konfiguration, Umbauten ohne neue
-  Funktion). Gehört der Branch zu einem Issue, die Nummer voranstellen, z.&nbsp;B. `feature/12-haushalt`.
-- Issues entstehen über die Vorlagen in `.github/ISSUE_TEMPLATE/` (Aufgabe, Fehler), jedes mit „Fertig, wenn“; auch
-  ein per `gh issue create` angelegtes Issue folgt ihrer Gliederung. Die Aufgabe setzt kein Label, der Fehler `bug`.
-- Pull Requests folgen der Vorlage (`.github/pull_request_template.md`); ihre Checkliste fragt nur, was die CI nicht
-  prüft. Das Label richtet sich nach dem Präfix des Branches (`feature/` → `enhancement`, `fix/` → `bug`, `docs/` →
-  `documentation`, `chore/` → `technisch`), denn danach gruppiert das Release seine Notes.
-- Im Pull Request das Issue mit `Closes #<nummer>` verknüpfen, damit es beim Merge geschlossen wird.
-- Branches nach dem Merge löschen.
-
-Wie ein Release entsteht, steht im [README](../README.md#veröffentlichen).
+- Ein Pull Request kommt nach `main`, sobald der [Pflicht-Check „CI ok“](tests.md#pflicht-check-ci-ok) grün ist;
+  ein neuer Job der CI gehört in dessen `needs`.
+- `npm run ticket:starten` legt den Branch ohne Upstream an (siehe unten).
 
 ### Skripte für den Ablauf
 

@@ -147,20 +147,8 @@ Resource umgehen: [Unit-Tests](tests.md#unit-tests).
 Es gibt keine Weiterleitung zu Keycloak: Login und Registrierung sind eigene Seiten der SPA, die SPA hält nur das
 Session-Cookie (ADR 0002, 0009).
 
-| Aufruf                               | Zweck                                                |
-| ------------------------------------ | ---------------------------------------------------- |
-| `POST /api/anmeldung`                | Login mit E-Mail und Passwort, Backend setzt Session |
-| `POST /api/registrierung`            | Konto anlegen, danach direkt angemeldet              |
-| `POST /api/haushalt`                 | Haushalt einrichten (Schritt 2 der Registrierung)    |
-| `POST /api/abmeldung`                | Abmelden                                             |
-| `POST /api/sitzung/verlaengern`      | Sitzung sofort verlängern (204)                      |
-| `GET /api/nutzer/ich`                | Status: angemeldet (Profil) oder 401                 |
-| `GET /api/haushalt`                  | Haushalt: Währung, gebuchte Komponenten, `version`   |
-| `POST /api/nutzer/ich/loeschung`     | Konto löschen, bestätigt mit dem Passwort            |
-| `GET /api/nutzer/passwortrichtlinie` | Regeln für Passwörter (öffentlich)                   |
-| `GET /actuator/health/systemstatus`  | Erreichbarkeit von Datenbank und Anmeldeserver       |
-| `GET /actuator/health/wechselkurse`  | Stand der Wechselkurse der EZB (Einstellungen)       |
-| `GET /actuator/info`                 | Version und Umgebung des Backends (öffentlich)       |
+Welche Endpunkte die SPA dafür aufruft und was sie antworten, steht im Backend unter
+[Endpunkte](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/api.md#endpunkte) und [Anmeldung und Zugriffsschutz](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/api.md#anmeldung-und-zugriffsschutz).
 
 - `AuthService` (`core/auth`) hält den angemeldeten Nutzer als Signal, sonst nur An- und Abmelden, Registrierung,
   Passwortrichtlinie und Sitzung. Er fragt `GET /api/nutzer/ich` einmal: 401 heißt abgemeldet, andere Fehler auch,
@@ -183,11 +171,10 @@ Session-Cookie (ADR 0002, 0009).
 
 ### Ablauf der Sitzung
 
-Eine Sitzung läuft nach 30&nbsp;Minuten ohne Aktivität ab (das Kürzere aus Session-Timeout und _SSO Session Idle_)
-und spätestens nach _SSO Session Max_ (10&nbsp;h), siehe `docs/api.md` und ADR&nbsp;0029 im Backend. Jede Antwort
-unter `/api/**` mit Session trägt die Restzeit in Sekunden: `Sitzung-Rest` (Inaktivität) und `Sitzung-Max-Rest`
-(festes Ende). Einen Abfrage-Endpunkt gibt es nicht, jeder Request verlängert die Sitzung. Deshalb macht die SPA
-**keine `/api/**`-Abfragen ohne Zutun des Nutzers** (kein regelmäßiges Nachladen); `/actuator/**` verlängert nichts.
+Wie lange eine Sitzung hält, was sie verlängert und welche Header die Restzeit tragen (`Sitzung-Rest`,
+`Sitzung-Max-Rest`), steht im Backend unter [Sitzung](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/api.md#sitzung) (ADR&nbsp;0029). Weil jeder Request unter
+`/api/**` die Sitzung verlängert, macht die SPA **keine `/api/**`-Abfragen ohne Zutun des Nutzers** (kein
+regelmäßiges Nachladen); `/actuator/**` verlängert nichts.
 
 `Sitzung` (`core/sitzung`) rechnet mit Zeitstempeln (stimmt auch nach dem Standby), die Uhr läuft in der Shell
 (Login, Impressum und Datenschutz warnen nicht):
@@ -290,33 +277,8 @@ Fachbereich gibt.
 
 ## Entscheidungen
 
-Die Architekturentscheidungen (ADRs) für Backend und Frontend stehen im Backend unter
-[`docs/entscheidungen`](https://github.com/bjoernb94/Haushaltsbuch-Backend/tree/main/docs/entscheidungen)
-(ADR 0021). Für das Frontend sind diese wichtig:
-
-| ADR                                                                                                                                 | Kurz                                                                                                  |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| [0002](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0002-anmeldung-ueber-backend.md)            | Die SPA schickt E-Mail und Passwort ans Backend und hält nur das Session-Cookie, keine Weiterleitung. |
-| [0003](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0003-komponenten-statt-keycloak-rollen.md)  | Gebuchte Komponenten stehen in der Datenbank; das Backend prüft sie je Pfad (403 `KEIN_ZUGRIFF`).     |
-| [0007](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0007-fehler-als-problemdetail-mit-code.md)  | Fehler als `ProblemDetail` mit stabilem `code` und `felder`; `detail` ist nur für Entwickler.         |
-| [0009](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0009-nur-session-anmeldung.md)              | Nur Session-Anmeldung, keine Bearer-Tokens.                                                           |
-| [0010](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0010-berechnungen-nur-im-backend.md)        | Fachliche Berechnungen nur im Backend; die SPA formatiert nur.                                        |
-| [0012](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0012-konflikterkennung-per-version.md)      | Veraltete `version` beim Speichern oder Löschen ergibt 409 `KONFLIKT`.                                |
-| [0013](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0013-openapi-als-vertrag-mit-der-spa.md)    | Die OpenAPI-Beschreibung ist der Vertrag mit der SPA; die Typen werden daraus erzeugt.                |
-| [0016](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0016-oberflaeche-ohne-ui-bibliothek.md)     | Keine UI-Bibliothek: Markup nach Design, Inline-SVG, Schrift lokal.                                   |
-| [0017](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0017-standalone-signals-onpush-zoneless.md) | Standalone-Komponenten, Signals, `OnPush` und zoneless.                                               |
-| [0018](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0018-services-halten-keine-fachdaten.md)    | Services halten keine Fachdaten; die Seite lädt beim Öffnen und nach Änderungen neu.                  |
-| [0019](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0019-auslieferung-ueber-nginx.md)           | Auslieferung mit nginx auf demselben Origin wie die API, strenge CSP.                                 |
-| [0020](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0020-design-zuerst.md)                      | Design zuerst: Der Canvas ist maßgeblich, der Code folgt.                                             |
-| [0021](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0021-doku-im-repo.md)                       | Dokumentation im Repo, kein Wiki.                                                                     |
-| [0024](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0024-validierung.md)                        | Nur gültige Daten in der Datenbank; das Backend lehnt ab, statt zu korrigieren.                       |
-| [0025](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0025-validierung-in-der-spa.md)             | Die SPA prüft Feldregeln aus der OpenAPI vorab und zeigt alle Fehler einheitlich.                     |
-| [0026](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0026-passwortrichtlinie-aus-keycloak.md)    | Die Passwortregeln kommen aus Keycloak, die SPA hat nur Texte und Prüfungen.                          |
-| [0027](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0027-fehlercodes-in-der-openapi.md)         | Jeder Endpunkt listet seine Fehlercodes in der OpenAPI (Typ `Fehlercode`).                            |
-| [0029](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0029-restzeit-der-sitzung-als-header.md)    | Restzeit der Sitzung als Header; keine `/api/**`-Abfragen ohne Zutun des Nutzers.                     |
-| [0030](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0030-waehrung-je-haushalt.md)               | Währung je Haushalt, Ausnahmen je Fachobjekt; nie EUR annehmen.                                       |
-| [0032](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0032-registrierung-in-zwei-schritten.md)    | Registrierung in zwei Schritten; ein Nutzer ohne Haushalt ist gültig.                                 |
-| [0033](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0033-summen-in-der-haushaltswaehrung.md)    | Summen in der Haushaltswährung, umgerechnet vom Backend; die SPA zeigt nur die Hinweise.              |
-| [0034](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0034-haushalt-als-eine-ressource.md)        | Der Haushalt ist eine Ressource mit einer `version` für Währung und Komponenten.                      |
-
-Eine neue Entscheidung, auch eine nur für das Frontend, kommt als neuer Eintrag ins Backend.
+Die Architekturentscheidungen (ADRs) für Backend und Frontend stehen im Backend
+([ADR 0021](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0021-doku-im-repo.md)).
+Ihr [Index](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/README.md) nennt Status
+und Ersatz und kennzeichnet, welche für das Frontend gelten; die Doku hier nennt sie nur mit Nummer. Eine neue
+Entscheidung, auch eine nur für das Frontend, kommt als neuer Eintrag ins Backend.

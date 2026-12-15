@@ -52,10 +52,10 @@ Nach einer Aktion (Speichern, Löschen, Schalter, Anmeldung, Registrierung) meld
 bleiben in der Hinweis-Box mit „Erneut versuchen“; die Seite stellt ihren Satz vor den Grund („Die Verträge konnten
 nicht geladen werden. Der Server ist gerade nicht erreichbar.“).
 
-`CSRF_TOKEN_UNGUELTIG` kommt nur, wenn das Cookie `XSRF-TOKEN` fehlt oder verfälscht ist: Das Backend setzt es bei
-jeder Antwort neu, Angular liest es vor jeder Anfrage. In der SPA passiert das praktisch nur, wenn jemand die
-Cookies löscht, während die Seite offen ist; dann fehlt auch die Session, ein neuer Versuch endete mit 401. Es gibt
-deshalb keinen automatischen neuen Versuch.
+`CSRF_TOKEN_UNGUELTIG` kommt nur, wenn das Cookie `XSRF-TOKEN` fehlt oder verfälscht ist (wann das Backend es
+setzt: [Ablauf für die SPA](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/api.md#ablauf-für-die-spa)).
+In der SPA passiert das praktisch nur, wenn jemand die Cookies löscht, während die Seite offen ist; dann fehlt auch
+die Session, ein neuer Versuch endete mit 401. Es gibt deshalb keinen automatischen neuen Versuch.
 
 ## Konflikte (409)
 

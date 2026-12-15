@@ -8,8 +8,8 @@ that way. This file only holds commands, hard rules and pointers; how things wor
 Read the matching file before changing an area:
 
 - `docs/architektur.md`: layers, state in services, data flow, loading with `rxResource`, login and registration,
-  session clock, system status, version and stage, password rules, booked components, start tiles, table of the
-  relevant ADRs.
+  session clock, system status, version and stage, password rules, booked components, start tiles, link to the
+  ADR index in the backend.
 - `docs/verhalten.md`: toasts and notification centre, general errors, 409, unsaved input, form errors, layout and
   navigation (sidebar, header, tab bar, page actions, dialogs), imprint and privacy policy, contracts, settings.
 - `docs/konventionen.md`: code rules, money, design first, tokens and scales, what lint checks, checklist for a new
@@ -55,17 +55,16 @@ always does this, on :4302).
 
 ## Git workflow
 
-- Never commit to `main` directly. Every change goes on its own branch and reaches `main` via pull request (CI must
-  be green; the only required check is "CI ok" in `build.yml`, so a new job goes into its `needs`). Branch names
-  `feature/`, `fix/`, `docs/`, `chore/` + `<kurzname>`, prefixed with the issue number if there is one
-  (`feature/12-haushalt`). Link the issue with `Closes #<n>`; PR descriptions follow
-  `.github/pull_request_template.md`.
-- Label PRs by branch prefix (release notes are grouped by label): `feature/` → `enhancement`, `fix/` → `bug`,
-  `docs/` → `documentation`, `chore/` → `technisch`.
+Shared with the backend and described there once (`../Haushaltsbuch-Backend/docs/entwicklung.md`, README
+"Veröffentlichen"); `docs/entwicklung.md` here only lists what differs.
+
+- Never commit to `main` directly: own branch `feature/`, `fix/`, `docs/`, `chore/` + `<kurzname>` (issue number
+  first if there is one), PR with `Closes #<n>`, labelled by prefix (`enhancement`, `bug`, `documentation`,
+  `technisch`). The only required check is "CI ok" in `build.yml`, so a new job goes into its `needs`.
 - GitHub Actions only as `uses: <owner>/<repo>@<sha> # v1.2.3`. Trivy exceptions go in `.trivyignore` with reason,
   issue, date and `exp:`. The `Containerfile` runs `apk upgrade` on purpose.
-- Releases come only from a tag `v<version>` on `main` matching `package.json`, with an open milestone of the same
-  name without open issues (README "Veröffentlichen").
+- Releases come only from a tag `v<version>` on `main` matching `package.json` (bump with `npm version`, flag
+  `--no-git-tag-version`), with an open milestone of the same name without open issues; backend first.
 
 ## Hard rules
 
