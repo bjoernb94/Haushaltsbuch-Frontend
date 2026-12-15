@@ -280,6 +280,9 @@ Details in `docs/entwicklung.md`, section "Konventionen". ADRs are in the backen
   is `Fehlercode`, derived from the OpenAPI), so `npm run e2e:typen` fails when the API changes.
 - E2E on phones (`mobile-chrome`, `mobile-safari`) runs only tests tagged `@mobil`; tag every test that checks a
   width up to 900 px. Mobile WebKit has no `mouse.wheel`; scroll via `window.scrollBy`.
+- Accessibility: `e2e/barrierefreiheit.spec.ts` runs axe (WCAG 2.2 AA, tag `@a11y`, `chromium` only) on every
+  scenario in `e2e-screenshots/szenarien.ts`, desktop and 390 px; a new page or state gets an entry there. Fix
+  violations (contrast: design system first); an exception only per selector with a reason (`e2e/barrierefreiheit.ts`).
 - CSP and nginx rules (ADR 0019) only apply in the image; `e2e-image/` covers them. Check there when changing
   `docker/nginx` or anything the CSP could block.
 - In Playwright, `getByLabel('Passwort')` also matches the rules list ("Anforderungen an das Passwort"); use

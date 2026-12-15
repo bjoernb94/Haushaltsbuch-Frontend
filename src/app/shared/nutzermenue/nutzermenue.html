@@ -5,11 +5,12 @@
     class="nutzer-knopf"
     aria-controls="nutzermenue"
     [attr.aria-expanded]="offen()"
-    [attr.aria-label]="'Konto von ' + profil.vorname + ' ' + profil.name"
     (click)="umschalten()"
   >
+    <!-- Name aus dem Text statt aria-label, damit er den sichtbaren Vornamen enthält (WCAG 2.5.3). -->
     <span class="initialen" aria-hidden="true">{{ initialen() }}</span>
-    <span class="vorname">{{ profil.vorname }}</span>
+    <span class="sr-only">Konto von </span><span class="vorname">{{ profil.vorname }}</span
+    ><span class="sr-only"> {{ profil.name }}</span>
     <svg
       class="pfeil"
       width="16"

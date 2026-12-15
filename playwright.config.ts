@@ -12,6 +12,9 @@ const mitWebkit = !!process.env['CI'] || !!process.env['E2E_WEBKIT'];
 
 // Auf dem Handy nur die Tests mit Tag @mobil; die übrigen gehen von der Desktop-Ansicht aus.
 const mobil = { grep: /@mobil/ };
+// Barrierefreiheit (axe, Tag @a11y) nur in chromium: axe liefert in allen Browsern dasselbe; die Breite von
+// 390 px setzt der Test selbst.
+const ohneAxe = { grepInvert: /@a11y/ };
 
 export default defineConfig({
   testDir: './e2e',
@@ -26,11 +29,11 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, ...ohneAxe },
     { name: 'mobile-chrome', use: { ...devices['Pixel 7'] }, ...mobil },
     ...(mitWebkit
       ? [
-          { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+          { name: 'webkit', use: { ...devices['Desktop Safari'] }, ...ohneAxe },
           { name: 'mobile-safari', use: { ...devices['iPhone 15'] }, ...mobil },
         ]
       : []),

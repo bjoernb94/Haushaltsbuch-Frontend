@@ -43,6 +43,7 @@ updates:
           - '@vitest/*'
           - 'jsdom'
           - '@playwright/test'
+          - '@axe-core/*'
       # Alle übrigen kleineren Updates in einem PR statt vieler einzelner.
       sonstige:
         patterns:
