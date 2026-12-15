@@ -1,7 +1,7 @@
 import { computed, linkedSignal, Resource, Signal } from '@angular/core';
 import { fehlerGrund } from '../../core/fehler/fehler-text';
 
-// Seiten laden ihre Daten mit rxResource über die Services (docs/entwicklung.md „Daten laden“); diese
+// Seiten laden ihre Daten mit rxResource über die Services (docs/architektur.md „Daten laden“); diese
 // zwei Signale machen daraus Lade-, Fehler- und Datenzustand des Templates.
 
 /**

@@ -20,7 +20,7 @@ Basis ist `nginx-unprivileged` auf Alpine. Der Build aktualisiert dessen Pakete 
 baut das Image nur ab und zu neu, und Fixes für Schwachstellen in Alpine kämen sonst erst Wochen später an. Das
 kostet rund 15 MB, und ein späterer Build desselben Commits kann neuere Pakete enthalten. Jedes Image scannt
 die CI vor dem Merge und vor dem Veröffentlichen mit Trivy (siehe
-[Entwicklung](entwicklung.md#tests-und-ci)). Schon veröffentlichte Tags werden nicht nachträglich gescannt
+[Schwachstellen im Image](tests.md#schwachstellen-im-image)). Schon veröffentlichte Tags werden nicht nachträglich gescannt
 oder neu gebaut; einen Fund behebt das nächste Release.
 
 ## Angaben des Betreibers

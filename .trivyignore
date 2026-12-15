@@ -1,4 +1,4 @@
-# Ausnahmen für den Trivy-Scan des Images (.github/actions/image-scannen, docs/entwicklung.md „Tests und CI“).
+# Ausnahmen für den Trivy-Scan des Images (.github/actions/image-scannen, docs/tests.md „Schwachstellen im Image“).
 # Nur für einen Fund, der uns nachweislich nicht betrifft, nie nur, damit die CI grün wird. Je Eintrag eine Zeile
 # mit der CVE-ID, darüber Begründung, Issue und Datum; exp: lässt die Ausnahme verfallen, damit sie wieder auffällt:
 #
