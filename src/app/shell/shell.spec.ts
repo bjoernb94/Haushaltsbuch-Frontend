@@ -80,9 +80,7 @@ describe('Shell', () => {
     const element = await shell();
     expect(element.querySelector('header .logo')).toBeNull();
     expect(element.querySelector('header app-glocke')).not.toBeNull();
-    expect(element.querySelector('header .nutzer-knopf')?.getAttribute('aria-label')).toBe(
-      'Konto von Max Muster',
-    );
+    expect(element.querySelector('header .nutzer-knopf')?.textContent).toContain('Konto von');
     expect(element.querySelectorAll('app-nutzermenue')).toHaveLength(1);
     const navigation = element.querySelector('nav[aria-label="Hauptmenü"]');
     expect(navigation?.textContent).toContain('Haushaltsbuch');

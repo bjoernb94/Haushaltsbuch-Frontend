@@ -62,7 +62,13 @@ describe('Nutzermenue', () => {
     const { knopf, panel } = await menue();
     expect(knopf().querySelector('.initialen')?.textContent).toBe('MM');
     expect(knopf().querySelector('.vorname')?.textContent).toBe('Max');
-    expect(knopf().getAttribute('aria-label')).toBe('Konto von Max Muster');
+    // Name aus dem Text (ohne die Initialen, die aria-hidden sind), kein aria-label (WCAG 2.5.3).
+    expect(knopf().hasAttribute('aria-label')).toBe(false);
+    const name = [...knopf().childNodes]
+      .filter((k) => !(k instanceof Element && k.getAttribute('aria-hidden') === 'true'))
+      .map((k) => k.textContent)
+      .join('');
+    expect(name.replace(/\s+/g, ' ').trim()).toBe('Konto von Max Muster');
     expect(knopf().getAttribute('aria-expanded')).toBe('false');
     expect(knopf().getAttribute('aria-controls')).toBe('nutzermenue');
     expect(panel()).toBeNull();
