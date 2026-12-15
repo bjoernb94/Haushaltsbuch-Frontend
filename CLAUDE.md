@@ -7,15 +7,18 @@ Keycloak, has its own CLAUDE.md). UI text, identifiers, comments, the README and
 that way. This file only holds commands, hard rules and pointers; how things work is described once, in `docs/`.
 Read the matching file before changing an area:
 
-- `docs/architektur.md`: layers, state in services, data flow, loading with `rxResource`, login and registration,
-  session clock, system status, version and stage, password rules, booked components, start tiles, link to the
-  ADR index in the backend.
-- `docs/verhalten.md`: toasts and notification centre, general errors, 409, unsaved input, form errors, layout and
-  navigation (sidebar, header, tab bar, page actions, dialogs), imprint and privacy policy, contracts, settings.
-- `docs/konventionen.md`: code rules, money, design first, tokens and scales, what lint checks, checklist for a new
-  feature area.
-- `docs/tests.md`: unit tests, E2E mock, `@mobil`, WebKit, axe, image check, CI jobs, Trivy, coverage, `api:typen`.
-- `docs/entwicklung.md`: setup, git workflow, workflow scripts. `docs/betrieb.md`: image, `instanz.json`, headers.
+- `docs/architektur.md`: overview diagram (layers, lazy boundaries, allowed imports), state (no store library,
+  exceptions to ADR 0018), API binding with `api:typen` and field rules, loading with `rxResource`, login and
+  registration, session clock, system status, version and stage, password rules, booked components, start tiles,
+  app startup (`app.config.ts`: global error listeners, router options), link to the ADR index in the backend.
+- `docs/oberflaeche.md`: rules and reasons only, no values from the canvas: toasts and notification centre, general
+  errors, 409, unsaved input, form errors, layout and navigation (narrow/wide, sidebar, header, tab bar, page actions,
+  dialogs), imprint and privacy policy, contracts, settings.
+- `docs/entwicklung.md`: setup, conventions (code rules, money, design first, tokens and scales, what lint checks),
+  names and language (incl. German-only UI, `LOCALE_ID`), checklist for a new Fachmodul, dependency and Angular
+  updates, git workflow, workflow scripts, CI jobs and actions pinned by SHA.
+- `docs/tests.md`: unit tests, E2E mock, `@mobil`, WebKit, axe, coverage, image check.
+- `docs/betrieb.md`: image, Trivy, `instanz.json`, headers, "Fehlerbilder" (troubleshooting by symptom).
 
 When behaviour or a rule changes, update the one place in `docs/` that describes it (and this file only if a
 command or hard rule changes). `npm run lint` checks every relative link and anchor in the Markdown files.
@@ -51,7 +54,7 @@ npm run ci:fehler -- [<pr>|<branch>] [-l <lauf-id>]  # why CI failed: failed ste
 
 Playwright reuses a dev server already running on :4200. If that server predates moved/renamed files it may
 serve a stale bundle; restart it, or set `E2E_PORT=<other>` for a fresh `ng serve` on that port (`npm run pruefen`
-always does this, on :4302).
+always does this, on :4302). More symptoms and fixes: `docs/betrieb.md#fehlerbilder`.
 
 ## Git workflow
 
@@ -70,23 +73,23 @@ Shared with the backend and described there once (`../Haushaltsbuch-Backend/docs
 
 Each rule is described, with its reason, in the linked file.
 
-- **Design first** (ADR 0020, `konventionen.md`): the canvas "Haushaltsbuch"
+- **Design first** (ADR 0020, `entwicklung.md#design-zuerst`): the canvas "Haushaltsbuch"
   (https://claude.ai/artifact/1MUUwCGUPdDSQ15Ab5QzWb) is authoritative. If the code has to differ, update the
   artboard in the same change. New colours or building blocks go into the design system
   (https://claude.ai/artifact/1mDWVeKNzU1Mp3Co6TFD7H) first. After every change to canvas or design system,
   download it (Artifact `read` with `paths`/`out_dir`, keeping `project/`) and run `npm run design:pruefen -- <dir>`.
-- **Styling** (`konventionen.md`): no UI library; colours only as `--app-*` tokens (canvas: `var(--app-…, <value>)`,
+- **Styling** (`entwicklung.md#konventionen`): no UI library; colours only as `--app-*` tokens (canvas: `var(--app-…, <value>)`,
   SVG colours via `style`); font sizes, radii and spacing only from `src/styles/_masse.scss` (exceptions with a
   comment); every `<select>` inside `app-auswahl`; icons as inline SVG.
 - **No business calculations in the SPA** (ADR 0010): status, costs, dates, sorting and "today" come from the
   backend; form checks are for usability only.
-- **Money** (ADR 0030/0033, `konventionen.md#geld`): never assume EUR; sums are converted by the backend, the SPA
+- **Money** (ADR 0030/0033, `entwicklung.md#geld`): never assume EUR; sums are converted by the backend, the SPA
   only shows the hints. Format money and dates via `shared/format`, never Angular's `CurrencyPipe`/`DatePipe`.
-- **Errors** (ADR 0007, `verhalten.md`): texts by `code`, never show `detail`; unhandled cases go through
+- **Errors** (ADR 0007, `oberflaeche.md`): texts by `code`, never show `detail`; unhandled cases go through
   `core/fehler` (`fehlerMelden()` toast after actions, `fehlerGrund()` in load-error boxes). Feedback after actions
   is a toast via `Benachrichtigungen.melden()`, never a box in the page (an artboard showing a box is wrong).
 - **Forms** use `Formularfehler` and `anfragePruefen()`; report changes to `core/ungespeichert`, routes with a form
-  get `ungespeichertGuard`; 409 `KONFLIKT` discards input, reloads and shows an info toast (`verhalten.md`).
+  get `ungespeichertGuard`; 409 `KONFLIKT` discards input, reloads and shows an info toast (`oberflaeche.md`).
 - **Loading** with `rxResource` over the services plus `geladen()`/`ladefehler()`; every page with data has loading,
   error ("Erneut versuchen") and empty states (`architektur.md#daten-laden`).
 - **Services hold no user or household data** (ADR 0018); the exceptions are listed only in
@@ -95,7 +98,7 @@ Each rule is described, with its reason, in the linked file.
   redirect to Keycloak.
 - **API types** only from `core/api/api.ts`; never edit `*.generated.ts`, run `npm run api:typen` after a backend API
   change and commit the result. HTTP stays `HttpClient` with interceptors.
-- **Structure** (`konventionen.md`): no static import from one feature into another (start tiles only via
+- **Structure** (`entwicklung.md#konventionen`): no static import from one feature into another (start tiles only via
   `import()` in `features/start/kacheln.ts`); no import cycles; max. 400 lines per file without blanks/comments
   (specs exempt); unawaited promises marked with `void`; shared spec data in `*-testdaten.ts`.
 

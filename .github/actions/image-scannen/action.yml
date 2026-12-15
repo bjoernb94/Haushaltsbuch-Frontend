@@ -2,7 +2,7 @@ name: Image scannen
 description: >-
   Scannt das mit npm run image gebaute Image haushaltsbuch-frontend:latest mit Trivy auf bekannte Schwachstellen.
   Scheitert bei HIGH oder CRITICAL, wenn es einen Fix gibt; das Ergebnis steht als Tabelle im Job-Summary.
-  Ausnahmen mit Begründung in .trivyignore (siehe docs/tests.md, „Schwachstellen im Image“).
+  Ausnahmen mit Begründung in .trivyignore (siehe docs/betrieb.md, „Schwachstellen im Image“).
 
 runs:
   using: composite

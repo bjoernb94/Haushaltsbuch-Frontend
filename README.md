@@ -36,11 +36,8 @@ CSRF-Cookie über denselben Origin. Es sind dieselben Pfade wie bei nginx im Ima
 
 Für Login und Registrierung müssen Backend und Keycloak laufen, siehe
 [Lokal mit Keycloak](https://github.com/bjoernb94/Haushaltsbuch-Backend#lokal-mit-keycloak) im Backend.
-Ist Keycloak nicht erreichbar, zeigt die Login-Seite „Anmeldeserver nicht erreichbar“ und sperrt
-das Formular.
-
-Nach dem Verschieben oder Umbenennen von Dateien den Dev-Server neu starten, sonst liefert er
-unter Umständen noch das alte Bundle aus.
+Klappt etwas nicht (Anmeldeserver nicht erreichbar, veraltetes Bundle …), helfen die
+[Fehlerbilder](docs/betrieb.md#fehlerbilder).
 
 ## Build und Tests
 
@@ -64,7 +61,7 @@ npm run screenshots -- <Szenario|/pfad>  # Screenshots für Desktop und Handy (-
 Für den Ablauf eines Tickets gibt es außerdem `npm run ticket:starten`, `npm run pr:anlegen` und
 `npm run ci:fehler` ([`docs/entwicklung.md`](docs/entwicklung.md#skripte-für-den-ablauf)).
 
-Tests, CI und API-Typen beschreibt [`docs/tests.md`](docs/tests.md).
+Die Tests beschreibt [`docs/tests.md`](docs/tests.md), die CI [`docs/entwicklung.md`](docs/entwicklung.md#ci-und-actions).
 
 ## Veröffentlichen
 
@@ -76,23 +73,23 @@ zusätzlich:
 - Die Version hebt `npm version 0.2.0 --no-git-tag-version` an; es ändert `package.json` und `package-lock.json`.
 - Der Workflow `.github/workflows/release.yml` prüft das gebaute Image vor dem Veröffentlichen mit
   `npm run image:pruefen` (wie in der CI im Playwright-Image, ohne Systempakete per apt) und scannt es mit Trivy
-  ([Schwachstellen im Image](docs/tests.md#schwachstellen-im-image)). Veröffentlicht wird genau dieses Image als
+  ([Schwachstellen im Image](docs/betrieb.md#schwachstellen-im-image)). Veröffentlicht wird genau dieses Image als
   `ghcr.io/bjoernb94/haushaltsbuch-frontend`, öffentlich und ohne Anmeldung zu laden
   (`podman pull ghcr.io/bjoernb94/haushaltsbuch-frontend:0.2`).
 
 ## Dokumentation
 
-| Datei                                                                                              | Inhalt                                                                                       |
-| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| [`docs/architektur.md`](docs/architektur.md)                                                       | Schichten, Datenfluss, Daten laden, Anmeldung und Sitzung, Komponenten, Verweis auf die ADRs |
-| [`docs/verhalten.md`](docs/verhalten.md)                                                           | Benachrichtigungen, Fehler, 409, Formulare, Layout und Navigation, Bereiche                  |
-| [`docs/konventionen.md`](docs/konventionen.md)                                                     | Regeln für den Code, Design und Maße, Lint, Fachmodul anlegen                                |
-| [`docs/tests.md`](docs/tests.md)                                                                   | Unit- und E2E-Tests, Barrierefreiheit, Image, CI, API-Typen und Prüfregeln                   |
-| [`docs/entwicklung.md`](docs/entwicklung.md)                                                       | Einrichtung, Git, Skripte für den Ablauf, IntelliJ                                           |
-| [`docs/betrieb.md`](docs/betrieb.md)                                                               | Container-Image, `instanz.json`, Sicherheits-Header                                          |
-| [`CLAUDE.md`](CLAUDE.md)                                                                           | Einstieg für Claude Code (englisch): Befehle, harte Regeln, Verweise                         |
-| [Entscheidungen](https://github.com/bjoernb94/Haushaltsbuch-Backend/tree/main/docs/entscheidungen) | Architekturentscheidungen (ADRs) für Backend und Frontend, im Backend                        |
-| [`docs/api.md`](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/api.md)          | API, Fehlercodes und Datenformate, im Backend                                                |
+| Datei                                                                                              | Inhalt                                                                                                                                                               |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`docs/architektur.md`](docs/architektur.md)                                                       | Überblick mit Diagramm, Schichten, Zustand, API-Anbindung mit API-Typen und Prüfregeln, Daten laden, Anmeldung und Sitzung, Komponenten und Kacheln, Anwendungsstart |
+| [`docs/oberflaeche.md`](docs/oberflaeche.md)                                                       | Regeln und Gründe der Oberfläche: Benachrichtigungen, Fehler, 409, ungespeicherte Eingaben, Formulare, Layout und Navigation, Bereiche                               |
+| [`docs/entwicklung.md`](docs/entwicklung.md)                                                       | Einrichtung, Konventionen, Namen und Sprache, Fachmodul anlegen, Abhängigkeiten aktualisieren, Git, Skripte, CI und Actions                                          |
+| [`docs/tests.md`](docs/tests.md)                                                                   | Unit- und E2E-Tests mit simuliertem Backend, WebKit, Barrierefreiheit, Abdeckung, Prüfung des Images                                                                 |
+| [`docs/betrieb.md`](docs/betrieb.md)                                                               | Container-Image, Schwachstellen (Trivy), `instanz.json`, Sicherheits-Header, Fehlerbilder                                                                            |
+| [`CLAUDE.md`](CLAUDE.md)                                                                           | Einstieg für Claude Code (englisch): Befehle, harte Regeln, Verweise                                                                                                 |
+| [Entscheidungen](https://github.com/bjoernb94/Haushaltsbuch-Backend/tree/main/docs/entscheidungen) | Architekturentscheidungen (ADRs) für Backend und Frontend, im Backend                                                                                                |
+| [`docs/api.md`](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/api.md)          | API, Fehlercodes und Datenformate, im Backend                                                                                                                        |
+| [`docs/glossar.md`](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/glossar.md)  | Fachbegriffe und ihre Namen in Code, API und SPA, im Backend                                                                                                         |
 
 Die Dokumentation liegt nur in den Repos, ein Wiki gibt es nicht: So wird sie im selben Pull Request wie der
 Code geändert und geprüft und passt zu jedem Release-Tag

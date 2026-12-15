@@ -1,8 +1,9 @@
-# Tests und CI
+# Tests
 
-Unit- und E2E-Tests, Barrierefreiheit, Prüfung des Images, die CI und das Erzeugen der API-Typen. Die Befehle stehen
-im [README](../README.md#build-und-tests), alle Prüfungen der CI auf einmal startet `npm run pruefen`
-([Skripte](entwicklung.md#skripte-für-den-ablauf)).
+Unit- und E2E-Tests, Barrierefreiheit, Abdeckung und Prüfung des Images. Die Befehle stehen im
+[README](../README.md#build-und-tests), alle Prüfungen der CI auf einmal startet `npm run pruefen`
+([Skripte](entwicklung.md#skripte-für-den-ablauf)); wie die CI sie ausführt, steht unter
+[CI und Actions](entwicklung.md#ci-und-actions).
 
 ## Unit-Tests
 
@@ -36,9 +37,9 @@ dem Zerstören), darf ungetestet bleiben.
 
 Die E2E-Tests (Playwright) simulieren das Backend im Browser (`e2e/backend-mock.ts`, `backendSimulieren()`) und
 brauchen weder Backend noch Keycloak. Neue Endpunkte kommen dorthin, je Fachmodul in eine eigene Datei wie
-`e2e/vertraege-mock.ts`. Playwright startet den Dev-Server selbst oder nutzt einen bereits laufenden auf Port 4200;
-liefert der nach verschobenen Dateien ein veraltetes Bundle, ihn neu starten oder mit `E2E_PORT=<Port>` einen
-frischen nutzen. Die Browser installiert einmalig `npx playwright install chromium firefox`.
+`e2e/vertraege-mock.ts`. Playwright startet den Dev-Server selbst oder nutzt einen bereits laufenden auf Port 4200
+(veraltetes Bundle: [Fehlerbilder](betrieb.md#fehlerbilder)); `E2E_PORT=<Port>` startet einen frischen auf einem
+anderen Port. Die Browser installiert einmalig `npx playwright install chromium firefox`.
 
 Jede simulierte Antwort nennt ihren Typ, im Mock wie in den Specs und `e2e-screenshots/szenarien.ts` (#253):
 `antwort<HaushaltAntwort>(route, …)` aus `e2e/antwort.ts` (ohne Typ ist `json` `never`), Fehler über
@@ -56,7 +57,8 @@ ganzen Browser-Kontext gilt.
 
 Die Tests laufen am Desktop in Chromium, Firefox und WebKit (Safari), auf dem Handy in Mobile Chrome (Pixel 7) und
 Mobile Safari (iPhone 15). Auf dem Handy nur die Tests mit Tag `@mobil` (`test('…', { tag: '@mobil' }, …)`), denn
-die übrigen gehen von der Desktop-Ansicht aus. Ein neuer Test, der eine Breite bis 900 px prüft, bekommt den Tag;
+die übrigen gehen von der Desktop-Ansicht aus. Ein neuer Test, der die schmale Ansicht prüft
+([Layout und Navigation](oberflaeche.md#layout-und-navigation)), bekommt den Tag;
 erst Desktop, dann Handy in einem Test bleibt ohne. Abweichungen einzelner Browser nur per `test.skip` mit Grund.
 Mobile WebKit kennt kein `mouse.wheel`, dort per `window.scrollBy` scrollen. `getByLabel('Passwort')` trifft auch die
 Liste „Anforderungen an das Passwort“; deshalb mit `{ exact: true }`.
@@ -71,7 +73,8 @@ fehlen die WebKit-Projekte, damit `npm run e2e` auch ohne installiertes WebKit l
 `haushaltsbuch-webkit-angular-cache`), denn das `node_modules` des Hosts hat die nativen Pakete seines Systems; unter
 macOS fehlen dem Container sonst die für Linux. Der erste Lauf und jeder nach einer Änderung an `package-lock.json`
 führt im Container `npm ci` aus und dauert länger. Unter macOS ist das Netz des Hosts das der Podman-VM, der
-Dev-Server startet dort also immer im Container. Bei Problemen hilft `podman volume rm` der beiden Volumes.
+Dev-Server startet dort also immer im Container. Passen die Volumes nicht mehr (etwa nach einem Wechsel der
+Node.js-Version), sie mit `podman volume rm` löschen; der nächste Lauf legt sie neu an.
 
 ### Barrierefreiheit
 
@@ -87,82 +90,10 @@ Regel, und steht mit Begründung in `barrierefrei(page, ausnahmen)` bzw. in `IMM
 Heute ist das nur der Beispielinhalt der Platzhalter-Kacheln (`.demnaechst .inhalt`): erfundene Zahlen,
 `aria-hidden` und als „Beispiel“ markiert, also reine Dekoration (WCAG 1.4.3).
 
-## Container-Image
+## Prüfung des Images
 
 CSP und Regeln von nginx (ADR 0019) gelten nur im Image. `npm run image:pruefen` (`e2e-image/`) startet das mit
 `npm run image` gebaute Image und prüft es; was dort geprüft wird, steht unter
 [Sicherheits-Header](betrieb.md#sicherheits-header). Wer `docker/nginx` ändert oder etwas, das die CSP blockieren
 könnte, prüft dort. Lokal nutzt die Prüfung die installierten Browser, in der CI das Playwright-Image
 (`PLAYWRIGHT_IMAGE`).
-
-## CI
-
-Die CI (`.github/workflows/build.yml`) führt Lint, Formatprüfung, Production-Build, `npm audit` für die
-Laufzeit-Abhängigkeiten, Unit- und E2E-Tests aus und baut, prüft und scannt das Image.
-
-- **Build:** als `npm run build:pruefen` (`scripts/build-pruefen.sh`); er scheitert auch bei Warnungen, z.&nbsp;B.
-  einem Budget über der Warngrenze in `angular.json`. `ng build` selbst scheitert nur über `maximumError`.
-- **E2E:** fünf Jobs, Chromium mit Mobile Chrome, Firefox in zwei Teilen und WebKit mit Mobile Safari in zwei Teilen.
-  Sie laufen im offiziellen Playwright-Image, in dem Browser und Systempakete schon installiert sind; seine Version
-  liest die CI aus `package-lock.json`, sie folgt also jedem Update von Playwright. Das Image lädt nur der Job
-  `playwright` von `mcr.microsoft.com` (die Registry hängt manchmal minutenlang, deshalb mit Zeitlimit und bis zu
-  drei Versuchen) und legt es in den Actions-Cache, einmal pro Playwright-Version; alle anderen Jobs holen es von dort
-  (`.github/actions/playwright-image`). Die E2E-Jobs starten es deshalb per `docker run` statt als `container:` des
-  Jobs, denn der startet vor dem ersten Schritt.
-- **Image:** Der Job baut das Container-Image, startet und prüft es. Er läuft wegen Podman direkt auf dem Runner, die
-  Prüfung startet Playwright aber im selben Image (`PLAYWRIGHT_IMAGE` für `npm run image:pruefen`). Der
-  Release-Workflow prüft sein eigenes Image genauso, installiert also auch keine Systempakete per apt.
-- **Ergebnisse:** im PR als eigene Checks („Ergebnisse Unit-Tests“, „Ergebnisse E2E …“ je Teil, „Ergebnisse
-  Container-Image“) und im Summary des jeweiligen Jobs, auch bei grünem Build. Die Abdeckung der Unit-Tests steht im
-  Check und im Job-Summary; den HTML-Bericht lädt die CI immer als Artefakt `abdeckung` hoch. Alle Tests schreiben
-  JUnit nach `junit/`. Die Playwright-Berichte lädt die CI nur bei Fehlern hoch.
-
-Warum ein Lauf gescheitert ist, zeigt `npm run ci:fehler` ([Skripte](entwicklung.md#skripte-für-den-ablauf)).
-
-### Pflicht-Check „CI ok“
-
-Pflicht für den Merge nach `main` ist nur der Check „CI ok“ (Ruleset „Main Protection“). Der Job wartet auf alle
-anderen, läuft auch, wenn einer scheitert, und scheitert, sobald einer nicht erfolgreich war; übersprungen sein darf
-nur das Image, wenn der Release-Workflow `build.yml` mit `ohne_image` aufruft. So muss das Ruleset nicht nachziehen,
-wenn Jobs dazukommen oder die E2E-Tests anders aufgeteilt werden; ein neuer Job gehört aber in `needs` von „CI ok“.
-
-### Schwachstellen im Image
-
-Bekannte Schwachstellen im Image findet Trivy (`.github/actions/image-scannen`, im Job `image` jedes PRs, auch der
-Dependabot-PRs für nginx und node, und im Release vor dem Push). Es scannt das Laufzeit-Image als Archiv
-(`podman save`) und scheitert bei `HIGH` oder `CRITICAL`, aber nur, wenn es einen Fix gibt (`--ignore-unfixed`); ein
-Fund ohne Ausweg blockierte sonst jeden PR. Das Ergebnis steht als Tabelle im Job-Summary. `npm audit` prüft nur die
-npm-Pakete, im Image landen davon aber nur die gebauten Dateien.
-
-Ein Fund wird behoben, nicht weggeklickt: meist reicht ein neuer Build (das `Containerfile` führt `apk upgrade` aus,
-siehe [Betrieb](betrieb.md#container)) oder das nächste Basis-Image von Dependabot (Docker wöchentlich, montags).
-Betrifft ein Fund das Image nachweislich nicht, kommt seine CVE-ID in `.trivyignore`, darüber ein Kommentar mit
-Begründung, Issue und Datum und dahinter ein Ablaufdatum (`exp:JJJJ-MM-TT`), damit er wieder auffällt. Lokal läuft
-der Scan nicht in `npm run pruefen`; bei Bedarf nach `npm run image`:
-
-```bash
-podman save --output /tmp/image.tar haushaltsbuch-frontend:latest
-podman run --rm -v /tmp/image.tar:/image.tar:ro -v ./.trivyignore:/.trivyignore:ro docker.io/aquasec/trivy \
-  image --input /image.tar --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /.trivyignore
-```
-
-### Actions per Commit-SHA
-
-Alle Actions in den Workflows sind per Commit-SHA eingebunden, mit der Version als Kommentar
-(`actions/checkout@<sha> # v7.0.1`). Ein Tag wie `@v7` kann der Betreiber einer Action jederzeit auf anderen Code
-umbiegen, ein Commit nicht; Dependabot hebt SHA und Kommentar zusammen an. `npm run lint` prüft das
-(`scripts/actions-pruefen.mjs`); den SHA zu einem Tag liefert `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`.
-
-## API-Typen und Prüfregeln
-
-Die Typen der API stehen in `src/app/core/api/api.generated.ts`, die Feldregeln in
-`src/app/core/api/pruefregeln.generated.ts`; beide nie von Hand ändern. `npm run api:typen` erzeugt sie aus
-`../Haushaltsbuch-Backend/docs/openapi.json`, das Backend muss also daneben ausgecheckt sein. Nach einer
-API-Änderung im Backend das Skript ausführen und das Ergebnis mit einchecken. Die CI prüft nur, dass der
-eingecheckte Stand kompiliert, nicht, ob er zur Beschreibung im Backend passt. Sprechende Namen für die Typen stehen
-in `core/api/api.ts`.
-
-Die Prüfregeln erzeugt `scripts/pruefregeln-erzeugen.mjs` aus `x-regeln` (ADR 0025). Die Standardangaben von JSON
-Schema (`minLength`, `maximum` …) liest der Generator nicht, maßgeblich ist `x-regeln`. Steht ein Feld in `required`
-ohne `NotNull` oder `NotEmpty`, bricht er ab. Wie die SPA die Regeln anwendet:
-[Prüfregeln](architektur.md#prüfregeln).

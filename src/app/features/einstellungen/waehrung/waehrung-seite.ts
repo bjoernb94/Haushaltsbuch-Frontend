@@ -163,7 +163,7 @@ export class WaehrungSeite {
   private fehlerBehandeln(error: unknown): void {
     this.sendet.set(false);
     if (problemCode(error) === 'KONFLIKT') {
-      // Der neue Stand ersetzt die Auswahl (Regel für 409 in docs/verhalten.md).
+      // Der neue Stand ersetzt die Auswahl (Regel für 409 in docs/oberflaeche.md).
       this.benachrichtigungen.melden({ art: 'info', titel: KONFLIKT });
       this.laden();
       return;
