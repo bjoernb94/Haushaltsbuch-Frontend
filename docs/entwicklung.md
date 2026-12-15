@@ -301,6 +301,20 @@ Die Tests laufen am Desktop in Chromium, Firefox und WebKit (Safari), auf dem Ha
 Test, der eine Breite bis 900 px prüft, bekommt den Tag; erst Desktop, dann Handy in einem Test bleibt
 ohne. Abweichungen einzelner Browser nur per `test.skip` mit Grund.
 
+### Barrierefreiheit
+
+`e2e/barrierefreiheit.spec.ts` prüft jeden Zustand aus `e2e-screenshots/szenarien.ts` mit axe
+(`@axe-core/playwright`) gegen WCAG 2.2 AA, am Desktop (1280 px) und bei 390 px. Ein neues Szenario bekommt die
+Prüfung also ohne weiteren Code; ein Zustand, den kein Szenario zeigt (Fehler, Dialog, Tab), wird als Szenario
+ergänzt. Einzelne Tests können `barrierefrei(page)` aus `e2e/barrierefreiheit.ts` auch selbst aufrufen. Die Prüfung
+trägt den Tag `@a11y` und läuft nur im Projekt `chromium`, da axe in allen Browsern dasselbe meldet.
+
+Ein Verstoß wird behoben, nicht ausgenommen. Fehlt Kontrast, ändert sich zuerst die Farbe im Design System, dann
+`styles.scss` und die betroffenen Artboards (ADR 0020). Eine Ausnahme gilt nur für einen Selektor, nie für eine ganze
+Regel, und steht mit Begründung in `barrierefrei(page, ausnahmen)` bzw. in `IMMER` in `e2e/barrierefreiheit.ts`.
+Heute ist das nur der Beispielinhalt der Platzhalter-Kacheln (`.demnaechst .inhalt`): erfundene Zahlen,
+`aria-hidden` und als „Beispiel“ markiert, also reine Dekoration (WCAG 1.4.3).
+
 Eine Resource, die lädt, zählt als offene Aufgabe (`PendingTasks`): `fixture.whenStable()` wartet, bis die Antwort
 da ist. Bleibt sie im Test aus (`NEVER`, offener `Subject`, unbeantwortete Anfrage am `HttpTestingController`), die
 Seite mit `fixture.detectChanges()` statt `whenStable()` zeichnen (die Specs haben dafür `warten = false` bzw.
@@ -537,6 +551,9 @@ Ein neuer Bereich (z.&nbsp;B. Finanzübersicht) folgt dem Muster von `features/v
       in `features/start/` und zieht mit dem Fachbereich um.
 - [ ] **Tests:** Unit-Tests je Seite, Endpunkte in `backendSimulieren()` (`e2e/backend-mock.ts`, eigene
       Datei wie `e2e/vertraege-mock.ts`), E2E für Desktop und 390 px.
+- [ ] **Barrierefreiheit:** jede Seite und jeder Zustand (leer, Ladefehler, Formular mit Fehlern, jeder Tab,
+      Dialoge) als Szenario in `e2e-screenshots/szenarien.ts`; `e2e/barrierefreiheit.spec.ts` prüft sie damit
+      gegen WCAG 2.2 AA (Abschnitt „Barrierefreiheit“ unter „Tests und CI“).
 
 ## Konventionen
 

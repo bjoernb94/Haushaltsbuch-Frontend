@@ -3,6 +3,8 @@ import { problem } from '../e2e/antwort';
 import {
   backendSimulieren,
   BEISPIEL_VERTRAEGE,
+  glocke,
+  nutzerKnopf,
   PASSWORT_KONTO_BLEIBT,
   toasts,
 } from '../e2e/backend-mock';
@@ -284,6 +286,66 @@ export const SZENARIEN: Record<string, Szenario> = {
     pfad: '/login?returnUrl=%2Fvertraege&grund=sitzung',
     backend: {},
   },
+  impressum: {
+    beschreibung: 'Impressum ohne Sitzung',
+    pfad: '/impressum',
+    backend: {},
+    ganzeSeite: true,
+  },
+  'impressum-angemeldet': { beschreibung: 'Impressum mit Sitzung', pfad: '/impressum' },
+  datenschutz: {
+    beschreibung: 'Datenschutzerklärung ohne Sitzung',
+    pfad: '/datenschutz',
+    backend: {},
+    ganzeSeite: true,
+  },
+  waehrung: { beschreibung: 'Haushaltswährung ändern', pfad: '/einstellungen/waehrung' },
+  nutzermenue: {
+    beschreibung: 'Nutzermenü offen (bis 900 px als Blatt)',
+    pfad: '/start',
+    schritte: async (page) => {
+      await nutzerKnopf(page).click();
+      await page.getByRole('dialog', { name: 'Dein Konto' }).waitFor();
+    },
+  },
+  glocke: {
+    beschreibung: 'Benachrichtigungszentrale offen',
+    pfad: '/start',
+    schritte: async (page) => {
+      await glocke(page).click();
+    },
+  },
+  'vertraege-leer': {
+    beschreibung: 'Vertragsliste ohne Verträge',
+    pfad: '/vertraege',
+    backend: { angemeldet: true },
+  },
+  'vertraege-ladefehler': {
+    beschreibung: 'Vertragsliste lässt sich nicht laden',
+    pfad: '/vertraege',
+    schritte: async (page) => {
+      await page.route('/api/vertraege**', (route) => problem(route, 500, 'INTERNER_FEHLER'));
+      await page.reload();
+      await page.getByRole('button', { name: 'Erneut versuchen' }).first().waitFor();
+    },
+  },
+  'vertrag-neu-fehler': {
+    beschreibung: 'Formular „Neuer Vertrag“ leer abgesendet: Fehlerbox und Fehler an den Feldern',
+    pfad: '/vertraege/neu',
+    schritte: async (page) => {
+      // Bis 900 px sendet „Sichern“ in der Leiste.
+      await page
+        .getByRole('button', { name: /^(Vertrag speichern|Sichern)$/ })
+        .filter({ visible: true })
+        .first()
+        .click();
+      await page.getByText('Bitte prüfe die markierten Felder.').waitFor();
+    },
+  },
+  'vertrag-wiederaufnehmen': {
+    beschreibung: 'Dialog „Wieder aufnehmen“',
+    pfad: '/vertraege/alt/wiederaufnehmen',
+  },
   komponenten: {
     beschreibung: 'Komponenten, nur eine eingeschaltet',
     pfad: '/einstellungen/komponenten',
@@ -298,4 +360,34 @@ export const SZENARIEN: Record<string, Szenario> = {
       await toasts(page).getByRole('status').waitFor();
     },
   },
+};
+
+/** Die Tabs von Details und Formular; „Allgemein“ zeigen schon `vertrag-details`, `vertrag-neu` usw. */
+const TABS = { kosten: 'Kosten', preise: 'Preisverlauf', laufzeit: 'Laufzeit' };
+
+for (const [schluessel, tab] of Object.entries(TABS)) {
+  const waehlen = async (page: Page) => {
+    await page
+      .getByRole('tablist', { name: 'Bereiche des Vertrags' })
+      .getByRole('tab', { name: new RegExp(`^${tab}`) })
+      .click();
+  };
+  SZENARIEN[`vertrag-details-${schluessel}`] = {
+    beschreibung: `Details eines Vertrags, Tab ${tab}`,
+    pfad: `/vertraege/kfz?tab=${schluessel}`,
+  };
+  SZENARIEN[`vertrag-neu-${schluessel}`] ??= {
+    beschreibung: `Formular „Neuer Vertrag“, Tab ${tab}`,
+    pfad: '/vertraege/neu',
+    schritte: waehlen,
+  };
+  SZENARIEN[`vertrag-bearbeiten-${schluessel}`] = {
+    beschreibung: `Vertrag im Sheet bearbeiten, Tab ${tab}`,
+    pfad: '/vertraege/kfz/bearbeiten',
+    schritte: waehlen,
+  };
+}
+SZENARIEN['vertrag-bearbeiten'] = {
+  beschreibung: 'Vertrag im Sheet bearbeiten (bis 900 px Vollbild)',
+  pfad: '/vertraege/kfz/bearbeiten',
 };
