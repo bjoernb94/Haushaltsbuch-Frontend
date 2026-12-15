@@ -7,7 +7,7 @@ import {
   ohneHaushaltGuard,
 } from './core/auth/auth.guards';
 
-// Anmeldung (Login, Registrierung, Haushalt einrichten) sowie Impressum und Datenschutz ohne Navigation. Start, Einstellungen und die Fachbereiche (ein
+// Anmeldung (Login, Registrierung, Haushalt einrichten) sowie Impressum und Datenschutz ohne Navigation. Start, Einstellungen und die Fachmodule (ein
 // Feature-Ordner je Backend-Modul) liegen in der Shell und brauchen eine Session. Alles lazy geladen.
 export const routes: Routes = [
   {

@@ -9,7 +9,7 @@ const kacheltitel = (page: Page) => page.locator('.raster').getByRole('heading',
 test('zeigt verfügbare Kacheln mit Link und die übrigen ausgegraut', async ({ page }) => {
   const aufrufe: string[] = [];
   page.on('request', (anfrage) => {
-    if (anfrage.url().includes('/api/buchungen') || anfrage.url().includes('/api/portfolio')) {
+    if (anfrage.url().includes('/api/finanzen') || anfrage.url().includes('/api/portfolio')) {
       aufrufe.push(anfrage.url());
     }
   });

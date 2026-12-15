@@ -4,7 +4,7 @@ import { BetragPipe } from '../../../shared/format/betrag.pipe';
 import { Kachel } from '../../../shared/kachel/kachel';
 
 /**
- * Kachel „Versorgungsverträge“ (noch Platzhalter mit Beispielwerten). Zieht in ihren Fachbereich, sobald es ihn
+ * Kachel „Versorgungsverträge“ (noch Platzhalter mit Beispielwerten). Zieht in ihr Fachmodul, sobald es das
  * gibt.
  */
 @Component({

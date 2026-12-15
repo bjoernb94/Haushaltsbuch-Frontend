@@ -1,8 +1,8 @@
 import { Komponente } from '../api/api';
 
 /**
- * Fachbereiche, die ein Nutzer bucht. {@code kurz}: Name in Meldungen („Versorgungsverträge eingeschaltet.“).
- * {@code verfuegbar}: Das Backend hat den Bereich schon, sonst gilt er als „Demnächst verfügbar“.
+ * Komponenten, die ein Nutzer bucht. {@code kurz}: Name in Meldungen („Versorgungsverträge eingeschaltet.“).
+ * {@code verfuegbar}: Das Backend hat das Fachmodul schon, sonst gilt er als „Demnächst verfügbar“.
  */
 export const KOMPONENTEN: readonly {
   wert: Komponente;
@@ -29,7 +29,7 @@ export const KOMPONENTEN: readonly {
     wert: 'VERSORGUNGSVERTRAEGE',
     titel: 'Übersicht über Versorgungsverträge',
     kurz: 'Versorgungsverträge',
-    text: 'Strom, Gas, Wasser und Internet',
+    text: 'Strom, Gas und Wasser',
     verfuegbar: false,
   },
   {

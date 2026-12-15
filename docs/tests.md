@@ -35,7 +35,7 @@ dem Zerstören), darf ungetestet bleiben.
 ## E2E-Tests
 
 Die E2E-Tests (Playwright) simulieren das Backend im Browser (`e2e/backend-mock.ts`, `backendSimulieren()`) und
-brauchen weder Backend noch Keycloak. Neue Endpunkte kommen dorthin, je Fachbereich in eine eigene Datei wie
+brauchen weder Backend noch Keycloak. Neue Endpunkte kommen dorthin, je Fachmodul in eine eigene Datei wie
 `e2e/vertraege-mock.ts`. Playwright startet den Dev-Server selbst oder nutzt einen bereits laufenden auf Port 4200;
 liefert der nach verschobenen Dateien ein veraltetes Bundle, ihn neu starten oder mit `E2E_PORT=<Port>` einen
 frischen nutzen. Die Browser installiert einmalig `npx playwright install chromium firefox`.

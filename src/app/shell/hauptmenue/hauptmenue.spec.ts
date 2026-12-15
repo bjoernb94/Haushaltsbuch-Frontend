@@ -9,7 +9,7 @@ import { Bereich, Hauptmenue, HAUPTMENUE_BEREICHE } from './hauptmenue';
 /** Sechs Bereiche, damit „Mehr“ erscheint: Heute gibt es nur vier Komponenten. */
 const SECHS: readonly Bereich[] = [
   ['VERTRAGSUEBERSICHT', '/vertraege', 'Verträge'],
-  ['FINANZUEBERSICHT', '/buchungen', 'Finanzübersicht'],
+  ['FINANZUEBERSICHT', '/finanzen', 'Finanzübersicht'],
   ['PORTFOLIO', '/portfolio', 'Portfolio'],
   ['VERSORGUNGSVERTRAEGE', '/versorgung', 'Versorgungsverträge'],
   ['VERTRAGSUEBERSICHT', '/steuern', 'Steuern'],

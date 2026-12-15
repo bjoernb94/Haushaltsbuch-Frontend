@@ -86,7 +86,7 @@ zusätzlich:
 | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | [`docs/architektur.md`](docs/architektur.md)                                                       | Schichten, Datenfluss, Daten laden, Anmeldung und Sitzung, Komponenten, Verweis auf die ADRs |
 | [`docs/verhalten.md`](docs/verhalten.md)                                                           | Benachrichtigungen, Fehler, 409, Formulare, Layout und Navigation, Bereiche                  |
-| [`docs/konventionen.md`](docs/konventionen.md)                                                     | Regeln für den Code, Design und Maße, Lint, Fachbereich anlegen                              |
+| [`docs/konventionen.md`](docs/konventionen.md)                                                     | Regeln für den Code, Design und Maße, Lint, Fachmodul anlegen                                |
 | [`docs/tests.md`](docs/tests.md)                                                                   | Unit- und E2E-Tests, Barrierefreiheit, Image, CI, API-Typen und Prüfregeln                   |
 | [`docs/entwicklung.md`](docs/entwicklung.md)                                                       | Einrichtung, Git, Skripte für den Ablauf, IntelliJ                                           |
 | [`docs/betrieb.md`](docs/betrieb.md)                                                               | Container-Image, `instanz.json`, Sicherheits-Header                                          |

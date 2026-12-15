@@ -7,7 +7,7 @@ Einrichtung, Arbeitsweise mit Git und die Skripte für den Ablauf eines Tickets.
 | ------------------------------------ | -------------------------------------------------------------------------------------------- |
 | [`architektur.md`](architektur.md)   | Schichten, Datenfluss, Daten laden, Anmeldung und Sitzung, Komponenten, Verweis auf die ADRs |
 | [`verhalten.md`](verhalten.md)       | Benachrichtigungen, Fehler, 409, ungespeicherte Eingaben, Formulare, Layout, Bereiche        |
-| [`konventionen.md`](konventionen.md) | Regeln für den Code, Design und Maße, Lint, Fachbereich anlegen                              |
+| [`konventionen.md`](konventionen.md) | Regeln für den Code, Design und Maße, Lint, Fachmodul anlegen                                |
 | [`tests.md`](tests.md)               | Unit- und E2E-Tests, Barrierefreiheit, Image, CI, API-Typen und Prüfregeln                   |
 | [`betrieb.md`](betrieb.md)           | Container-Image, `instanz.json`, Sicherheits-Header                                          |
 

@@ -1,10 +1,5 @@
 import { provideHttpClient, withInterceptors, withXsrfConfiguration } from '@angular/common/http';
-import {
-  ApplicationConfig,
-  DEFAULT_CURRENCY_CODE,
-  LOCALE_ID,
-  provideBrowserGlobalErrorListeners,
-} from '@angular/core';
+import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
 import {
   provideRouter,
   withComponentInputBinding,
@@ -33,6 +28,5 @@ export const appConfig: ApplicationConfig = {
       withInterceptors([authInterceptor]),
     ),
     { provide: LOCALE_ID, useValue: 'de-DE' },
-    { provide: DEFAULT_CURRENCY_CODE, useValue: 'EUR' },
   ],
 };
