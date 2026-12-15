@@ -40,11 +40,11 @@ src/app/
     anmeldung/   login/, registrierung/ (Schritt 1), haushalt-einrichten/ (Schritt 2), anmelde-rahmen/
     einstellungen/ Einstellungen mit den Unterseiten profil/, waehrung/ und komponenten/
     rechtliches/ Impressum und Datenschutz, mit und ohne Session erreichbar
-    start/       Startseite: kacheln.ts und die Platzhalter-Kacheln noch nicht verfügbarer Bereiche
+    start/       Startseite: kacheln.ts und die Platzhalter-Kacheln noch nicht verfügbarer Komponenten
     vertraege/   oben Service, Routen und Texte, darunter liste/, details/, formular/ und kachel/
-  shared/      Bausteine für mehrere Bereiche: Toasts, Dialoge, Chips, Format, Formular, Kopf- und Fußzeile,
+  shared/      Bausteine für mehrere Features: Toasts, Dialoge, Chips, Format, Formular, Kopf- und Fußzeile,
                Glocke, Herkunft, Hinweis-Box, Kachel, Nutzermenü, Seitenaktionen, Zurück-Link, Zustände …
-  shell/       Rahmen der angemeldeten Bereiche: hauptmenue/ (Seitenleiste, Tab-Leiste), sitzung/ (Dialoge)
+  shell/       Rahmen der angemeldeten Seiten: hauptmenue/ (Seitenleiste, Tab-Leiste), sitzung/ (Dialoge)
 src/styles.scss          Farb-Tokens (--app-*) und Grundstile
 src/styles/_masse.scss   Skalen für Schrift, Radien und Abstände
 src/styles/_dialog.scss  Mixin für Dialoge
@@ -53,10 +53,10 @@ src/styles/_dialog.scss  Mixin für Dialoge
 - **`core/`** hat keine Oberfläche. Die Services sind HTTP-Zugriffe ohne Fachdaten; welche Zustand halten, steht
   unter [Zustand](#zustand).
 - **`features/`** hat einen Ordner je Backend-Modul, dazu `anmeldung/`, `start/`, `einstellungen/` und
-  `rechtliches/`. Kein Fachbereich importiert statisch aus einem anderen; die Startseite kennt sie nur über
-  [`kacheln.ts`](#kacheln-der-startseite). Aufbau eines Fachbereichs:
-  [Fachbereich anlegen](konventionen.md#fachbereich-anlegen).
-- **`shared/`** hat Bausteine, die mehrere Bereiche nutzen; Kopf- und Fußzeile auch Impressum und Datenschutz.
+  `rechtliches/`. Kein Fachmodul importiert statisch aus einem anderen; die Startseite kennt sie nur über
+  [`kacheln.ts`](#kacheln-der-startseite). Aufbau eines Fachmoduls:
+  [Fachmodul anlegen](konventionen.md#fachmodul-anlegen).
+- **`shared/`** hat Bausteine, die mehrere Features nutzen; Kopf- und Fußzeile auch Impressum und Datenschutz.
 - **`shell/`** ist der Rahmen der angemeldeten Seiten und lazy geladen, Login und Registrierung laden ihn nicht.
   Er hat die Uhr der Sitzung, den Dialog für ungespeicherte Eingaben und das Layout
   ([Layout und Navigation](verhalten.md#layout-und-navigation)).
@@ -267,13 +267,13 @@ Haushalt (`GET /api/haushalt`, ADR 0034) und setzt sie mit ihm zurück; der Zust
 
 ### Kacheln der Startseite
 
-Die Startseite kennt die Fachbereiche nur über `features/start/kacheln.ts`: je Komponente eine Kachel, geladen per
-`laden: () => import('…').then((m) => m.…)` und gezeigt über `NgComponentOutlet`. Die Kachel liegt im Fachbereich
+Die Startseite kennt die Fachmodule nur über `features/start/kacheln.ts`: je Komponente eine Kachel, geladen per
+`laden: () => import('…').then((m) => m.…)` und gezeigt über `NgComponentOutlet`. Die Kachel liegt im Fachmodul
 (`features/<modul>/kachel/`) im Rahmen `shared/kachel`, lädt ihre Daten selbst und hat Lade- und Fehlerzustand.
 Solange der Code der Kachel lädt, zeigt der Rahmen „Wird geladen …“, scheitert das Laden, die Hinweis-Box mit
 „Erneut versuchen“. Den dynamischen Import prüft `no-restricted-imports` nicht; er ist die einzige Verbindung
-zwischen Fachbereichen. Platzhalter-Kacheln noch nicht verfügbarer Bereiche liegen in `features/start/`, bis es den
-Fachbereich gibt.
+zwischen Fachmodulen. Platzhalter-Kacheln noch nicht verfügbarer Komponenten liegen in `features/start/`, bis es ihr
+Fachmodul gibt.
 
 ## Entscheidungen
 

@@ -1,6 +1,6 @@
 # Konventionen
 
-Regeln für den Code und Checkliste für einen neuen Fachbereich. ADR meint die
+Regeln für den Code und Checkliste für ein neues Fachmodul. ADR meint die
 [Entscheidungen](architektur.md#entscheidungen) im Backend. Was `npm run lint` davon prüft, steht unter
 [Was `npm run lint` prüft](#was-npm-run-lint-prüft).
 
@@ -38,15 +38,15 @@ Währungen („EUR – Euro“) stehen in `core/waehrung`, die Währung des Haus
 
 - **Angular:** Standalone-Komponenten, Signals, `OnPush` und zoneless (ADR 0017); `strict` und `strictTemplates`
   sind an.
-- **Fachbereich:** ein Ordner je Backend-Modul unter `features/` mit Service und Seiten, darin nach Bereich der
+- **Fachmodul:** ein Ordner je Backend-Modul unter `features/` mit Service und Seiten, darin nach Teil der
   Oberfläche gegliedert (`liste/`, `details/`, `formular/`), nicht nach Schicht
-  ([Fachbereich anlegen](#fachbereich-anlegen)).
+  ([Fachmodul anlegen](#fachmodul-anlegen)).
 - **Services halten keine Fachdaten** (ADR 0018): Die Daten liegen in der Seite und werden beim Öffnen geladen, nach
   einer Änderung neu. Welche Services Zustand halten dürfen, steht unter [Zustand](architektur.md#zustand).
 - **Daten laden** mit `rxResource`, `geladen()` und `ladefehler()`; jede Seite mit Daten hat Lade-, Fehler- (mit
   „Erneut versuchen“) und Leerzustand ([Daten laden](architektur.md#daten-laden)).
-- **Kein Import zwischen Fachbereichen:** Gemeinsames gehört nach `core/` oder `shared/`; die Startseite kennt die
-  Fachbereiche nur über ihre Kacheln ([Kacheln der Startseite](architektur.md#kacheln-der-startseite)).
+- **Kein Import zwischen Fachmodulen:** Gemeinsames gehört nach `core/` oder `shared/`; die Startseite kennt die
+  Fachmodule nur über ihre Kacheln ([Kacheln der Startseite](architektur.md#kacheln-der-startseite)).
 - **API-Typen** nur aus `core/api/api.ts`; die `*.generated.ts` nie von Hand ändern
   ([API-Typen und Prüfregeln](tests.md#api-typen-und-prüfregeln)).
 
@@ -59,7 +59,7 @@ Außer den Regeln von ESLint und angular-eslint (samt Template- und Barrierefrei
 - Kein unbehandeltes Promise (`no-floating-promises`, `no-misused-promises`, typbewusst über `projectService`): Was
   niemand abwartet, wird mit `void` markiert, z.&nbsp;B. `void this.router.navigate(…)`. Jede geprüfte `.ts`-Datei
   muss darum in einer tsconfig stehen (`tsconfig.json` verweist auf app, spec und e2e).
-- Kein statischer Import aus einem anderen Fachbereich unter `features/` (`no-restricted-imports`, auch in Specs).
+- Kein statischer Import aus einem anderen Fachmodul unter `features/` (`no-restricted-imports`, auch in Specs).
   Einzige Verbindung ist der dynamische Import der Kacheln in `features/start/kacheln.ts`, den die Regel nicht prüft.
 - Keine Import-Zyklen unter `src/app` (`scripts/zyklen-pruefen.mjs`, läuft vor `ng lint`): `import type` zählt
   nicht. Bei einem Zyklus reine Funktionen ohne DI in eine eigene Datei ziehen, wie `core/fehler/fehler-text.ts`
@@ -115,14 +115,14 @@ Schriftgrößen, Radien und Abstände (`gap`, `padding`, `margin`) kommen aus `s
 (Zahl × 4 px) und `$abstand-halb`, `$radius-klein` bis `$radius-pille`, `$schrift-klein` bis `$schrift-anzeige`.
 Feste Werte nur für Ausnahmen mit Kommentar: 1-px-Linien, Zeilenhöhen, Layoutmaße. Farben nur als `--app-*`.
 
-## Fachbereich anlegen
+## Fachmodul anlegen
 
-Ein neuer Bereich (z.&nbsp;B. Finanzübersicht) folgt dem Muster von `features/vertraege/`:
+Ein neues Fachmodul (z.&nbsp;B. `finanzen` für die Finanzübersicht) folgt dem Muster von `features/vertraege/`:
 
 - [ ] **Design:** Desktop- und 390-px-Artboards im [Canvas](https://claude.ai/artifact/1MUUwCGUPdDSQ15Ab5QzWb) sind
       fertig, neue Farben oder Bausteine stehen zuerst im Design System.
 - [ ] **Ordner:** `features/<modul>/` wie das Backend-Modul, darin oben Service, Routen und Texte, darunter ein
-      Unterordner je Bereich der Oberfläche (`liste/`, `details/`, `formular/`). Keine Datei über 400 Zeilen
+      Unterordner je Teil der Oberfläche (`liste/`, `details/`, `formular/`). Keine Datei über 400 Zeilen
       ([Was `npm run lint` prüft](#was-npm-run-lint-prüft)).
 - [ ] **Service ohne Daten** (ADR 0018): nur Aufrufe mit `HttpClient`, die Seite lädt beim Öffnen und nach
       Änderungen neu. Typen aus `core/api/api.ts`, nach einer API-Änderung `npm run api:typen`.

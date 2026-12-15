@@ -4,7 +4,7 @@ import { Chip } from '../chip/chip';
 import { istVerfuegbar, KOMPONENTE_ICON } from '../../core/komponenten/komponente';
 
 /**
- * Kachel eines Fachbereichs auf der Startseite. Bereiche ohne Backend erscheinen ausgegraut; ihr
+ * Kachel einer Komponente auf der Startseite. Komponenten ohne Backend erscheinen ausgegraut; ihr
  * Inhalt zeigt Beispielwerte und ist für Screenreader verborgen.
  */
 @Component({

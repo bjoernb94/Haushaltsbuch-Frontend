@@ -17,10 +17,10 @@ export interface KachelEintrag {
 }
 
 /**
- * Die Kacheln der Startseite in der Reihenfolge des Designs. Jeder Fachbereich liefert seine Kachel selbst; sie wird
+ * Die Kacheln der Startseite in der Reihenfolge des Designs. Jedes Fachmodul liefert seine Kachel selbst; sie wird
  * nur dynamisch importiert, damit ihr Code erst lädt, wenn sie angezeigt wird, und nicht im Chunk der Startseite liegt.
- * Dies ist die einzige Datei unter {@code features/start}, die andere Fachbereiche kennt (docs/architektur.md,
- * „Kacheln der Startseite“). Platzhalter noch nicht verfügbarer Bereiche liegen hier, bis es ihren Fachbereich gibt.
+ * Dies ist die einzige Datei unter {@code features/start}, die Fachmodule kennt (docs/architektur.md,
+ * „Kacheln der Startseite“). Platzhalter noch nicht verfügbarer Komponenten liegen hier, bis es ihr Fachmodul gibt.
  */
 export const KACHELN: readonly KachelEintrag[] = [
   {

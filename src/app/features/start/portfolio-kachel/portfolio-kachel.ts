@@ -3,7 +3,7 @@ import { Waehrung } from '../../../core/api/api';
 import { BetragPipe } from '../../../shared/format/betrag.pipe';
 import { Kachel } from '../../../shared/kachel/kachel';
 
-/** Kachel „Portfolio“ (noch Platzhalter mit Beispielwerten). Zieht in ihren Fachbereich, sobald es ihn gibt. */
+/** Kachel „Portfolio“ (noch Platzhalter mit Beispielwerten). Zieht in ihr Fachmodul, sobald es das gibt. */
 @Component({
   selector: 'app-portfolio-kachel',
   imports: [Kachel, BetragPipe],

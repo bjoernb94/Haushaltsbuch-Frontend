@@ -25,8 +25,8 @@ import { KACHELN } from './kacheln';
 
 /**
  * Überblick nach der Anmeldung: je gebuchter Komponente eine Kachel, von dort geht es weiter. Noch nicht verfügbare
- * Bereiche zeigen ihre Platzhalter-Kachel immer, auch wenn sie ausgeschaltet sind. Die Kacheln liefern die
- * Fachbereiche ({@link KACHELN}); ihr Code lädt erst, wenn sie angezeigt werden, bis dahin steht der Rahmen mit
+ * Komponenten zeigen ihre Platzhalter-Kachel immer, auch wenn sie ausgeschaltet sind. Die Kacheln liefern die
+ * Fachmodule ({@link KACHELN}); ihr Code lädt erst, wenn sie angezeigt werden, bis dahin steht der Rahmen mit
  * „Wird geladen …“ wie beim Laden ihrer Daten.
  */
 @Component({

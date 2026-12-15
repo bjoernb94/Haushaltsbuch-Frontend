@@ -45,7 +45,7 @@ export type Bereich = NavEintrag & { komponente: Komponente };
 const BEREICHE: readonly Bereich[] = [
   {
     komponente: 'FINANZUEBERSICHT',
-    pfad: '/buchungen',
+    pfad: '/finanzen',
     label: 'Finanzübersicht',
     kurz: 'Finanzen',
     icon: KOMPONENTE_ICON.FINANZUEBERSICHT,

@@ -33,8 +33,10 @@ describe('authInterceptor', () => {
   });
 
   it('leitet bei 401 zum Login um, mit Hinweis auf die abgelaufene Sitzung', () => {
-    http.get('/api/buchungen').subscribe({ error: () => undefined });
-    backend.expectOne('/api/buchungen').flush(null, { status: 401, statusText: 'Unauthorized' });
+    http.get('/api/finanzen/buchungen').subscribe({ error: () => undefined });
+    backend
+      .expectOne('/api/finanzen/buchungen')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(navigiert).toHaveBeenCalledWith(['/login'], {
       queryParams: { returnUrl: '/', grund: 'sitzung' },
@@ -47,8 +49,10 @@ describe('authInterceptor', () => {
     TestBed.inject(UngespeicherteEingaben).melden(true);
     vi.spyOn(TestBed.inject(AuthService), 'angemeldet').mockReturnValue(true);
 
-    http.get('/api/buchungen').subscribe({ error: () => undefined });
-    backend.expectOne('/api/buchungen').flush(null, { status: 401, statusText: 'Unauthorized' });
+    http.get('/api/finanzen/buchungen').subscribe({ error: () => undefined });
+    backend
+      .expectOne('/api/finanzen/buchungen')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(navigiert).not.toHaveBeenCalled();
     expect(TestBed.inject(Sitzung).zustand()).toBe('neu-anmelden');
@@ -58,8 +62,8 @@ describe('authInterceptor', () => {
   it('gibt die Restzeit aus den Headern an die Sitzung, auch bei Fehlern', () => {
     const kopf = vi.spyOn(TestBed.inject(Sitzung), 'kopf');
     const headers = { 'Sitzung-Rest': '1800', 'Sitzung-Max-Rest': '36000' };
-    http.get('/api/buchungen').subscribe();
-    backend.expectOne('/api/buchungen').flush([], { headers });
+    http.get('/api/finanzen/buchungen').subscribe();
+    backend.expectOne('/api/finanzen/buchungen').flush([], { headers });
     http.get('/api/vertraege').subscribe({ error: () => undefined });
     backend
       .expectOne('/api/vertraege')
@@ -73,8 +77,10 @@ describe('authInterceptor', () => {
     const zuruecksetzen = vi.spyOn(TestBed.inject(AuthService), 'zuruecksetzen');
     vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue('/login?returnUrl=%2Fvertraege');
 
-    http.get('/api/buchungen').subscribe({ error: () => undefined });
-    backend.expectOne('/api/buchungen').flush(null, { status: 401, statusText: 'Unauthorized' });
+    http.get('/api/finanzen/buchungen').subscribe({ error: () => undefined });
+    backend
+      .expectOne('/api/finanzen/buchungen')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(navigiert).not.toHaveBeenCalled();
     expect(melden).not.toHaveBeenCalled();
@@ -90,8 +96,10 @@ describe('authInterceptor', () => {
   });
 
   it('leitet bei anderen Fehlern nicht um', () => {
-    http.get('/api/buchungen').subscribe({ error: () => undefined });
-    backend.expectOne('/api/buchungen').flush(null, { status: 403, statusText: 'Forbidden' });
+    http.get('/api/finanzen/buchungen').subscribe({ error: () => undefined });
+    backend
+      .expectOne('/api/finanzen/buchungen')
+      .flush(null, { status: 403, statusText: 'Forbidden' });
 
     expect(navigiert).not.toHaveBeenCalled();
   });
