@@ -86,13 +86,28 @@ Außer den Regeln von ESLint und angular-eslint (samt Template- und Barrierefrei
   muss darum in einer tsconfig stehen (`tsconfig.json` verweist auf app, spec und e2e).
 - Kein statischer Import aus einem anderen Fachmodul unter `features/` (`no-restricted-imports`, auch in Specs).
   Einzige Verbindung ist der dynamische Import der Kacheln in `features/start/kacheln.ts`, den die Regel nicht prüft.
+- Importe nur nach unten: `core/` importiert nichts aus `shared/`, `shell/` oder `features/`, `shared/` nichts aus
+  `shell/` oder `features/` (`no-restricted-imports`, auch in Specs; Schichten in
+  [Überblick](architektur.md#überblick)).
+- `HttpClient` nur in `*.service.ts` (`no-restricted-imports`; Specs und `*-testdaten.ts` ausgenommen,
+  `provideHttpClient` überall erlaubt): Komponenten, Guards und Interceptoren gehen über einen Service.
 - Keine Import-Zyklen unter `src/app` (`scripts/zyklen-pruefen.mjs`, läuft vor `ng lint`): `import type` zählt
   nicht. Bei einem Zyklus reine Funktionen ohne DI in eine eigene Datei ziehen, wie `core/fehler/fehler-text.ts`
   neben `allgemeiner-fehler.ts`.
 - Jede GitHub Action unter `.github` per Commit-SHA mit Versionskommentar (`scripts/actions-pruefen.mjs`, läuft vor
   `ng lint`; siehe [Actions per Commit-SHA](#actions-per-commit-sha)).
 - Jeder relative Link in den Markdown-Dateien des Repos zeigt auf eine vorhandene Datei und, mit `#`, auf eine
-  vorhandene Überschrift (`scripts/links-pruefen.mjs`, läuft vor `ng lint`). Links nach außen prüft es nicht.
+  vorhandene Überschrift (`scripts/links-pruefen.mjs`, läuft vor `ng lint`). Links nach außen prüft es nicht, außer
+  Links auf `github.com/bjoernb94/Haushaltsbuch-Frontend` und `-Backend` (Repo, `blob/main/…`, `tree/main/…`): die
+  gegen dieses Repo bzw. gegen den ausgecheckten Stand von `../Haushaltsbuch-Backend`. Fehlt das Backend (in der
+  CI), überspringt es diese Links und sagt es.
+- Pfade und Bezeichner in Backticks in `docs/`, README und `CLAUDE.md` gibt es im Repo
+  (`scripts/bezeichner-pruefen.mjs`): ein Pfad (mit `/` oder Dateiendung) als Datei oder Ordner, auch ohne Endung
+  oder als SCSS-Partial; ein Bezeichner (`camelCase`, `PascalCase`, `KONSTANTE`, `name()`) als Wort im Code. Befehle,
+  Werte und Feldnamen prüft es nicht. Beispiele und Begriffe des Backends stehen mit Grund in `AUSNAHMEN` im Skript.
+- Das Diagramm [Abhängigkeiten der Ordner](architektur.md#abhängigkeiten-der-ordner) passt zu den Importen
+  (`scripts/diagramm-erzeugen.mjs`, gleicher Importgraph wie die Zyklenprüfung in `scripts/importgraph.mjs`). Nach
+  einer neuen Abhängigkeit oder einem neuen Fachmodul `npm run doku:diagramm` ausführen und das Ergebnis einchecken.
 
 Gemeinsame Testdaten mehrerer Specs stehen in `*-testdaten.ts` (nur in `tsconfig.spec.json`, nicht im App-Build),
 z.&nbsp;B. `features/vertraege/formular/vertrag-testdaten.ts`.
@@ -281,6 +296,10 @@ lokal: `npm run pruefen` ([Skripte](#skripte-für-den-ablauf)).
   Container-Image“) und im Summary des jeweiligen Jobs, auch bei grünem Build. Die Abdeckung der Unit-Tests steht im
   Check und im Job-Summary; den HTML-Bericht lädt die CI immer als Artefakt `abdeckung` hoch. Alle Tests schreiben
   JUnit nach `junit/`. Die Playwright-Berichte lädt die CI nur bei Fehlern hoch.
+- **API-Typen:** Der Job „API-Typen gegen das Backend“ lädt `docs/openapi.json` vom `main` des Backends, führt
+  `npm run api:typen` aus und vergleicht mit dem eingecheckten Stand. Weicht er ab, gibt er eine Warnung mit dem Diff
+  im Job-Summary aus, bleibt aber grün und steht nicht in `needs` von „CI ok“: Das Backend darf vorauseilen
+  ([API-Typen erzeugen](architektur.md#api-typen-erzeugen)).
 
 Warum ein Lauf gescheitert ist, zeigt `npm run ci:fehler` ([Skripte](#skripte-für-den-ablauf)).
 
@@ -290,6 +309,7 @@ Pflicht für den Merge nach `main` ist nur der Check „CI ok“ (Ruleset „Mai
 anderen, läuft auch, wenn einer scheitert, und scheitert, sobald einer nicht erfolgreich war; übersprungen sein darf
 nur das Image, wenn der Release-Workflow `build.yml` mit `ohne_image` aufruft. So muss das Ruleset nicht nachziehen,
 wenn Jobs dazukommen oder die E2E-Tests anders aufgeteilt werden; ein neuer Job gehört aber in `needs` von „CI ok“.
+Einzige Ausnahme ist „API-Typen gegen das Backend“, der nur warnt.
 
 ### Actions per Commit-SHA
 

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Prüft relative Links in den Markdown-Dateien des Repos (#258): Die Zieldatei muss es geben, ein Anker (#…) muss
 // zu einer Überschrift der Zieldatei passen, so wie GitHub ihn bildet. Links nach außen (http, mailto) prüft es
-// nicht, die CI soll ohne Netz auskommen.
+// nicht, die CI soll ohne Netz auskommen. Ausnahme (#282): Links auf github.com/bjoernb94/Haushaltsbuch-Backend und
+// -Frontend (Repo, blob/main/… oder tree/main/…) prüft es gegen den lokalen Stand, das Backend nur, wenn es unter
+// ../Haushaltsbuch-Backend ausgecheckt ist (in der CI nicht).
 //
 // Aufruf: node scripts/links-pruefen.mjs [<Datei oder Ordner> …]   (Standard: das Repo; Teil von npm run lint)
 
@@ -15,7 +17,9 @@ if (argumente.includes('--help') || argumente.includes('-h')) {
 Prüft in allen .md-Dateien (Standard: das ganze Repo ohne node_modules, dist, ausgaben und
 versteckte Ordner außer .github), dass jeder relative Link auf eine vorhandene Datei zeigt und ein
 Anker (#…) auf eine Überschrift darin, und beendet sich mit 1, wenn nicht. Links nach außen
-werden nicht geprüft. Läuft als Teil von npm run lint.`);
+werden nicht geprüft, außer Links in die Repos Haushaltsbuch-Frontend und -Backend auf GitHub:
+die gegen dieses Repo bzw. ../Haushaltsbuch-Backend, wenn es ausgecheckt ist. Läuft als Teil
+von npm run lint.`);
   process.exit(0);
 }
 
@@ -84,6 +88,29 @@ function ankerVon(datei) {
 
 const LINK = /!?\[(?:[^\]`]|`[^`]*`)*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
 
+const REPO = resolve(import.meta.dirname, '..');
+const REPOS = {
+  Frontend: REPO,
+  Backend: resolve(REPO, '../Haushaltsbuch-Backend'),
+};
+let backendUebersprungen = 0;
+
+/**
+ * Lokales Ziel eines Links ins eigene oder ins Backend-Repo auf GitHub als absoluter Pfad samt Anker, sonst
+ * undefined; null, wenn das Backend nicht ausgecheckt ist.
+ */
+function lokalesZiel(ziel) {
+  const treffer =
+    /^https:\/\/github\.com\/bjoernb94\/Haushaltsbuch-(Backend|Frontend)(?:\/(?:blob|tree)\/main\/([^#]*))?\/?(#.*)?$/.exec(
+      ziel,
+    );
+  if (!treffer) return undefined;
+  const [, repo, pfad, anker = ''] = treffer;
+  if (!existsSync(join(REPOS[repo], '.git'))) return null;
+  // Ohne Pfad zeigt GitHub das README des Repos, ein Anker gehört zu ihm.
+  return `${pfad ? join(REPOS[repo], decodeURI(pfad)) : join(REPOS[repo], 'README.md')}${anker}`;
+}
+
 const wurzeln = (argumente.length ? argumente : ['.']).map((a) => resolve(a));
 const fehler = [];
 let geprueft = 0;
@@ -98,11 +125,17 @@ for (const wurzel of wurzeln) {
       // Inline-Code enthält Beispiele wie [text](url), keine Links.
       const ohneCode = zeile.replace(/`[^`]*`/g, (code) => (code.includes('](') ? '' : code));
       for (const [, ziel] of ohneCode.matchAll(LINK)) {
-        if (/^[a-z][a-z0-9+.-]*:/i.test(ziel)) continue;
+        const lokal = lokalesZiel(ziel);
+        if (lokal === null) backendUebersprungen++;
+        if (!lokal && /^[a-z][a-z0-9+.-]*:/i.test(ziel)) continue;
         geprueft++;
         const ort = `${relative(process.cwd(), datei)}:${i + 1}`;
-        const [pfadTeil, ankerTeil] = ziel.split('#', 2);
-        const zielDatei = pfadTeil ? resolve(dirname(datei), decodeURI(pfadTeil)) : datei;
+        const [pfadTeil, ankerTeil] = (lokal ?? ziel).split('#', 2);
+        const zielDatei = pfadTeil
+          ? lokal
+            ? pfadTeil
+            : resolve(dirname(datei), decodeURI(pfadTeil))
+          : datei;
         if (!existsSync(zielDatei)) {
           fehler.push(`${ort}: ${ziel} – die Datei gibt es nicht.`);
           continue;
@@ -120,4 +153,7 @@ if (fehler.length) {
   console.error(`Links ohne Ziel (${fehler.length}):\n${fehler.join('\n')}`);
   process.exit(1);
 }
-console.log(`Links geprüft: ${geprueft} relative Links in Markdown-Dateien, alle mit Ziel.`);
+const hinweis = backendUebersprungen
+  ? ` ${backendUebersprungen} Links ins Backend nicht geprüft, ../Haushaltsbuch-Backend ist nicht ausgecheckt.`
+  : '';
+console.log(`Links geprüft: ${geprueft} Links in Markdown-Dateien, alle mit Ziel.${hinweis}`);

@@ -35,6 +35,41 @@ jobs:
       # Nur Laufzeit-Abhängigkeiten; Hinweise unter high sollen nicht jeden PR blockieren.
       - run: npm audit --omit=dev --audit-level=high
 
+  # Passen die eingecheckten API-Typen zur OpenAPI auf dem main des Backends? Nur als Warnung und darum nicht in den
+  # needs von „CI ok“: Das Backend darf vorauseilen, die SPA zieht mit npm run api:typen nach (#282).
+  api-typen:
+    name: API-Typen gegen das Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Am Ort, den npm run api:typen erwartet; das Backend-Repo ist öffentlich.
+      - name: OpenAPI vom Backend (main) laden und Typen erzeugen
+        run: |
+          mkdir -p ../Haushaltsbuch-Backend/docs
+          curl -fsSL --retry 3 -o ../Haushaltsbuch-Backend/docs/openapi.json \
+            https://raw.githubusercontent.com/bjoernb94/Haushaltsbuch-Backend/main/docs/openapi.json
+          npm run api:typen
+      - name: Mit den eingecheckten Typen vergleichen
+        run: |
+          if git diff --quiet -- src/app/core/api; then
+            echo "API-Typen passen zur OpenAPI des Backends (main)."
+            exit 0
+          fi
+          echo "::warning title=API-Typen weichen vom Backend ab::Die OpenAPI auf dem main des Backends erzeugt andere Typen als eingecheckt. Mit npm run api:typen nachziehen, sobald die SPA die Änderung braucht (Diff in der Zusammenfassung)."
+          {
+            echo '### API-Typen weichen vom Backend (main) ab'
+            echo
+            echo '```diff'
+            git diff -- src/app/core/api | head -n 300
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   image:
     name: Container-Image
     if: ${{ !inputs.ohne_image }}

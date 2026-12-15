@@ -5,12 +5,67 @@ const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
 const { readdirSync } = require('node:fs');
 
-// Fachbereiche unter src/app/features: keiner importiert statisch aus einem anderen (#255). Gemeinsames gehört nach
-// core/ oder shared/. Dynamische Importe (import('…')) prüft die Regel nicht; so bleibt features/start/kacheln.ts
-// erlaubt, deren Kacheln erst beim Anzeigen laden.
+// Fachbereiche unter src/app/features.
 const FACHBEREICHE = readdirSync(`${__dirname}/src/app/features`, { withFileTypes: true })
   .filter((eintrag) => eintrag.isDirectory())
   .map((eintrag) => eintrag.name);
+
+/** Muster für no-restricted-imports: relativer Pfad, der in einen der Ordner führt. */
+const relativIn = (ordner, message) => ({
+  regex: `^(\\.\\./)+(${ordner.join('|')})(/|$)`,
+  message,
+});
+
+// Schichten (docs/architektur.md, #282): Importe laufen nur nach unten. core/ kennt weder shared/ noch Features oder
+// die Shell, shared/ keine Features und keine Shell.
+const NACH_UNTEN =
+  'Importe laufen nur nach unten: core/ kennt weder shared/, shell/ noch features/, shared/ weder shell/ noch features/.';
+const SCHICHTEN = [
+  {
+    dateien: 'src/app/core/**/*.ts',
+    muster: [relativIn(['shared', 'shell', 'features'], NACH_UNTEN)],
+  },
+  { dateien: 'src/app/shared/**/*.ts', muster: [relativIn(['shell', 'features'], NACH_UNTEN)] },
+  // Fachbereiche unter src/app/features: keiner importiert statisch aus einem anderen (#255). Gemeinsames gehört nach
+  // core/ oder shared/. Dynamische Importe (import('…')) prüft die Regel nicht; so bleibt features/start/kacheln.ts
+  // erlaubt, deren Kacheln erst beim Anzeigen laden.
+  ...FACHBEREICHE.map((bereich) => ({
+    dateien: `src/app/features/${bereich}/**/*.ts`,
+    muster: [
+      relativIn(
+        [`(features/)?(${FACHBEREICHE.filter((b) => b !== bereich).join('|')})`],
+        'Kein statischer Import aus einem anderen Fachbereich: Gemeinsames nach core/ oder shared/, Kacheln der Startseite dynamisch in features/start/kacheln.ts.',
+      ),
+    ],
+  })),
+  { dateien: 'src/app/**/*.ts', muster: [] },
+];
+
+// HttpClient nur in *.service.ts (ADR 0018, #282): Komponenten, Guards und Interceptoren laden über einen Service.
+// provideHttpClient in app.config.ts und Specs sind nicht betroffen.
+const NUR_IM_SERVICE = {
+  name: '@angular/common/http',
+  importNames: ['HttpClient'],
+  message: 'HttpClient nur in *.service.ts: Aufrufe ans Backend gehören in einen Service.',
+};
+
+/**
+ * no-restricted-imports je Schicht. Spätere Einträge überschreiben die Optionen früherer, deshalb trägt jeder Eintrag
+ * alle Muster seiner Dateien; die allgemeine Schicht src/app steht zuerst, damit die genaueren sie überschreiben.
+ */
+function importregeln() {
+  const regel = (patterns, paths) => ({
+    'no-restricted-imports': ['error', { patterns, paths }],
+  });
+  return [...SCHICHTEN].reverse().flatMap(({ dateien, muster }) => [
+    { files: [dateien], rules: regel(muster, []) },
+    {
+      files: [dateien],
+      ignores: ['**/*.service.ts', '**/*.spec.ts', '**/*-testdaten.ts'],
+      rules: regel(muster, [NUR_IM_SERVICE]),
+    },
+  ]);
+}
 
 module.exports = defineConfig([
   globalIgnores(['src/app/core/api/api.generated.ts', 'src/app/core/api/pruefregeln.generated.ts']),
@@ -62,24 +117,7 @@ module.exports = defineConfig([
       'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
     },
   },
-  ...FACHBEREICHE.map((bereich) => ({
-    files: [`src/app/features/${bereich}/**/*.ts`],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              // Relativer Pfad, der aus dem eigenen Ordner in einen anderen Fachbereich führt.
-              regex: `^(\\.\\./)+(features/)?(${FACHBEREICHE.filter((b) => b !== bereich).join('|')})(/|$)`,
-              message:
-                'Kein statischer Import aus einem anderen Fachbereich: Gemeinsames nach core/ oder shared/, Kacheln der Startseite dynamisch in features/start/kacheln.ts.',
-            },
-          ],
-        },
-      ],
-    },
-  })),
+  ...importregeln(),
   {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],

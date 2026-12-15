@@ -29,8 +29,10 @@ command or hard rule changes). `npm run lint` checks every relative link and anc
 npm start              # dev server on :4200, proxies the same paths as nginx to :8080 (proxy.conf.json)
 npm run build          # production build (budgets: initial 500 kB warning)
 npm run build:pruefen  # production build as in CI and npm run pruefen: any WARNING (e.g. a budget) fails it
-npm run lint           # import cycles, GitHub Actions pinned by SHA, Markdown links, then ESLint (angular-eslint
-                       # template + a11y rules, max-lines, typed no-floating/misused-promises)
+npm run lint           # import cycles, dependency diagram, GitHub Actions pinned by SHA, Markdown links (incl. to
+                       # the backend repo if checked out), names in backticks in docs, then ESLint (angular-eslint
+                       # template + a11y rules, layer imports, max-lines, typed no-floating/misused-promises)
+npm run doku:diagramm  # regenerate the folder dependency diagram in docs/architektur.md (lint fails if stale)
 npm run format:check   # Prettier; npm run format to fix (ng add/generate may reformat angular.json)
 npm run test:ci        # Vitest unit tests once, with coverage thresholds and JUnit as in CI (npm test = watch)
 npm run e2e            # Playwright (Chromium, Firefox, Mobile Chrome), backend simulated in the browser (e2e/backend-mock.ts)
@@ -63,7 +65,8 @@ Shared with the backend and described there once (`../Haushaltsbuch-Backend/docs
 
 - Never commit to `main` directly: own branch `feature/`, `fix/`, `docs/`, `chore/` + `<kurzname>` (issue number
   first if there is one), PR with `Closes #<n>`, labelled by prefix (`enhancement`, `bug`, `documentation`,
-  `technisch`). The only required check is "CI ok" in `build.yml`, so a new job goes into its `needs`.
+  `technisch`). The only required check is "CI ok" in `build.yml`, so a new job goes into its `needs` (exception:
+  the warning-only job "API-Typen gegen das Backend").
 - GitHub Actions only as `uses: <owner>/<repo>@<sha> # v1.2.3`. Trivy exceptions go in `.trivyignore` with reason,
   issue, date and `exp:`. The `Containerfile` runs `apk upgrade` on purpose.
 - Releases come only from a tag `v<version>` on `main` matching `package.json` (bump with `npm version`, flag
@@ -99,8 +102,9 @@ Each rule is described, with its reason, in the linked file.
 - **API types** only from `core/api/api.ts`; never edit `*.generated.ts`, run `npm run api:typen` after a backend API
   change and commit the result. HTTP stays `HttpClient` with interceptors.
 - **Structure** (`entwicklung.md#konventionen`): no static import from one feature into another (start tiles only via
-  `import()` in `features/start/kacheln.ts`); no import cycles; max. 400 lines per file without blanks/comments
-  (specs exempt); unawaited promises marked with `void`; shared spec data in `*-testdaten.ts`.
+  `import()` in `features/start/kacheln.ts`); imports only downwards (`core/` → nothing above, `shared/` → no
+  `shell/`/`features/`) and `HttpClient` only in `*.service.ts`, both checked by lint; no import cycles; max. 400
+  lines per file without blanks/comments (specs exempt); unawaited promises marked with `void`; shared spec data in `*-testdaten.ts`.
 
 ## Tests
 

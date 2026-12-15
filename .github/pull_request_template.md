@@ -15,6 +15,7 @@ Closes #
 - [ ] Neue Fehlercodes mit Text versehen
 - [ ] Neue Seite? Lade-, Fehler- und Leerzustand, Seitentitel, `bereichGuard`
 - [ ] Doku angepasst, wo nötig: `README.md`, `docs/`, `CLAUDE.md` (jede Regel nur an einer Stelle)
+- [ ] Backend-Doku betroffen? Glossar, `api.md`, ADR-Index im Backend
 - [ ] Architekturentscheidung? Neuer Eintrag unter `docs/entscheidungen` im Backend
 - [ ] Seitenverhalten geändert? Artboards im Design angepasst
 - [ ] Neue Farbe oder neuer Baustein? Zuerst im Design System, dann in `styles.scss` (ADR 0020, #112)
