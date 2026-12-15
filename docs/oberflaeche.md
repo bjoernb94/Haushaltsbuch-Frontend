@@ -1,8 +1,9 @@
-# Verhalten
+# Oberfläche
 
-Wie sich die Oberfläche verhält: Rückmeldungen, Fehler, Formulare, Layout und die einzelnen Bereiche. Maßgeblich ist
-das Design im [Canvas „Haushaltsbuch“](https://claude.ai/artifact/1MUUwCGUPdDSQ15Ab5QzWb) (ADR 0020); was hier steht,
-muss dazu passen ([Design zuerst](konventionen.md#design-zuerst)). Anmeldung, Sitzung und Komponenten stehen in
+Wie sich die Oberfläche verhält und warum: Rückmeldungen, Fehler, Formulare, Layout und die einzelnen Bereiche.
+Maßgeblich ist das Design im [Canvas „Haushaltsbuch“](https://claude.ai/artifact/1MUUwCGUPdDSQ15Ab5QzWb) (ADR 0020);
+Werte wie Dauern, Breiten und Abstände stehen dort oder im Code, nicht hier
+([Design zuerst](entwicklung.md#design-zuerst)). Anmeldung, Sitzung und Komponenten stehen in
 [`architektur.md`](architektur.md).
 
 ## Benachrichtigungen
@@ -14,22 +15,23 @@ Löschen), setzt die Seite ihn sinnvoll neu. Dieselbe Regel gilt im Design Syste
 README): Zeigt ein Artboard eine solche Rückmeldung als Box, ist das Artboard falsch, nicht der Code.
 
 - **Toasts** (`shared/benachrichtigungen`, einmal in `App`, damit die Live-Region vor der ersten Meldung steht):
-  oben rechts unter der Glocke, neueste oben; bis 900&nbsp;px über die volle Breite unter der Kopfzeile, ohne
-  Kopfzeile (Login, Registrierung) weiter oben. Sie stehen immer im selben Abstand unter dem, was oben steht:
-  Kopfzeile und eigene Leisten tragen `data-kopf`, der Stapel misst deren Unterkante in jedem Frame, solange Toasts
-  stehen. Erfolg 5&nbsp;s, Info 6&nbsp;s, Warnung 8&nbsp;s mit Zeitbalken, Fehler und `dauerhaft` bleiben. Maus
-  oder Fokus halten die Zeit an. Höchstens drei; ein vierter schiebt den ältesten zeitgesteuerten ins Center.
-  Fehler als `alert`, sonst `status`, die Art steht für Screenreader vor dem Titel.
+  Sie stehen immer im selben Abstand unter dem, was oben steht: Kopfzeile und eigene Leisten tragen `data-kopf`, der
+  Stapel misst deren Unterkante in jedem Frame, solange Toasts stehen. Erfolg, Info und Warnung verschwinden nach
+  einer Zeit, die mit der Wichtigkeit wächst (Warnung mit Zeitbalken); Fehler und `dauerhaft` bleiben, bis man sie
+  schließt. Maus oder Fokus halten die Zeit an, damit niemand beim Lesen unterbrochen wird. Der Stapel ist begrenzt:
+  Ein neuer Toast schiebt den ältesten zeitgesteuerten ins Center, Fehler gehen nie verloren. Fehler als `alert`,
+  sonst `status`, die Art steht für Screenreader vor dem Titel.
 - **Meldungscenter** hinter der Glocke (`shared/glocke`): Abgelaufene Toasts kommen ungelesen hinein, geschlossene
-  gelesen; höchstens 50. Zähler ab 10 „9+“, „Alle als gelesen“, „Alle entfernen“, je Eintrag gelesen markieren und
-  entfernen, Zeitangabe („Vor 5 Min.“). Bis 640&nbsp;px ein Blatt von unten.
+  gelesen, damit nichts unbemerkt verschwindet. Es hält nur die neuesten Einträge; jeder lässt sich als gelesen
+  markieren und entfernen, alle auf einmal ebenso.
 - **Speicher:** Das Center liegt im `sessionStorage` des Tabs, gebunden an die E-Mail-Adresse des Nutzers (ein
   anderer Nutzer verwirft es). Es übersteht Neuladen und Seitenwechsel; Abmelden leert es vorher (`leeren()`), eine
   abgelaufene Sitzung blendet es aus, bis sich derselbe Nutzer wieder anmeldet (nach dem neu Anmelden im Dialog
   bleibt es stehen). Das ist eine der Ausnahmen zu ADR&nbsp;0018 ([Zustand](architektur.md#zustand)) und steht in
   der Datenschutzerklärung.
-- **Vor dem Login** nur Toasts, jeweils 8&nbsp;s, ohne Center: abgemeldet, Konto angelegt ohne automatische
-  Anmeldung. Sie verschwinden beim Anmelden. Die abgelaufene Sitzung steht als Hinweis-Box auf dem Login.
+- **Vor dem Login** nur zeitgesteuerte Toasts ohne Center, denn es gibt noch keinen Nutzer, an den es gebunden
+  wäre: abgemeldet, Konto angelegt ohne automatische Anmeldung. Sie verschwinden beim Anmelden. Die abgelaufene
+  Sitzung steht als Hinweis-Box auf dem Login.
 - **Was am Ort bleibt:** Feldfehler am Feld, die Fehlerbox über dem Formular, Ladefehler mit „Erneut versuchen“,
   der 409-Hinweis auf der Seite Komponenten.
 
@@ -57,6 +59,9 @@ setzt: [Ablauf für die SPA](https://github.com/bjoernb94/Haushaltsbuch-Backend/
 In der SPA passiert das praktisch nur, wenn jemand die Cookies löscht, während die Seite offen ist; dann fehlt auch
 die Session, ein neuer Versuch endete mit 401. Es gibt deshalb keinen automatischen neuen Versuch.
 
+Fehler im Programm selbst (JavaScript-Fehler, ein Chunk, der nicht lädt) zeigt die Oberfläche bisher nicht
+([Anwendungsstart](architektur.md#anwendungsstart)).
+
 ## Konflikte (409)
 
 Bei 409 `KONFLIKT` (ADR 0012, veraltete `version`) verwirft die Seite die Eingaben, lädt den aktuellen Stand und
@@ -78,6 +83,9 @@ ohne ungespeicherte Eingaben), und erfolgreiches Speichern rufen vorher `vergess
 ungespeicherten Eingaben ab, bleiben sie: neu anmelden im Dialog
 ([Ablauf der Sitzung](architektur.md#ablauf-der-sitzung)). Beim Schließen des Tabs und beim Neuladen erscheint nur
 der Standarddialog des Browsers.
+
+Bricht die Rückfrage eine Navigation über den Zurück-Button ab, bleibt der Verlauf des Browsers stimmig
+([Anwendungsstart](architektur.md#anwendungsstart)).
 
 ## Formularfehler
 
@@ -123,31 +131,37 @@ das Formular sagt ihm nur, wie es prüft (meist `anfragePruefen()` mit der Anfra
 
 ## Layout und Navigation
 
-- **Ab 901 px:** Alle Seiten der Shell, auch die Startseite, haben links eine mitlaufende Seitenleiste
+Die Oberfläche kennt zwei Breiten: **schmal** bis 900&nbsp;px (Handy, kleines Tablet) und **breit** ab 901&nbsp;px.
+Die Doku, die Stile und die E2E-Tests (`@mobil`, [E2E-Tests](tests.md#e2e-tests)) richten sich nach dieser Grenze;
+alle anderen Maße stehen im Canvas.
+
+- **Breit:** Alle Seiten der Shell, auch die Startseite, haben links eine mitlaufende Seitenleiste
   (`shell/hauptmenue`) mit Logo, allen Bereichen (ausgeschaltete und noch nicht verfügbare gedimmt, ohne Link),
   unten „Einstellungen“ und dem Copyright. Daneben steht eine mitlaufende, durchscheinende Kopfzeile (der
   Weichzeichner auf eigener Ebene, damit Menüs nicht darin gefangen sind): der Seitentitel (die `h1`), optional mit
-  Pfad davor („Einstellungen ›“), und die Hauptaktion als kleiner Primärknopf stehen bündig mit dem Inhalt. Der hat
-  links und rechts denselben Abstand: höchstens 1152&nbsp;px breit, mittig neben der Seitenleiste, mindestens
-  24&nbsp;px (`raender.neben-seitenleiste`). Glocke (`shared/glocke`) und Nutzermenü (`shared/nutzermenue`, eine
-  Instanz) stehen am rechten Fensterrand, 24&nbsp;px eingerückt; wo der Seitenteil davor endet, misst
-  `kopfAusrichten()`. Einen Trennstrich gibt es nur, wenn die Hauptaktion direkt neben der Glocke steht. Die
-  Fußzeile der Shell zeigt nur Impressum und Datenschutz, mittig unter der Seitenleiste. Version und Systemstatus
-  stehen in den Einstellungen, die Umgebung zeigt der Streifen
+  Pfad davor („Einstellungen ›“), und die Hauptaktion als kleiner Primärknopf stehen bündig mit dem Inhalt. Der
+  Inhalt ist in der Breite begrenzt und steht mittig neben der Seitenleiste (`raender.neben-seitenleiste`). Glocke
+  (`shared/glocke`) und Nutzermenü (`shared/nutzermenue`, eine Instanz) stehen am rechten Fensterrand; wo der
+  Seitenteil davor endet, misst `kopfAusrichten()`. Einen Trennstrich gibt es nur, wenn die Hauptaktion direkt
+  neben der Glocke steht. Die Fußzeile der Shell zeigt nur Impressum und Datenschutz, mittig unter der
+  Seitenleiste. Version und Systemstatus stehen in den Einstellungen, die Umgebung zeigt der Streifen
   ([Version und Umgebung](architektur.md#version-und-umgebung)).
-- **Bis 900 px:** Jede Seite hat eine mitlaufende, durchscheinende Kopfzeile ohne Logo und Titel, mit „Zurück“, „+“
+- **Schmal:** Jede Seite hat eine mitlaufende, durchscheinende Kopfzeile ohne Logo und Titel, mit „Zurück“, „+“
   (Hauptaktion), Glocke und Nutzermenü (über der Tab-Leiste, solange das Menü offen ist). Die Shell ergänzt die
   Tab-Leiste und blendet ihre Fußzeile aus; die Einstellungen erreicht man über das Nutzermenü. Mehr als fünf
   Einträge (mit Übersicht, in fester Reihenfolge): Die Tab-Leiste zeigt vier und „Mehr“, der Rest öffnet sich als
   Blatt von unten (Fokus hinein, Esc, Klick daneben und Navigation schließen, Fokus zurück auf „Mehr“). Liegt die
   aktuelle Seite im Blatt, ist „Mehr“ markiert. Heute gibt es genau fünf; die Liste kommt über das Token
-  `HAUPTMENUE_BEREICHE`, damit Unit-Tests „Mehr“ prüfen können.
+  `HAUPTMENUE_BEREICHE`, damit Unit-Tests „Mehr“ prüfen können. Auf dem Handy öffnet sich auch das Meldungscenter
+  als Blatt von unten.
 - **Seitenaktionen:** Seiten melden Titel, Pfad, „Zurück“ und Hauptaktion mit `seitenaktionenMelden()`
   (`shared/seitenaktionen`). Ihre eigene `h1` trägt die Klasse `nur-mobil`, so gibt es je Breite genau eine.
-  „Zurück“ und „+“ stehen nur bis 900 px in der Kopfzeile, Titel, Pfad und Hauptaktion ab 901 px. Meldet eine Seite
-  `eigeneLeiste` (Neuer Vertrag: Abbrechen | Sichern), bekommt sie bis 900 px weder Kopfzeile noch Tab-Leiste.
-- **Dialoge** nutzen das Mixin `dialog` aus `src/styles/_dialog.scss` (natives `dialog`, höchstens 420 px, bis
-  900 px als Blatt von unten mit der Handlung über „Abbrechen“), wie `bausteine.css` im Canvas.
+  „Zurück“ und „+“ stehen nur schmal in der Kopfzeile, Titel, Pfad und Hauptaktion nur breit. Meldet eine Seite
+  `eigeneLeiste` (Neuer Vertrag: Abbrechen | Sichern), bekommt sie schmal weder Kopfzeile noch Tab-Leiste.
+- **Dialoge** nutzen das Mixin `dialog` aus `src/styles/_dialog.scss` (natives `dialog`, schmal als Blatt von unten
+  mit der Handlung über „Abbrechen“), wie `bausteine.css` im Canvas.
+- **Scrollen:** Eine neue Seite beginnt oben ([Anwendungsstart](architektur.md#anwendungsstart)); Navigationen
+  innerhalb einer Seite übergeben `scroll: 'manual'` ([Verträge](#verträge)).
 
 ### Impressum und Datenschutz
 
@@ -168,22 +182,22 @@ Details (`/vertraege/:id`, Tab in `?tab=`) und Bearbeiten (`/vertraege/:id/bearb
 Die Liste lädt die Daten und gibt sie weiter; `GET /api/vertraege/{id}` nutzt die SPA deshalb bewusst nicht. Neuer
 Vertrag (`/vertraege/neu`) ist eine eigene Seite.
 
-- Auf dem Desktop stehen die Details in einem Panel neben der Liste, Bearbeiten öffnet ein modales Sheet (natives
-  `dialog`). Bis 900 px nehmen beide den ganzen Bildschirm ein.
+- Breit stehen die Details in einem Panel neben der Liste, Bearbeiten öffnet ein modales Sheet (natives `dialog`).
+  Schmal nehmen beide den ganzen Bildschirm ein.
 - Schließen geht im Verlauf zurück, wenn die Seite den Eintrag selbst geöffnet hat (Navigation-State `intern`),
   sonst ersetzt es ihn. So schließt der Zurück-Button, und geteilte Links funktionieren.
 - Esc, ein Klick daneben und der Zurück-Button schließen alle über die Route, damit `ungespeichertGuard` nachfragt.
   Navigationen innerhalb der Seite übergeben `scroll: 'manual'`.
 
 Beträge eines Vertrags stehen in seiner `waehrung`; Summen der Übersicht in der Währung des Haushalts, mit den
-Hinweisen zur Umrechnung ([Geld](konventionen.md#geld)).
+Hinweisen zur Umrechnung ([Geld](entwicklung.md#geld)).
 
 ## Einstellungen
 
-Die Einstellungen (`/einstellungen`, über Seitenleiste und Nutzermenü) führen bis 900 px mit „Zurück“ zur Herkunft,
-ohne sie zur Startseite; ab 901 px gibt es dort kein „Zurück“. Ihre Unterseiten (`/einstellungen/profil`,
+Die Einstellungen (`/einstellungen`, über Seitenleiste und Nutzermenü) führen schmal mit „Zurück“ zur Herkunft,
+ohne sie zur Startseite; breit gibt es dort kein „Zurück“. Ihre Unterseiten (`/einstellungen/profil`,
 `/einstellungen/waehrung`, `/einstellungen/komponenten`, eigene Routen in `einstellungen.routes.ts`) zählen nicht
-dazu und führen mit „Zurück“ bzw. ab 901 px mit dem Pfad „Einstellungen ›“ immer zu den Einstellungen
+dazu und führen mit „Zurück“ bzw. breit mit dem Pfad „Einstellungen ›“ immer zu den Einstellungen
 (`zurueckZuEinstellungen()`):
 
 - Von den Einstellungen geöffnet (State `intern`) geht „Zurück“ im Verlauf zurück (`shared/zurueck-link`), auf genau
@@ -192,7 +206,7 @@ dazu und führen mit „Zurück“ bzw. ab 901 px mit dem Pfad „Einstellungen 
 - „Einstellungen“ im Nutzermenü ist auf den Unterseiten markiert (`aria-current`) und ein neuer Schritt: Die
   Einstellungen bekommen die Unterseite als Herkunft.
 
-Bis 900 px zeigt der Kopf „‹ Einstellungen“ statt „Zurück“ (`text` der Seitenaktion).
+Schmal zeigt der Kopf „‹ Einstellungen“ statt „Zurück“ (`text` der Seitenaktion).
 
 ### Komponenten
 

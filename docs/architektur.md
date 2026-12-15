@@ -1,8 +1,8 @@
 # Architektur
 
-Aufbau der SPA: Schichten, Zustand, Datenfluss, Anmeldung und Sitzung, Komponenten und wie Seiten laden. Das
-Verhalten der Oberfläche steht in [`verhalten.md`](verhalten.md), die Regeln für Code in
-[`konventionen.md`](konventionen.md), Tests und CI in [`tests.md`](tests.md). Die Gründe stehen in den
+Aufbau der SPA: Schichten, Zustand, Anbindung der API, wie Seiten laden, Anmeldung und Sitzung, Komponenten und
+der Start der Anwendung. Das Verhalten der Oberfläche steht in [`oberflaeche.md`](oberflaeche.md), die Regeln für
+Code in [`entwicklung.md`](entwicklung.md#konventionen), Tests in [`tests.md`](tests.md). Die Gründe stehen in den
 [Entscheidungen](#entscheidungen) im Backend.
 
 ## Überblick
@@ -16,7 +16,43 @@ wird sie mit nginx auf demselben Origin wie die API ([Betrieb](betrieb.md#contai
 
 Angular mit Standalone-Komponenten, Signals, `OnPush` und zoneless (ADR 0017), `strict` und `strictTemplates`;
 keine UI-Bibliothek (ADR 0016). Das Design im Canvas „Haushaltsbuch“ ist maßgeblich (ADR 0020, siehe
-[Konventionen](konventionen.md#design-zuerst)).
+[Design zuerst](entwicklung.md#design-zuerst)).
+
+```mermaid
+flowchart TD
+  routes["app.routes.ts"]
+  subgraph lazy["lazy geladen"]
+    anmeldung["features/anmeldung, features/rechtliches"]
+    shell["shell/"]
+    start["features/start"]
+    modul["features/&lt;modul&gt;"]
+  end
+  shared["shared/"]
+  core["core/"]
+  backend[("Backend: /api, /actuator")]
+
+  routes -.-> anmeldung
+  routes -.-> shell
+  shell -.-> start
+  shell -.-> modul
+  start -. "import() in kacheln.ts" .-> modul
+  anmeldung --> shared
+  shell --> shared
+  start --> shared
+  modul --> shared
+  anmeldung --> core
+  shell --> core
+  start --> core
+  modul --> core
+  shared --> core
+  core -- HttpClient --> backend
+```
+
+Gestrichelt sind Grenzen, an denen per `loadComponent`, `loadChildren` oder `import()` ein eigener Chunk lädt;
+durchgezogen die erlaubten statischen Importe. Importe laufen nur nach unten: `core/` kennt weder `shared/` noch
+Features, `shared/` kennt keine Features, und kein Fachmodul importiert ein anderes (das prüft `npm run lint`,
+[Was `npm run lint` prüft](entwicklung.md#was-npm-run-lint-prüft)). Die Einstellungen sind wie ein Fachmodul ein
+eigener Chunk unter der Shell.
 
 ## Schichten
 
@@ -55,13 +91,19 @@ src/styles/_dialog.scss  Mixin für Dialoge
 - **`features/`** hat einen Ordner je Backend-Modul, dazu `anmeldung/`, `start/`, `einstellungen/` und
   `rechtliches/`. Kein Fachmodul importiert statisch aus einem anderen; die Startseite kennt sie nur über
   [`kacheln.ts`](#kacheln-der-startseite). Aufbau eines Fachmoduls:
-  [Fachmodul anlegen](konventionen.md#fachmodul-anlegen).
+  [Fachmodul anlegen](entwicklung.md#fachmodul-anlegen).
 - **`shared/`** hat Bausteine, die mehrere Features nutzen; Kopf- und Fußzeile auch Impressum und Datenschutz.
 - **`shell/`** ist der Rahmen der angemeldeten Seiten und lazy geladen, Login und Registrierung laden ihn nicht.
   Er hat die Uhr der Sitzung, den Dialog für ungespeicherte Eingaben und das Layout
-  ([Layout und Navigation](verhalten.md#layout-und-navigation)).
+  ([Layout und Navigation](oberflaeche.md#layout-und-navigation)).
 
 ## Zustand
+
+Es gibt keine Store-Bibliothek (NgRx o.&nbsp;Ä.): Was die ganze Anwendung braucht, halten Services auf Root-Ebene
+(`providedIn: 'root'`) als Signals; was eine Seite lädt, hält die Seite selbst in einer `rxResource`
+([Daten laden](#daten-laden)) und verwirft es beim Verlassen. Mit Signals, `OnPush` und zoneless (ADR 0017) reicht
+das: Ein Store brächte Aktionen, Reducer und einen zweiten Weg zu den Daten, ohne dass es geteilten Zustand gibt, der
+ihn rechtfertigte.
 
 Services halten keine Daten eines Nutzers oder Haushalts
 ([ADR 0018](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0018-services-halten-keine-fachdaten.md)
@@ -72,7 +114,7 @@ in `features/`.
 - **Daten eines Nutzers oder Haushalts** halten nur `AuthService` (angemeldeter Nutzer), `HaushaltZustand`
   (gebuchte Komponenten) und das Meldungscenter (`Benachrichtigungen`). Abmelden leert sie. Das Meldungscenter liegt
   im `sessionStorage` des Tabs, gebunden an den angemeldeten Nutzer; als einziges übersteht es das Neuladen und
-  steht deshalb in der Datenschutzerklärung ([Benachrichtigungen](verhalten.md#benachrichtigungen)).
+  steht deshalb in der Datenschutzerklärung ([Benachrichtigungen](oberflaeche.md#benachrichtigungen)).
 - **Zustand ohne Nutzer** dürfen Services halten: Zustand der Oberfläche (`UngespeicherteEingaben`,
   `Seitenaktionen`), Ablauf der Sitzung (`Sitzung`) und Angaben zur Instanz (`SystemstatusService`,
   `VersionService`, `InstanzService`).
@@ -80,24 +122,37 @@ in `features/`.
 Ein neuer Service mit Zustand ohne Nutzer braucht keinen Eintrag; soll einer Daten eines Nutzers oder Haushalts
 halten, ist das eine neue Ausnahme im ADR und hier, und der Service wird beim Abmelden geleert.
 
-## Datenfluss
+## API-Anbindung
 
 - **API-Typen** kommen aus der OpenAPI-Beschreibung des Backends (ADR 0013): `core/api/api.generated.ts`, erzeugt
-  mit `npm run api:typen` ([API-Typen](tests.md#api-typen-und-prüfregeln)), sprechende Namen in `core/api/api.ts`.
+  mit `npm run api:typen` ([API-Typen erzeugen](#api-typen-erzeugen)), sprechende Namen in `core/api/api.ts`.
   HTTP bleibt `HttpClient` mit Interceptors, einen erzeugten Client gibt es nicht.
 - **Services** rufen nur auf; die Seite lädt beim Öffnen und nach Änderungen neu ([Daten laden](#daten-laden)).
 - **Fehler** kommen als `ProblemDetail` mit `code` (ADR 0007). `core/fehler` liest nur `code` und `felder`; die
-  Seite, die den Fehler zeigt, hat die Texte ([Allgemeine Fehler](verhalten.md#allgemeine-fehler)).
+  Seite, die den Fehler zeigt, hat die Texte ([Allgemeine Fehler](oberflaeche.md#allgemeine-fehler)).
 - **Feldregeln** prüft die SPA vor dem Absenden mit den Regeln aus der OpenAPI ([Prüfregeln](#prüfregeln)),
-  maßgeblich bleiben die Feldfehler des Backends ([Formularfehler](verhalten.md#formularfehler)).
+  maßgeblich bleiben die Feldfehler des Backends ([Formularfehler](oberflaeche.md#formularfehler)).
 - **CSRF:** Angular schickt den Header `X-XSRF-TOKEN` aus dem Cookie `XSRF-TOKEN` mit, nur bei relativen URLs;
   deshalb laufen alle Aufrufe über `/api`.
+
+### API-Typen erzeugen
+
+Die Typen der API stehen in `src/app/core/api/api.generated.ts`, die Feldregeln in
+`src/app/core/api/pruefregeln.generated.ts`; beide nie von Hand ändern. `npm run api:typen` erzeugt sie aus
+`../Haushaltsbuch-Backend/docs/openapi.json`, das Backend muss also daneben ausgecheckt sein. Nach einer
+API-Änderung im Backend das Skript ausführen und das Ergebnis mit einchecken. Die CI prüft nur, dass der
+eingecheckte Stand kompiliert, nicht, ob er zur Beschreibung im Backend passt. Sprechende Namen für die Typen stehen
+in `core/api/api.ts`.
+
+Die Prüfregeln erzeugt `scripts/pruefregeln-erzeugen.mjs` aus `x-regeln` (ADR 0025). Die Standardangaben von JSON
+Schema (`minLength`, `maximum` …) liest der Generator nicht, maßgeblich ist `x-regeln`. Steht ein Feld in `required`
+ohne `NotNull` oder `NotEmpty`, bricht er ab.
 
 ### Prüfregeln
 
 `core/api/pruefregeln.generated.ts` enthält die Feldregeln jeder Anfrage aus `x-regeln` der OpenAPI (ADR 0025),
 Schlüssel ist der Feldpfad wie im Feldfehler, Einträge einer Liste mit `[]` (`preise[].betrag.wert`). Erzeugt wird
-die Datei mit den API-Typen ([API-Typen und Prüfregeln](tests.md#api-typen-und-prüfregeln)).
+die Datei mit den API-Typen ([API-Typen erzeugen](#api-typen-erzeugen)).
 
 `core/pruefung` prüft damit eine Anfrage vor dem Absenden: `anfragePruefen('VertragAnfrage', anfrage)` liefert
 Feldfehler im selben Format wie `felder` einer Antwort `VALIDIERUNG`, mit Index im Pfad (`preise[2].gueltigAb`).
@@ -192,7 +247,7 @@ regelmäßiges Nachladen); `/actuator/**` verlängert nichts.
   Info-Box „Deine Sitzung ist abgelaufen. …“ (kein Toast), danach zurück. Das Meldungscenter wird nur ausgeblendet.
 - **Mit ungespeicherten Eingaben** bleibt die Seite stehen: Dialog „Deine Sitzung ist abgelaufen“
   (`shell/sitzung/sitzung-anmelden`) mit fester E-Mail-Adresse (`autocomplete="username"`) und Passwort, ohne
-  Zeitlimit. Die Seite dahinter ist weichgezeichnet (`::backdrop`, `blur(20px)`) und inert; die Eingaben bleiben
+  Zeitlimit. Die Seite dahinter ist weichgezeichnet (`::backdrop`) und inert; die Eingaben bleiben
   im Speicher, kein `sessionStorage`. Fehler am Feld, Fehler ohne Feld als Toast. „Abmelden“ verwirft ohne
   Rückfrage.
 - **Mehrere Tabs** stimmen sich per `BroadcastChannel` ab: neue Restzeit, Abmelden bzw. Ablauf und erneutes
@@ -263,7 +318,7 @@ Haushalt (`GET /api/haushalt`, ADR 0034) und setzt sie mit ihm zurück; der Zust
 - Bei 403 `KEIN_ZUGRIFF` lädt der `authInterceptor` die Komponenten neu und geht zur Startseite; scheitern mehrere
   Anfragen gleichzeitig, teilen sie sich ein Neuladen und eine Navigation.
 - Die Seite Komponenten in den Einstellungen gibt jede Antwort an `HaushaltZustand.uebernehmen()`, damit Navigation
-  und Startseite ohne eigene Anfrage passen ([Einstellungen](verhalten.md#einstellungen)).
+  und Startseite ohne eigene Anfrage passen ([Einstellungen](oberflaeche.md#einstellungen)).
 
 ### Kacheln der Startseite
 
@@ -274,6 +329,24 @@ Solange der Code der Kachel lädt, zeigt der Rahmen „Wird geladen …“, sche
 „Erneut versuchen“. Den dynamischen Import prüft `no-restricted-imports` nicht; er ist die einzige Verbindung
 zwischen Fachmodulen. Platzhalter-Kacheln noch nicht verfügbarer Komponenten liegen in `features/start/`, bis es ihr
 Fachmodul gibt.
+
+## Anwendungsstart
+
+`app.config.ts` richtet die Anwendung ein; was davon nicht Standard ist, hat einen Grund:
+
+- **`provideBrowserGlobalErrorListeners()`:** Fehler außerhalb von Angular (`error`, `unhandledrejection` des
+  Fensters) gehen an den `ErrorHandler`, der sie wie alle anderen Fehler im Programm in die Konsole schreibt. Einen
+  eigenen `ErrorHandler` gibt es nicht; dass solche Fehler im Betrieb sichtbar werden, ist #118, ein Chunk, der nicht
+  lädt, #273. Fehler einer Anfrage behandelt die Seite ([Allgemeine Fehler](oberflaeche.md#allgemeine-fehler)).
+- **`canceledNavigationResolution: 'computed'`:** Bricht die Rückfrage bei ungespeicherten Eingaben eine Navigation
+  über den Zurück-Button ab, stellt der Router den Verlauf des Browsers wieder her; mit dem Standard `replace` fehlte
+  danach ein Eintrag ([Ungespeicherte Eingaben](oberflaeche.md#ungespeicherte-eingaben)).
+- **`scrollPositionRestoration: 'enabled'`:** Eine neue Seite beginnt oben, sonst bliebe z.&nbsp;B. eine Meldung oben
+  außerhalb des Blickfelds; zurück im Verlauf stellt der Router die alte Position wieder her.
+- **`withComponentInputBinding()`:** Parameter der Route kommen als `input()` in die Seite, nicht über
+  `ActivatedRoute`.
+- **`LOCALE_ID` `de-DE`** und CSRF-Header wie unter [API-Anbindung](#api-anbindung); zu Sprache und Formaten siehe
+  [Sprache der Oberfläche](entwicklung.md#sprache-der-oberfläche).
 
 ## Entscheidungen
 

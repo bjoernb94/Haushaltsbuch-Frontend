@@ -160,6 +160,6 @@ for (const komponente of zyklen) {
   }
 }
 console.error(
-  '\nReine Funktionen in eine eigene Datei ziehen oder nur Typen importieren (import type), siehe docs/konventionen.md.',
+  '\nReine Funktionen in eine eigene Datei ziehen oder nur Typen importieren (import type), siehe docs/entwicklung.md, „Was npm run lint prüft“.',
 );
 process.exit(1);

@@ -1,7 +1,7 @@
 # Betrieb
 
-Container-Image, Angaben des Betreibers (`instanz.json`) und Sicherheits-Header. Wie die ganze
-Anwendung per Compose startet, steht in
+Container-Image und seine Schwachstellen, Angaben des Betreibers (`instanz.json`), Sicherheits-Header und am Ende
+[Fehlerbilder](#fehlerbilder) als Einstieg nach Symptom. Wie die ganze Anwendung per Compose startet, steht in
 [`docs/betrieb.md`](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/betrieb.md) im Backend.
 
 ## Container
@@ -20,8 +20,28 @@ Basis ist `nginx-unprivileged` auf Alpine. Der Build aktualisiert dessen Pakete 
 baut das Image nur ab und zu neu, und Fixes für Schwachstellen in Alpine kämen sonst erst Wochen später an. Das
 kostet rund 15 MB, und ein späterer Build desselben Commits kann neuere Pakete enthalten. Jedes Image scannt
 die CI vor dem Merge und vor dem Veröffentlichen mit Trivy (siehe
-[Schwachstellen im Image](tests.md#schwachstellen-im-image)). Schon veröffentlichte Tags werden nicht nachträglich gescannt
+[Schwachstellen im Image](#schwachstellen-im-image)). Schon veröffentlichte Tags werden nicht nachträglich gescannt
 oder neu gebaut; einen Fund behebt das nächste Release.
+
+### Schwachstellen im Image
+
+Bekannte Schwachstellen im Image findet Trivy (`.github/actions/image-scannen`, im Job `image` jedes PRs, auch der
+Dependabot-PRs für nginx und node, und im Release vor dem Push). Es scannt das Laufzeit-Image als Archiv
+(`podman save`) und scheitert bei `HIGH` oder `CRITICAL`, aber nur, wenn es einen Fix gibt (`--ignore-unfixed`); ein
+Fund ohne Ausweg blockierte sonst jeden PR. Das Ergebnis steht als Tabelle im Job-Summary. `npm audit` prüft nur die
+npm-Pakete, im Image landen davon aber nur die gebauten Dateien.
+
+Ein Fund wird behoben, nicht weggeklickt: meist reicht ein neuer Build (`apk upgrade`, siehe oben) oder das nächste
+Basis-Image von Dependabot ([Abhängigkeiten aktualisieren](entwicklung.md#abhängigkeiten-aktualisieren)). Betrifft
+ein Fund das Image nachweislich nicht, kommt seine CVE-ID in `.trivyignore`, darüber ein Kommentar mit Begründung,
+Issue und Datum und dahinter ein Ablaufdatum (`exp:JJJJ-MM-TT`), damit er wieder auffällt. Lokal läuft der Scan nicht
+in `npm run pruefen`; bei Bedarf nach `npm run image`:
+
+```bash
+podman save --output /tmp/image.tar haushaltsbuch-frontend:latest
+podman run --rm -v /tmp/image.tar:/image.tar:ro -v ./.trivyignore:/.trivyignore:ro docker.io/aquasec/trivy \
+  image --input /image.tar --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /.trivyignore
+```
 
 ## Angaben des Betreibers
 
@@ -81,3 +101,37 @@ CSP-Verstoß, die Header sind gesetzt, tiefe Links liefern `index.html`, die ein
 `instanz.json` kommt an, und nur `/api`, der Systemstatus sowie Version und Umgebung gehen ans
 Backend. Das Backend ist dabei eine Attrappe im selben Pod. Vorher muss
 `npm run image` gelaufen sein.
+
+## Fehlerbilder
+
+Einstieg nach Symptom, für Betrieb und Entwicklung, wie im Backend
+([Fehlerbilder](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/betrieb.md#fehlerbilder), dort
+auch alles zu Keycloak, Datenbank und Compose). Meldungen sind wörtlich zitiert („…“ steht für eingesetzte Werte),
+damit man nach ihnen suchen kann. Hat ein Fehlerbild einen eigenen Abschnitt, stehen Lösung und Hintergrund dort;
+sonst steht die Lösung in der Tabelle. Wer ein neues Fehlerbild dokumentiert, ergänzt hier eine Zeile.
+
+**Lokale Umgebung**
+
+| Symptom                                                                                                                                                      | Ursache                                                                                                                     | Lösung                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dev-Server oder E2E-Tests zeigen nach dem Verschieben oder Umbenennen von Dateien einen alten Stand oder Fehler beim Import                                  | Der laufende Dev-Server liefert noch das alte Bundle; Playwright nutzt einen auf :4200 laufenden mit                        | Dev-Server neu starten oder E2E mit `E2E_PORT=<Port>` gegen einen frischen ([E2E-Tests](tests.md#e2e-tests)); `npm run pruefen` tut das immer                         |
+| Login und Registrierung gesperrt, dazu „Anmeldeserver nicht erreichbar“                                                                                      | Keycloak läuft nicht                                                                                                        | Backend mit Keycloak starten ([Lokal mit Keycloak](https://github.com/bjoernb94/Haushaltsbuch-Backend#lokal-mit-keycloak) im Backend)                                 |
+| „Backend nicht erreichbar“, „Datenbank nicht erreichbar“ und „Anmeldeserver nicht erreichbar“ zugleich                                                       | Backend läuft nicht auf `localhost:8080`, oder es antwortet nicht in der Zeit ([Systemstatus](architektur.md#systemstatus)) | Backend starten ([Starten](../README.md#starten))                                                                                                                     |
+| Ein neuer Pfad außerhalb von `/api` liefert lokal `index.html` oder 404, eine Antwort lässt sich nicht lesen („Es ist ein unerwarteter Fehler aufgetreten.“) | Dev-Server und nginx leiten nur bestimmte Pfade ans Backend weiter                                                          | Pfad in `proxy.conf.json` und in `docker/nginx/default.conf.template` eintragen, mit `npm run image:pruefen` prüfen ([Container](#container))                         |
+| Aktionen scheitern mit 403 `CSRF_TOKEN_UNGUELTIG` („Es ist ein unerwarteter Fehler aufgetreten.“)                                                            | Aufruf mit absoluter URL (Angular setzt `X-XSRF-TOKEN` nur bei relativen) oder Cookies während der Sitzung gelöscht         | Nur relative Pfade unter `/api` ([API-Anbindung](architektur.md#api-anbindung)); sonst neu laden und anmelden ([Allgemeine Fehler](oberflaeche.md#allgemeine-fehler)) |
+| Unerwartet zum Login mit „Deine Sitzung ist abgelaufen. …“                                                                                                   | Das Backend kennt die Session nicht mehr (abgelaufen, Neustart oder Update des Backends), jede Anfrage endet mit 401        | Neu anmelden ([Ablauf der Sitzung](architektur.md#ablauf-der-sitzung))                                                                                                |
+
+**Tests und CI**
+
+| Symptom                                                                     | Ursache                                                                  | Lösung                                                                                                                                          |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit-Test wartet bis zum Timeout in `whenStable()`                          | Eine Resource lädt und bekommt im Test keine Antwort                     | `detectChanges()` statt `whenStable()` ([Unit-Tests](tests.md#unit-tests))                                                                      |
+| E2E: „Executable doesn't exist at …“                                        | Browser von Playwright nicht installiert oder nach einem Update veraltet | `npx playwright install chromium firefox` ([E2E-Tests](tests.md#e2e-tests))                                                                     |
+| `npm run e2e:webkit` scheitert an nativen Paketen oder alten Abhängigkeiten | Die Podman-Volumes für `node_modules` und Cache passen nicht mehr        | Volumes löschen ([WebKit](tests.md#webkit))                                                                                                     |
+| `npm run e2e:typen` rot nach einer API-Änderung                             | Mock und Specs nutzen das alte Format                                    | Mock und Specs anpassen ([E2E-Tests](tests.md#e2e-tests)), vorher `npm run api:typen` ([API-Typen erzeugen](architektur.md#api-typen-erzeugen)) |
+| Barrierefreiheit rot (axe), z.&nbsp;B. `color-contrast`                     | Verstoß gegen WCAG 2.2 AA in einem Szenario                              | Beheben, Kontrast zuerst im Design System ([Barrierefreiheit](tests.md#barrierefreiheit))                                                       |
+| Lint: „Links ohne Ziel (…)“                                                 | Datei oder Überschrift umbenannt, Link nicht nachgezogen                 | Link anpassen ([Was `npm run lint` prüft](entwicklung.md#was-npm-run-lint-prüft))                                                               |
+| Lint: „Import-Zyklen unter src/app: …“                                      | Zwei Dateien importieren sich gegenseitig, auch über Umwege              | Reine Funktionen in eine eigene Datei, `import type` ([Was `npm run lint` prüft](entwicklung.md#was-npm-run-lint-prüft))                        |
+| „Der Build meldet Warnungen (siehe oben); sie zählen als Fehler.“           | Meist ein Budget in `angular.json` überschritten                         | Bundle verkleinern, z.&nbsp;B. lazy laden ([CI und Actions](entwicklung.md#ci-und-actions))                                                     |
+| Job `image` rot im Schritt Trivy                                            | Schwachstelle `HIGH` oder `CRITICAL` mit Fix im Image                    | [Schwachstellen im Image](#schwachstellen-im-image)                                                                                             |
+| CI rot, Ursache unklar                                                      |                                                                          | `npm run ci:fehler` ([Skripte für den Ablauf](entwicklung.md#skripte-für-den-ablauf))                                                           |
