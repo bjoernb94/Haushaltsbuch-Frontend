@@ -51,7 +51,7 @@ test.describe('Seite Verträge', () => {
     const zeilen = page.getByRole('region', { name: 'Vertragsliste' }).locator('app-vertrag-zeile');
     await expect(zeilen).toHaveCount(BEISPIEL_VERTRAEGE.length);
     for (const badge of [
-      'Kündbar bis 30.11.2026',
+      'Jetzt kündigen: bis 30.11.2026',
       'Monatlich kündbar',
       'Nicht kündbar',
       'Endet am 30.06.2027',

@@ -137,16 +137,18 @@
   font-weight: 800;
 }
 
-.ton-warnung {
+// Handlungsbedarf als kleine Zeile mit Symbol über dem ruhigen Wert, nie nur die Farbe (Baustein Kennzahl).
+.kachel-hinweis {
+  display: flex;
+  align-items: center;
+  gap: $abstand-1;
+  font-size: $schrift-klein;
+  font-weight: 700;
   color: var(--app-warnung-text);
-}
 
-.ton-erfolg {
-  color: var(--app-gruen-dunkel);
-}
-
-.ton-info {
-  color: var(--app-info-text);
+  svg {
+    flex: none;
+  }
 }
 
 .kachel-zusatz {

@@ -152,10 +152,13 @@ describe('VertragKachel', () => {
     uebersicht.mockReturnValue(of(UEBERSICHT));
     const { element } = await kachel();
     const fristen = element.querySelectorAll('.frist');
-    expect(text(fristen[0])).toBe('Kfz-Versicherung586,80 €/Jahr bis 30.11.2026');
-    expect(text(fristen[1])).toBe('Mobilfunk GmbH19,99 €/Monat bis 14.02.2027');
+    expect(text(fristen[0])).toBe('Kfz-Versicherung586,80 €/JahrJetzt kündigen: bis 30.11.2026');
+    expect(text(fristen[1])).toBe('Mobilfunk GmbH19,99 €/Monatbis 14.02.2027');
     expect(fristen[0].querySelector('.termin')?.getAttribute('data-ton')).toBe('warnung');
     expect(fristen[1].querySelector('.termin')?.getAttribute('data-ton')).toBe('neutral');
+    // Dringend auch ohne Farbe: Wort und Symbol (DS-01).
+    expect(fristen[0].querySelector('.termin svg')).not.toBeNull();
+    expect(fristen[1].querySelector('.termin svg')).toBeNull();
   });
 
   it('zeigt den Leerzustand ohne Fristen', async () => {

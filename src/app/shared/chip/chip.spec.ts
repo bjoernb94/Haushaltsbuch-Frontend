@@ -11,3 +11,17 @@ describe('Chip', () => {
     }
   });
 });
+
+describe('Chip mit Symbol', () => {
+  it('zeigt das Warnsymbol nur, wenn es gesetzt ist, und versteckt es vor Screenreadern', async () => {
+    const fixture = TestBed.createComponent(Chip);
+    fixture.componentRef.setInput('ton', 'warnung');
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('svg')).toBeNull();
+
+    fixture.componentRef.setInput('symbol', 'warnung');
+    await fixture.whenStable();
+    expect(element.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+  });
+});

@@ -24,7 +24,7 @@ describe('Vertragstexte', () => {
   describe('kuendigungAnzeige', () => {
     const TERMIN = { kuendigenBis: '2026-11-30', zum: '2026-12-31' };
 
-    it('hebt dringende Kündigungstermine hervor', () => {
+    it('hebt dringende Kündigungstermine mit Wort und Symbol hervor, nicht nur über die Farbe', () => {
       expect(
         kuendigungAnzeige({
           ...LEER,
@@ -34,19 +34,21 @@ describe('Vertragstexte', () => {
           dringend: true,
         }),
       ).toEqual({
-        text: 'Kündbar bis 30.11.2026',
+        text: 'Jetzt kündigen: bis 30.11.2026',
         zusatz: 'Vertrag endet zum 31.12.2026',
         ton: 'warnung',
+        symbol: 'warnung',
       });
     });
 
-    it('zeigt nicht dringende Kündigungstermine grün', () => {
+    it('zeigt nicht dringende Kündigungstermine neutral, nie grün', () => {
       expect(
         kuendigungAnzeige({ ...LEER, ...TERMIN, art: 'KUENDIGEN_BIS', fristMonate: 3 }),
       ).toEqual({
         text: 'Kündbar bis 30.11.2026',
         zusatz: 'Vertrag endet zum 31.12.2026',
-        ton: 'erfolg',
+        ton: 'neutral',
+        symbol: null,
       });
     });
 
@@ -56,7 +58,8 @@ describe('Vertragstexte', () => {
       ).toEqual({
         text: 'Monatlich kündbar',
         zusatz: 'Kündbar zum 31.12.2026',
-        ton: 'erfolg',
+        ton: 'neutral',
+        symbol: null,
       });
     });
 
@@ -65,6 +68,7 @@ describe('Vertragstexte', () => {
         text: 'Endet am 31.03.2027',
         zusatz: 'Verlängert sich nicht',
         ton: 'neutral',
+        symbol: null,
       });
     });
 
@@ -73,6 +77,7 @@ describe('Vertragstexte', () => {
         text: 'Kein Termin bekannt',
         zusatz: '',
         ton: 'neutral',
+        symbol: null,
       });
     });
 
@@ -81,6 +86,7 @@ describe('Vertragstexte', () => {
         text: 'Nicht kündbar',
         zusatz: 'Pflichtbeitrag',
         ton: 'neutral',
+        symbol: null,
       });
     });
 
@@ -88,12 +94,18 @@ describe('Vertragstexte', () => {
       expect(kuendigungAnzeige({ ...LEER, art: 'GEKUENDIGT', zum: '2026-12-31' })).toEqual({
         text: 'Gekündigt zum 31.12.2026',
         zusatz: '',
-        ton: 'info',
+        ton: 'neutral',
+        symbol: null,
       });
     });
 
     it('zeigt beendete Verträge', () => {
-      expect(kuendigungAnzeige(LEER)).toEqual({ text: 'Beendet', zusatz: '', ton: 'neutral' });
+      expect(kuendigungAnzeige(LEER)).toEqual({
+        text: 'Beendet',
+        zusatz: '',
+        ton: 'neutral',
+        symbol: null,
+      });
     });
   });
 
@@ -188,7 +200,7 @@ describe('Vertragstexte', () => {
     const zeile = (mehr: Partial<VertragAntwort['berechnet']>) =>
       laufzeitZeile({ beginn: '2023-04-01', berechnet: berechnet(mehr) } as VertragAntwort);
 
-    it('Badge bei WIEDER_AB im Info-Ton', () => {
+    it('Badge bei WIEDER_AB neutral', () => {
       expect(
         kuendigungAnzeige({
           art: 'WIEDER_AB',
@@ -200,7 +212,8 @@ describe('Vertragstexte', () => {
       ).toEqual({
         text: 'Wieder ab 01.01.2027',
         zusatz: 'Gekündigt, wird wieder aufgenommen',
-        ton: 'info',
+        ton: 'neutral',
+        symbol: null,
       });
     });
 

@@ -4,15 +4,17 @@ import { RouterLink } from '@angular/router';
 import { problemCode } from '../../../core/fehler/problem';
 import { Chip } from '../../../shared/chip/chip';
 import { BetragPipe } from '../../../shared/format/betrag.pipe';
-import { DatumPipe } from '../../../shared/format/datum.pipe';
+import { datumText } from '../../../shared/format/datum.pipe';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { InfoKnopf } from '../../../shared/info-knopf/info-knopf';
 import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import {
+  fristChip,
   INFO_NUR_ANTEIL,
   INFO_OHNE_NICHT_BEGONNENE,
   INFO_RUNDUNG,
   infoUmrechnung,
+  jetztKuendigenText,
   vertragName,
   ZAHLWEISE_EINHEIT,
 } from '../vertrag-texte';
@@ -22,7 +24,7 @@ import { Kachel } from '../../../shared/kachel/kachel';
 /** Kachel „Vertragsübersicht“ mit Kennzahlen und nächsten Fristen; lädt beim Öffnen der Seite. */
 @Component({
   selector: 'app-vertrag-kachel',
-  imports: [RouterLink, Kachel, Chip, HinweisBox, BetragPipe, DatumPipe, InfoKnopf],
+  imports: [RouterLink, Kachel, Chip, HinweisBox, BetragPipe, InfoKnopf],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertrag-kachel.html',
   styleUrl: './vertrag-kachel.scss',
@@ -54,6 +56,11 @@ export class VertragKachel {
       ...frist,
       name: vertragName(frist),
       einheit: ZAHLWEISE_EINHEIT[frist.zahlweise],
+      // Wie in Liste und Details (DS-01); nicht dringend kurz „bis …“, damit es schmal in die Zeile passt.
+      termin: frist.dringend
+        ? jetztKuendigenText(frist.kuendigenBis)
+        : `bis ${datumText(frist.kuendigenBis)}`,
+      ...fristChip(frist.dringend),
     })),
   );
 
