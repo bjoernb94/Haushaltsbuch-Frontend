@@ -32,6 +32,11 @@ export interface Aktionen {
   neu?: Hauptaktion;
   /** Die Seite bringt bis 900 px eine eigene Leiste mit; Kopf und Tab-Leiste entfallen dann. */
   eigeneLeiste?: boolean;
+  /**
+   * Ab 901 px steht der Inhalt in einer schmalen Spalte (768 px, mittig) wie in den Einstellungen;
+   * Titel, Pfad und Hauptaktion richten sich daran aus statt an der vollen Breite.
+   */
+  schmal?: boolean;
 }
 
 /**

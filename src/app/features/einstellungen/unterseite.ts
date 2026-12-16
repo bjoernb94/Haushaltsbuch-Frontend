@@ -13,8 +13,8 @@ const INTERN = 'intern';
 export const UNTERSEITE_STATE = { [INTERN]: true };
 
 /**
- * Meldet Titel, Pfad „Einstellungen ›“ (ab 901 px) und „Zurück“ (bis 900 px) einer Unterseite der
- * Kopfzeile (Injection-Kontext). Beide führen immer zu den Einstellungen, von dort geöffnet im Verlauf
+ * Meldet Titel, Pfad „Einstellungen ›“ (ab 901 px), „Zurück“ (bis 900 px) und die schmale Spalte einer
+ * Unterseite der Kopfzeile (Injection-Kontext). Beide führen immer zu den Einstellungen, von dort geöffnet im Verlauf
  * zurück, damit deren „Zurück“ weiter zur ursprünglichen Herkunft führt.
  */
 export function zurueckZuEinstellungen(titel: string): Seitenaktion {
@@ -29,6 +29,7 @@ export function zurueckZuEinstellungen(titel: string): Seitenaktion {
     titel,
     pfad: { ...zurueck, label: null, text: 'Einstellungen' },
     zurueck,
+    schmal: true,
   }));
   return zurueck;
 }

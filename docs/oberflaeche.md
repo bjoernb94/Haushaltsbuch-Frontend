@@ -145,7 +145,9 @@ alle anderen Maße stehen im Canvas.
   unten „Einstellungen“ und dem Copyright. Daneben steht eine mitlaufende, durchscheinende Kopfzeile (der
   Weichzeichner auf eigener Ebene, damit Menüs nicht darin gefangen sind): der Seitentitel (die `h1`), optional mit
   Pfad davor („Einstellungen ›“), und die Hauptaktion als kleiner Primärknopf stehen bündig mit dem Inhalt. Der
-  Inhalt ist in der Breite begrenzt und steht mittig neben der Seitenleiste (`raender.neben-seitenleiste`). Glocke
+  Inhalt ist in der Breite begrenzt und steht mittig neben der Seitenleiste (`raender.neben-seitenleiste`). Steht
+  er in einer schmaleren Spalte (Einstellungen und ihre Unterseiten), meldet die Seite `schmal`, und Titel, Pfad und
+  Hauptaktion richten sich an dieser Spalte aus statt an der vollen Breite. Glocke
   (`shared/glocke`) und Nutzermenü (`shared/nutzermenue`, eine Instanz) stehen am rechten Fensterrand; wo der
   Seitenteil davor endet, misst `kopfAusrichten()`. Einen Trennstrich gibt es nur, wenn die Hauptaktion direkt
   neben der Glocke steht. Die Fußzeile der Shell zeigt nur Impressum und Datenschutz, mittig unter der

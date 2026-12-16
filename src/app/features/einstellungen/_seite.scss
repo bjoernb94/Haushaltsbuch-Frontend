@@ -1,5 +1,6 @@
 // Gemeinsamer Aufbau der Einstellungen und ihrer Unterseiten: der Inhalt schmal und mittig, Abschnitte
-// mit kleiner Überschrift über einer Karte.
+// mit kleiner Überschrift über einer Karte. Die Kopfzeile richtet sich an derselben Breite aus (Seitenaktion
+// schmal, shared/kopfzeile).
 @use 'masse' as *;
 
 :host {

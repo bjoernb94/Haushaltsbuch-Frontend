@@ -220,6 +220,7 @@ describe('EinstellungenSeite', () => {
     expect(element.querySelector('a.zurueck')).toBeNull();
     const aktionen = TestBed.inject(Seitenaktionen).aktionen();
     expect(aktionen.titel).toBe('Einstellungen');
+    expect(aktionen.schmal).toBe(true);
     expect(TestBed.inject(Router).serializeUrl(aktionen.zurueck!.ziel as UrlTree)).toBe(ziel);
     expect(aktionen.zurueck?.label).toBe(label);
   });

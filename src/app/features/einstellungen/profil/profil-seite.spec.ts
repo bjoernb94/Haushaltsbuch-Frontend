@@ -73,6 +73,7 @@ describe('ProfilSeite', () => {
       titel: 'Profil',
       pfad: { ...zurueck, label: null },
       zurueck,
+      schmal: true,
     });
   });
 

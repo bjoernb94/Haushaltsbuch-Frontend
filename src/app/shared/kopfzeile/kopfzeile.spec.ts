@@ -74,6 +74,15 @@ describe('Kopfzeile', () => {
     expect(back).toHaveBeenCalledOnce();
   });
 
+  it('richtet den Titel auf schmalen Seiten an der schmalen Spalte aus', async () => {
+    const breit = await kopfzeile({ titel: 'Verträge' }, 'app');
+    expect(breit.element.style.getPropertyValue('--kopf-halbe-breite')).toBe('576px');
+    breit.fixture.destroy();
+
+    const { element } = await kopfzeile({ titel: 'Einstellungen', schmal: true }, 'app');
+    expect(element.style.getPropertyValue('--kopf-halbe-breite')).toBe('384px');
+  });
+
   it('zeigt auf Impressum und Datenschutz keinen Titel', async () => {
     const { element } = await kopfzeile({ titel: 'Impressum' });
     expect(element.querySelector('h1')).toBeNull();
@@ -202,6 +211,17 @@ describe('Kopfzeile', () => {
     it('endet ohne Session am Inhaltsrand', () => {
       expect(kopfAusrichten(1688, null)).toEqual({ luecke: 244, getrennt: true });
       expect(kopfAusrichten(1000, null)).toEqual({ luecke: 0, getrennt: true });
+    });
+
+    it('richtet sich auf schmalen Seiten an der Spalte von 768 px aus', () => {
+      // 1688 px Spalte, Inhalt 768 px: Rand 460 px statt 268 px.
+      expect(kopfAusrichten(1688, 178, 384)).toEqual({
+        luecke: 460 - 24 - 178 - 8,
+        getrennt: true,
+      });
+      expect(kopfAusrichten(1688, null, 384)).toEqual({ luecke: 436, getrennt: true });
+      // 1000 px: Die Spalte füllt die Breite nicht, Rand 116 px; für Glocke und Menü reicht es nicht.
+      expect(kopfAusrichten(1000, 178, 384)).toEqual({ luecke: 0, getrennt: false });
     });
   });
 });
