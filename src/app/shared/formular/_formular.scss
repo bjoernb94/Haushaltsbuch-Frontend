@@ -172,7 +172,7 @@
         }
 
         &:hover {
-          background: var(--app-seitenleiste-hover);
+          background: var(--app-hover);
         }
 
         &:focus-visible {
@@ -181,7 +181,7 @@
         }
 
         &:checked {
-          background: var(--app-seitenleiste-aktiv);
+          background: var(--app-aktiv);
           color: var(--app-gruen);
           font-weight: 700;
         }
@@ -370,7 +370,7 @@
     color: var(--app-text);
 
     &:hover:not(:disabled) {
-      background: var(--app-seitenleiste-hover);
+      background: var(--app-hover);
     }
   }
 }

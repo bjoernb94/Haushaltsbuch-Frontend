@@ -20,7 +20,7 @@
     max-height: 92vh;
     min-height: min(600px, 92vh);
     overflow: hidden;
-    border-radius: $radius-karte;
+    border-radius: $radius-gross;
     box-shadow: 0 24px 64px var(--app-schatten-sheet);
     animation: einblenden 0.22s ease-out;
   }

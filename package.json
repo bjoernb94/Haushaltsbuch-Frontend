@@ -8,7 +8,7 @@
     "build:pruefen": "scripts/build-pruefen.sh",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "lint": "node scripts/zyklen-pruefen.mjs && node scripts/diagramm-erzeugen.mjs && node scripts/actions-pruefen.mjs && node scripts/links-pruefen.mjs && node scripts/bezeichner-pruefen.mjs && ng lint",
+    "lint": "node scripts/zyklen-pruefen.mjs && node scripts/diagramm-erzeugen.mjs && node scripts/actions-pruefen.mjs && node scripts/links-pruefen.mjs && node scripts/bezeichner-pruefen.mjs && node scripts/tokens-pruefen.mjs && ng lint",
     "doku:diagramm": "node scripts/diagramm-erzeugen.mjs --schreiben",
     "test:ci": "ng test --configuration ci",
     "e2e": "playwright test",

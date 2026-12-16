@@ -30,7 +30,7 @@ npm start              # dev server on :4200, proxies the same paths as nginx to
 npm run build          # production build (budgets: initial 500 kB warning)
 npm run build:pruefen  # production build as in CI and npm run pruefen: any WARNING (e.g. a budget) fails it
 npm run lint           # import cycles, dependency diagram, GitHub Actions pinned by SHA, Markdown links (incl. to
-                       # the backend repo if checked out), names in backticks in docs, then ESLint (angular-eslint
+                       # the backend repo if checked out), names in backticks in docs, known --app-* variables, then ESLint (angular-eslint
                        # template + a11y rules, layer imports, max-lines, typed no-floating/misused-promises)
 npm run doku:diagramm  # regenerate the folder dependency diagram in docs/architektur.md (lint fails if stale)
 npm run format:check   # Prettier; npm run format to fix (ng add/generate may reformat angular.json)

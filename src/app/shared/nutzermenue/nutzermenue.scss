@@ -26,7 +26,7 @@ $handy: 640px;
   cursor: pointer;
 
   &:hover {
-    background: var(--app-seitenleiste-hover);
+    background: var(--app-hover);
   }
 
   &:focus-visible {
@@ -183,7 +183,7 @@ $handy: 640px;
   }
 
   &:hover {
-    background: var(--app-seitenleiste-hover);
+    background: var(--app-hover);
     color: var(--app-text);
   }
 
@@ -193,7 +193,7 @@ $handy: 640px;
   }
 
   &[aria-current='page'] {
-    background: var(--app-seitenleiste-aktiv);
+    background: var(--app-aktiv);
     color: var(--app-gruen);
     font-weight: 800;
 

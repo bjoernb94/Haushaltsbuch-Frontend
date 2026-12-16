@@ -77,7 +77,7 @@
 .navlink {
   &:hover {
     color: var(--app-text);
-    background: var(--app-seitenleiste-hover);
+    background: var(--app-hover);
   }
 
   &:focus-visible {
@@ -86,7 +86,7 @@
   }
 
   &[aria-current='page'] {
-    background: var(--app-seitenleiste-aktiv);
+    background: var(--app-aktiv);
     color: var(--app-gruen);
     font-weight: 800;
 
@@ -288,7 +288,7 @@
     }
 
     .navlink[aria-current='page'] {
-      background: var(--app-seitenleiste-aktiv);
+      background: var(--app-aktiv);
     }
 
     .lang {

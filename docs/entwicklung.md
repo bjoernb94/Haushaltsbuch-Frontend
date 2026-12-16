@@ -105,6 +105,10 @@ Außer den Regeln von ESLint und angular-eslint (samt Template- und Barrierefrei
   (`scripts/bezeichner-pruefen.mjs`): ein Pfad (mit `/` oder Dateiendung) als Datei oder Ordner, auch ohne Endung
   oder als SCSS-Partial; ein Bezeichner (`camelCase`, `PascalCase`, `KONSTANTE`, `name()`) als Wort im Code. Befehle,
   Werte und Feldnamen prüft es nicht. Beispiele und Begriffe des Backends stehen mit Grund in `AUSNAHMEN` im Skript.
+- Jede CSS-Variable `--app-…`, die der Code mit `var()` nutzt, gibt es: deklariert in `src/` oder im TypeScript
+  gesetzt (`scripts/tokens-pruefen.mjs`, läuft vor `ng lint`). Ein unbekannter Name ist für den Browser kein Fehler,
+  die Farbe fiele nach dem Umbenennen eines Tokens still weg. Ob die Farben zum Design System passen, prüft
+  `npm run design:pruefen`.
 - Das Diagramm [Abhängigkeiten der Ordner](architektur.md#abhängigkeiten-der-ordner) passt zu den Importen
   (`scripts/diagramm-erzeugen.mjs`, gleicher Importgraph wie die Zyklenprüfung in `scripts/importgraph.mjs`). Nach
   einer neuen Abhängigkeit oder einem neuen Fachmodul `npm run doku:diagramm` ausführen und das Ergebnis einchecken.
@@ -120,7 +124,8 @@ Bausteinen), der Code folgt daraus (ADR 0020). Die Farb-Tokens `--app-*` in `src
 des [Design Systems „Haushaltsbuch“](https://claude.ai/artifact/1mDWVeKNzU1Mp3Co6TFD7H), mit denselben Namen; eine
 neue Farbe oder ein neuer Baustein kommt zuerst dorthin. Logo, App-Icons und Symbole liegen in den Assets des Design
 Systems (Symbole: 24er-Raster, Strich 2, unter 16&nbsp;px 2,5). `--app-trenner` rahmt einen Bereich,
-`--app-trenner-innen` trennt darin.
+`--app-trenner-innen` trennt darin. Tokens heißen nach ihrer Rolle, nicht nach dem Ort ihres ersten Einsatzes
+(Regel im README des Design Systems); umbenannt wird in Design System, Canvas und Code in einem Schritt, ohne Aliase.
 
 Anwendung und Canvas bleiben immer gleich: Muss der Code abweichen (Texte, Bedingungen, Layout), wird das Artboard
 in derselben Änderung angepasst; ein Vermerk am Issue allein reicht nicht. Die Doku beschreibt Regeln und Gründe;
