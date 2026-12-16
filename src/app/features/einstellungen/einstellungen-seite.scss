@@ -56,12 +56,21 @@
     flex: none;
   }
 
+  // Wie jeder Zustand (Design System, Zustände): Symbol in app-erfolg bzw. app-fehler, Text eine Stufe dunkler.
   &.ok {
-    color: var(--app-erfolg);
+    color: var(--app-gruen-dunkel);
+
+    svg {
+      color: var(--app-erfolg);
+    }
   }
 
   &.fehlt {
     color: var(--app-fehler-text);
+
+    svg {
+      color: var(--app-fehler);
+    }
   }
 }
 

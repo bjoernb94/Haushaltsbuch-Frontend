@@ -16,7 +16,7 @@
   box-sizing: border-box;
   padding: $abstand-12 $abstand-12 $abstand-4;
   background: var(--app-gruen);
-  color: var(--app-grund);
+  color: var(--app-auf-gruen-text);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -55,7 +55,7 @@
     margin: 0;
     font-size: $schrift-abschnitt;
     line-height: 1.6;
-    color: var(--app-kopfzeile-rand);
+    color: var(--app-auf-gruen-gedaempft);
   }
 }
 
@@ -63,7 +63,7 @@
   margin: 0;
   font-size: $schrift-klein;
   line-height: 16px;
-  color: var(--app-kopfzeile-text-gedaempft);
+  color: var(--app-auf-gruen-gedaempft);
   text-align: center;
 }
 

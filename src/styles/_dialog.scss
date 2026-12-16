@@ -38,7 +38,7 @@
       width: auto;
       max-width: none;
       margin: auto $abstand-2 calc(#{$abstand-2} + env(safe-area-inset-bottom));
-      border-radius: $radius-karte;
+      border-radius: $radius-gross;
       text-align: center;
       animation: dialog-blatt 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
