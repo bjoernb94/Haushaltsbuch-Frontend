@@ -48,7 +48,7 @@ export function registrierungFeld(pfad: string): Feld | undefined {
 const PFLICHT_TEXT: Readonly<Record<Feld, string>> = {
   email: 'Bitte gib deine E-Mail-Adresse ein.',
   passwort: 'Bitte gib ein Passwort ein.',
-  name: 'Bitte gib deinen Namen ein.',
+  name: 'Bitte gib deinen Nachnamen ein.',
   vorname: 'Bitte gib deinen Vornamen ein.',
 };
 

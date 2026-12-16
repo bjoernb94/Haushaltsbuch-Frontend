@@ -270,7 +270,7 @@ test('nach der Registrierung ohne automatische Anmeldung: Toast auf dem Login', 
   await page.route('/api/nutzer/ich', (route) => problem(route, 401, 'NICHT_ANGEMELDET'));
   await page.getByLabel('E-Mail-Adresse').fill('neu@beispiel.de');
   await page.getByLabel('Passwort', { exact: true }).fill('Geheim12!');
-  await page.getByLabel('Name', { exact: true }).fill('Muster');
+  await page.getByLabel('Nachname', { exact: true }).fill('Muster');
   await page.getByLabel('Vorname').fill('Max');
   await page.getByRole('button', { name: 'Konto erstellen' }).click();
   await expect(page).toHaveURL(/\/login$/);

@@ -35,7 +35,7 @@ test('zeigt Name und E-Mail, der Pfad führt zu den Einstellungen, die ihre Herk
   await expect(page).toHaveTitle('Profil – Haushaltsbuch');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Profil');
   const angaben = page.getByRole('region', { name: 'Persönliche Angaben' });
-  await expect(angaben.getByRole('term')).toHaveText(['Vorname', 'Name', 'E-Mail-Adresse']);
+  await expect(angaben.getByRole('term')).toHaveText(['Vorname', 'Nachname', 'E-Mail-Adresse']);
   await expect(angaben.getByRole('definition')).toHaveText([MAX.vorname, MAX.name, MAX.email]);
   await expect(page.getByRole('link', { name: 'Zurück zu Einstellungen' })).toBeHidden();
 
