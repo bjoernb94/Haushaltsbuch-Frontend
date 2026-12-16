@@ -288,12 +288,12 @@ describe('Vertrag wieder aufnehmen', () => {
       expect(text(zeile('gek').querySelector('.kosten'))).toContain('Seit 10.09.2024');
     });
 
-    it('unterbrochen: Zeile, Badge im Info-Ton und gedämpft wie beendete', async () => {
+    it('unterbrochen: Zeile, Badge neutral und gedämpft wie beendete', async () => {
       const { zeile } = await seite('/vertraege');
       const z = zeile('pause');
       expect(text(z.querySelector('.kosten'))).toContain('Gekündigt, wieder ab 01.01.2027');
       expect(text(z.querySelector('.kuendigung app-chip'))).toBe('Wieder ab 01.01.2027');
-      expect(z.querySelector('.kuendigung app-chip')!.getAttribute('data-ton')).toBe('info');
+      expect(z.querySelector('.kuendigung app-chip')!.getAttribute('data-ton')).toBe('neutral');
       expect(text(z.querySelector('.zusatz'))).toBe('Gekündigt, wird wieder aufgenommen');
       expect(z.classList).toContain('beendet');
       expect(zeile('musik').classList).not.toContain('beendet');

@@ -31,9 +31,9 @@
               <b>{{ frist.name }}</b>
               <span class="betrag">{{ frist.betrag | betrag }}/{{ frist.einheit }}</span>
             </span>
-            <app-chip class="termin" [ton]="frist.dringend ? 'warnung' : 'neutral'">
-              bis {{ frist.kuendigenBis | datum }}
-            </app-chip>
+            <app-chip class="termin" [ton]="frist.ton" [symbol]="frist.symbol">{{
+              frist.termin
+            }}</app-chip>
           </div>
         } @empty {
           <p class="keine">Gerade steht keine Kündigungsfrist an.</p>

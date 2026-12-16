@@ -32,6 +32,7 @@ import {
   fristDauerText,
   INFO_RUNDUNG_DETAILS,
   kategorieText,
+  JETZT_KUENDIGEN,
   kuendigungAnzeige,
   kuendigungText,
   PREISAENDERUNG_ART_TEXT,
@@ -97,6 +98,18 @@ interface Eintrag {
 }
 
 /**
+ * Kennzahl über den Tabs. {@code hinweis}: Handlungsbedarf (dringende Frist, Preisänderung) als kleine Zeile mit
+ * Symbol in Warnfarbe über dem Wert, der selbst ruhig bleibt; nie nur über die Farbe (Baustein Kennzahl, DS-01).
+ */
+interface DetailKachel {
+  label: string;
+  hinweis?: string;
+  wert: string;
+  zusatz: string;
+  info: string[];
+}
+
+/**
  * Details eines Vertrags (Route {@code :id}, Tab in {@code ?tab=}): am Desktop ein Panel neben der
  * Liste, bis 900 px Vollbild über der Liste. Die Daten kommen aus der Liste der {@link VertraegeSeite};
  * Bearbeiten und Wieder aufnehmen öffnen sich als Kind-Route darüber.
@@ -150,7 +163,7 @@ export class VertragDetails {
     return v?.berechnet.wiederaufnahme ? endeText(v.berechnet) : null;
   });
 
-  protected readonly kacheln = computed(() => {
+  protected readonly kacheln = computed<DetailKachel[]>(() => {
     const v = this.vertrag();
     if (!v) {
       return [];
@@ -165,27 +178,30 @@ export class VertragDetails {
           eigenerAnteil && v.anteilProzent !== null
             ? `Dein Anteil ${geldText(eigenerAnteil.kostenProMonat, v.waehrung, this.locale)} (${prozentText(v.anteilProzent, this.locale)} %)`
             : '',
-        ton: '',
         // „Pro Monat“ steht in jedem Tab; der Satz gilt auch für den Tab Kosten.
         info: [INFO_RUNDUNG_DETAILS],
       },
-      { label: 'Laufzeit', ...laufzeitKachel(v), ton: '', info: [] },
-      {
-        label: 'Kündigung',
-        wert: anzeige.text,
-        zusatz: anzeige.zusatz,
-        ton: anzeige.ton,
-        info: [],
-      },
+      { label: 'Laufzeit', ...laufzeitKachel(v), info: [] },
+      // Dringend wie in Liste und Startseite: Warnung, Symbol und „Jetzt kündigen“, hier als Hinweis (DS-01).
+      anzeige.symbol === 'warnung'
+        ? {
+            label: 'Kündigung',
+            hinweis: JETZT_KUENDIGEN,
+            wert: `bis ${datumText(kuendigung.kuendigenBis)}`,
+            zusatz: anzeige.zusatz,
+            info: [],
+          }
+        : { label: 'Kündigung', wert: anzeige.text, zusatz: anzeige.zusatz, info: [] },
       naechstePreisaenderung
         ? {
             label: 'Nächste Preisänderung',
+            // Richtung wie „Preis ↑ ab …“ in der Liste: vergleicht nur die beiden Beträge des Backends.
+            hinweis: naechstePreisaenderung.betrag < v.betrag ? 'Preis sinkt' : 'Preis steigt',
             wert: `ab ${datumText(naechstePreisaenderung.ab)}`,
             zusatz: `${geldText(naechstePreisaenderung.betrag, v.waehrung, this.locale)} · ${PREISAENDERUNG_ART_TEXT[naechstePreisaenderung.art]}`,
-            ton: 'warnung',
             info: [],
           }
-        : { label: 'Nächste Preisänderung', wert: 'Keine bekannt', zusatz: '', ton: '', info: [] },
+        : { label: 'Nächste Preisänderung', wert: 'Keine bekannt', zusatz: '', info: [] },
     ];
   });
 

@@ -200,6 +200,14 @@ Vertrag (`/vertraege/neu`) ist eine eigene Seite.
 Beträge eines Vertrags stehen in seiner `waehrung`; Summen der Übersicht in der Währung des Haushalts, mit den
 Hinweisen zur Umrechnung ([Geld](entwicklung.md#geld)).
 
+Eine Kündigungsfrist hat in Liste, Details und auf der Startseite denselben Ton, dasselbe Symbol und dasselbe Wort
+(`fristChip()` in `vertrag-texte.ts`, Regel im Design System, Bausteine Chips und Kennzahl): in Liste und Startseite
+als Chip, in den Details als Kennzahl: Der Wert nennt ruhig das Datum („bis 30.11.2026“), darüber steht klein
+„Jetzt kündigen“ mit Symbol in Warnfarbe. Die nächste Preisänderung zeigt dort ebenso „Preis steigt“ bzw. „Preis
+sinkt“. Ob eine Frist drängt, sagt nie die Farbe allein (WCAG 1.4.1): Dringend ist Warnung mit Symbol und „Jetzt
+kündigen“, alles andere neutral. Erfolg nie, denn Grün liest sich
+als „alles gut“, eine Frist ist aber eine Aufgabe. Was dringend ist, entscheidet das Backend (`dringend`, ADR 0010).
+
 ## Einstellungen
 
 Die Einstellungen (`/einstellungen`, über Seitenleiste und Nutzermenü) führen schmal mit „Zurück“ zur Herkunft,

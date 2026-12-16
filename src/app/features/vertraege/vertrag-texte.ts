@@ -18,7 +18,7 @@ import {
   Zahlungsweg,
   Zahlweise,
 } from '../../core/api/api';
-import { ChipTon } from '../../shared/chip/chip';
+import { ChipSymbol, ChipTon } from '../../shared/chip/chip';
 import { geldText } from '../../shared/format/betrag.pipe';
 import { datumText } from '../../shared/format/datum.pipe';
 
@@ -96,7 +96,26 @@ interface KuendigungAnzeige {
   /** Zusatztext unter dem Badge, leer wenn es keinen gibt. */
   zusatz: string;
   ton: ChipTon;
+  symbol: ChipSymbol | null;
 }
+
+/**
+ * Chip einer Kündigungsfrist (Baustein Chips, DS-01): dringend Warnung mit Symbol, sonst Neutral; Erfolg nie, denn
+ * eine Frist ist eine Aufgabe. {@code dringend} setzt das Backend (ADR 0010). Gilt für Liste, Details und Startseite.
+ */
+export function fristChip(dringend: boolean): Pick<KuendigungAnzeige, 'ton' | 'symbol'> {
+  return dringend ? { ton: 'warnung', symbol: 'warnung' } : { ton: 'neutral', symbol: null };
+}
+
+/** Hinweis einer dringenden Frist; in den Details als kleine Zeile über „bis …“. */
+export const JETZT_KUENDIGEN = 'Jetzt kündigen';
+
+/** Text einer dringenden Frist, damit sie auch ohne Farbe auffällt: „Jetzt kündigen: bis 30.11.2026“. */
+export function jetztKuendigenText(kuendigenBis: string | null): string {
+  return `${JETZT_KUENDIGEN}: bis ${datumText(kuendigenBis)}`;
+}
+
+const NEUTRAL = { ton: 'neutral', symbol: null } as const;
 
 /** Dauer der hinterlegten Frist für die Details, {@code null} ohne Angabe. */
 export function fristDauerText(fristMonate: number | null): string | null {
@@ -114,34 +133,36 @@ export function fristDauerText(fristMonate: number | null): string | null {
 
 const KUENDIGUNG_ANZEIGE: Record<Kuendigungsart, (k: Kuendigung) => KuendigungAnzeige> = {
   KUENDIGEN_BIS: (k) => ({
-    text: `Kündbar bis ${datumText(k.kuendigenBis)}`,
+    text: k.dringend
+      ? jetztKuendigenText(k.kuendigenBis)
+      : `Kündbar bis ${datumText(k.kuendigenBis)}`,
     zusatz: `Vertrag endet zum ${datumText(k.zum)}`,
-    ton: k.dringend ? 'warnung' : 'erfolg',
+    ...fristChip(k.dringend),
   }),
   MONATLICH_KUENDBAR: (k) => ({
     text: 'Monatlich kündbar',
     zusatz: `Kündbar zum ${datumText(k.zum)}`,
-    ton: 'erfolg',
+    ...NEUTRAL,
   }),
   ENDET: (k) => ({
     text: `Endet am ${datumText(k.zum)}`,
     zusatz: 'Verlängert sich nicht',
-    ton: 'neutral',
+    ...NEUTRAL,
   }),
-  KEINE_LAUFZEIT: () => ({ text: 'Kein Termin bekannt', zusatz: '', ton: 'neutral' }),
-  NICHT_KUENDBAR: () => ({ text: 'Nicht kündbar', zusatz: 'Pflichtbeitrag', ton: 'neutral' }),
+  KEINE_LAUFZEIT: () => ({ text: 'Kein Termin bekannt', zusatz: '', ...NEUTRAL }),
+  NICHT_KUENDBAR: () => ({ text: 'Nicht kündbar', zusatz: 'Pflichtbeitrag', ...NEUTRAL }),
   GEKUENDIGT: (k) => ({
     text: `Gekündigt zum ${datumText(k.zum)}`,
     zusatz: '',
-    ton: 'info',
+    ...NEUTRAL,
   }),
   WIEDER_AB: (k) => ({
     text: `Wieder ab ${datumText(k.zum)}`,
     zusatz: 'Gekündigt, wird wieder aufgenommen',
-    ton: 'info',
+    ...NEUTRAL,
   }),
-  BEENDET: () => ({ text: 'Beendet', zusatz: '', ton: 'neutral' }),
-  STORNIERT: () => ({ text: 'Storniert', zusatz: '', ton: 'neutral' }),
+  BEENDET: () => ({ text: 'Beendet', zusatz: '', ...NEUTRAL }),
+  STORNIERT: () => ({ text: 'Storniert', zusatz: '', ...NEUTRAL }),
 };
 
 /** Badge aus {@code berechnet.kuendigung}; Termine und Art kommen vom Backend (ADR 0010). */

@@ -96,7 +96,7 @@ export const SZENARIEN: Record<string, Szenario> = {
       await page.getByText('Bitte wähle, wie sich der Vertrag verlängert.').waitFor();
     },
   },
-  start: { beschreibung: 'Startseite mit Kacheln', pfad: '/start' },
+  start: { beschreibung: 'Startseite mit Kacheln', pfad: '/start', ganzeSeite: true },
   'start-ausgeschaltet': {
     beschreibung:
       'Startseite, nur Portfolio eingeschaltet: Verträge aus, „Demnächst“-Bereiche bleiben',

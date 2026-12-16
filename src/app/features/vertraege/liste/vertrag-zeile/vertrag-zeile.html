@@ -28,7 +28,9 @@
   </div>
   <div class="kuendigung">
     <span class="sr-only">Kündigung</span>
-    <app-chip [ton]="kuendigung().ton">{{ kuendigung().text }}</app-chip>
+    <app-chip [ton]="kuendigung().ton" [symbol]="kuendigung().symbol">{{
+      kuendigung().text
+    }}</app-chip>
     @if (kuendigung().zusatz; as zusatz) {
       <span class="zusatz">{{ zusatz }}</span>
     }

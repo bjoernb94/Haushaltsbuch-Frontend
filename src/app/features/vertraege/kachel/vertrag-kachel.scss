@@ -51,6 +51,8 @@ a[kachelLink] {
 
 .frist {
   display: flex;
+  // Schmal rückt der Chip unter den Namen, statt ihn zu quetschen.
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: $abstand-2 $abstand-3;
@@ -81,6 +83,8 @@ a[kachelLink] {
 
 .termin {
   flex: none;
+  // Auch umgebrochen rechts, damit die Termine eine Spalte bilden.
+  margin-left: auto;
 }
 
 .keine {

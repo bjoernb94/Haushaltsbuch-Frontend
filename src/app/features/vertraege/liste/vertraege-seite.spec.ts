@@ -464,8 +464,11 @@ describe('VertraegeSeite', () => {
       expect(text(zeile.querySelector('.betrag'))).toBe('586,80 €');
       expect(text(zeile.querySelectorAll('.klein')[0])).toBe('jährlich · 48,90 €/Monat');
       expect(text(zeile.querySelectorAll('.klein')[1])).toBe('Seit 01.01.2023');
-      expect(text(zeile.querySelector('.kuendigung app-chip'))).toBe('Kündbar bis 30.11.2026');
+      expect(text(zeile.querySelector('.kuendigung app-chip'))).toBe(
+        'Jetzt kündigen: bis 30.11.2026',
+      );
       expect(zeile.querySelector('.kuendigung app-chip')?.getAttribute('data-ton')).toBe('warnung');
+      expect(zeile.querySelector('.kuendigung app-chip svg')).not.toBeNull();
       expect(text(zeile.querySelector('.zusatz'))).toBe('Vertrag endet zum 31.12.2026');
     });
 
@@ -610,9 +613,15 @@ describe('VertraegeSeite', () => {
       expect([...element.querySelectorAll('.kachel')].map(text)).toEqual([
         'Pro Monat48,90 €',
         'Laufzeitseit 01.01.2023Mindestlaufzeit bis 31.12.2023',
-        'KündigungKündbar bis 30.11.2026Vertrag endet zum 31.12.2026',
+        'KündigungJetzt kündigenbis 30.11.2026Vertrag endet zum 31.12.2026',
         'Nächste PreisänderungKeine bekannt',
       ]);
+      // Dringende Frist: Hinweis „Jetzt kündigen“ mit Symbol, der Wert bleibt ruhig; ohne Änderung kein Hinweis (DS-01).
+      const kacheln = element.querySelectorAll('.kachel');
+      expect(text(kacheln[2].querySelector('.kachel-hinweis'))).toBe('Jetzt kündigen');
+      expect(kacheln[2].querySelector('.kachel-hinweis svg')).not.toBeNull();
+      expect(text(kacheln[2].querySelector('.kachel-wert'))).toBe('bis 30.11.2026');
+      expect(kacheln[3].querySelector('.kachel-hinweis')).toBeNull();
       expect(element.querySelectorAll('.kachel button[aria-label^="Info zu"]')).toHaveLength(1);
       expect(await info('Pro Monat')).toEqual([INFO_RUNDUNG_DETAILS]);
       const tabs = [...element.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
@@ -651,7 +660,7 @@ describe('VertraegeSeite', () => {
         Laufzeitende: '31.12.2023',
         Verlängerung: 'Nach Laufzeitende um 12 Monate',
         Kündigungsfrist: '1 Monat',
-        Kündigung: 'Kündbar bis 30.11.2026. Vertrag endet zum 31.12.2026',
+        Kündigung: 'Jetzt kündigen: bis 30.11.2026. Vertrag endet zum 31.12.2026',
         Status: 'Aktiv',
       });
 
@@ -680,8 +689,13 @@ describe('VertraegeSeite', () => {
         'ab 01.01.2028: 635,50 € · Prognose',
       ]);
       expect(text(element.querySelectorAll('.kachel')[3])).toBe(
-        'Nächste Preisänderungab 01.01.2027620,00 € · angekündigt',
+        'Nächste PreisänderungPreis steigtab 01.01.2027620,00 € · angekündigt',
       );
+      // Handlungsbedarf nie nur über die Farbe (DS-01): Hinweis mit Symbol über dem Wert.
+      expect(text(element.querySelector('.kachel:nth-child(4) .kachel-hinweis'))).toBe(
+        'Preis steigt',
+      );
+      expect(element.querySelector('.kachel:nth-child(4) .kachel-hinweis svg')).not.toBeNull();
       expect(text(zeilen(element)[0].querySelector('app-vertrag-chips app-chip'))).toBe(
         'Preis ↑ ab 01.01.2027',
       );
