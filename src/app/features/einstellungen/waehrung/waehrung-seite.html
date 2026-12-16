@@ -61,7 +61,7 @@
             [attr.aria-busy]="sendet()"
             [attr.aria-describedby]="systemstatus.gesperrt() ? 'waehrung-gesperrt' : null"
           >
-            Speichern
+            {{ sendet() ? 'Wird gespeichert …' : 'Speichern' }}
           </button>
         </div>
 

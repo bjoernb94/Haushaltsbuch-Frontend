@@ -5,7 +5,7 @@ import { ABGELEHNT, backendSimulieren, PASSWORT_GESPERRT, VERGEBEN } from './bac
 async function ausfuellen(page: Page, email: string) {
   await page.getByLabel('E-Mail-Adresse').fill(email);
   await page.getByLabel('Passwort', { exact: true }).fill('Geheim12!');
-  await page.getByLabel('Name', { exact: true }).fill('Muster');
+  await page.getByLabel('Nachname', { exact: true }).fill('Muster');
   await page.getByLabel('Vorname').fill('Max');
 }
 

@@ -55,8 +55,8 @@
 }
 
 // Bis 900 px ein Segmented Control: gleich breite Segmente über die volle Breite, gestaltet wie ein
-// Eingabefeld (weiß, Rahmen, 52 px hoch), das aktive grün hinterlegt wie in der Seitenleiste; statt
-// der Zahl ein Punkt in der Ecke (die Anzahl steht im Namen des Tabs).
+// Eingabefeld (weiß, Rahmen, 52 px hoch), das aktive grün hinterlegt wie in der Seitenleiste; der Zähler
+// als kleines Abzeichen mit Zahl oben rechts im Segment (neben dem Namen ist bei vier Tabs kein Platz).
 @media (max-width: 900px) {
   :host {
     gap: $abstand-halb;
@@ -85,12 +85,11 @@
 
   .zaehler {
     position: absolute;
-    top: 5px;
-    right: 5px;
-    min-width: 0;
-    width: 7px;
-    height: 7px;
-    padding: 0;
-    font-size: 0;
+    top: $abstand-halb;
+    right: $abstand-halb;
+    // Abzeichen 16 px hoch und mindestens so breit (Layoutmaß wie im Design System).
+    min-width: 16px;
+    height: 16px;
+    padding: 0 $abstand-1;
   }
 }

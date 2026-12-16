@@ -1,6 +1,9 @@
+@use '../../../../shared/formular/formular';
 @use '../zeilen';
 @use 'masse' as *;
 
+// Erstes Datum und die Vorschau der neuen Stufen: nur lesen.
+@include formular.nur-lesen;
 @include zeilen.grundlage;
 
 .preise {
@@ -75,13 +78,7 @@
 }
 
 // Das Datum der ersten Zeile ist der Vertragsbeginn; geändert wird er im Tab Kosten. Die aktuelle der
-// neuen Stufen legt erst das Speichern an.
-.erster input[readonly],
-.preis-vorschau input[readonly] {
-  border-color: var(--app-trenner);
-  background: transparent;
-  color: var(--app-text-gedaempft);
-}
+// neuen Stufen legt erst das Speichern an. Beide nur lesen (oben).
 
 .erster .feldhinweis {
   grid-column: 1 / -1;

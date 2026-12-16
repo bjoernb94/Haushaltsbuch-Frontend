@@ -82,7 +82,8 @@ describe('SitzungWarnung', () => {
 
     verlaengert.set(true);
     await fixture.whenStable();
-    expect(knopf('Angemeldet bleiben').getAttribute('aria-busy')).toBe('true');
+    // Lädt: Der Text nennt den Vorgang, der Knopf behält den Fokus (Design System: Knopf).
+    expect(knopf('Wird verlängert …').getAttribute('aria-busy')).toBe('true');
   });
 
   it('Esc bleibt angemeldet, statt nur zu schließen', async () => {

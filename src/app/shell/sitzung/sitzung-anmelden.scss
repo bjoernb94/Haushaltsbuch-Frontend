@@ -2,6 +2,7 @@
 @use 'dialog';
 @use 'masse' as *;
 
+@include formular.nur-lesen;
 @include formular.felder;
 @include formular.feldtexte;
 @include formular.knoepfe;
@@ -20,11 +21,4 @@ dialog {
 
 .feld {
   margin-bottom: $abstand-5;
-}
-
-// Die feste E-Mail-Adresse: nur lesen, wie im Design System.
-.feld input[readonly] {
-  border-color: var(--app-trenner);
-  background: transparent;
-  color: var(--app-text-gedaempft);
 }

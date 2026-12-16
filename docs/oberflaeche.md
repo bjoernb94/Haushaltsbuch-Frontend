@@ -126,6 +126,11 @@ das Formular sagt ihm nur, wie es prüft (meist `anfragePruefen()` mit der Anfra
   `EMAIL_BEREITS_VERGEBEN`), gibt die Seite ihn als `antwort(error, felder)` an; der Text steht dann am Feld. Fehler
   der Anmeldung ohne Feld (falsche Zugangsdaten, gesperrtes oder unvollständiges Konto) stehen wie im Design in der
   Box über dem Login, bis man tippt.
+- **Lädt:** Solange eine Anfrage läuft, ist der Knopf gesperrt, trägt `aria-busy` und nennt den Vorgang („Wird
+  gespeichert …“); die Felder bleiben bedienbar. Die Texte und Ausnahmen (Kopfleiste, Knopf mit Fokus im Dialog)
+  stehen im Design System beim Knopf.
+- **Pflicht und optional:** „*“ und „(optional)“ nur, wo ein Formular beides mischt; sind alle Felder Pflicht
+  (Anmeldung, Registrierung, Haushalt einrichten, Dialoge mit Passwort), gibt es keine Markierung.
 - **Wo:** alle Formulare: Vertrag anlegen und bearbeiten, „Wieder aufnehmen“, Anmeldung, Registrierung, Haushalt
   einrichten, Währung, „Konto löschen“ und neu Anmelden nach Ablauf der Sitzung.
 
@@ -183,7 +188,10 @@ Die Liste lädt die Daten und gibt sie weiter; `GET /api/vertraege/{id}` nutzt d
 Vertrag (`/vertraege/neu`) ist eine eigene Seite.
 
 - Breit stehen die Details in einem Panel neben der Liste, Bearbeiten öffnet ein modales Sheet (natives `dialog`).
-  Schmal nehmen beide den ganzen Bildschirm ein.
+  Schmal nehmen beide den ganzen Bildschirm ein, aber verschieden (Design System, Rahmen): Die Details sind eine
+  Ebene mit „Zurück“ und liegen unter der Tab-Leiste, die bedienbar bleibt; Bearbeiten und „Wieder aufnehmen“ sind
+  eine Aufgabe mit „Abbrechen | Sichern“ und liegen als `dialog` über ihr. Wer eine Aufgabe verlassen will, bricht
+  ab; aus den Details kommt man jederzeit in einen anderen Bereich.
 - Schließen geht im Verlauf zurück, wenn die Seite den Eintrag selbst geöffnet hat (Navigation-State `intern`),
   sonst ersetzt es ihn. So schließt der Zurück-Button, und geteilte Links funktionieren.
 - Esc, ein Klick daneben und der Zurück-Button schließen alle über die Route, damit `ungespeichertGuard` nachfragt.

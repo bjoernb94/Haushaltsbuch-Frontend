@@ -56,7 +56,7 @@ describe('ProfilSeite', () => {
     ]);
     expect(felder).toEqual([
       ['Vorname', 'Max'],
-      ['Name', 'Mustermann'],
+      ['Nachname', 'Mustermann'],
       ['E-Mail-Adresse', 'max@beispiel.de'],
     ]);
   });

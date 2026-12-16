@@ -34,6 +34,7 @@
         border-color: var(--app-fehler);
       }
 
+      // Zuletzt: im Fokus auch bei Fehler grün, der Text darunter bleibt.
       &:focus {
         outline: none;
         border-color: var(--app-gruen);
@@ -52,6 +53,17 @@
       line-height: 1.45;
       resize: vertical;
     }
+  }
+}
+
+// Nur lesen (Design System: Feld): ein Wert im Formular, der dort nicht geändert wird. Lesbar und markierbar, im
+// Fokus wie jedes Feld (der Fokus folgt in „felder“). Gesperrte Felder gibt es nicht. Eigenes Mixin, damit es nur
+// dort im Stil landet, wo es gebraucht wird (Budget je Komponente). Vor „felder“ einbinden.
+@mixin nur-lesen {
+  .feld input[readonly] {
+    border-color: var(--app-trenner);
+    background: transparent;
+    color: var(--app-text-gedaempft);
   }
 }
 
@@ -285,13 +297,8 @@
   }
 }
 
-@mixin knoepfe {
-  .aktionen {
-    display: flex;
-    flex-wrap: wrap;
-    gap: $abstand-3;
-  }
-
+// Grundform jedes Knopfs (Design System: Knopf) mit Fokus, gesperrt und lädt; die Arten kommen aus eigenen Mixins.
+@mixin knopf-grundlage {
   .knopf {
     flex: 1 1 160px;
     height: 48px;
@@ -321,12 +328,23 @@
       cursor: progress;
     }
   }
+}
+
+@mixin knoepfe {
+  .aktionen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $abstand-3;
+  }
+
+  @include knopf-grundlage;
 
   .knopf-primaer {
     background: var(--app-gruen);
     color: var(--app-flaeche);
 
     &:hover:not(:disabled) {
+      border-color: var(--app-gruen-dunkel);
       background: var(--app-gruen-dunkel);
     }
   }
@@ -335,9 +353,10 @@
     background: var(--app-flaeche);
     color: var(--app-gruen);
 
-    &:hover {
-      color: var(--app-gruen-dunkel);
+    &:hover:not(:disabled) {
       border-color: var(--app-gruen-dunkel);
+      background: var(--app-gruen-hell);
+      color: var(--app-gruen-dunkel);
     }
   }
 }
@@ -370,7 +389,8 @@
   }
 }
 
-// Entfernen im Design System: öffnet etwas Endgültiges (z. B. „Konto löschen“), rot umrandet.
+// Entfernen im Design System: Zeilen im Formular und Knöpfe, die erst die Rückfrage zum Löschen öffnen („Vertrag
+// löschen“, „Konto löschen“), rot umrandet. Endgültig löscht erst „Gefahr“ im Dialog.
 @mixin knopf-entfernen {
   .knopf-entfernen {
     gap: $abstand-2;

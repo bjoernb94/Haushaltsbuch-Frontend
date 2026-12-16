@@ -92,7 +92,7 @@ describe('RegistrierungSeite', () => {
     expect(hinweis()).toBe('Bitte prüfe die markierten Felder.');
     expect(ungueltig('reg-email')).toBe(false);
     expect(feldfehler('reg-passwort')).toBe('Das Passwort muss mindestens 8 Zeichen lang sein.');
-    expect(feldfehler('reg-name')).toBe('Bitte gib deinen Namen ein.');
+    expect(feldfehler('reg-name')).toBe('Bitte gib deinen Nachnamen ein.');
     expect(feldfehler('reg-vorname')).toBe('Bitte gib deinen Vornamen ein.');
     expect(element.querySelector('.karten')).toBeNull();
     expect(feld('reg-passwort').getAttribute('aria-describedby')).toBe(
