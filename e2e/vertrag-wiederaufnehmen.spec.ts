@@ -186,6 +186,10 @@ test.describe('Vertrag wieder aufnehmen', () => {
     const betrag = box.getByLabel('Neuer Betrag (optional)');
     await expect(betrag).toHaveAttribute('placeholder', '12500');
     await expect(box.locator('.einheit')).toHaveText('ISK');
+    // Die Einheit steht im Feld, nicht rechts in der Zeile daneben.
+    const feld = (await betrag.boundingBox())!;
+    const einheit = (await box.locator('.einheit').boundingBox())!;
+    expect(einheit.x + einheit.width).toBeLessThanOrEqual(feld.x + feld.width);
     await box.getByLabel('Wieder aufgenommen am *').fill('2027-01-01');
     await box.getByLabel('Verlängerung *').selectOption('ZAHLUNGSINTERVALL');
     await betrag.fill('100,5');

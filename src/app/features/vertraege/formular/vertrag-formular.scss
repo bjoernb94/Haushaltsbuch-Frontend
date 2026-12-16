@@ -32,17 +32,35 @@
 }
 
 // Ab 901 px klebt die Fußleiste am unteren Rand (der Seite bei „Neuer Vertrag“, des Sheets beim Bearbeiten) und
-// schließt die Karte unten ab; so ist „Speichern“ auch in langen Tabs immer zu sehen.
+// schließt die Karte unten ab; so ist „Speichern“ auch in langen Tabs immer zu sehen. Ist die Karte höher als ihr
+// Inhalt (Sheet mit kurzem Tab), steht sie trotzdem unten (margin-top: auto).
 @media (min-width: 901px) {
   .aktionen {
     position: sticky;
     bottom: 0;
     z-index: 1;
-    margin: 0 (-$abstand-5) (-$abstand-6);
+    margin: auto (-$abstand-5) (-$abstand-6);
     padding: $abstand-4 $abstand-5;
     border-top: 1px solid var(--app-trenner);
     border-radius: 0 0 $radius-karte $radius-karte;
     background: var(--app-flaeche);
+  }
+
+  // Im Dialog „Vertrag bearbeiten“ ohne eigene Karte (wie „Wieder aufnehmen“): Der Dialog ist schon die Fläche. Die
+  // Fußleiste reicht dann über die ganze Breite des Dialogs (dessen Innenabstand: $abstand-6) und schließt ihn ab.
+  :host(.ohne-karte) {
+    .formular {
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+
+    .aktionen {
+      margin: auto (-$abstand-6) 0;
+      padding: $abstand-4 $abstand-6;
+      border-radius: 0;
+    }
   }
 }
 

@@ -50,8 +50,9 @@ legend {
   gap: $abstand-4;
 }
 
-// Schmal wie im Design (Layoutmaß).
-.betrag input {
+// Schmal wie im Design (Layoutmaß). Die Breite gilt für die Hülle, nicht für das Feld: Sonst steht die Einheit
+// rechts in der vollen Zeile statt im Feld.
+.betrag .mit-einheit {
   max-width: 240px;
 }
 

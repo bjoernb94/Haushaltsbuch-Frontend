@@ -581,30 +581,13 @@ test.describe('Vertrag bearbeiten', () => {
     });
   });
 
-  test('am Desktop so hoch wie der Inhalt, mindestens 600 px, lange Tabs scrollen', async ({
+  test('am Desktop fest hoch (92vh, höchstens 880 px), Fußleiste immer unten, lange Tabs scrollen', async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1280, height: 1000 });
     const formular = await bearbeiten(page, 'Software GmbH');
     const hoehe = async () => (await sheet(page).boundingBox())!.height;
-    // Allgemein ist kurz: so hoch wie der Inhalt statt 92 % des Fensters, nicht unter der Mindesthöhe.
-    const allgemein = await hoehe();
-    expect(allgemein).toBeGreaterThanOrEqual(600);
-    expect(allgemein).toBeLessThan(920);
-    expect(
-      await sheet(page)
-        .locator('.inhalt')
-        .evaluate((e) => e.scrollHeight > e.clientHeight),
-    ).toBe(false);
-
-    // Preisverlauf mit Erhöhung ist länger als das Fenster: höchstens 92vh, das Formular scrollt. Die Fußleiste
-    // klebt unten am Sheet, oben wie unten im Inhalt (#293).
-    await tab(page, 'Preisverlauf');
-    await expect(formular.getByLabel('Erhöhung um *')).toBeVisible();
-    await expect.poll(hoehe).toBe(920);
-    const inhalt = sheet(page).locator('.inhalt');
-    expect(await inhalt.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
     const speichern = formular.getByRole('button', { name: 'Speichern' });
     const unten = async () => {
       const [knopf, rahmen] = [
@@ -613,13 +596,29 @@ test.describe('Vertrag bearbeiten', () => {
       ];
       return Math.round(rahmen.y + rahmen.height - (knopf.y + knopf.height));
     };
+    // Allgemein ist kurz: Das Sheet ist trotzdem so hoch wie bei langen Tabs, die Fußleiste steht unten.
+    expect(await hoehe()).toBe(880);
+    expect(
+      await sheet(page)
+        .locator('.inhalt')
+        .evaluate((e) => e.scrollHeight > e.clientHeight),
+    ).toBe(false);
+    const kurz = await unten();
+    expect(kurz).toBeLessThanOrEqual(20);
+
+    // Preisverlauf mit Erhöhung ist länger: gleiche Höhe, das Formular scrollt. Die Fußleiste klebt unten am
+    // Sheet, oben wie unten im Inhalt (#293).
+    await tab(page, 'Preisverlauf');
+    await expect(formular.getByLabel('Erhöhung um *')).toBeVisible();
+    expect(await hoehe()).toBe(880);
+    const inhalt = sheet(page).locator('.inhalt');
+    expect(await inhalt.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
     await expect(speichern).toBeInViewport();
     const abstand = await unten();
-    expect(abstand).toBeLessThanOrEqual(20);
+    expect(abstand).toBe(kurz);
     await inhalt.evaluate((e) => e.scrollTo(0, e.scrollHeight));
     await expect(speichern).toBeInViewport();
-    // Ganz unten kommt der Rand der Karte (1 px) dazu.
-    expect(Math.abs((await unten()) - abstand)).toBeLessThanOrEqual(1);
+    expect(await unten()).toBe(abstand);
   });
 
   test(

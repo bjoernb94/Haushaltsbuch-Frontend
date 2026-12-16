@@ -28,6 +28,7 @@
       />
     } @else if (offen() && kategorien() && vertrag(); as v) {
       <app-vertrag-formular
+        class="ohne-karte"
         [vertrag]="v"
         [kategorien]="kategorien()!"
         [sendet]="sendet()"
