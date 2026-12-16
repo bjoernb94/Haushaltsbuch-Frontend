@@ -14,13 +14,14 @@
     // Höchstens 800 px breit, mindestens 24 px Rand (Layoutmaße).
     width: min(800px, calc(100% - 48px));
     margin: auto;
-    // So hoch wie der Inhalt, höchstens 92vh (dann scrollt das Formular, die Leiste bleibt stehen). Die
-    // Mindesthöhe (Layoutmaß) hält das Sheet beim Wechsel der Tabs ruhig.
-    height: fit-content;
-    max-height: 92vh;
-    min-height: min(600px, 92vh);
+    // Feste Höhe: 92vh, höchstens 880 px (Layoutmaß). So springt das Sheet beim Wechsel der Tabs nicht, die
+    // Fußleiste steht immer unten, und längere Tabs scrollen darüber (die Titelleiste bleibt stehen).
+    height: min(92vh, 880px);
     overflow: hidden;
+    // Weiß mit Rahmen wie „Wieder aufnehmen“; das Formular steht ohne eigene Karte darin.
+    border: 1px solid var(--app-trenner);
     border-radius: $radius-gross;
+    background: var(--app-flaeche);
     box-shadow: 0 24px 64px var(--app-schatten-sheet);
     animation: einblenden 0.22s ease-out;
   }
@@ -41,9 +42,15 @@
     display: none;
   }
 
-  // Unten kein Abstand: Die Fußleiste schließt das Sheet ab, wenn der Inhalt bis zum Ende gescrollt ist.
+  // Unten kein Abstand: Die Fußleiste schließt das Sheet ab. Das Formular füllt die Höhe, damit sie auch bei
+  // kurzem Inhalt unten steht.
   .inhalt {
-    padding: $abstand-5 $abstand-6 0;
+    padding: $abstand-4 $abstand-6 0;
+  }
+
+  .inhalt > app-vertrag-formular {
+    flex-grow: 1;
+    align-items: stretch;
   }
 }
 

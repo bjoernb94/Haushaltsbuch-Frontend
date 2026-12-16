@@ -194,7 +194,10 @@ Vertrag (`/vertraege/neu`) ist eine eigene Seite.
   ab; aus den Details kommt man jederzeit in einen anderen Bereich.
 - Neu und Bearbeiten speichern an derselben Stelle: breit in einer Fußleiste „Abbrechen“ + Primärknopf, die unten
   klebt (an der Seite bzw. am Sheet), damit Speichern auch in langen Tabs ohne Scrollen erreichbar ist; das Sheet
-  zeigt oben dann nur den Titel. „Sichern“ gibt es nur schmal in der Kopfleiste (Knopf-Regel im Design System). Beide
+  zeigt oben dann nur den Titel. Das Sheet hat breit eine feste Höhe, damit es beim Wechsel der Tabs nicht springt
+  und die Fußleiste auch bei kurzem Inhalt unten steht. Wie „Wieder aufnehmen“ ist es selbst die weiße Fläche: Das
+  Formular steht darin ohne eigene Karte (die braucht es nur auf der Seite „Neuer Vertrag“), die Fußleiste reicht über
+  die ganze Breite. „Sichern“ gibt es nur schmal in der Kopfleiste (Knopf-Regel im Design System). Beide
   „Abbrechen“ führen über dieselbe Route, fragen also gleich nach.
 - Schließen geht im Verlauf zurück, wenn die Seite den Eintrag selbst geöffnet hat (Navigation-State `intern`),
   sonst ersetzt es ihn. So schließt der Zurück-Button, und geteilte Links funktionieren.
