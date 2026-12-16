@@ -233,13 +233,16 @@ for (const [breite, abstand] of [
         vertraege: BEISPIEL_VERTRAEGE,
       });
       await page.goto('/vertraege');
-      const name = breite > 900 ? 'Internet' : 'Kfz-Versicherung';
+      // Ein Vertrag weiter unten: Nach dem Löschen bleibt die Seite gescrollt.
+      const name = 'Internet';
       if (breite > 900) {
         await page.getByRole('button', { name: `Aktionen für ${name}` }).scrollIntoViewIfNeeded();
         await page.evaluate(() => window.scrollBy(0, 200));
         await loeschen(page, name);
       } else {
-        await page.evaluate(() => window.scrollBy(0, 300));
+        await page
+          .getByRole('button', { name: `Details zu ${name} anzeigen` })
+          .scrollIntoViewIfNeeded();
         await page.getByRole('button', { name: `Details zu ${name} anzeigen` }).click();
         await page.getByRole('button', { name: 'Vertrag löschen' }).click();
         await page.getByRole('button', { name: 'Ja, löschen' }).click();

@@ -21,11 +21,6 @@
       <span class="notiz">{{ notiz }}</span>
     }
   </div>
-  <div class="kosten">
-    <span class="betrag">{{ vertrag().betrag | betrag: vertrag().waehrung }}</span>
-    <span class="klein">{{ zahlweise() }}</span>
-    <span class="klein">{{ laufzeit() }}</span>
-  </div>
   <div class="kuendigung">
     <span class="sr-only">Kündigung</span>
     <app-chip [ton]="kuendigung().ton" [symbol]="kuendigung().symbol">{{
@@ -34,6 +29,13 @@
     @if (kuendigung().zusatz; as zusatz) {
       <span class="zusatz">{{ zusatz }}</span>
     }
+  </div>
+  <div class="kosten">
+    <span class="betrag">{{ vertrag().betrag | betrag: vertrag().waehrung }}</span>
+    <span class="kosten-text">
+      <span class="klein">{{ zahlweise() }}</span>
+      <span class="klein">{{ laufzeit() }}</span>
+    </span>
   </div>
   <span class="pfeil" aria-hidden="true">
     <svg

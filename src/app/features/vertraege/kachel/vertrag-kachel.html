@@ -27,10 +27,8 @@
         <span class="ueberschrift">Nächste Kündigungsfristen</span>
         @for (frist of fristen(); track frist.id) {
           <div class="frist">
-            <span class="vertrag">
-              <b>{{ frist.name }}</b>
-              <span class="betrag">{{ frist.betrag | betrag }}/{{ frist.einheit }}</span>
-            </span>
+            <b class="vertrag">{{ frist.name }}</b>
+            <span class="betrag">{{ frist.betrag | betrag }}/{{ frist.einheit }}</span>
             <app-chip class="termin" [ton]="frist.ton" [symbol]="frist.symbol">{{
               frist.termin
             }}</app-chip>

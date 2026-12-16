@@ -24,39 +24,60 @@ h1 {
   }
 }
 
+// Kennzahl „auf der Seite“ (Design System): Fläche mit Rand, sonst wie der Baustein. Vier nebeneinander, bis 900 px
+// 2 × 2, damit schmal der erste Vertrag ohne Scrollen sichtbar bleibt.
 .kennzahlen {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: $abstand-4;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $abstand-3;
+
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .kennzahl {
   display: flex;
   flex-direction: column;
-  gap: $abstand-2;
-  padding: $abstand-5 $abstand-5;
+  gap: $abstand-1;
+  min-width: 0;
+  padding: $abstand-4;
   border: 1px solid var(--app-trenner);
   border-radius: $radius-karte;
   background: var(--app-flaeche);
 
-  span {
+  > span {
     font-size: $schrift-hinweis;
+    line-height: 1.4;
     font-weight: 700;
     color: var(--app-text-gedaempft);
   }
 
   b {
     font-size: $schrift-titel;
+    line-height: 1.3;
     font-weight: 800;
+    font-variant-numeric: tabular-nums;
+
+    // Schmal passt so auch „12.345,67 CHF“ in eine Zeile.
+    @media (max-width: 900px) {
+      font-size: $schrift-abschnitt;
+    }
   }
 }
 
-// Die Blase des Info-Knopfs hängt an der Beschriftung.
+// Die Blase des Info-Knopfs hängt an der Kennzahl; der Knopf bleibt beim letzten Wort der Beschriftung.
 .info-anker {
   position: relative;
 }
 
+.info-ende {
+  white-space: nowrap;
+}
+
+// Die Zeilen richten sich nach der Breite der Liste (neben den Details ist sie schmaler als die Seite).
 .liste {
+  container: vertragsliste / inline-size;
   display: flex;
   flex-direction: column;
   padding: $abstand-2 $abstand-6;

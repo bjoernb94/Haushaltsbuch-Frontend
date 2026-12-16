@@ -200,6 +200,14 @@ Vertrag (`/vertraege/neu`) ist eine eigene Seite.
 Beträge eines Vertrags stehen in seiner `waehrung`; Summen der Übersicht in der Währung des Haushalts, mit den
 Hinweisen zur Umrechnung ([Geld](entwicklung.md#geld)).
 
+In der Liste stehen die Beträge rechtsbündig mit Ziffern gleicher Breite, damit man sie vergleichen kann: breit ganz
+rechts vor „…“, kompakt oben rechts neben dem Namen. Kompakt heißt: Die Liste selbst ist schmal (Container Query,
+also auch neben den Details), nicht nur das Fenster. Die Kennzahlen darüber stehen schmal 2 × 2, damit der erste
+Vertrag ohne Scrollen sichtbar ist. Ohne Verträge entfallen sie: Vier Nullen sagen nichts, und der Leerzustand mit
+„Ersten Vertrag anlegen“ soll direkt unter dem Titel stehen. Gibt es nur beendete Verträge, bleiben sie.
+Die Fristen in der Kachel der Startseite haben dieselbe Zeilengestalt wie die kompakte Liste: Name links, Betrag
+rechtsbündig daneben, der Frist-Chip immer darunter.
+
 Eine Kündigungsfrist hat in Liste, Details und auf der Startseite denselben Ton, dasselbe Symbol und dasselbe Wort
 (`fristChip()` in `vertrag-texte.ts`, Regel im Design System, Bausteine Chips und Kennzahl): in Liste und Startseite
 als Chip, in den Details als Kennzahl: Der Wert nennt ruhig das Datum („bis 30.11.2026“), darüber steht klein

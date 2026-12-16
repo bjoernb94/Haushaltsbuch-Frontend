@@ -197,7 +197,7 @@ test.describe('Vertragskachel', () => {
     );
   });
 
-  test('beide Kennzahlen gleich hoch, Fristen einzeilig', async ({ page }) => {
+  test('beide Kennzahlen gleich hoch, Fristen wie die Vertragsliste', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
     await page.goto('/start');
@@ -213,6 +213,22 @@ test.describe('Vertragskachel', () => {
       betrag: e.querySelector('.betrag')!.getBoundingClientRect().top,
     }));
     expect(Math.abs(name - betrag)).toBeLessThan(4);
+
+    // Beträge rechtsbündig an einer Kante, der Frist-Chip immer unter dem Namen.
+    const zeilen = await kachel(page)
+      .locator('.frist')
+      .evaluateAll((el) =>
+        el.map((e) => ({
+          rechts: Math.round(e.querySelector('.betrag')!.getBoundingClientRect().right),
+          name: e.querySelector('.vertrag')!.getBoundingClientRect().bottom,
+          chip: e.querySelector('.termin')!.getBoundingClientRect().top,
+        })),
+      );
+    expect(zeilen.length).toBeGreaterThan(1);
+    expect(new Set(zeilen.map((z) => z.rechts)).size).toBe(1);
+    for (const z of zeilen) {
+      expect(z.chip).toBeGreaterThanOrEqual(z.name);
+    }
   });
 
   test('kürzt lange Namen auf zwei Zeilen', async ({ page }) => {
@@ -223,7 +239,7 @@ test.describe('Vertragskachel', () => {
     });
     await page.goto('/start');
 
-    const name = kachel(page).locator('.vertrag b');
+    const name = kachel(page).locator('.vertrag');
     await expect(name).toHaveText(lang);
     const { sichtbar, gesamt, zeilenhoehe } = await name.evaluate((e) => ({
       sichtbar: e.clientHeight,

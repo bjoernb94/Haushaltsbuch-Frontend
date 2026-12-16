@@ -502,7 +502,7 @@ function uebersicht(vertraege: VertragAntwort[], ziel: Umrechnung): Vertragsuebe
             ]
           : [];
       })
-      .slice(0, 5),
+      .slice(0, 4), // wie Vertragsuebersicht.FRISTEN im Backend
   };
 }
 
