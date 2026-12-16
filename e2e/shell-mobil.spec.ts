@@ -151,7 +151,7 @@ test.describe('bis 900 px', { tag: '@mobil' }, () => {
     await expect(page.getByRole('contentinfo')).toBeVisible();
     await expect(page.getByRole('main').getByRole('link', { name: /Zurück/ })).toBeHidden();
 
-    await kopf(page).getByRole('link', { name: 'Zurück zu Login' }).click();
+    await kopf(page).getByRole('link', { name: 'Zurück zu Anmeldung' }).click();
     await expect(page).toHaveURL(/\/login$/);
   });
 

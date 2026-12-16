@@ -39,7 +39,7 @@ test.describe('CSP', () => {
     await page.goto('/login');
     await page.getByLabel('E-Mail').fill('max@beispiel.de');
     await page.getByLabel('Passwort', { exact: true }).fill('geheim123');
-    await page.getByRole('button', { name: 'Login' }).click();
+    await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
     await expect(page).toHaveURL(/\/start$/);
     await expect(page.getByRole('heading', { name: 'Willkommen, Max!' })).toBeVisible();
     expect(fehler).toEqual([]);

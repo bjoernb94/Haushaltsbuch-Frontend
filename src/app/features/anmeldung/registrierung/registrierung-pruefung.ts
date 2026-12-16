@@ -1,6 +1,6 @@
 import { Feldfehler, Passwortregel, RegistrierungAnfrage } from '../../../core/api/api';
 import { anfragePruefen } from '../../../core/pruefung/pruefung';
-import { passwortFehlerText, passwortPruefen } from './passwort-regeln';
+import { PASSWORT_REGELN_OFFEN, passwortFehlerText, passwortPruefen } from './passwort-regeln';
 
 export const FELDER = ['email', 'passwort', 'vorname', 'name'] as const;
 
@@ -52,16 +52,23 @@ const PFLICHT_TEXT: Readonly<Record<Feld, string>> = {
   vorname: 'Bitte gib deinen Vornamen ein.',
 };
 
-/** Eigener Text der Registrierung; {@code undefined}, wenn der allgemeine aus {@code core/fehler} passt. */
+/**
+ * Eigener Text der Registrierung; {@code undefined}, wenn der allgemeine aus {@code core/fehler} passt. Markiert die
+ * Abhakliste die verletzte Passwortregel ({@code inListe}), steht am Feld nur der allgemeine Hinweis.
+ */
 export function registrierungFehlerText(
   feld: Feld,
   { code, parameter }: Feldfehler,
+  inListe = false,
 ): string | undefined {
   if (code === 'NotNull' || code === 'NotEmpty') {
     return PFLICHT_TEXT[feld];
   }
   if (feld === 'email' && code === EMAIL_VERGEBEN) {
     return 'Für diese E-Mail-Adresse gibt es bereits ein Konto.';
+  }
+  if (feld === 'passwort' && inListe) {
+    return PASSWORT_REGELN_OFFEN;
   }
   // Size ist hier die Länge aus der Richtlinie oder die Höchstlänge des Felds, beides mit dem Text der Richtlinie.
   return feld === 'passwort' ? passwortFehlerText({ code, parameter }) : undefined;

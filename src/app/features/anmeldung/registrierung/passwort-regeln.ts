@@ -215,7 +215,32 @@ export function passwortPruefen(
     .map(({ code, parameter }) => ({ feld: 'passwort', code, parameter }));
 }
 
-/** Text am Passwortfeld zu einer verletzten Regel, aus der eigenen Prüfung oder von Keycloak. */
+/**
+ * Text am Passwortfeld, wenn die Abhakliste die verletzte Regel rot markiert: Einzelheiten stehen nur dort, der Fehler
+ * erscheint nicht doppelt.
+ */
+export const PASSWORT_REGELN_OFFEN = 'Das Passwort erfüllt noch nicht alle Regeln.';
+
+/**
+ * Ob die Abhakliste die Regel eines Feldfehlers gerade als verletzt zeigt. Nein bei Regeln, die nur Keycloak prüft
+ * (z. B. Historie), und bei der Höchstlänge des Felds, wenn die Richtlinie keine hat: dann steht der Text am Feld.
+ */
+export function passwortInListeVerletzt(
+  regeln: readonly Passwortregel[],
+  fehler: Pick<Feldfehler, 'code' | 'parameter'>,
+  passwort: string,
+  email: string,
+): boolean {
+  const gesucht = schluessel({ code: fehler.code, parameter: fehler.parameter ?? {} });
+  return (
+    !!passwort &&
+    regeln.some(
+      (regel) => schluessel(regel) === gesucht && erfuellt(regel, passwort, email) === false,
+    )
+  );
+}
+
+/** Genauer Text am Passwortfeld zu einer verletzten Regel, aus der eigenen Prüfung oder von Keycloak. */
 export function passwortFehlerText(fehler: Pick<Feldfehler, 'code' | 'parameter'>): string {
   const parameter = fehler.parameter ?? {};
   return art({ code: fehler.code, parameter }).fehler(parameter);

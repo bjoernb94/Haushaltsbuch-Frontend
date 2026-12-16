@@ -176,7 +176,9 @@ describe('Kopfzeile', () => {
 
   it('zeigt Aktionen auch ohne Session, z. B. auf dem Impressum', async () => {
     nutzer.set(null);
-    const { element } = await kopfzeile({ zurueck: { ziel: '/login', label: 'Zurück zu Login' } });
+    const { element } = await kopfzeile({
+      zurueck: { ziel: '/login', label: 'Zurück zu Anmeldung' },
+    });
     expect(element.querySelector('a.zurueck')).not.toBeNull();
     expect(element.querySelector('.nutzer-knopf')).toBeNull();
     expect(element.querySelector('app-glocke')).toBeNull();

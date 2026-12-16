@@ -38,7 +38,6 @@
         id="login-email"
         type="email"
         autocomplete="email"
-        placeholder="name@beispiel.de"
         formControlName="email"
         data-feld="email"
         [attr.aria-invalid]="ungueltig('email')"
@@ -55,7 +54,6 @@
         id="login-passwort"
         type="password"
         autocomplete="current-password"
-        placeholder="Dein Passwort"
         formControlName="passwort"
         data-feld="passwort"
         [attr.aria-invalid]="ungueltig('passwort')"
@@ -73,7 +71,7 @@
         [disabled]="sendet() || systemstatus.gesperrt()"
         [attr.aria-busy]="sendet()"
       >
-        {{ sendet() ? 'Anmeldung läuft …' : 'Login' }}
+        {{ sendet() ? 'Anmeldung läuft …' : 'Anmelden' }}
       </button>
       @if (systemstatus.gesperrt()) {
         <p class="wechsel">

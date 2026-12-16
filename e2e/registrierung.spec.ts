@@ -9,6 +9,20 @@ async function ausfuellen(page: Page, email: string) {
   await page.getByLabel('Vorname').fill('Max');
 }
 
+test('Registrierung ohne Platzhalter, „Zur Anmeldung“ führt zum Anmelden (#295)', async ({
+  page,
+}) => {
+  await backendSimulieren(page);
+  await page.goto('/registrierung');
+  await expect(page.locator('input[placeholder]')).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Zur Anmeldung' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
+  await expect(page.locator('input[placeholder]')).toHaveCount(0);
+});
+
 test('vom Login über beide Schritte der Registrierung zur Startseite', async ({ page }) => {
   await backendSimulieren(page);
   await page.goto('/login');
@@ -56,7 +70,7 @@ test('unvollständige Angaben: Fehler an den Feldern, Fokus aufs erste', async (
   await expect(email).toBeFocused();
   await expect(passwort).toHaveAttribute('aria-invalid', 'true');
   await expect(page.locator('#reg-passwort-fehler')).toHaveText(
-    'Das Passwort muss mindestens 8 Zeichen lang sein.',
+    'Das Passwort erfüllt noch nicht alle Regeln.',
   );
 
   await email.fill('max@beispiel.de');

@@ -66,4 +66,21 @@ describe('registrierungPruefen', () => {
     );
     expect(text('email', 'Email')).toBeUndefined();
   });
+
+  it('nennt am Passwort nur den allgemeinen Text, wenn die Abhakliste die Regel markiert (#295)', () => {
+    const fehler = { feld: 'passwort', code: 'Size', parameter: { min: 8 } };
+    expect(registrierungFehlerText('passwort', fehler, true)).toBe(
+      'Das Passwort erfüllt noch nicht alle Regeln.',
+    );
+    expect(registrierungFehlerText('passwort', fehler, false)).toBe(
+      'Das Passwort muss mindestens 8 Zeichen lang sein.',
+    );
+    expect(
+      registrierungFehlerText(
+        'passwort',
+        { feld: 'passwort', code: 'NotEmpty', parameter: {} },
+        true,
+      ),
+    ).toBe('Bitte gib ein Passwort ein.');
+  });
 });

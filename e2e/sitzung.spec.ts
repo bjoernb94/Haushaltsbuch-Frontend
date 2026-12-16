@@ -77,7 +77,7 @@ test.describe('Ablauf der Sitzung', () => {
 
     await page.getByLabel('E-Mail-Adresse').fill(MAX.email);
     await page.getByLabel('Passwort', { exact: true }).fill('geheim123');
-    await page.getByRole('button', { name: 'Login' }).click();
+    await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
     await expect(page).toHaveURL(/\/einstellungen$/);
   });
 

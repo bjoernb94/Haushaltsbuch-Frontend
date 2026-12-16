@@ -91,7 +91,7 @@ describe('RegistrierungSeite', () => {
 
     expect(hinweis()).toBe('Bitte prüfe die markierten Felder.');
     expect(ungueltig('reg-email')).toBe(false);
-    expect(feldfehler('reg-passwort')).toBe('Das Passwort muss mindestens 8 Zeichen lang sein.');
+    expect(feldfehler('reg-passwort')).toBe('Das Passwort erfüllt noch nicht alle Regeln.');
     expect(feldfehler('reg-name')).toBe('Bitte gib deinen Nachnamen ein.');
     expect(feldfehler('reg-vorname')).toBe('Bitte gib deinen Vornamen ein.');
     expect(element.querySelector('.karten')).toBeNull();
@@ -115,7 +115,7 @@ describe('RegistrierungSeite', () => {
     await ausfuellen({ 'reg-passwort': 'geheim' });
     feld('reg-passwort').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await fixture.whenStable();
-    expect(feldfehler('reg-passwort')).toBe('Das Passwort muss mindestens 8 Zeichen lang sein.');
+    expect(feldfehler('reg-passwort')).toBe('Das Passwort erfüllt noch nicht alle Regeln.');
     expect(feldfehler('reg-name')).toBeUndefined();
     expect(hinweis()).toBeUndefined();
   });

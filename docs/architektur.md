@@ -340,7 +340,10 @@ Die Regeln für Passwörter lädt die Registrierung beim Öffnen vom Backend (`G
 Richtlinie des Keycloak-Realms als `code` und `parameter`, ADR 0026). `features/anmeldung/registrierung/passwort-regeln.ts`
 hat dazu nur die Texte, die Reihenfolge der Abhakliste (wie im Design; Regeln, die sich nicht vorab prüfen lassen
 wie die Historie, und unbekannte Codes am Ende, ohne Häkchen) und die Prüfungen wie in Keycloak (Länge in
-UTF-16-Zeichen, Buchstaben und Ziffern nach Unicode). Am Feld steht die erste verletzte Regel. Entscheidend bleibt
+UTF-16-Zeichen, Buchstaben und Ziffern nach Unicode). Ein Fehler soll nicht doppelt rot erscheinen: Markiert die
+Abhakliste die verletzte Regel, steht am Feld nur „Das Passwort erfüllt noch nicht alle Regeln.“, `aria-describedby`
+verweist auf Fehler und Liste. Den genauen Text der Regel zeigt das Feld nur, wenn die Liste ihn nicht zeigen kann
+(Historie, gesperrte Passwörter, unbekannte Codes, die Höchstlänge des Felds ohne Regel). Entscheidend bleibt
 Keycloak: Lehnt es ein Passwort ab, kommt ein Feldfehler an `passwort` mit dem Code der Regel.
 
 Solange die Regeln laden, steht unter dem Passwort „Anforderungen werden geladen …“; scheitert das Laden, ein

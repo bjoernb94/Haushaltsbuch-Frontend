@@ -35,7 +35,7 @@ export const SZENARIEN: Record<string, Szenario> = {
     backend: {},
     schritte: async (page) => {
       await page.getByLabel('E-Mail-Adresse').fill('max@beispiel.de');
-      await page.getByRole('button', { name: 'Login' }).click();
+      await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
     },
   },
   registrierung: {

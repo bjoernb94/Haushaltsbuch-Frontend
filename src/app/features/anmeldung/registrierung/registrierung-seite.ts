@@ -21,7 +21,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
-import { Passwortregel } from '../../../core/api/api';
+import { Feldfehler, Passwortregel } from '../../../core/api/api';
 import { systemstatusBeobachten } from '../../../core/systemstatus/systemstatus.service';
 import {
   fehlerFokussieren,
@@ -32,7 +32,7 @@ import { AnmeldeRahmen } from '../anmelde-rahmen/anmelde-rahmen';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { SystemstatusLeiste } from '../../../shared/systemstatus-leiste/systemstatus-leiste';
 import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
-import { passwortListe } from './passwort-regeln';
+import { passwortInListeVerletzt, passwortListe } from './passwort-regeln';
 import {
   EMAIL_VERGEBEN,
   Feld,
@@ -110,7 +110,8 @@ export class RegistrierungSeite {
   private readonly fehler = new Formularfehler<Feld>({
     pruefen: () => registrierungPruefen(this.aktuelleWerte(), this.passwortregeln()),
     feld: registrierungFeld,
-    text: registrierungFehlerText,
+    text: (feld, fehler) =>
+      registrierungFehlerText(feld, fehler, feld === 'passwort' && this.inListe(fehler)),
   });
 
   /** Keycloak hat abgelehnt, ohne dass sich eine Regel zuordnen lässt; bis zur nächsten Änderung. */
@@ -157,6 +158,12 @@ export class RegistrierungSeite {
         this.abgelehnt.set(false);
       });
     }
+  }
+
+  /** Ob die Abhakliste die Regel eines Passwortfehlers rot markiert. */
+  private inListe(fehler: Feldfehler): boolean {
+    const { passwort, email } = this.aktuelleWerte();
+    return passwortInListeVerletzt(this.passwortregeln(), fehler, passwort, email);
   }
 
   protected fehlerText(feld: Feld): string | null {
