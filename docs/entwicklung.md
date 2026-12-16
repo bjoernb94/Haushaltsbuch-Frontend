@@ -118,9 +118,15 @@ z.&nbsp;B. `features/vertraege/formular/vertrag-testdaten.ts`.
 
 ### Design zuerst
 
-Seiten und Verhalten entstehen im [Canvas „Haushaltsbuch“](https://claude.ai/artifact/1MUUwCGUPdDSQ15Ab5QzWb)
-(Seiten Anmeldung, Allgemein, Verträge mit Artboards für Desktop und Handy, Grundlagen mit den gemeinsamen
-Bausteinen), der Code folgt daraus (ADR 0020). Die Farb-Tokens `--app-*` in `src/styles.scss` sind genau die Farben
+Seiten und Verhalten entstehen im [Canvas „Haushaltsbuch“](https://claude.ai/artifact/1MUUwCGUPdDSQ15Ab5QzWb),
+der Code folgt daraus (ADR 0020). Der Canvas hat je Bereich eine Seite (Anmeldung, Allgemein, Einstellungen, Verträge),
+dazu „Querschnitt“ für Zustände über alle Seiten (Sitzung) und „Grundlagen“ mit den gemeinsamen Bausteinen. Auf jeder
+Seite stehen die Abschnitte Ablauf, Fehler und Leer und Laden; das Handy-Artboard steht direkt unter dem breiten.
+Bausteine eines Fachmoduls (z.&nbsp;B. Vertragsformular) stehen im Abschnitt „Bausteine“ seiner Seite.
+
+Ein Screen-Artboard bindet Bausteine nur per `dc-import` ein und baut keinen nach, den es als Komponente gibt;
+fehlt einer, kommt er zuerst ins Design System und als Artboard auf „Grundlagen“. Ein Zustand (Feldfehler,
+Rückfrage, leer, 409 …) ist eine schmale Hülle, die den Screen einbindet und nur dessen Einstellungen setzt. Die Farb-Tokens `--app-*` in `src/styles.scss` sind genau die Farben
 des [Design Systems „Haushaltsbuch“](https://claude.ai/artifact/1mDWVeKNzU1Mp3Co6TFD7H), mit denselben Namen; eine
 neue Farbe oder ein neuer Baustein kommt zuerst dorthin. Logo, App-Icons und Symbole liegen in den Assets des Design
 Systems (Symbole: 24er-Raster, Strich 2, unter 16&nbsp;px 2,5). `--app-trenner` rahmt einen Bereich,
@@ -197,7 +203,7 @@ eingebunden.
 Ein neues Fachmodul (z.&nbsp;B. `finanzen` für die Finanzübersicht) folgt dem Muster von `features/vertraege/`:
 
 - [ ] **Design:** Desktop- und Handy-Artboards im [Canvas](https://claude.ai/artifact/1MUUwCGUPdDSQ15Ab5QzWb) sind
-      fertig, neue Farben oder Bausteine stehen zuerst im Design System.
+      fertig (eigene Seite, Bausteine per `dc-import`), neue Farben oder Bausteine stehen zuerst im Design System.
 - [ ] **Ordner:** `features/<modul>/` wie das Backend-Modul, darin oben Service, Routen und Texte, darunter ein
       Unterordner je Teil der Oberfläche (`liste/`, `details/`, `formular/`). Keine Datei über 400 Zeilen
       ([Was `npm run lint` prüft](#was-npm-run-lint-prüft)), Namen nach [Namen und Sprache](#namen-und-sprache).
