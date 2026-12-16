@@ -32,8 +32,8 @@ export const KACHELN: readonly KachelEintrag[] = [
   },
   {
     komponente: 'VERTRAGSUEBERSICHT',
-    titel: 'Vertragsübersicht',
-    ladefehler: 'Die Vertragsübersicht konnte nicht geladen werden.',
+    titel: 'Verträge',
+    ladefehler: 'Die Verträge konnten nicht geladen werden.',
     laden: () => import('../vertraege/kachel/vertrag-kachel').then((m) => m.VertragKachel),
   },
   {

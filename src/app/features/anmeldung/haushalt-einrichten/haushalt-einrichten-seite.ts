@@ -30,6 +30,7 @@ import {
   Formularfehler,
   nachDemKlick,
 } from '../../../shared/formular/formularfehler';
+import { Chip } from '../../../shared/chip/chip';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { SystemstatusLeiste } from '../../../shared/systemstatus-leiste/systemstatus-leiste';
 import { AnmeldeRahmen } from '../anmelde-rahmen/anmelde-rahmen';
@@ -49,12 +50,13 @@ const FEHLER_ALLGEMEIN = 'Dein Haushalt konnte nicht eingerichtet werden.';
 
 /**
  * Schritt 2 der Registrierung (ADR 0032 im Backend): Der Nutzer ist angemeldet, hat aber noch keinen Haushalt. Er
- * wählt Währung und Komponenten; danach geht es zur Startseite. Liegt außerhalb der Shell, also ohne Uhr der Sitzung:
+ * wählt Währung und Komponenten; danach geht es zur Startseite. Vorausgewählt sind die Komponenten, die es schon gibt;
+ * die übrigen sind wählbar, tragen „Demnächst verfügbar“ und erscheinen auf der Startseite als Platzhalter. Liegt außerhalb der Shell, also ohne Uhr der Sitzung:
  * Läuft sie ab, führt der nächste Aufruf (401) zum Login und zurück hierher, die Auswahl geht verloren.
  */
 @Component({
   selector: 'app-haushalt-einrichten-seite',
-  imports: [ReactiveFormsModule, AnmeldeRahmen, Auswahl, HinweisBox, SystemstatusLeiste],
+  imports: [ReactiveFormsModule, AnmeldeRahmen, Auswahl, Chip, HinweisBox, SystemstatusLeiste],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './haushalt-einrichten-seite.html',
   styleUrl: './haushalt-einrichten-seite.scss',
@@ -76,7 +78,10 @@ export class HaushaltEinrichtenSeite {
   protected readonly formular = this.fb.group({
     waehrung: this.fb.control<Waehrung>('EUR'),
     komponenten: this.fb.group(
-      Object.fromEntries(KOMPONENTEN.map((k) => [k.wert, false])) as Record<Komponente, boolean>,
+      Object.fromEntries(KOMPONENTEN.map((k) => [k.wert, k.verfuegbar])) as Record<
+        Komponente,
+        boolean
+      >,
     ),
   });
 

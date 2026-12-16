@@ -15,7 +15,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/ro
 import { filter, map } from 'rxjs';
 import { Komponente } from '../../core/api/api';
 import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
-import { istVerfuegbar, KOMPONENTE_ICON } from '../../core/komponenten/komponente';
+import { istVerfuegbar, KOMPONENTE_ICON, komponenteTitel } from '../../core/komponenten/komponente';
 import { Logo } from '../../shared/logo/logo';
 import { EINSTELLUNGEN, einstellungenStateBeobachten } from '../../shared/nutzermenue/nutzermenue';
 
@@ -46,27 +46,27 @@ const BEREICHE: readonly Bereich[] = [
   {
     komponente: 'FINANZUEBERSICHT',
     pfad: '/finanzen',
-    label: 'Finanzübersicht',
+    label: komponenteTitel('FINANZUEBERSICHT'),
     kurz: 'Finanzen',
     icon: KOMPONENTE_ICON.FINANZUEBERSICHT,
   },
   {
     komponente: 'VERTRAGSUEBERSICHT',
     pfad: '/vertraege',
-    label: 'Verträge',
+    label: komponenteTitel('VERTRAGSUEBERSICHT'),
     icon: KOMPONENTE_ICON.VERTRAGSUEBERSICHT,
   },
   {
     komponente: 'VERSORGUNGSVERTRAEGE',
     pfad: '/versorgung',
-    label: 'Versorgungsverträge',
+    label: komponenteTitel('VERSORGUNGSVERTRAEGE'),
     kurz: 'Versorgung',
     icon: KOMPONENTE_ICON.VERSORGUNGSVERTRAEGE,
   },
   {
     komponente: 'PORTFOLIO',
     pfad: '/portfolio',
-    label: 'Portfolio',
+    label: komponenteTitel('PORTFOLIO'),
     icon: KOMPONENTE_ICON.PORTFOLIO,
   },
 ];

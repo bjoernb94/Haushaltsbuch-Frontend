@@ -118,7 +118,7 @@ describe('StartSeite', () => {
     ]);
     expect(titel(await seite())).toEqual([
       'Finanzübersicht',
-      'Vertragsübersicht',
+      'Verträge',
       'Versorgungsverträge',
       'Portfolio',
     ]);
@@ -182,7 +182,7 @@ describe('StartSeite', () => {
       const element = fixture.nativeElement as HTMLElement;
       expect(titel(element)).toEqual([
         'Finanzübersicht',
-        'Vertragsübersicht',
+        'Verträge',
         'Versorgungsverträge',
         'Portfolio',
       ]);
@@ -196,7 +196,7 @@ describe('StartSeite', () => {
       await fixture.whenStable();
       const element = fixture.nativeElement as HTMLElement;
       expect(element.querySelector('app-hinweis-box')?.textContent).toContain(
-        'Die Vertragsübersicht konnte nicht geladen werden. Es ist ein unerwarteter Fehler aufgetreten.',
+        'Die Verträge konnten nicht geladen werden. Es ist ein unerwarteter Fehler aufgetreten.',
       );
 
       [...element.querySelectorAll('button')]

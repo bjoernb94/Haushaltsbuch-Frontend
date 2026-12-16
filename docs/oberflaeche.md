@@ -240,8 +240,8 @@ Schmal zeigt der Kopf „‹ Einstellungen“ statt „Zurück“ (`text` der Se
 
 Die Seite Komponenten lädt den Haushalt (`GET /api/haushalt`) beim Öffnen selbst, samt `version`. Jeder Schalter
 speichert sofort per `PUT /api/haushalt/komponenten`, ohne Speichern-Knopf; die Seite ist deshalb kein Formular mit
-ungespeicherten Eingaben. Die Rückmeldung kommt als Toast mit dem kurzen Namen (`kurz` in `core/komponenten`):
-„Versorgungsverträge eingeschaltet.“ bzw. „… ausgeschaltet.“, bei einem Fehler „… konnte nicht ein-/ausgeschaltet
+ungespeicherten Eingaben. Die Rückmeldung kommt als Toast mit dem Namen der Komponente (`titel` in
+`core/komponenten`): „Versorgungsverträge eingeschaltet.“ bzw. „… ausgeschaltet.“, bei einem Fehler „… konnte nicht ein-/ausgeschaltet
 werden.“, und der Schalter springt zurück.
 
 Solange ein `PUT` läuft, nimmt kein Schalter Eingaben an (`aria-disabled`, damit der Fokus bleibt; gedimmt nur der

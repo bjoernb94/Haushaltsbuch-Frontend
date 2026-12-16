@@ -40,7 +40,7 @@ test('Backend fällt während der Arbeit aus: Toast nach Aktionen, Grund bei Lad
     .click();
   const kachel = page.locator('app-vertrag-kachel');
   await expect(kachel.getByRole('alert')).toHaveText(
-    `Die Vertragsübersicht konnte nicht geladen werden. ${NICHT_ERREICHBAR}`,
+    `Die Verträge konnten nicht geladen werden. ${NICHT_ERREICHBAR}`,
   );
 
   ausfall = null;

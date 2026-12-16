@@ -61,10 +61,10 @@ test('Komponente ausschalten speichert sofort: Toast, Hauptmenü und Kachel folg
   await expect(page.getByRole('button', { name: 'Speichern' })).toHaveCount(0);
   await expect(navigation(page).getByRole('link', { name: 'Verträge' })).toBeVisible();
 
-  await schalter(page, 'Vertragsübersicht').uncheck();
+  await schalter(page, 'Verträge').uncheck();
 
   const toast = toasts(page).getByRole('status');
-  await expect(toast).toContainText('Vertragsübersicht ausgeschaltet.');
+  await expect(toast).toContainText('Verträge ausgeschaltet.');
   await expect(toast).toContainText('Deine Daten bleiben erhalten.');
   await expect(zaehler(page)).toHaveText('1 von 4 aktiv');
   await expect(navigation(page).getByRole('link', { name: 'Verträge' })).toHaveCount(0);
@@ -75,7 +75,7 @@ test('Komponente ausschalten speichert sofort: Toast, Hauptmenü und Kachel folg
   await expect(page).toHaveURL(/\/einstellungen$/);
   await expect(page.getByRole('dialog', { name: 'Änderungen verwerfen?' })).toHaveCount(0);
   await page.goto('/start');
-  await expect(page.getByRole('region', { name: 'Vertragsübersicht' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Verträge', exact: true })).toHaveCount(0);
 });
 
 test('Komponente einschalten: Toast, der Bereich steht im Hauptmenü', async ({ page }) => {
@@ -83,13 +83,13 @@ test('Komponente einschalten: Toast, der Bereich steht im Hauptmenü', async ({ 
   await page.goto('/einstellungen/komponenten');
   await expect(navigation(page).getByRole('link', { name: 'Verträge' })).toHaveCount(0);
 
-  await schalter(page, 'Vertragsübersicht').check();
+  await schalter(page, 'Verträge').check();
 
-  await expect(toasts(page).getByRole('status')).toContainText('Vertragsübersicht eingeschaltet.');
+  await expect(toasts(page).getByRole('status')).toContainText('Verträge eingeschaltet.');
   await expect(navigation(page).getByRole('link', { name: 'Verträge' })).toBeVisible();
   // Nach dem Neuladen derselbe Stand: gespeichert.
   await page.reload();
-  await expect(schalter(page, 'Vertragsübersicht')).toBeChecked();
+  await expect(schalter(page, 'Verträge')).toBeChecked();
 });
 
 test('die letzte eingeschaltete Komponente ist gesperrt und nennt den Grund', async ({ page }) => {
@@ -97,7 +97,7 @@ test('die letzte eingeschaltete Komponente ist gesperrt und nennt den Grund', as
   const zaehlung = await puts(page);
   await page.goto('/einstellungen/komponenten');
 
-  const letzte = schalter(page, 'Vertragsübersicht');
+  const letzte = schalter(page, 'Verträge');
   await expect(letzte).toBeDisabled();
   await expect(letzte).toHaveAccessibleDescription(
     'Laufende Verträge, Laufzeiten und Fristen Mindestens eine Komponente bleibt eingeschaltet.',

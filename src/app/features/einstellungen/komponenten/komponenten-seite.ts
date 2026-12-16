@@ -113,12 +113,12 @@ export class KomponentenSeite {
           an
             ? {
                 art: 'erfolg',
-                titel: `${eintrag.kurz} eingeschaltet.`,
+                titel: `${eintrag.titel} eingeschaltet.`,
                 text: 'Der Bereich steht jetzt im Hauptmenü und auf der Startseite.',
               }
             : {
                 art: 'erfolg',
-                titel: `${eintrag.kurz} ausgeschaltet.`,
+                titel: `${eintrag.titel} ausgeschaltet.`,
                 text: 'Deine Daten bleiben erhalten.',
               },
         );
@@ -140,7 +140,7 @@ export class KomponentenSeite {
     }
     fehlerMelden(
       this.benachrichtigungen,
-      `${eintrag.kurz} konnte nicht ${an ? 'eingeschaltet' : 'ausgeschaltet'} werden.`,
+      `${eintrag.titel} konnte nicht ${an ? 'eingeschaltet' : 'ausgeschaltet'} werden.`,
       error,
     );
   }

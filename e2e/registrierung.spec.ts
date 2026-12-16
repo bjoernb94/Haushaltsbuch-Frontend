@@ -26,7 +26,6 @@ test('vom Login über beide Schritte der Registrierung zur Startseite', async ({
   await expect(page).toHaveTitle('Haushalt einrichten – Haushaltsbuch');
   await expect(page.getByText('Schritt 2 von 2')).toBeVisible();
   await page.getByLabel('Währung des Haushalts').selectOption('CHF');
-  await page.getByLabel(/Vertragsübersicht/).check();
   await page.getByRole('button', { name: 'Haushalt einrichten' }).click();
 
   await expect(page).toHaveURL(/\/start$/);

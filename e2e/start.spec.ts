@@ -20,7 +20,7 @@ test('zeigt verfügbare Kacheln mit Link und die übrigen ausgegraut', async ({ 
   await expect(page.getByRole('heading', { name: 'Willkommen, Max!' })).toBeVisible();
   await expect(kacheltitel(page)).toHaveText([
     'Finanzübersicht',
-    'Vertragsübersicht',
+    'Verträge',
     'Versorgungsverträge',
     'Portfolio',
   ]);
@@ -63,7 +63,7 @@ test.describe('Finanzübersicht', () => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
     await page.goto('/start');
-    await expect(page.getByRole('region', { name: 'Vertragsübersicht' })).toContainText(
+    await expect(page.getByRole('region', { name: 'Verträge', exact: true })).toContainText(
       'bis 30.11.2026',
     );
 
@@ -123,7 +123,7 @@ test('Haushalt in ISK: Summen umgerechnet, Fristen in der Währung des Vertrags,
   });
   await page.goto('/start');
 
-  const vertraege = page.getByRole('region', { name: 'Vertragsübersicht' });
+  const vertraege = page.getByRole('region', { name: 'Verträge', exact: true });
   // 124,56 € zu 150 ISK je Euro, ohne Nachkommastellen.
   await expect(vertraege).toContainText(/Kosten pro Monat\s*18\.684\sISK/);
   await expect(vertraege).toContainText(/Kfz-Versicherung\s*586,80\s€\/Jahr/);
@@ -146,7 +146,7 @@ test('Haushalt in ISK: Summen umgerechnet, Fristen in der Währung des Vertrags,
 
 test.describe('Vertragskachel', () => {
   const UEBERSICHT = '/api/vertraege/uebersicht';
-  const kachel = (page: Page) => page.getByRole('region', { name: 'Vertragsübersicht' });
+  const kachel = (page: Page) => page.getByRole('region', { name: 'Verträge', exact: true });
 
   test('zeigt Kennzahlen und Fristen aus dem Backend', async ({ page }) => {
     await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
@@ -286,7 +286,7 @@ test.describe('Vertragskachel', () => {
     await page.goto('/start');
 
     await expect(kachel(page).getByRole('alert')).toHaveText(
-      'Die Vertragsübersicht konnte nicht geladen werden. Es ist ein unerwarteter Fehler aufgetreten.',
+      'Die Verträge konnten nicht geladen werden. Es ist ein unerwarteter Fehler aufgetreten.',
     );
 
     scheitert = false;

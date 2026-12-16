@@ -107,12 +107,7 @@ describe('KomponentenSeite', () => {
     expect(s.gesperrt()).toEqual([false, false, false, false]);
     expect(
       [...s.element.querySelectorAll('label .schalterzeile-titel')].map((t) => t.textContent),
-    ).toEqual([
-      'Finanzübersicht',
-      'Vertragsübersicht',
-      'Übersicht über Versorgungsverträge',
-      'Portfolio',
-    ]);
+    ).toEqual(['Finanzübersicht', 'Verträge', 'Versorgungsverträge', 'Portfolio']);
     // Der Name ist nur der Titel, der Text beschreibt.
     const erster = s.schalter()[0];
     const titel = s.element.querySelector(`#${erster.getAttribute('aria-labelledby')}`);
@@ -171,7 +166,7 @@ describe('KomponentenSeite', () => {
     });
   });
 
-  it('meldet beim Ausschalten mit dem kurzen Namen, dass die Daten bleiben', async () => {
+  it('meldet beim Ausschalten mit dem Namen der Komponente, dass die Daten bleiben', async () => {
     const s = await geladen(['VERTRAGSUEBERSICHT', 'VERSORGUNGSVERTRAEGE']);
     await umschalten(s, 2);
     const anfrage = http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' });

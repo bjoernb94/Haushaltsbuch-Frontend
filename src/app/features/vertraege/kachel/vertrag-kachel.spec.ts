@@ -179,7 +179,7 @@ describe('VertragKachel', () => {
     uebersicht.mockReturnValue(problem(500, 'INTERN'));
     const { fixture, element } = await kachel();
     expect(text(element.querySelector('[role="alert"]'))).toBe(
-      'Die Vertragsübersicht konnte nicht geladen werden. Es ist ein unerwarteter Fehler aufgetreten.',
+      'Die Verträge konnten nicht geladen werden. Es ist ein unerwarteter Fehler aufgetreten.',
     );
 
     uebersicht.mockReturnValue(of(UEBERSICHT));

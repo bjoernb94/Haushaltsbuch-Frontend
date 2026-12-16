@@ -67,6 +67,7 @@ export const SZENARIEN: Record<string, Szenario> = {
     backend: { angemeldet: true, haushalt: false },
     ganzeSeite: true,
     schritte: async (page) => {
+      await page.getByRole('checkbox', { name: /^Verträge/ }).uncheck();
       await page.getByRole('button', { name: 'Haushalt einrichten' }).click();
     },
   },
