@@ -129,6 +129,7 @@ describe('WaehrungSeite', () => {
     expect(anfrage.request.body).toEqual({ waehrung: 'USD', version: 3 });
     expect(s.knopf().disabled).toBe(true);
     expect(s.knopf().getAttribute('aria-busy')).toBe('true');
+    expect(s.knopf().textContent?.trim()).toBe('Wird gespeichert …');
     anfrage.flush({ waehrung: 'USD', komponenten: ['VERTRAGSUEBERSICHT'], version: 4 });
     await s.stabil();
 

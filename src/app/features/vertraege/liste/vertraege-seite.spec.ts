@@ -1551,6 +1551,18 @@ describe('VertraegeSeite', () => {
       expect(melden).toHaveBeenCalledExactlyOnceWith(geloescht('Kfz-Versicherung'));
     });
 
+    it('aus den Details: „Vertrag löschen“ nennt den Vorgang, solange er läuft', async () => {
+      loeschen.mockReturnValue(NEVER);
+      const { element, stabil } = await seite('/vertraege/kfz');
+      schaltflaeche(panel(element)!, 'Vertrag löschen').click();
+      await stabil();
+      schaltflaeche(dialog(element), 'Ja, löschen').click();
+      await stabil();
+      const knopf = schaltflaeche(panel(element)!, 'Wird gelöscht …');
+      expect(knopf.disabled).toBe(true);
+      expect(knopf.getAttribute('aria-busy')).toBe('true');
+    });
+
     it('meldet es als Toast und setzt den Fokus auf „…“ des nächsten Vertrags', async () => {
       loeschen.mockReturnValue(of(undefined));
       auflisten

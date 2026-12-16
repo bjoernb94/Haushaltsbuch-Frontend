@@ -113,9 +113,11 @@
         }
       </div>
 
+      <!-- Knopf „Entfernen“: öffnet erst die Rückfrage, endgültig löscht „Gefahr“ im Dialog. -->
       <button
         type="button"
         class="loeschen"
+        aria-haspopup="dialog"
         [disabled]="seite.loeschendId() === id()"
         [attr.aria-busy]="seite.loeschendId() === id()"
         (click)="loeschen(v)"
@@ -135,7 +137,7 @@
           <path d="M9 7V4h6v3"></path>
           <path d="M6 7l1 13h10l1-13"></path>
         </svg>
-        Vertrag löschen
+        {{ seite.loeschendId() === id() ? 'Wird gelöscht …' : 'Vertrag löschen' }}
       </button>
     } @else {
       <p class="laedt" role="status">Wird geladen …</p>

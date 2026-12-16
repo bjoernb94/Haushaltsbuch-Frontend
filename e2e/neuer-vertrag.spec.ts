@@ -827,12 +827,19 @@ test.describe('Neuer Vertrag', () => {
           .evaluateAll((t) => t.map((e) => Math.round(e.getBoundingClientRect().width)));
         expect(new Set(breiten).size).toBe(1);
 
-        // Fehler zeigen einen Punkt statt der Zahl; die Anzahl steht im Namen.
+        // Fehler zeigen die Zahl als Abzeichen oben rechts im Segment; die Anzahl steht auch im Namen.
         await tab(page, 'Preisverlauf');
         await page.getByRole('switch', { name: 'Preis steigt regelmäßig' }).check();
         await page.getByRole('button', { name: 'Sichern' }).click();
-        await expect(tabs.getByRole('tab', { name: /^Preisverlauf.*2 Fehler$/ })).toBeVisible();
+        const preisverlauf = tabs.getByRole('tab', { name: /^Preisverlauf.*2 Fehler$/ });
+        await expect(preisverlauf).toBeVisible();
         await expect(tabs.getByRole('tab', { name: /^Kosten.*3 Fehler$/ })).toBeVisible();
+        await expect(preisverlauf.locator('.zaehler')).toHaveText('2');
+        // Das Abzeichen liegt ganz im Segment.
+        const segment = (await preisverlauf.boundingBox())!;
+        const abzeichen = (await preisverlauf.locator('.zaehler').boundingBox())!;
+        expect(abzeichen.x + abzeichen.width).toBeLessThanOrEqual(segment.x + segment.width);
+        expect(abzeichen.y).toBeGreaterThanOrEqual(segment.y);
         await tabsEinzeilig(tabs);
       },
     );

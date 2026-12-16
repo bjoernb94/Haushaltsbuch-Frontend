@@ -21,7 +21,8 @@
         [attr.aria-busy]="sitzung.verlaengert()"
         (click)="sitzung.bleiben()"
       >
-        Angemeldet bleiben
+        <!-- Bleibt bedienbar, damit der Fokus nicht verloren geht; ein zweiter Klick tut nichts. -->
+        {{ sitzung.verlaengert() ? 'Wird verlängert …' : 'Angemeldet bleiben' }}
       </button>
     </div>
   }

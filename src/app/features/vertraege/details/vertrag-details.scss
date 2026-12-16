@@ -193,6 +193,8 @@ dd {
   font-weight: 700;
 }
 
+// Knopf „Entfernen“ aus dem Design System (öffnet erst die Rückfrage), hier ohne die Mixins „knopf-grundlage“
+// und „knopf-entfernen“: Sie sprengten das Budget der Komponente. Werte wie dort.
 .loeschen {
   margin-top: $abstand-2;
   min-height: 48px;
@@ -206,12 +208,13 @@ dd {
   background: var(--app-flaeche);
   color: var(--app-fehler);
   font: inherit;
-  font-size: $schrift-eingabe;
+  font-size: $schrift-text;
   font-weight: 700;
   cursor: pointer;
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: var(--app-fehler-grund);
+    color: var(--app-fehler-text);
   }
 
   &:focus-visible {
