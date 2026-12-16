@@ -613,8 +613,8 @@ describe('VertraegeSeite', () => {
     it('zeigt Kacheln und die Tabs Allgemein, Kosten, Preisverlauf und Laufzeit', async () => {
       const { element, stabil, url, info } = await seite('/vertraege/kfz');
       expect([...element.querySelectorAll('.kachel')].map(text)).toEqual([
-        'Pro Monat48,90 €',
-        'Laufzeitseit 01.01.2023Mindestlaufzeit bis 31.12.2023',
+        'Kosten pro Monat48,90 €',
+        'LaufzeitSeit 01.01.2023Mindestlaufzeit bis 31.12.2023',
         'KündigungJetzt kündigenbis 30.11.2026Vertrag endet zum 31.12.2026',
         'Nächste PreisänderungKeine bekannt',
       ]);
@@ -625,7 +625,7 @@ describe('VertraegeSeite', () => {
       expect(text(kacheln[2].querySelector('.kachel-wert'))).toBe('bis 30.11.2026');
       expect(kacheln[3].querySelector('.kachel-hinweis')).toBeNull();
       expect(element.querySelectorAll('.kachel button[aria-label^="Info zu"]')).toHaveLength(1);
-      expect(await info('Pro Monat')).toEqual([INFO_RUNDUNG_DETAILS]);
+      expect(await info('Kosten pro Monat')).toEqual([INFO_RUNDUNG_DETAILS]);
       const tabs = [...element.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
       expect(tabs.map(text)).toEqual(['Allgemein', 'Kosten', 'Preisverlauf', 'Laufzeit']);
       expect(tabs[0].getAttribute('aria-selected')).toBe('true');

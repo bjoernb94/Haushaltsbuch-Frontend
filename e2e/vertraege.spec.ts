@@ -118,7 +118,7 @@ test.describe('Seite Verträge', () => {
     await page.goto('/vertraege/app?tab=kosten');
     const panel = page.getByRole('complementary', { name: 'Software GmbH' });
     await expect(panel.locator('.kachel').first()).toHaveText(
-      /Pro Monat\s*5,00\s€\s*Dein Anteil 2,50\s€ \(50 %\)/,
+      /Kosten pro Monat\s*5,00\s€\s*Dein Anteil 2,50\s€ \(50 %\)/,
     );
     await expect(panel.getByRole('tabpanel')).toContainText(
       /Dein Anteil\s*50 % = 2,50\s€ pro Monat/,
@@ -402,7 +402,7 @@ test.describe('Seite Verträge', () => {
         await imRahmen(knopf);
       }
       await page.goto('/vertraege/app');
-      await imRahmen('Pro Monat', breite > 900 ? '.panel' : undefined);
+      await imRahmen('Kosten pro Monat', breite > 900 ? '.panel' : undefined);
     });
   }
 
@@ -489,7 +489,7 @@ test.describe('Seite Verträge', () => {
       const panel = details(page, KFZ);
       await expect(panel).toBeVisible();
       await expect(panel).toBeFocused();
-      await expect(panel).toContainText('Pro Monat48,90 €');
+      await expect(panel).toContainText('Kosten pro Monat48,90 €');
       await expect(panel.getByRole('tab', { name: 'Allgemein' })).toHaveAttribute(
         'aria-selected',
         'true',

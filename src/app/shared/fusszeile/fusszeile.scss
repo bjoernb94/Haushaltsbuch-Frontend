@@ -36,18 +36,13 @@
   grid-column: 2;
 }
 
-// Unter dem Systemstatus, ohne ihn in derselben Zeile wie Copyright und Version.
+// Unter dem Systemstatus, ohne ihn in derselben Zeile wie das Copyright.
 .recht {
   grid-column: 2;
 }
 
 .status ~ .recht {
   grid-row: 2;
-}
-
-.version {
-  grid-column: 3;
-  justify-self: end;
 }
 
 @media (max-width: 640px) {
@@ -68,9 +63,5 @@
   .copyright {
     order: 2;
     font-size: $schrift-klein;
-  }
-
-  .version {
-    order: 3;
   }
 }

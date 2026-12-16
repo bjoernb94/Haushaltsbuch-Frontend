@@ -331,7 +331,7 @@ export function infoUmrechnung(
 export const INFO_RUNDUNG =
   'Gerundet, kann um wenige Cent abweichen. Verbindlich ist der Betrag je Abbuchung.';
 
-/** Info an „Pro Monat“ der Details; gilt für alle umgerechneten Werte dort, auch im Tab Kosten. */
+/** Info an „Kosten pro Monat“ der Details; gilt für alle umgerechneten Werte dort, auch im Tab Kosten. */
 export const INFO_RUNDUNG_DETAILS =
   'Umgerechnete Werte (pro Monat, im Jahr, dein Anteil) sind gerundet und können um wenige Cent abweichen. Verbindlich ist der Betrag je Abbuchung.';
 

@@ -2,17 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { systemstatusBeobachten } from '../../core/systemstatus/systemstatus.service';
 import { RechtlicheLinks } from '../rechtliche-links/rechtliche-links';
 import { SystemstatusLeiste } from '../systemstatus-leiste/systemstatus-leiste';
-import { VersionAnzeige } from '../version-anzeige/version-anzeige';
 
 /**
  * Fußzeile mit den rechtlichen Links. In der Shell (Variante {@code app}) nur sie, mittig zur ganzen
- * Seite und unter der Seitenleiste durch; Version und Systemstatus stehen dort in den Einstellungen,
- * die Umgebung zeigt der Streifen. Auf Impressum und Datenschutz ({@code einfach}) mit Copyright, ohne
- * Session auch mit Systemstatus und Version.
+ * Seite und unter der Seitenleiste durch; der Systemstatus steht dort in den Einstellungen. Auf Impressum
+ * und Datenschutz ({@code einfach}) mit Copyright, ohne Session auch mit Systemstatus. Nie mit Version:
+ * Die zeigen die Einstellungen bzw. das Impressum, die Umgebung der Streifen.
  */
 @Component({
   selector: 'app-fusszeile',
-  imports: [RechtlicheLinks, SystemstatusLeiste, VersionAnzeige],
+  imports: [RechtlicheLinks, SystemstatusLeiste],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<footer class="fusszeile">
     @if (variante() === 'einfach') {
@@ -22,16 +21,13 @@ import { VersionAnzeige } from '../version-anzeige/version-anzeige';
       <app-systemstatus-leiste class="status" [status]="status" />
     }
     <app-rechtliche-links class="recht" />
-    @if (mitStatus()) {
-      <app-version-anzeige class="version" />
-    }
   </footer>`,
   styleUrl: './fusszeile.scss',
   host: { '[class.app]': "variante() === 'app'" },
 })
 export class Fusszeile {
   readonly variante = input<'app' | 'einfach'>('einfach');
-  /** Systemstatus und Version; in der Variante {@code app} nie. */
+  /** Systemstatus; in der Variante {@code app} nie. */
   readonly status = input(true);
 
   protected readonly mitStatus = computed(() => this.variante() === 'einfach' && this.status());

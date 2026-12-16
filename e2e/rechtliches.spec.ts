@@ -155,20 +155,23 @@ test('Handy: alles passt in die Breite', { tag: '@mobil' }, async ({ page }) => 
   }
 });
 
-test('Impressum: ohne Session Links mittig unter dem Systemstatus, mit Version', async ({
+test('Impressum: ohne Session Links mittig unter dem Systemstatus, ohne Version', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await backendSimulieren(page);
   await page.goto('/impressum');
-  await expect(page.getByRole('contentinfo').locator('app-version-anzeige')).toBeVisible();
+  // Die Version steht einmal, unter „Über das Projekt“; der Datenschutz zeigt sie nicht.
+  await expect(page.getByRole('status', { name: 'Systemstatus' })).toBeVisible();
+  await expect(page.getByRole('contentinfo')).not.toContainText('v0.');
+  await expect(page.getByText('Version Frontend')).toBeVisible();
   const status = (await page.getByRole('status', { name: 'Systemstatus' }).boundingBox())!;
   const links = (await page.getByRole('navigation', { name: 'Rechtliches' }).boundingBox())!;
   expect(links.y).toBeGreaterThan(status.y);
   expect(Math.abs(links.x + links.width / 2 - (status.x + status.width / 2))).toBeLessThan(2);
 });
 
-test('Impressum: mit Session ohne Systemstatus und Version, die stehen in den Einstellungen', async ({
+test('Impressum: mit Session ohne Systemstatus, der steht in den Einstellungen', async ({
   page,
 }) => {
   await backendSimulieren(page, { angemeldet: true });
