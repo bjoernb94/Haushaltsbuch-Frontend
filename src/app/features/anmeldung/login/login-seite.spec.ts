@@ -194,7 +194,7 @@ describe('LoginSeite', () => {
     await ablehnen(403, { code: 'KONTO_UNVOLLSTAENDIG' });
     systemstatus.next({ backend: true, datenbank: false, anmeldeserver: true });
     await fixture.whenStable();
-    expect(fehlertext()).toBe('Login gerade nicht möglich.');
+    expect(fehlertext()).toBe('Anmelden gerade nicht möglich.');
 
     systemstatus.next({ backend: true, datenbank: true, anmeldeserver: true });
     await fixture.whenStable();
@@ -338,7 +338,7 @@ describe('LoginSeite', () => {
     systemstatus.next({ backend: true, datenbank: false, anmeldeserver: true });
     await fixture.whenStable();
 
-    expect(fehlertext()).toBe('Login gerade nicht möglich.');
+    expect(fehlertext()).toBe('Anmelden gerade nicht möglich.');
     expect(element.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
     expect(element.querySelector('.wechsel')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
       'Noch kein Konto? Registrieren ist gerade nicht möglich.',

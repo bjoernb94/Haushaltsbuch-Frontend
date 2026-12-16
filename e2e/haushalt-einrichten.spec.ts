@@ -8,7 +8,7 @@ const einrichten = (page: Page) => page.getByRole('button', { name: 'Haushalt ei
 async function anmelden(page: Page) {
   await page.getByLabel('E-Mail-Adresse').fill(MAX.email);
   await page.getByLabel('Passwort', { exact: true }).fill('geheim123');
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 }
 
 test('Login ohne Haushalt führt zu Schritt 2, auch mit returnUrl', async ({ page }) => {

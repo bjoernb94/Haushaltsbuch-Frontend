@@ -85,7 +85,7 @@ test('nach dem Abmelden sieht der nächste Nutzer nur seine Bereiche', async ({ 
   );
   await page.getByLabel('E-Mail-Adresse').fill('max@beispiel.de');
   await page.getByLabel('Passwort').fill('geheim123');
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 
   await nutzerKnopf(page).waitFor();
   await page.goto('/vertraege');

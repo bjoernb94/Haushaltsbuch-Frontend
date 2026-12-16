@@ -29,7 +29,6 @@
         id="reg-email"
         type="email"
         autocomplete="email"
-        placeholder="name@beispiel.de"
         formControlName="email"
         data-feld="email"
         [attr.aria-invalid]="!!fehlerText('email')"
@@ -46,7 +45,6 @@
         id="reg-passwort"
         type="password"
         autocomplete="new-password"
-        placeholder="Dein Passwort"
         formControlName="passwort"
         data-feld="passwort"
         [attr.aria-invalid]="!!fehlerText('passwort')"
@@ -111,7 +109,6 @@
           id="reg-vorname"
           type="text"
           autocomplete="given-name"
-          placeholder="Vorname"
           formControlName="vorname"
           data-feld="vorname"
           [attr.aria-invalid]="!!fehlerText('vorname')"
@@ -127,7 +124,6 @@
           id="reg-name"
           type="text"
           autocomplete="family-name"
-          placeholder="Nachname"
           formControlName="name"
           data-feld="name"
           [attr.aria-invalid]="!!fehlerText('name')"
@@ -148,7 +144,7 @@
       {{ sendet() ? 'Konto wird erstellt …' : 'Konto erstellen' }}
     </button>
 
-    <p class="wechsel">Schon ein Konto? <a routerLink="/login">Zum Login</a></p>
+    <p class="wechsel">Schon ein Konto? <a routerLink="/login">Zur Anmeldung</a></p>
   </form>
 
   @if (systemstatus.status(); as status) {

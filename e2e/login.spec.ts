@@ -12,7 +12,7 @@ test('ohne Anmeldung geht es zum Login und danach zurück', async ({ page }) => 
 
   await page.getByLabel('E-Mail-Adresse').fill('max@beispiel.de');
   await page.getByLabel('Passwort').fill('geheim123');
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 
   await expect(page).toHaveURL(/\/vertraege$/);
   await expect(nutzerKnopf(page)).toBeVisible();
@@ -23,7 +23,7 @@ test('leere Felder: Text am Feld, Fokus aufs erste, keine Anfrage', async ({ pag
   page.on('request', (r) => (angefragt ||= r.url().endsWith('/api/anmeldung')));
   await page.goto('/login');
   await page.getByLabel('E-Mail-Adresse').fill('max@beispiel.de');
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 
   await expect(page.getByRole('alert')).toHaveText('Bitte prüfe die markierten Felder.');
   const passwort = page.getByLabel('Passwort');
@@ -40,7 +40,7 @@ test('falsches Passwort zeigt eine Fehlermeldung', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('E-Mail-Adresse').fill('max@beispiel.de');
   await page.getByLabel('Passwort').fill('falsch');
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 
   await expect(page.getByRole('alert')).toHaveText(
     'E-Mail-Adresse oder Passwort ist falsch. Bitte versuche es erneut.',
@@ -53,7 +53,7 @@ test('gesperrtes Konto zeigt einen eigenen Text', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('E-Mail-Adresse').fill(GESPERRT);
   await page.getByLabel('Passwort').fill('geheim123');
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 
   await expect(page.getByRole('alert')).toHaveText(
     'Das Konto ist gesperrt. Bitte versuche es später erneut.',
@@ -65,7 +65,7 @@ test('unvollständiges Konto verweist auf den Support im Impressum', async ({ pa
   await page.goto('/login?returnUrl=%2Fvertraege');
   await page.getByLabel('E-Mail-Adresse').fill(UNVOLLSTAENDIG);
   await page.getByLabel('Passwort', { exact: true }).fill('geheim123');
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 
   const hinweis = page.getByRole('alert');
   await expect(hinweis).toHaveText(
@@ -81,7 +81,7 @@ test('unvollständiges Konto verweist auf den Support im Impressum', async ({ pa
   await expect(page).toHaveURL(/\/impressum#kontakt$/);
   await expect(page.getByRole('heading', { name: 'Kontakt' })).toBeInViewport();
 
-  await page.getByRole('link', { name: 'Zurück zu Login' }).first().click();
+  await page.getByRole('link', { name: 'Zurück zu Anmeldung' }).first().click();
   await expect(page).toHaveURL(/\/login\?returnUrl=%2Fvertraege$/);
 });
 
@@ -89,7 +89,7 @@ test('Abmelden führt zurück zum Login', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('E-Mail-Adresse').fill('max@beispiel.de');
   await page.getByLabel('Passwort').fill('geheim123');
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
   await expect(page).toHaveURL(/\/start$/);
 
   await abmelden(page);
@@ -101,8 +101,8 @@ test('ohne Datenbank sind Login und Registrierung gesperrt', async ({ page }) =>
   await backendSimulieren(page, { datenbank: false });
   await page.goto('/login');
 
-  await expect(page.getByRole('alert')).toHaveText('Login gerade nicht möglich.');
-  await expect(page.getByRole('button', { name: 'Login' })).toBeDisabled();
+  await expect(page.getByRole('alert')).toHaveText('Anmelden gerade nicht möglich.');
+  await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeDisabled();
   await expect(page.getByRole('link', { name: 'Registrieren' })).toHaveCount(0);
   await expect(page.getByText('Registrieren ist gerade nicht möglich.')).toBeVisible();
   await expect(page.getByRole('status', { name: 'Systemstatus' })).toContainText(

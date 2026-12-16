@@ -18,7 +18,7 @@ test('vom Login zu Impressum und Datenschutz und zurück', async ({ page }) => {
   await recht(page, 'Datenschutz').click();
   await expect(page).toHaveURL(/\/datenschutz$/);
   await expect(recht(page, 'Datenschutz')).toHaveAttribute('aria-current', 'page');
-  await expect(zurueck(page)).toHaveAccessibleName('Zurück zu Login');
+  await expect(zurueck(page)).toHaveAccessibleName('Zurück zu Anmeldung');
   await zurueck(page).click();
   await expect(page).toHaveURL(/\/login$/);
 });
@@ -52,7 +52,7 @@ test('mit Session: Nutzermenü, zurück zur Herkunft, Abmelden', async ({ page }
 test('direkt aufgerufen: ohne Session zum Login, mit Session zur Startseite', async ({ page }) => {
   await backendSimulieren(page);
   await page.goto('/impressum');
-  await expect(zurueck(page)).toHaveAccessibleName('Zurück zu Login');
+  await expect(zurueck(page)).toHaveAccessibleName('Zurück zu Anmeldung');
 
   await page.unrouteAll();
   await backendSimulieren(page, { angemeldet: true });

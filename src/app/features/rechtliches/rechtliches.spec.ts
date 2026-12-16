@@ -86,7 +86,7 @@ describe('Impressum und Datenschutz', () => {
     it('führt ohne Herkunft zum Login, mit Session zur Startseite', async () => {
       const element = await seite(ImpressumSeite);
       expect(zurueck(element).getAttribute('href')).toBe('/login');
-      expect(zurueck(element).getAttribute('aria-label')).toBe('Zurück zu Login');
+      expect(zurueck(element).getAttribute('aria-label')).toBe('Zurück zu Anmeldung');
     });
 
     it('führt mit Session ohne Herkunft zur Startseite', async () => {

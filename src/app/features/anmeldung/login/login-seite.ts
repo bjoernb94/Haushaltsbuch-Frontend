@@ -56,7 +56,7 @@ const FEHLER_ALLGEMEIN = 'Die Anmeldung ist fehlgeschlagen.';
  */
 const KONTO_UNVOLLSTAENDIG = 'KONTO_UNVOLLSTAENDIG';
 
-const HINWEIS_GESPERRT = 'Login gerade nicht möglich.';
+const HINWEIS_GESPERRT = 'Anmelden gerade nicht möglich.';
 
 @Component({
   selector: 'app-login-seite',

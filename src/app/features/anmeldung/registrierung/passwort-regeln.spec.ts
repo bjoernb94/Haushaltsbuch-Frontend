@@ -1,6 +1,7 @@
 import { Passwortregel } from '../../../core/api/api';
 import {
   passwortFehlerText,
+  passwortInListeVerletzt,
   passwortListe,
   passwortPruefen,
   passwortregelnSortiert,
@@ -162,5 +163,24 @@ describe('Passwortregeln: Historie und fehlende Parameter', () => {
     expect(passwortFehlerText({ code: 'PasswortHistorie' } as Passwortregel)).toBe(
       'Das Passwort darf nicht dein letztes sein.',
     );
+  });
+});
+
+describe('passwortInListeVerletzt', () => {
+  const verletzt = (fehler: Passwortregel, passwort: string, regeln = RICHTLINIE) =>
+    passwortInListeVerletzt(regeln, fehler, passwort, EMAIL);
+
+  it('ja, wenn die Abhakliste die Regel gerade rot markiert', () => {
+    expect(verletzt(regel('Size', { min: 8 }), 'Ge1!abc')).toBe(true);
+    expect(verletzt(regel('Grossbuchstaben', { min: 1 }), 'geheim12!')).toBe(true);
+  });
+
+  it('nein, wenn die Liste die Regel nicht rot zeigt: erfüllt, nur Keycloak prüft sie oder sie fehlt', () => {
+    expect(verletzt(regel('Size', { min: 8 }), 'Geheim12!')).toBe(false);
+    expect(verletzt(regel('PasswortHistorie', { anzahl: 3 }), 'Geheim12!')).toBe(false);
+    expect(verletzt(regel('NichtGesperrt'), 'Geheim12!')).toBe(false);
+    // Höchstlänge des Felds, die Richtlinie hat keine.
+    expect(verletzt(regel('Size', { max: 255 }), 'x'.repeat(256))).toBe(false);
+    expect(verletzt(regel('Size', { min: 8 }), '')).toBe(false);
   });
 });

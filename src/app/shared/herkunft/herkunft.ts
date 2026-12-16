@@ -17,7 +17,7 @@ export function herkunftAus(state: unknown, ausser: (url: string) => boolean): s
 
 /** Namen der Seiten, zu denen „Zurück“ führen kann. */
 const SEITEN: Record<string, string> = {
-  '/login': 'Login',
+  '/login': 'Anmeldung',
   '/registrierung': 'Registrierung',
   '/haushalt-einrichten': 'Haushalt einrichten',
   '/start': 'Startseite',
