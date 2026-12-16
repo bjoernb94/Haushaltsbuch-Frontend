@@ -25,18 +25,19 @@ describe('Fusszeile', () => {
     }).compileComponents();
   });
 
-  it('zeigt Copyright, Systemstatus, rechtliche Links und Version', async () => {
+  it('zeigt Copyright, Systemstatus und rechtliche Links, nie die Version', async () => {
     const fixture = TestBed.createComponent(Fusszeile);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('.copyright')?.textContent).toBe('© Björn Bochmann');
     expect(element.querySelector('.status')?.textContent).toContain('Datenbank nicht erreichbar');
     expect(element.querySelector('nav')?.getAttribute('aria-label')).toBe('Rechtliches');
-    expect(element.querySelector('.version')?.textContent).toContain('v0.1.0');
+    expect(element.querySelector('app-version-anzeige')).toBeNull();
+    expect(element.textContent).not.toContain('v0.1.0');
     expect(element.classList.contains('app')).toBe(false);
   });
 
-  it('zeigt ohne Systemstatus auch keine Version', async () => {
+  it('zeigt ohne Systemstatus nur Copyright und Links', async () => {
     const fixture = TestBed.createComponent(Fusszeile);
     fixture.componentRef.setInput('status', false);
     await fixture.whenStable();

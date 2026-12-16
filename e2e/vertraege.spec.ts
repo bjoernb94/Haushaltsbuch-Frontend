@@ -386,8 +386,9 @@ test.describe('Seite Verträge', () => {
     test(`die Blase bleibt bei ${breite} px im Fenster bzw. im Detailpanel`, async ({ page }) => {
       await page.setViewportSize({ width: breite, height: 844 });
       await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
-      const imRahmen = async (knopf: string, rahmen?: string) => {
-        await page.getByRole('button', { name: `Info zu ${knopf}`, exact: true }).click();
+      // In den Details heißt „Kosten pro Monat“ wie die Kennzahl über der Liste: dort suchen ({@code bereich}).
+      const imRahmen = async (knopf: string, rahmen?: string, bereich = page.locator('body')) => {
+        await bereich.getByRole('button', { name: `Info zu ${knopf}`, exact: true }).click();
         const blase = (await page.locator('.blase').boundingBox())!;
         const grenze = rahmen
           ? (await page.locator(rahmen).boundingBox())!
@@ -402,7 +403,11 @@ test.describe('Seite Verträge', () => {
         await imRahmen(knopf);
       }
       await page.goto('/vertraege/app');
-      await imRahmen('Kosten pro Monat', breite > 900 ? '.panel' : undefined);
+      await imRahmen(
+        'Kosten pro Monat',
+        breite > 900 ? '.panel' : undefined,
+        page.getByRole('complementary', { name: 'Software GmbH' }),
+      );
     });
   }
 
