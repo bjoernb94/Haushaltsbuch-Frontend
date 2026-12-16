@@ -158,13 +158,15 @@ describe('Sitzung', () => {
     expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(true);
   });
 
-  it('prüft beim Zurückkehren in den Tab, erst nach dem laufenden Code', async () => {
+  it('prüft beim Zurückkehren in den Tab erst in einem eigenen Task, nicht schon in einer Microtask', async () => {
     antwort(10 * 60);
     vi.setSystemTime(Date.now() + 9 * MINUTE);
 
     document.dispatchEvent(new Event('visibilitychange'));
     expect(sitzung.zustand()).toBe('aktiv');
     await Promise.resolve();
+    expect(sitzung.zustand()).toBe('aktiv');
+    vi.advanceTimersByTime(0);
     expect(sitzung.zustand()).toBe('warnung');
   });
 

@@ -117,9 +117,10 @@ export class Sitzung {
   ueberwachen(destroyRef: DestroyRef): void {
     const takt = setInterval(() => this.pruefen(), 1000);
     const aktiv = () => this.aktivitaet();
-    // Erst nach dem laufenden Code: Firefox hat visibilitychange schon mitten im Rendern eines Templates ausgelöst,
-    // dort darf kein Signal geschrieben werden (NG0600).
-    const sichtbar = () => queueMicrotask(() => this.pruefen());
+    // Erst in einem eigenen Task: Firefox löst visibilitychange mitten im Rendern eines Templates aus und arbeitet
+    // dort auch Microtasks ab; ein Signal darf dann nicht geschrieben werden (NG0600). Ein Task läuft nie mitten im
+    // Rendern.
+    const sichtbar = () => setTimeout(() => this.pruefen());
     this.dokument.addEventListener('pointerdown', aktiv, { capture: true, passive: true });
     this.dokument.addEventListener('keydown', aktiv, { capture: true, passive: true });
     this.dokument.addEventListener('visibilitychange', sichtbar);
