@@ -151,7 +151,8 @@ test.describe('Vertrag wieder aufnehmen', () => {
     await entfernen.click();
 
     const anfrage = page.waitForRequest((r) => r.method() === 'PUT');
-    await sheet.getByRole('button', { name: 'Sichern' }).click();
+    // Ab 901 px speichert die Fußleiste des Formulars („Sichern“ gibt es nur bis 900 px).
+    await sheet.getByRole('button', { name: 'Speichern' }).click();
     expect((await anfrage).postDataJSON()).toMatchObject({ unterbrechungIds: [] });
     await expect(sheet).toBeHidden();
     await expect(zeile(page, MOBILFUNK)).toContainText('Seit 15.01.2024');

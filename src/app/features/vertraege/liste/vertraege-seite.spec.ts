@@ -1357,6 +1357,32 @@ describe('VertraegeSeite', () => {
       expect(sheet(element)).toBeNull();
     });
 
+    // Ab 901 px stehen Abbrechen und Speichern in der klebenden Fußleiste des Formulars, „Sichern“ gibt es nur bis
+    // 900 px (#293). Beide Wege führen zum selben Ergebnis.
+    it('„Speichern“ in der Fußleiste speichert wie „Sichern“', async () => {
+      aendern.mockReturnValue(of(JAEHRLICH));
+      const { element, stabil, eingeben, url } = await geoeffnet();
+      await eingeben('Neu');
+      const fuss = sheet(element)!.querySelector<HTMLElement>('.aktionen')!;
+      expect([...fuss.querySelectorAll('button')].map((b) => text(b))).toEqual([
+        'Abbrechen',
+        'Speichern',
+      ]);
+      schaltflaeche(fuss, 'Speichern').click();
+      await stabil();
+      expect(aendern).toHaveBeenCalledOnce();
+      expect(url()).toBe('/vertraege/kfz');
+    });
+
+    it('„Abbrechen“ in der Fußleiste fragt bei Änderungen nach wie das in der Kopfleiste', async () => {
+      const { element, eingeben } = await geoeffnet();
+      const fragen = TestBed.inject(UngespeicherteEingaben);
+      await eingeben('Neu');
+      schaltflaeche(sheet(element)!.querySelector<HTMLElement>('.aktionen')!, 'Abbrechen').click();
+      await naechsteRunde();
+      expect(fragen.frageOffen()).toBe(true);
+    });
+
     it('Esc und ein Klick daneben schließen wie „Abbrechen“', async () => {
       const { element, stabil, url } = await geoeffnet();
       const esc = new Event('cancel', { cancelable: true });

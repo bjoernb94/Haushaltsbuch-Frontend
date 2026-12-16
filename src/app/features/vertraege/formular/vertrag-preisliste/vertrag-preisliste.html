@@ -12,7 +12,6 @@
         [id]="erstId('gueltigAb')"
         type="text"
         readonly
-        placeholder="Vertragsbeginn fehlt"
         [value]="beginnText()"
         [attr.aria-describedby]="erstId('hinweis')"
       />
@@ -35,7 +34,13 @@
     </div>
     <!-- Hält die Spalte von „Entfernen“ frei, damit die Felder unter denen der übrigen Zeilen stehen. -->
     <span aria-hidden="true"></span>
-    <p class="feldhinweis" [id]="erstId('hinweis')">Vertragsbeginn, änderbar unter „Kosten“.</p>
+    <p class="feldhinweis" [id]="erstId('hinweis')">
+      @if (beginnText()) {
+        Vertragsbeginn, änderbar unter „Kosten“.
+      } @else {
+        Gilt ab Vertragsbeginn. Trag ihn unter „Kosten“ ein.
+      }
+    </p>
     @if (ersterFehler(); as text) {
       <p class="feldfehler" [id]="erstId('fehler')">{{ text }}</p>
     }
@@ -83,7 +88,7 @@
 </div>
 <button
   type="button"
-  class="hinzufuegen"
+  class="knopf-sekundaer hinzufuegen"
   [id]="idPrefix() + '-preis-hinzufuegen'"
   (click)="hinzufuegen.emit()"
 >

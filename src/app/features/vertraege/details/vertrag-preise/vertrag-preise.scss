@@ -1,3 +1,4 @@
+@use '../../../../shared/formular/formular';
 @use 'masse' as *;
 
 :host {
@@ -98,23 +99,12 @@
   color: var(--app-text-gedaempft);
 }
 
-.preis-hinzufuegen {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  gap: $abstand-2;
-  padding: 0 $abstand-4;
-  border: 1.5px solid var(--app-gruen);
-  border-radius: $radius-feld;
-  background: var(--app-flaeche);
-  color: var(--app-gruen);
-  font: inherit;
-  font-size: $schrift-text;
-  font-weight: 700;
-  cursor: pointer;
+// Knopf „sekundär“ des Design Systems, so breit wie der Text, mit Plus davor.
+@include formular.knopf-grundlage;
+@include formular.knopf-sekundaer;
 
-  &:focus-visible {
-    outline: 3px solid var(--app-gruen-fokus-rand);
-    outline-offset: 2px;
-  }
+.preis-hinzufuegen {
+  flex: none;
+  gap: $abstand-2;
+  padding: 0 $abstand-5;
 }

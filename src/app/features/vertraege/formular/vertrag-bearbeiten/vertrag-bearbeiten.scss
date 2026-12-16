@@ -25,8 +25,25 @@
     animation: einblenden 0.22s ease-out;
   }
 
+  // Nur der Titel: Abbrechen und Speichern stehen in der klebenden Fußleiste des Formulars („Sichern“ gibt es
+  // nur bis 900 px).
+  .leiste {
+    display: flex;
+    padding: $abstand-3 $abstand-6;
+
+    h2 {
+      max-width: none;
+      text-align: left;
+    }
+  }
+
+  .leiste-knopf {
+    display: none;
+  }
+
+  // Unten kein Abstand: Die Fußleiste schließt das Sheet ab, wenn der Inhalt bis zum Ende gescrollt ist.
   .inhalt {
-    padding: $abstand-5 $abstand-6 $abstand-8;
+    padding: $abstand-5 $abstand-6 0;
   }
 }
 

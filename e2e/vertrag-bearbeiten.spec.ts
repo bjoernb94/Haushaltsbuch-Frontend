@@ -10,6 +10,9 @@ const zeile = (page: Page, name: string) =>
   page.locator('app-vertrag-zeile').filter({ hasText: name });
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Vertrag bearbeiten' });
 const details = (page: Page, name: string) => page.getByRole('complementary', { name });
+/** Ab 901 px „Speichern“ in der Fußleiste, bis 900 px „Sichern“ in der Kopfleiste; der andere ist ausgeblendet. */
+const speichernKnopf = (page: Page) =>
+  sheet(page).getByRole('button', { name: /^(Speichern|Sichern)$/ });
 
 /** Aus der Liste über das Menü der Zeile. */
 async function bearbeiten(page: Page, name = KFZ) {
@@ -28,7 +31,7 @@ async function tab(page: Page, name: 'Allgemein' | 'Kosten' | 'Preisverlauf' | '
 
 async function speichernUndAnfrageLesen(page: Page) {
   const anfrage = page.waitForRequest((r) => r.method() === 'PUT');
-  await sheet(page).getByRole('button', { name: 'Sichern' }).click();
+  await speichernKnopf(page).click();
   return (await anfrage).postDataJSON();
 }
 
@@ -110,7 +113,7 @@ test.describe('Vertrag bearbeiten', () => {
     await formular.getByRole('button', { name: 'Einmalkosten hinzufügen' }).click();
     await expect(zeilen.nth(1).getByLabel('Wofür *')).toBeFocused();
     await tab(page, 'Allgemein');
-    await sheet(page).getByRole('button', { name: 'Sichern' }).click();
+    await speichernKnopf(page).click();
     await expect(sheet(page).getByRole('tab', { name: /^Kosten.*3 Fehler$/ })).toBeVisible();
     await expect(zeilen.nth(1).getByLabel('Wofür *')).toBeFocused();
     await expect(zeilen.nth(1).getByLabel('Wofür *')).toHaveAccessibleDescription(
@@ -199,7 +202,7 @@ test.describe('Vertrag bearbeiten', () => {
     await expect(erinnerung).toHaveAccessibleDescription(
       'Vor jeder Preiserhöhung. Ob es gilt, steht meist im Ankündigungsschreiben.',
     );
-    await sheet(page).getByRole('button', { name: 'Sichern' }).click();
+    await speichernKnopf(page).click();
     await expect(sheet(page).getByRole('tab', { name: /^Preisverlauf.*2 Fehler$/ })).toBeVisible();
     await expect(formular.getByLabel('Erhöhung um *')).toBeFocused();
     await expect(formular.getByLabel('Erhöhung um *')).toHaveAccessibleDescription(
@@ -216,7 +219,7 @@ test.describe('Vertrag bearbeiten', () => {
     await formular.getByRole('button', { name: 'Preis hinzufügen' }).click();
     await formular.locator('.preis:not(.erster)').nth(2).getByLabel('Gilt ab *').fill('2027-03-01');
     await formular.locator('.preis:not(.erster)').nth(2).getByLabel('Betrag *').fill('45');
-    await sheet(page).getByRole('button', { name: 'Sichern' }).click();
+    await speichernKnopf(page).click();
 
     await expect(sheet(page).getByRole('tab', { name: /^Preisverlauf.*1 Fehler$/ })).toBeVisible();
     const datum = formular.locator('.preis:not(.erster)').nth(2).getByLabel('Gilt ab *');
@@ -268,8 +271,11 @@ test.describe('Vertrag bearbeiten', () => {
         .getByRole('tab'),
     ).toHaveText(['Allgemein', 'Kosten', 'Preisverlauf', 'Laufzeit']);
     await expect(sheet(page).getByRole('complementary')).toHaveCount(0);
-    // Abbrechen und Sichern stehen nur in der Leiste.
-    await expect(formular.getByRole('button', { name: 'Speichern' })).toBeHidden();
+    // Ab 901 px stehen Abbrechen und Speichern in der Fußleiste, oben nur der Titel; „Sichern“ gibt es nur schmal.
+    await expect(formular.getByRole('button', { name: 'Speichern' })).toBeVisible();
+    await expect(formular.getByRole('button', { name: 'Abbrechen' })).toBeVisible();
+    await expect(sheet(page).locator('.leiste').getByRole('button')).toHaveCount(0);
+    await expect(sheet(page).getByRole('button', { name: 'Sichern' })).toBeHidden();
 
     const box = (await sheet(page).boundingBox())!;
     expect(box.width).toBe(800);
@@ -386,7 +392,7 @@ test.describe('Vertrag bearbeiten', () => {
     const formular = await bearbeiten(page);
     await tab(page, 'Kosten');
     await formular.getByLabel('Betrag ab Vertragsbeginn *').fill('19,999');
-    await sheet(page).getByRole('button', { name: 'Sichern' }).click();
+    await speichernKnopf(page).click();
     await expect(formular.getByRole('alert')).toHaveText('Bitte prüfe die markierten Felder.');
     await expect(formular.getByLabel('Betrag ab Vertragsbeginn *')).toHaveAccessibleDescription(
       'Höchstens 2 Nachkommastellen. Spätere Preise trägst du unter „Preisverlauf“ ein.',
@@ -400,7 +406,7 @@ test.describe('Vertrag bearbeiten', () => {
     await formular.getByLabel('Notiz').fill('Meine Eingabe');
     await page.route('/api/vertraege/kfz', (route) => problem(route, 409, 'KONFLIKT', 'Changed'));
     const neu = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/vertraege');
-    await sheet(page).getByRole('button', { name: 'Sichern' }).click();
+    await speichernKnopf(page).click();
     await neu;
 
     await expect(toasts(page).getByRole('status')).toHaveText(
@@ -420,7 +426,7 @@ test.describe('Vertrag bearbeiten', () => {
         BEISPIEL_VERTRAEGE.filter((v) => v.id !== 'kfz'),
       ),
     );
-    await sheet(page).getByRole('button', { name: 'Sichern' }).click();
+    await speichernKnopf(page).click();
 
     await expect(page).toHaveURL(/\/vertraege$/);
     await expect(page.locator('app-vertrag-zeile')).toHaveCount(BEISPIEL_VERTRAEGE.length - 1);
@@ -516,7 +522,7 @@ test.describe('Vertrag bearbeiten', () => {
       await page.route('/api/vertraege/kfz', (route) =>
         problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.'),
       );
-      await sheet(page).getByRole('button', { name: 'Sichern' }).click();
+      await speichernKnopf(page).click();
       await expect(
         page.getByRole('alertdialog', { name: 'Deine Sitzung ist abgelaufen' }),
       ).toBeVisible();
@@ -529,14 +535,14 @@ test.describe('Vertrag bearbeiten', () => {
       await page.route('/api/vertraege/kfz', (route) =>
         problem(route, 403, 'KEIN_ZUGRIFF', 'Access denied.'),
       );
-      await sheet(page).getByRole('button', { name: 'Sichern' }).click();
+      await speichernKnopf(page).click();
       await expect(page).toHaveURL(/\/start$/);
       await expect(dialog(page)).toHaveCount(0);
     });
 
     test('nach dem Speichern kein Dialog beim Weitergehen', async ({ page }) => {
       await mitAenderung(page);
-      await sheet(page).getByRole('button', { name: 'Sichern' }).click();
+      await speichernKnopf(page).click();
       await expect(toasts(page).getByText('wurde gespeichert')).toBeVisible();
       await page
         .getByRole('navigation', { name: 'Hauptmenü' })
@@ -592,14 +598,28 @@ test.describe('Vertrag bearbeiten', () => {
         .evaluate((e) => e.scrollHeight > e.clientHeight),
     ).toBe(false);
 
-    // Preisverlauf mit Erhöhung ist länger als das Fenster: höchstens 92vh, das Formular scrollt.
+    // Preisverlauf mit Erhöhung ist länger als das Fenster: höchstens 92vh, das Formular scrollt. Die Fußleiste
+    // klebt unten am Sheet, oben wie unten im Inhalt (#293).
     await tab(page, 'Preisverlauf');
     await expect(formular.getByLabel('Erhöhung um *')).toBeVisible();
     await expect.poll(hoehe).toBe(920);
     const inhalt = sheet(page).locator('.inhalt');
     expect(await inhalt.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
+    const speichern = formular.getByRole('button', { name: 'Speichern' });
+    const unten = async () => {
+      const [knopf, rahmen] = [
+        (await speichern.boundingBox())!,
+        (await sheet(page).boundingBox())!,
+      ];
+      return Math.round(rahmen.y + rahmen.height - (knopf.y + knopf.height));
+    };
+    await expect(speichern).toBeInViewport();
+    const abstand = await unten();
+    expect(abstand).toBeLessThanOrEqual(20);
     await inhalt.evaluate((e) => e.scrollTo(0, e.scrollHeight));
-    await expect(sheet(page).getByRole('button', { name: 'Sichern' })).toBeInViewport();
+    await expect(speichern).toBeInViewport();
+    // Ganz unten kommt der Rand der Karte (1 px) dazu.
+    expect(Math.abs((await unten()) - abstand)).toBeLessThanOrEqual(1);
   });
 
   test(
@@ -622,6 +642,9 @@ test.describe('Vertrag bearbeiten', () => {
       );
       await tabsEinzeilig(sheet(page).getByRole('tablist'));
 
+      // Bis 900 px keine Fußleiste: Abbrechen und Sichern stehen in der Kopfleiste.
+      await expect(sheet(page).getByRole('button', { name: 'Speichern' })).toBeHidden();
+      await expect(sheet(page).getByRole('button', { name: 'Sichern' })).toBeVisible();
       await sheet(page).getByLabel('Notiz').fill('Vom Handy');
       const anfrage = await speichernUndAnfrageLesen(page);
       expect(anfrage.notiz).toBe('Vom Handy');

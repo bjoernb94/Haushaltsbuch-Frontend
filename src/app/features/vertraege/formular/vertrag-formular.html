@@ -1,8 +1,6 @@
 <form
   #formularElement
   class="formular"
-  [class.knoepfe-ab-901]="knoepfe() === 'ab-901'"
-  [class.ohne-knoepfe]="knoepfe() === 'nie'"
   [attr.id]="formularId()"
   [attr.aria-label]="name() && name() + ' bearbeiten'"
   [formGroup]="formular"
@@ -85,36 +83,26 @@
     />
   </div>
 
+  <!-- Ab 901 px am unteren Rand klebend (Seite und Sheet gleich); bis 900 px trägt die Kopfleiste „Sichern“. -->
   <div class="aktionen">
-    @if (vertrag()) {
-      <ng-container [ngTemplateOutlet]="speichernKnopf" />
-      <ng-container [ngTemplateOutlet]="abbrechenKnopf" />
-    } @else {
-      <ng-container [ngTemplateOutlet]="abbrechenKnopf" />
-      <ng-container [ngTemplateOutlet]="speichernKnopf" />
-    }
+    <button class="knopf knopf-abbrechen" type="button" (click)="abbrechen.emit()">
+      Abbrechen
+    </button>
+    <button
+      class="knopf knopf-primaer"
+      type="submit"
+      [disabled]="sendet()"
+      [attr.aria-busy]="sendet()"
+    >
+      @if (sendet()) {
+        Wird gespeichert …
+      } @else {
+        {{ vertrag() ? 'Speichern' : 'Vertrag speichern' }}
+      }
+    </button>
   </div>
 </form>
 
 @if (zusammenfassung()) {
   <app-vertrag-zusammenfassung [uebersicht]="uebersicht()" />
 }
-
-<ng-template #abbrechenKnopf>
-  <button class="knopf knopf-abbrechen" type="button" (click)="abbrechen.emit()">Abbrechen</button>
-</ng-template>
-
-<ng-template #speichernKnopf>
-  <button
-    class="knopf knopf-primaer"
-    type="submit"
-    [disabled]="sendet()"
-    [attr.aria-busy]="sendet()"
-  >
-    @if (sendet()) {
-      Wird gespeichert …
-    } @else {
-      {{ vertrag() ? 'Speichern' : 'Vertrag speichern' }}
-    }
-  </button>
-</ng-template>
