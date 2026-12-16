@@ -349,6 +349,12 @@
     }
   }
 
+  @include knopf-sekundaer;
+}
+
+// Sekundär im Design System: neben einem Primärknopf oder allein für „… hinzufügen“ im Formular. Eigenes Mixin,
+// damit Zeilen und Details es ohne die übrigen Arten einbinden.
+@mixin knopf-sekundaer {
   .knopf-sekundaer {
     background: var(--app-flaeche);
     color: var(--app-gruen);

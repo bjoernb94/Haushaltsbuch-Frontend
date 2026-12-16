@@ -20,14 +20,16 @@
       <input
         [id]="id('bezeichnung')"
         type="text"
-        placeholder="Leer = Name des Anbieters"
         formControlName="bezeichnung"
         [attr.aria-invalid]="!!fehlerText('bezeichnung')"
-        [attr.aria-describedby]="beschreibung('bezeichnung')"
+        [attr.aria-describedby]="beschreibung('bezeichnung', id('bezeichnung') + '-hinweis')"
       />
       @if (fehlerText('bezeichnung'); as text) {
         <p class="feldfehler" [id]="id('bezeichnung') + '-fehler'">{{ text }}</p>
       }
+      <span class="feldhinweis" [id]="id('bezeichnung') + '-hinweis'"
+        >Leer lassen, dann steht der Anbieter in der Liste.</span
+      >
     </div>
     <div class="feld">
       <label [for]="id('kategorieId')">Kategorie *</label>

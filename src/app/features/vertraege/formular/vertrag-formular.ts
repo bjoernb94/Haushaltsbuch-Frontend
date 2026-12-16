@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -93,7 +92,6 @@ let letztesFormular = 0;
 @Component({
   selector: 'app-vertrag-formular',
   imports: [
-    NgTemplateOutlet,
     ReactiveFormsModule,
     HinweisBox,
     Tabliste,
@@ -126,11 +124,6 @@ export class VertragFormular implements OnInit {
   readonly fehlerAntwort = input<unknown>(null);
   /** Für einen Absende-Knopf außerhalb des Formulars ({@code form}-Attribut). */
   readonly formularId = input<string | null>(null);
-  /**
-   * Abbrechen und Speichern im Formular: {@code ab-901} bis 900 px in der Leiste der Seite,
-   * {@code nie} immer in der Leiste des Sheets.
-   */
-  readonly knoepfe = input<'immer' | 'ab-901' | 'nie'>('immer');
   /** Rechts daneben eine Zusammenfassung der Eingaben (ab 901 px), für „Neuer Vertrag“. */
   readonly zusammenfassung = input(false);
   /** Beim Öffnen im Tab Preisverlauf mit einer leeren Zeile („Preis hinzufügen“ in den Details). */

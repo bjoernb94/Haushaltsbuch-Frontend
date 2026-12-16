@@ -1043,6 +1043,22 @@ describe('VertragFormular', () => {
     });
   });
 
+  it('nennt bei „Bezeichnung“ den Hilfetext statt eines Platzhalters (#293)', async () => {
+    const { feld, el } = await erstellen();
+    const bezeichnung = feld('bezeichnung');
+    expect(bezeichnung.getAttribute('placeholder')).toBeNull();
+    const hinweis = el.querySelector(`#${bezeichnung.getAttribute('aria-describedby')}`);
+    expect(hinweis?.textContent?.trim()).toBe('Leer lassen, dann steht der Anbieter in der Liste.');
+  });
+
+  it('hat in der Fußleiste zuerst Abbrechen, dann „Vertrag speichern“', async () => {
+    const { el } = await erstellen();
+    expect([...el.querySelectorAll('.aktionen button')].map((b) => b.textContent?.trim())).toEqual([
+      'Abbrechen',
+      'Vertrag speichern',
+    ]);
+  });
+
   it('meldet Abbrechen', async () => {
     const { host, el } = await erstellen();
     el.querySelector<HTMLButtonElement>('.aktionen button[type="button"]')!.click();
@@ -1094,12 +1110,16 @@ describe('VertragFormular', () => {
       const [datum, betrag] = [...erste().querySelectorAll('input')];
       expect(datum.readOnly).toBe(true);
       expect(datum.value).toBe('');
-      expect(datum.placeholder).toBe('Vertragsbeginn fehlt');
+      // Kein Platzhalter mit Anweisung (Regel Feld), sondern der Hinweis darunter (#293).
+      const hinweis = () => erste().querySelector('.feldhinweis')!.textContent!.trim();
+      expect(datum.placeholder).toBe('');
+      expect(hinweis()).toBe('Gilt ab Vertragsbeginn. Trag ihn unter „Kosten“ ein.');
       expect(erste().querySelector('.entfernen')).toBeNull();
       setzen('beginn', '2026-02-01');
       setzen('betrag', '19,99');
       await fixture.whenStable();
       expect([datum.value, betrag.value]).toEqual(['01.02.2026', '19,99']);
+      expect(hinweis()).toBe('Vertragsbeginn, änderbar unter „Kosten“.');
       betrag.value = '21,50';
       betrag.dispatchEvent(new Event('input'));
       await fixture.whenStable();

@@ -192,6 +192,10 @@ Vertrag (`/vertraege/neu`) ist eine eigene Seite.
   Ebene mit „Zurück“ und liegen unter der Tab-Leiste, die bedienbar bleibt; Bearbeiten und „Wieder aufnehmen“ sind
   eine Aufgabe mit „Abbrechen | Sichern“ und liegen als `dialog` über ihr. Wer eine Aufgabe verlassen will, bricht
   ab; aus den Details kommt man jederzeit in einen anderen Bereich.
+- Neu und Bearbeiten speichern an derselben Stelle: breit in einer Fußleiste „Abbrechen“ + Primärknopf, die unten
+  klebt (an der Seite bzw. am Sheet), damit Speichern auch in langen Tabs ohne Scrollen erreichbar ist; das Sheet
+  zeigt oben dann nur den Titel. „Sichern“ gibt es nur schmal in der Kopfleiste (Knopf-Regel im Design System). Beide
+  „Abbrechen“ führen über dieselbe Route, fragen also gleich nach.
 - Schließen geht im Verlauf zurück, wenn die Seite den Eintrag selbst geöffnet hat (Navigation-State `intern`),
   sonst ersetzt es ihn. So schließt der Zurück-Button, und geteilte Links funktionieren.
 - Esc, ein Klick daneben und der Zurück-Button schließen alle über die Route, damit `ungespeichertGuard` nachfragt.

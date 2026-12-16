@@ -636,6 +636,39 @@ test.describe('Neuer Vertrag', () => {
     });
   });
 
+  test('Hilfetexte statt Platzhaltern: Bezeichnung und „Gilt ab“ ohne Vertragsbeginn (#293)', async ({
+    page,
+  }) => {
+    await backendSimulieren(page, { angemeldet: true });
+    await page.goto('/vertraege/neu');
+    const bezeichnung = page.getByLabel('Bezeichnung');
+    await expect(bezeichnung).not.toHaveAttribute('placeholder');
+    await expect(bezeichnung).toHaveAccessibleDescription(
+      'Leer lassen, dann steht der Anbieter in der Liste.',
+    );
+    await tab(page, 'Preisverlauf');
+    const giltAb = page.locator('.preis.erster').getByLabel('Gilt ab');
+    await expect(giltAb).toHaveValue('');
+    await expect(giltAb).not.toHaveAttribute('placeholder');
+    await expect(giltAb).toHaveAccessibleDescription(
+      'Gilt ab Vertragsbeginn. Trag ihn unter „Kosten“ ein.',
+    );
+  });
+
+  test('ab 901 px klebt die Fußleiste unten, auch in langen Tabs (#293)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await backendSimulieren(page, { angemeldet: true });
+    await page.goto('/vertraege/neu');
+    await tab(page, 'Preisverlauf');
+    await page.getByRole('switch', { name: /Preis steigt regelmäßig/ }).click();
+    const speichern = page.getByRole('button', { name: 'Vertrag speichern' });
+    // Ohne Scrollen sichtbar, obwohl das Formular länger ist als das Fenster.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(800);
+    await expect(speichern).toBeInViewport();
+    expect(Math.round((await speichern.boundingBox())!.y)).toBeGreaterThan(700);
+    await expect(page.getByRole('button', { name: 'Sichern' })).toBeHidden();
+  });
+
   test('Preise: zuerst der Betrag ab Vertragsbeginn, jeder weitere mit Datum', async ({ page }) => {
     await backendSimulieren(page, { angemeldet: true });
     await page.goto('/vertraege/neu');

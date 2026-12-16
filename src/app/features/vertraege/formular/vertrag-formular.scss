@@ -29,15 +29,26 @@
 
 .aktionen {
   flex-wrap: wrap-reverse;
-  padding-top: $abstand-1;
 }
 
-.ohne-knoepfe .aktionen {
-  display: none;
+// Ab 901 px klebt die Fußleiste am unteren Rand (der Seite bei „Neuer Vertrag“, des Sheets beim Bearbeiten) und
+// schließt die Karte unten ab; so ist „Speichern“ auch in langen Tabs immer zu sehen.
+@media (min-width: 901px) {
+  .aktionen {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 0 (-$abstand-5) (-$abstand-6);
+    padding: $abstand-4 $abstand-5;
+    border-top: 1px solid var(--app-trenner);
+    border-radius: 0 0 $radius-karte $radius-karte;
+    background: var(--app-flaeche);
+  }
 }
 
+// Bis 900 px stehen Abbrechen und Sichern in der Kopfleiste der Seite bzw. des Sheets.
 @media (max-width: 900px) {
-  .knoepfe-ab-901 .aktionen {
+  .aktionen {
     display: none;
   }
 

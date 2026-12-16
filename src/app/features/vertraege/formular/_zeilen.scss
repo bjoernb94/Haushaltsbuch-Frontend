@@ -1,4 +1,4 @@
-// Zeilen mit Feldern und „Entfernen“, dazu „… hinzufügen“: Preisliste und Einmalkosten im Formular.
+// Zeilen mit Feldern und „Entfernen“, dazu „… hinzufügen“ (Knopf „sekundär“): Preisliste und Einmalkosten im Formular.
 @use '../../../shared/formular/formular';
 @use 'masse' as *;
 
@@ -60,14 +60,16 @@
     font-size: $schrift-beschriftung;
   }
 
+  // „… hinzufügen“: Knopf „sekundär“ des Design Systems (Farben aus dem Mixin), so breit wie der Text, mit Plus
+  // davor. Ohne knopf-grundlage, die hier nur das Budget je Komponente sprengen würde.
+  @include formular.knopf-sekundaer;
+
   .hinzufuegen {
     align-self: flex-start;
-    gap: $abstand-2;
-    min-height: 44px;
-    padding: 0 $abstand-4;
-    border: 1.5px dashed var(--app-gruen);
-    color: var(--app-gruen);
-    font-size: $schrift-text;
+    min-height: 48px;
+    padding: 0 $abstand-5;
+    border: 1.5px solid var(--app-gruen);
+    font-size: $schrift-eingabe;
   }
 }
 
