@@ -324,9 +324,10 @@ Antwort „Unbekannt“ wie die Währung. Die EZB sperrt nichts, sie gehört im 
 
 ### Version und Umgebung
 
-Login und Registrierung, ohne Session auch Impressum und Datenschutz, zeigen in der Fußzeile die Version des
-Frontends (aus der `package.json`, fehlt nie) und die Umgebung (Stage) des Backends aus `/actuator/info`; in der
-Shell zeigen sie nur die Einstellungen. Außerhalb von `PROD` steht über jeder Seite ein Streifen, seine Höhe in
+Login und Registrierung zeigen in der Fußzeile die Version des Frontends (aus der `package.json`, fehlt nie) und
+die Umgebung (Stage) des Backends aus `/actuator/info`; in der Shell zeigen sie nur die Einstellungen. Impressum und
+Datenschutz haben sie nicht in der Fußzeile, das Impressum nennt sie unter „Über das Projekt“ (eine Version je
+Seite, [Sprache der Oberfläche](entwicklung.md#sprache-der-oberfläche)). Außerhalb von `PROD` steht über jeder Seite ein Streifen, seine Höhe in
 `--app-streifen-hoehe`. Er bleibt beim Scrollen oben stehen (sticky); Kopfzeile, Seitenleiste und eigene Leisten
 stehen darunter, damit nichts springt, wenn er wegscrollen würde.
 

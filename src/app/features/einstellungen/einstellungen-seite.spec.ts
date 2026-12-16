@@ -153,7 +153,7 @@ describe('EinstellungenSeite', () => {
   it('zeigt Version und Umgebung, ohne Antwort „Unbekannt“', async () => {
     let element = await seite({ stage: 'DEV' });
     let app = zeilen(element, 'App');
-    expect(app[0].textContent).toContain('0.2.0');
+    expect(app[0].querySelector('.version')?.textContent).toBe('v0.2.0');
     expect(app[1].querySelector('.stage')?.textContent).toBe('DEV');
     expect(app[1].querySelector('.stage')?.classList.contains('prod')).toBe(false);
 

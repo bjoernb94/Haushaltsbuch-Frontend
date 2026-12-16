@@ -105,11 +105,13 @@ describe('Impressum und Datenschutz', () => {
       expect(zurueck(element).getAttribute('aria-label')).toBe('Zurück zu Neuer Vertrag');
     });
 
-    it('hat denselben Footer wie die Shell: Status, Links, Version und Copyright', async () => {
+    it('hat denselben Footer wie die Shell: Status, Links und Copyright, ohne Version', async () => {
       const footer = (await seite(ImpressumSeite)).querySelector('app-fusszeile footer')!;
       expect(footer.querySelector('app-systemstatus-leiste')?.textContent).toContain('Datenbank');
       expect(footer.querySelector('nav')?.textContent).toContain('Datenschutz');
-      expect(footer.querySelector('app-version-anzeige')?.textContent).toContain('v0.1.0');
+      // Die Version steht einmal, im Impressum unter „Über das Projekt“.
+      expect(footer.querySelector('app-version-anzeige')).toBeNull();
+      expect(footer.textContent).not.toContain('v0.1.0');
       expect(footer.textContent).toContain('© Björn Bochmann');
       expect(TestBed.inject(Router)).toBeTruthy();
     });

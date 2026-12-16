@@ -32,7 +32,7 @@ test('über das Kontomenü erreichbar, mit Status, Version und Umgebung, zurück
     /Anmeldeserver\s*Verfügbar/,
     /Wechselkurse \(EZB\)\s*Kurse vom 11\.12\.2026/,
   ]);
-  await expect(abschnitt(page, 'App')).toContainText(version);
+  await expect(abschnitt(page, 'App')).toContainText(`v${version}`);
   await expect(abschnitt(page, 'App')).toContainText('PROD');
 
   await nutzerKnopf(page).click();
@@ -71,7 +71,7 @@ test.describe('Stand der Wechselkurse', () => {
     abschnitt(page, 'Systemstatus').getByRole('listitem').filter({ hasText: 'Wechselkurse' });
 
   test(
-    'gescheiterter Abruf mit dem letzten erfolgreichen, auf dem Handy ohne Überlauf',
+    'gescheiterter Abruf mit dem letzten erfolgreichen, auf dem Handy ohne Überlauf und Umbruch im Wert',
     { tag: '@mobil' },
     async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
@@ -92,6 +92,13 @@ test.describe('Stand der Wechselkurse', () => {
       );
       const breite = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(breite).toBe(390);
+      // Symbol und Wert bleiben eine Zeile; umbrechen darf nur die Beschriftung links.
+      const zustand = (await kurse(page).locator('.zustand').boundingBox())!;
+      const symbol = (await kurse(page).locator('.zustand svg').boundingBox())!;
+      expect(zustand.height).toBeLessThan(2 * symbol.height);
+      expect(
+        Math.abs(symbol.y + symbol.height / 2 - (zustand.y + zustand.height / 2)),
+      ).toBeLessThan(2);
     },
   );
 

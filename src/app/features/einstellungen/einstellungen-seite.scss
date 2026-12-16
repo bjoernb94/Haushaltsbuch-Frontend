@@ -2,18 +2,6 @@
 @use 'masse' as *;
 @use 'seite';
 
-.titel {
-  display: flex;
-  flex-direction: column;
-  gap: $abstand-2;
-
-  p {
-    margin: 0;
-    font-size: $schrift-text;
-    color: var(--app-text-gedaempft);
-  }
-}
-
 .zeile {
   min-height: 48px;
   box-sizing: border-box;
@@ -44,8 +32,10 @@
   }
 }
 
+// Symbol und Wert bleiben eine Gruppe ohne Umbruch; schmal bricht nur die Beschriftung links um.
 .zustand {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: $abstand-2;
   font-size: $schrift-text;
@@ -112,10 +102,4 @@
 
 .stage {
   @include stage.badge;
-}
-
-@media (max-width: 640px) {
-  .titel h1 {
-    font-size: $schrift-seitentitel;
-  }
 }

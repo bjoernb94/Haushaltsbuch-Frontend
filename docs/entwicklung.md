@@ -194,6 +194,15 @@ Die Oberfläche gibt es nur auf Deutsch; eine Übersetzung ist nicht geplant, da
 (Enums der API, Fehlercodes) in `*-texte.ts` (`features/vertraege/vertrag-texte.ts`,
 `core/fehler/feldfehler-texte.ts`) als `Record` über den Typ, so meldet der Compiler einen neuen Code ohne Text.
 
+Gleiches heißt überall gleich, damit nichts nach zwei Dingen aussieht:
+
+- Eine Komponente heißt überall wie im Hauptmenü (`core/komponenten/komponente.ts`), auch als Kachel der Startseite.
+- Ein Wert, der allein steht (Zelle, Kachel, Zeile), beginnt groß, auch mit Präposition: „Seit …“, „Ab …“,
+  „Endet am …“. Klein nur mitten im Satz.
+- Kennzahlen tragen den vollen Namen („Kosten pro Monat“); Zeilen unter einer Überschrift, die ihn schon nennt
+  (Tab „Kosten“), kürzen ihn („Pro Monat“).
+- Die Version steht immer mit „v“ (`v0.2.2`) und auf jeder Seite nur einmal.
+
 `LOCALE_ID` ist `de-DE` (`app.config.ts`), `index.html` hat `lang="de"`. Zahlen, Geld und Datum formatiert
 `shared/format` mit `Intl` und dieser Locale ([Fachliches](#fachliches)); die Locale-Daten von Angular sind nicht
 eingebunden.

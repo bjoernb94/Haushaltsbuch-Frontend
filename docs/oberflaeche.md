@@ -172,8 +172,8 @@ alle anderen Maße stehen im Canvas.
 
 `/impressum` und `/datenschutz` (`features/rechtliches`) sind mit und ohne Session erreichbar, ohne Guard; sie
 prüfen die Session selbst (Nutzermenü, Ziel von „Zurück“). Sie haben die Kopfzeile mit Logo am linken Rand
-(Variante `einfach`), „Zurück“ im Inhalt und eine Fußzeile mit Copyright; ohne Session auch mit Systemstatus und
-Version.
+(Variante `einfach`), „Zurück“ im Inhalt und eine Fußzeile mit Copyright; ohne Session auch mit
+Systemstatus, nie mit Version ([Version und Umgebung](architektur.md#version-und-umgebung)).
 
 Die Links (`shared/rechtliche-links`) geben die aktuelle Seite als `herkunft` im Navigation-State mit
 (`shared/herkunft`); beim Wechsel zwischen den beiden bleibt sie erhalten. Der Link „Einstellungen“ im Nutzermenü

@@ -289,10 +289,13 @@ describe('VertraegeSeite', () => {
     if (warten) {
       await stabil();
     }
-    /** Öffnet den Info-Knopf, liest die Sätze der Blase und schließt ihn wieder; ohne Knopf null. */
-    const info = async (beschriftung: string) => {
+    /**
+     * Öffnet den Info-Knopf, liest die Sätze der Blase und schließt ihn wieder; ohne Knopf null. {@code bereich}
+     * grenzt ein, wo zwei Knöpfe gleich heißen („Kosten pro Monat“ über der Liste und in den Details).
+     */
+    const info = async (beschriftung: string, bereich = '') => {
       const knopf = element.querySelector<HTMLButtonElement>(
-        `button[aria-label="Info zu ${beschriftung}"]`,
+        `${bereich} button[aria-label="Info zu ${beschriftung}"]`,
       );
       if (!knopf) {
         return null;
@@ -613,8 +616,8 @@ describe('VertraegeSeite', () => {
     it('zeigt Kacheln und die Tabs Allgemein, Kosten, Preisverlauf und Laufzeit', async () => {
       const { element, stabil, url, info } = await seite('/vertraege/kfz');
       expect([...element.querySelectorAll('.kachel')].map(text)).toEqual([
-        'Pro Monat48,90 €',
-        'Laufzeitseit 01.01.2023Mindestlaufzeit bis 31.12.2023',
+        'Kosten pro Monat48,90 €',
+        'LaufzeitSeit 01.01.2023Mindestlaufzeit bis 31.12.2023',
         'KündigungJetzt kündigenbis 30.11.2026Vertrag endet zum 31.12.2026',
         'Nächste PreisänderungKeine bekannt',
       ]);
@@ -625,7 +628,7 @@ describe('VertraegeSeite', () => {
       expect(text(kacheln[2].querySelector('.kachel-wert'))).toBe('bis 30.11.2026');
       expect(kacheln[3].querySelector('.kachel-hinweis')).toBeNull();
       expect(element.querySelectorAll('.kachel button[aria-label^="Info zu"]')).toHaveLength(1);
-      expect(await info('Pro Monat')).toEqual([INFO_RUNDUNG_DETAILS]);
+      expect(await info('Kosten pro Monat', '.panel')).toEqual([INFO_RUNDUNG_DETAILS]);
       const tabs = [...element.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
       expect(tabs.map(text)).toEqual(['Allgemein', 'Kosten', 'Preisverlauf', 'Laufzeit']);
       expect(tabs[0].getAttribute('aria-selected')).toBe('true');
@@ -755,13 +758,13 @@ describe('VertraegeSeite', () => {
       });
     });
 
-    it('geteilter Vertrag: Chip, Kachel „Pro Monat“ und „Dein Anteil“ im Tab Kosten', async () => {
+    it('geteilter Vertrag: Chip, Kachel „Kosten pro Monat“ und „Dein Anteil“ im Tab Kosten', async () => {
       auflisten.mockReturnValue(of([GETEILT, BEENDET]));
       const { element } = await seite('/vertraege/geteilt?tab=kosten');
       expect(text(zeilen(element)[0].querySelector('app-vertrag-chips'))).toBe('Anteil 33,3 %');
       expect(zeilen(element)[1].querySelector('app-vertrag-chips')).toBeNull();
       expect(text(element.querySelectorAll('.kachel')[0])).toBe(
-        'Pro Monat48,90 €Dein Anteil 16,28 € (33,3 %)',
+        'Kosten pro Monat48,90 €Dein Anteil 16,28 € (33,3 %)',
       );
       expect(eintraege(element)['Dein Anteil']).toBe('33,3 % = 16,28 € pro Monat');
     });
@@ -826,7 +829,7 @@ describe('VertraegeSeite', () => {
 
     it('ohne Anteil kein Untertitel und keine Zeile „Dein Anteil“', async () => {
       const { element } = await seite('/vertraege/kfz?tab=kosten');
-      expect(text(element.querySelectorAll('.kachel')[0])).toBe('Pro Monat48,90 €');
+      expect(text(element.querySelectorAll('.kachel')[0])).toBe('Kosten pro Monat48,90 €');
       expect(eintraege(element)['Dein Anteil']).toBeUndefined();
     });
 
@@ -958,10 +961,10 @@ describe('VertraegeSeite', () => {
       expect(laufzeit()).toBe('Laufzeit01.01.2025 – 31.12.2025');
 
       const erwartet = {
-        rundfunk: 'Laufzeitseit 01.01.2025',
-        spaeter: 'Laufzeitab 01.03.2027Endet am 29.02.2028',
+        rundfunk: 'LaufzeitSeit 01.01.2025',
+        spaeter: 'LaufzeitAb 01.03.2027Endet am 29.02.2028',
         storniert: 'LaufzeitStorniert',
-        offen: 'Laufzeitseit 01.01.2023Keine Mindestlaufzeit',
+        offen: 'LaufzeitSeit 01.01.2023Keine Mindestlaufzeit',
       };
       for (const [id, kachel] of Object.entries(erwartet)) {
         await TestBed.inject(Router).navigateByUrl(`/vertraege/${id}`);

@@ -67,7 +67,7 @@ test.describe('Vertrag wieder aufnehmen', () => {
     );
     await expect(panel.locator('app-wiederaufnahme-leiste')).toHaveCount(0);
     await expect(panel.locator('.kachel').filter({ hasText: 'Laufzeit' })).toContainText(
-      'wieder seit 01.09.2026',
+      'Wieder seit 01.09.2026',
     );
     await expect(zeile(page, MOBILFUNK)).toContainText('Wieder seit 01.09.2026');
 

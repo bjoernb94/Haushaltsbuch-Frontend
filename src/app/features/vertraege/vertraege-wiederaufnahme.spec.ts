@@ -339,7 +339,7 @@ describe('Vertrag wieder aufnehmen', () => {
       expect(panel()!.querySelector('app-wiederaufnahme-leiste')).toBeNull();
     });
 
-    it('Kachel „Laufzeit“: „wieder seit“ nach einer Wiederaufnahme, „ab“ solange unterbrochen', async () => {
+    it('Kachel „Laufzeit“: „Wieder seit“ nach einer Wiederaufnahme, „Ab“ solange unterbrochen', async () => {
       const { panel, stabil } = await seite('/vertraege/musik');
       const laufzeit = () =>
         text(
@@ -347,10 +347,10 @@ describe('Vertrag wieder aufnehmen', () => {
             .find((k) => text(k.querySelector('.kachel-titel')) === 'Laufzeit')!
             .querySelector('.kachel-wert'),
         );
-      expect(laufzeit()).toBe('wieder seit 01.09.2025');
+      expect(laufzeit()).toBe('Wieder seit 01.09.2025');
       await TestBed.inject(Router).navigateByUrl('/vertraege/pause');
       await stabil();
-      expect(laufzeit()).toBe('ab 01.01.2027');
+      expect(laufzeit()).toBe('Ab 01.01.2027');
     });
 
     it('Tab Laufzeit: Unterbrechungen mit Zeitraum, Art und Info, ohne Entfernen', async () => {

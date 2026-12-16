@@ -48,8 +48,8 @@ import {
 const NICHT_HINTERLEGT = 'Nicht hinterlegt';
 
 /**
- * Kachel „Laufzeit“: „seit …“ bzw. „ab …“ (noch nicht begonnen oder unterbrochen), nach einer
- * Wiederaufnahme „wieder seit …“, jeweils ab {@code aktuellerBeginn}; darunter die Mindestlaufzeit
+ * Kachel „Laufzeit“: „Seit …“ bzw. „Ab …“ (noch nicht begonnen oder unterbrochen), nach einer
+ * Wiederaufnahme „Wieder seit …“ (groß wie in der Liste), jeweils ab {@code aktuellerBeginn}; darunter die Mindestlaufzeit
  * (ohne Verlängerung das Ende). Beendete zeigen „Beginn – Ende“, stornierte nur das; beide ohne
  * Zusatz, nicht kündbare auch.
  */
@@ -63,10 +63,10 @@ function laufzeitKachel(v: VertragAntwort): { wert: string; zusatz: string } {
   }
   const praefix =
     status === 'NICHT_BEGONNEN' || status === 'UNTERBROCHEN'
-      ? 'ab'
+      ? 'Ab'
       : aktuellerBeginn > v.beginn
-        ? 'wieder seit'
-        : 'seit';
+        ? 'Wieder seit'
+        : 'Seit';
   const wert = `${praefix} ${datumText(aktuellerBeginn)}`;
   if (!v.kuendbar) {
     return { wert, zusatz: '' };
@@ -172,13 +172,13 @@ export class VertragDetails {
     const anzeige = kuendigungAnzeige(kuendigung);
     return [
       {
-        label: 'Pro Monat',
+        label: 'Kosten pro Monat',
         wert: geldText(kostenProMonat, v.waehrung, this.locale),
         zusatz:
           eigenerAnteil && v.anteilProzent !== null
             ? `Dein Anteil ${geldText(eigenerAnteil.kostenProMonat, v.waehrung, this.locale)} (${prozentText(v.anteilProzent, this.locale)} %)`
             : '',
-        // „Pro Monat“ steht in jedem Tab; der Satz gilt auch für den Tab Kosten.
+        // Die Kachel steht in jedem Tab; der Satz gilt auch für den Tab Kosten.
         info: [INFO_RUNDUNG_DETAILS],
       },
       { label: 'Laufzeit', ...laufzeitKachel(v), info: [] },

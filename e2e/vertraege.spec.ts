@@ -118,7 +118,7 @@ test.describe('Seite Verträge', () => {
     await page.goto('/vertraege/app?tab=kosten');
     const panel = page.getByRole('complementary', { name: 'Software GmbH' });
     await expect(panel.locator('.kachel').first()).toHaveText(
-      /Pro Monat\s*5,00\s€\s*Dein Anteil 2,50\s€ \(50 %\)/,
+      /Kosten pro Monat\s*5,00\s€\s*Dein Anteil 2,50\s€ \(50 %\)/,
     );
     await expect(panel.getByRole('tabpanel')).toContainText(
       /Dein Anteil\s*50 % = 2,50\s€ pro Monat/,
@@ -386,8 +386,9 @@ test.describe('Seite Verträge', () => {
     test(`die Blase bleibt bei ${breite} px im Fenster bzw. im Detailpanel`, async ({ page }) => {
       await page.setViewportSize({ width: breite, height: 844 });
       await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
-      const imRahmen = async (knopf: string, rahmen?: string) => {
-        await page.getByRole('button', { name: `Info zu ${knopf}`, exact: true }).click();
+      // In den Details heißt „Kosten pro Monat“ wie die Kennzahl über der Liste: dort suchen ({@code bereich}).
+      const imRahmen = async (knopf: string, rahmen?: string, bereich = page.locator('body')) => {
+        await bereich.getByRole('button', { name: `Info zu ${knopf}`, exact: true }).click();
         const blase = (await page.locator('.blase').boundingBox())!;
         const grenze = rahmen
           ? (await page.locator(rahmen).boundingBox())!
@@ -402,7 +403,11 @@ test.describe('Seite Verträge', () => {
         await imRahmen(knopf);
       }
       await page.goto('/vertraege/app');
-      await imRahmen('Pro Monat', breite > 900 ? '.panel' : undefined);
+      await imRahmen(
+        'Kosten pro Monat',
+        breite > 900 ? '.panel' : undefined,
+        page.getByRole('complementary', { name: 'Software GmbH' }),
+      );
     });
   }
 
@@ -489,7 +494,7 @@ test.describe('Seite Verträge', () => {
       const panel = details(page, KFZ);
       await expect(panel).toBeVisible();
       await expect(panel).toBeFocused();
-      await expect(panel).toContainText('Pro Monat48,90 €');
+      await expect(panel).toContainText('Kosten pro Monat48,90 €');
       await expect(panel.getByRole('tab', { name: 'Allgemein' })).toHaveAttribute(
         'aria-selected',
         'true',

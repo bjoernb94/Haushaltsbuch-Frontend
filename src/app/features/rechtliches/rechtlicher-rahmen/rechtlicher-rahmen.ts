@@ -25,7 +25,7 @@ export class RechtlicherRahmen {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  /** Ohne Session zeigt die Fußzeile Systemstatus und Version; mit Session stehen sie in den Einstellungen. */
+  /** Ohne Session zeigt die Fußzeile den Systemstatus; mit Session steht er in den Einstellungen. */
   protected readonly angemeldet = this.auth.angemeldet;
 
   /** Bleibt auch beim Neuladen im Verlauf des Browsers erhalten. */
