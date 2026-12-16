@@ -7,33 +7,44 @@
     (aktion)="laden()"
   />
 } @else if (daten(); as stand) {
-  <div class="kennzahlen">
-    <div class="kennzahl">
-      <span>Laufende Verträge</span><b>{{ stand.uebersicht.laufendeVertraege }}</b>
+  <!-- Ohne Verträge steht der Leerzustand direkt unter dem Titel, ohne vier Nullen davor. -->
+  @if (stand.vertraege.length) {
+    <div class="kennzahlen">
+      <div class="kennzahl">
+        <span>Laufende Verträge</span><b>{{ stand.uebersicht.laufendeVertraege }}</b>
+      </div>
+      <div class="kennzahl info-anker">
+        <span
+          >Kosten pro
+          <span class="info-ende"
+            >Monat<app-info-knopf beschriftung="Kosten pro Monat" [saetze]="infoMonat()" /></span
+        ></span>
+        <b>{{ stand.uebersicht.kostenProMonat | betrag }}</b>
+      </div>
+      <div class="kennzahl info-anker">
+        <span
+          >Kosten
+          <span class="info-ende"
+            >{{ stand.uebersicht.jahr
+            }}<app-info-knopf
+              [beschriftung]="'Kosten ' + stand.uebersicht.jahr"
+              [saetze]="infoJahr()" /></span
+        ></span>
+        <b>{{ stand.uebersicht.kostenImJahr | betrag }}</b>
+      </div>
+      <div class="kennzahl info-anker">
+        <span
+          >Einmalkosten
+          <span class="info-ende"
+            >{{ stand.uebersicht.jahr
+            }}<app-info-knopf
+              [beschriftung]="'Einmalkosten ' + stand.uebersicht.jahr"
+              [saetze]="infoEinmal()" /></span
+        ></span>
+        <b>{{ stand.uebersicht.einmalkostenImJahr | betrag }}</b>
+      </div>
     </div>
-    <div class="kennzahl">
-      <span class="info-anker"
-        >Kosten pro Monat<app-info-knopf beschriftung="Kosten pro Monat" [saetze]="infoMonat()"
-      /></span>
-      <b>{{ stand.uebersicht.kostenProMonat | betrag }}</b>
-    </div>
-    <div class="kennzahl">
-      <span class="info-anker"
-        >Kosten {{ stand.uebersicht.jahr
-        }}<app-info-knopf [beschriftung]="'Kosten ' + stand.uebersicht.jahr" [saetze]="infoJahr()"
-      /></span>
-      <b>{{ stand.uebersicht.kostenImJahr | betrag }}</b>
-    </div>
-    <div class="kennzahl">
-      <span class="info-anker"
-        >Einmalkosten {{ stand.uebersicht.jahr
-        }}<app-info-knopf
-          [beschriftung]="'Einmalkosten ' + stand.uebersicht.jahr"
-          [saetze]="infoEinmal()"
-      /></span>
-      <b>{{ stand.uebersicht.einmalkostenImJahr | betrag }}</b>
-    </div>
-  </div>
+  }
 } @else {
   <p class="laedt" role="status">Wird geladen …</p>
 }

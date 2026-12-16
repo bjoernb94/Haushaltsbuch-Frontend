@@ -272,11 +272,13 @@ test.describe('Seite Verträge', () => {
     expect(await notiz.locator('dd').innerText()).toBe('Erste Zeile\nZweite Zeile');
   });
 
-  test('zeigt den Leerzustand, der Link führt zum ersten Vertrag', async ({ page }) => {
+  test('zeigt den Leerzustand ohne Kennzahlen, der Link führt zum ersten Vertrag', async ({
+    page,
+  }) => {
     await backendSimulieren(page, { angemeldet: true });
     await page.goto('/vertraege');
     await expect(page.getByText('Noch keine Verträge')).toBeVisible();
-    await expect(page.getByText('Laufende Verträge0')).toBeVisible();
+    await expect(page.locator('.kennzahl')).toHaveCount(0);
     await page.getByRole('link', { name: 'Ersten Vertrag anlegen' }).click();
     await expect(page).toHaveURL(/\/vertraege\/neu$/);
   });
@@ -412,6 +414,48 @@ test.describe('Seite Verträge', () => {
     await expect(page.locator('app-vertrag-zeile')).toHaveCount(BEISPIEL_VERTRAEGE.length);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
+
+  test(
+    'zeigt auf dem Handy die Kennzahlen 2 × 2 und den ersten Vertrag ohne Scrollen',
+    { tag: '@mobil' },
+    async ({ page }) => {
+      await page.setViewportSize({ width: 393, height: 852 });
+      await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
+      await page.goto('/vertraege');
+      await expect(page.locator('.kennzahl')).toHaveCount(4);
+
+      const kaesten = await page
+        .locator('.kennzahl')
+        .evaluateAll((el) =>
+          el.map((e) => e.getBoundingClientRect()).map((r) => [Math.round(r.x), Math.round(r.y)]),
+        );
+      expect(new Set(kaesten.map(([x]) => x)).size).toBe(2);
+      expect(new Set(kaesten.map(([, y]) => y)).size).toBe(2);
+      const erste = (await page.locator('app-vertrag-zeile').first().boundingBox())!;
+      const leiste = (await page.getByRole('navigation', { name: 'Hauptmenü' }).boundingBox())!;
+      expect(erste.y + erste.height).toBeLessThanOrEqual(leiste.y);
+    },
+  );
+
+  for (const breite of [1280, 393]) {
+    test(
+      `Beträge stehen rechtsbündig mit Ziffern gleicher Breite (${breite} px)`,
+      { tag: breite > 900 ? [] : '@mobil' },
+      async ({ page }) => {
+        await page.setViewportSize({ width: breite, height: 900 });
+        await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
+        await page.goto('/vertraege');
+
+        const betraege = page.locator('app-vertrag-zeile .betrag');
+        await expect(betraege).toHaveCount(BEISPIEL_VERTRAEGE.length);
+        const rechts = await betraege.evaluateAll((el) =>
+          el.map((e) => Math.round(e.getBoundingClientRect().right)),
+        );
+        expect(new Set(rechts).size).toBe(1);
+        await expect(betraege.first()).toHaveCSS('font-variant-numeric', 'tabular-nums');
+      },
+    );
+  }
 
   test.describe('Details', () => {
     test(

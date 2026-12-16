@@ -495,9 +495,11 @@ describe('VertraegeSeite', () => {
       expect(storniert.querySelector('.zeile')?.classList).toContain('beendet');
     });
 
-    it('zeigt den Leerzustand mit Link zum ersten Vertrag', async () => {
+    it('zeigt den Leerzustand mit Link zum ersten Vertrag, ohne Kennzahlen davor', async () => {
       auflisten.mockReturnValue(of([]));
-      const leer = (await seite()).element.querySelector('.leer');
+      const { element } = await seite();
+      expect(element.querySelector('.kennzahlen')).toBeNull();
+      const leer = element.querySelector('.leer');
       expect(text(leer)).toBe(
         'Noch keine VerträgeHier siehst du später alle Abos, Versicherungen und Beiträge auf einen Blick. Ersten Vertrag anlegen',
       );

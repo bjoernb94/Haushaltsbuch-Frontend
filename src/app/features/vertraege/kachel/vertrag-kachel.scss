@@ -49,42 +49,36 @@ a[kachelLink] {
   color: var(--app-text-gedaempft);
 }
 
+// Wie die kompakte Zeile der Vertragsliste: oben links der Name, oben rechts der Betrag rechtsbündig mit Ziffern
+// gleicher Breite, darunter immer der Frist-Chip. So hat jede Zeile dieselbe Gestalt, die Beträge stehen an einer Kante.
 .frist {
-  display: flex;
-  // Schmal rückt der Chip unter den Namen, statt ihn zu quetschen.
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: $abstand-2 $abstand-3;
-  padding: $abstand-2 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: $abstand-1 $abstand-3;
+  padding: $abstand-3 0;
   border-top: 1px solid var(--app-trenner-innen);
   font-size: $schrift-text;
 }
 
-// Name und Betrag in einer Zeile; bei wenig Platz bricht der Betrag unter den Namen um.
 .vertrag {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: $abstand-2;
-  min-width: 0;
+  @include kuerzen.zeilen(2);
+  font-weight: 700;
   overflow-wrap: anywhere;
-
-  b {
-    @include kuerzen.zeilen(2);
-    font-weight: 700;
-  }
 }
 
+// Gedämpft wie bisher: In der Kachel ist die Frist die Hauptsache, der Betrag ordnet nur ein.
 .betrag {
   font-size: $schrift-beschriftung;
   color: var(--app-text-gedaempft);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .termin {
-  flex: none;
-  // Auch umgebrochen rechts, damit die Termine eine Spalte bilden.
-  margin-left: auto;
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .keine {
