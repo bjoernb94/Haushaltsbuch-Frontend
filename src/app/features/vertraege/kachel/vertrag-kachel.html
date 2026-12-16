@@ -1,10 +1,10 @@
 @if (!keinZugriff()) {
-  <app-kachel komponente="VERTRAGSUEBERSICHT" titel="Vertragsübersicht">
+  <app-kachel komponente="VERTRAGSUEBERSICHT" titel="Verträge">
     <a kachelLink routerLink="/vertraege">Alle Verträge</a>
 
     @if (fehler(); as grund) {
       <app-hinweis-box
-        [text]="'Die Vertragsübersicht konnte nicht geladen werden. ' + grund"
+        [text]="'Die Verträge konnten nicht geladen werden. ' + grund"
         aktionText="Erneut versuchen"
         (aktion)="laden()"
       />

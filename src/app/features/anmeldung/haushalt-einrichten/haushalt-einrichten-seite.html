@@ -1,7 +1,7 @@
 <app-anmelde-rahmen
   breit
   ueberschrift="Fast geschafft."
-  text="Wähle die Währung und die Bereiche, die du nutzen möchtest."
+  text="Wähle die Währung und die Komponenten, die du nutzen möchtest."
 >
   <form
     #formularElement
@@ -61,6 +61,9 @@
             <span class="karte-text">
               <span class="karte-titel">{{ k.titel }}</span>
               <span class="karte-beschreibung">{{ k.text }}</span>
+              @if (!k.verfuegbar) {
+                <app-chip class="karte-chip" ton="neutral">Demnächst verfügbar</app-chip>
+              }
             </span>
           </label>
         }

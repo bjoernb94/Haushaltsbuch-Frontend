@@ -21,7 +21,7 @@ import {
 import { VertragService } from '../vertrag.service';
 import { Kachel } from '../../../shared/kachel/kachel';
 
-/** Kachel „Vertragsübersicht“ mit Kennzahlen und nächsten Fristen; lädt beim Öffnen der Seite. */
+/** Kachel „Verträge“ mit Kennzahlen und nächsten Fristen; lädt beim Öffnen der Seite. */
 @Component({
   selector: 'app-vertrag-kachel',
   imports: [RouterLink, Kachel, Chip, HinweisBox, BetragPipe, InfoKnopf],

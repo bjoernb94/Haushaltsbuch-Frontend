@@ -34,10 +34,33 @@ test('mit Haushalt führt Schritt 2 zur Startseite', async ({ page }) => {
   await expect(page).toHaveURL(/\/start$/);
 });
 
+test('Komponenten heißen wie im Menü, Verträge vorausgewählt, Platzhalter mit Chip', async ({
+  page,
+}) => {
+  await backendSimulieren(page, { angemeldet: true, haushalt: false });
+  await page.goto('/haushalt-einrichten');
+
+  await expect(
+    page.getByText('Wähle die Währung und die Komponenten, die du nutzen möchtest.'),
+  ).toBeVisible();
+  const karten = page.getByRole('checkbox');
+  await expect(karten).toHaveCount(4);
+  await expect(page.getByRole('checkbox', { name: /^Verträge/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /^Verträge/ })).not.toHaveAccessibleName(
+    /Demnächst verfügbar/,
+  );
+  for (const name of ['Finanzübersicht', 'Versorgungsverträge', 'Portfolio']) {
+    const karte = page.getByRole('checkbox', { name: new RegExp(`^${name}`) });
+    await expect(karte).not.toBeChecked();
+    await expect(karte).toHaveAccessibleName(/Demnächst verfügbar/);
+  }
+});
+
 test('ohne Komponente: Fehler an der Auswahl, Fokus darauf', async ({ page }) => {
   await backendSimulieren(page, { angemeldet: true, haushalt: false });
   await page.goto('/haushalt-einrichten');
 
+  await page.getByRole('checkbox', { name: /^Verträge/ }).uncheck();
   await einrichten(page).click();
 
   await expect(page.getByRole('alert')).toHaveText('Bitte prüfe die markierten Felder.');
@@ -158,7 +181,7 @@ test(
 
     await expect(page.getByRole('heading', { name: 'Haushalt einrichten' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Hauptmenü' })).toHaveCount(0);
-    await page.getByLabel(/Vertragsübersicht/).check();
+    await expect(page.getByRole('checkbox', { name: /^Verträge/ })).toBeChecked();
     await einrichten(page).click();
 
     await expect(page).toHaveURL(/\/start$/);

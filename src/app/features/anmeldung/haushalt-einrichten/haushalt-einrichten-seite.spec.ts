@@ -70,9 +70,13 @@ describe('HaushaltEinrichtenSeite', () => {
   const komponentenFehler = () =>
     element.querySelector('#haushalt-komponenten-fehler')?.textContent?.trim();
 
-  async function komponenteWaehlen(titel: string) {
-    const karte = [...element.querySelectorAll('label.karte')].find((l) =>
-      l.textContent?.includes(titel),
+  const titel = () =>
+    [...element.querySelectorAll('.karte-titel')].map((t) => t.textContent?.trim());
+
+  /** Schaltet die Karte mit diesem Titel um (wählt sie oder wählt sie ab). */
+  async function komponenteWaehlen(name: string) {
+    const karte = [...element.querySelectorAll('label.karte')].find(
+      (l) => l.querySelector('.karte-titel')?.textContent?.trim() === name,
     );
     karte!.querySelector('input')!.click();
     await fixture.whenStable();
@@ -95,7 +99,25 @@ describe('HaushaltEinrichtenSeite', () => {
     );
   });
 
+  it('nennt die Komponenten wie im Menü, wählt die verfügbaren vor und kennzeichnet die übrigen', () => {
+    expect(titel()).toEqual(['Finanzübersicht', 'Verträge', 'Versorgungsverträge', 'Portfolio']);
+    expect(karten().map((k) => k.checked)).toEqual([false, true, false, false]);
+    const chips = [...element.querySelectorAll('label.karte')].map(
+      (l) => l.querySelector('app-chip')?.textContent?.trim() ?? null,
+    );
+    expect(chips).toEqual([
+      'Demnächst verfügbar',
+      null,
+      'Demnächst verfügbar',
+      'Demnächst verfügbar',
+    ]);
+    expect(element.textContent).toContain(
+      'Wähle die Währung und die Komponenten, die du nutzen möchtest.',
+    );
+  });
+
   it('verlangt mindestens eine Komponente, Fokus auf die Auswahl', async () => {
+    await komponenteWaehlen('Verträge');
     await absenden();
 
     expect(hinweis()).toBe('Bitte prüfe die markierten Felder.');
@@ -112,13 +134,12 @@ describe('HaushaltEinrichtenSeite', () => {
 
   it('prüft die Auswahl erst, wenn man sie verlässt, nicht zwischen den Karten', async () => {
     const [erste, zweite] = karten();
-    erste.click();
-    erste.click();
-    erste.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: zweite }));
+    zweite.click(); // „Verträge“ abwählen: nichts mehr gewählt
+    zweite.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: erste }));
     await fixture.whenStable();
     expect(komponentenFehler()).toBeUndefined();
 
-    zweite.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: knopf() }));
+    erste.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: knopf() }));
     await fixture.whenStable();
     expect(komponentenFehler()).toBe('Bitte wähle mindestens eine Komponente aus.');
     expect(hinweis()).toBeUndefined();
@@ -130,7 +151,6 @@ describe('HaushaltEinrichtenSeite', () => {
     waehrung().value = 'CHF';
     waehrung().dispatchEvent(new Event('change'));
     await komponenteWaehlen('Portfolio');
-    await komponenteWaehlen('Vertragsübersicht');
     await absenden();
 
     expect(haushaltEinrichten).toHaveBeenCalledWith({

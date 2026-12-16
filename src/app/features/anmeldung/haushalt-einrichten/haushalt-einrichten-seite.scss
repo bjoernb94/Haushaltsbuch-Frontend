@@ -98,6 +98,11 @@
   font-weight: 700;
 }
 
+.karte-chip {
+  align-self: flex-start;
+  margin-top: $abstand-1;
+}
+
 .karte-beschreibung {
   font-size: $schrift-hinweis;
   line-height: 1.45;

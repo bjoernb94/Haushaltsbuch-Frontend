@@ -1,41 +1,37 @@
 import { Komponente } from '../api/api';
 
 /**
- * Komponenten, die ein Nutzer bucht. {@code kurz}: Name in Meldungen („Versorgungsverträge eingeschaltet.“).
- * {@code verfuegbar}: Das Backend hat das Fachmodul schon, sonst gilt er als „Demnächst verfügbar“.
+ * Komponenten, die ein Nutzer bucht. {@code titel}: Name überall in der Oberfläche, wie im Hauptmenü (Einrichten,
+ * Startseite, Einstellungen, Meldungen wie „Verträge eingeschaltet.“). {@code verfuegbar}: Das Backend hat das
+ * Fachmodul schon, sonst gilt sie als „Demnächst verfügbar“.
  */
 export const KOMPONENTEN: readonly {
   wert: Komponente;
   titel: string;
-  kurz: string;
   text: string;
   verfuegbar: boolean;
 }[] = [
   {
     wert: 'FINANZUEBERSICHT',
     titel: 'Finanzübersicht',
-    kurz: 'Finanzübersicht',
     text: 'Einnahmen, Ausgaben und Kontostände',
     verfuegbar: false,
   },
   {
     wert: 'VERTRAGSUEBERSICHT',
-    titel: 'Vertragsübersicht',
-    kurz: 'Vertragsübersicht',
+    titel: 'Verträge',
     text: 'Laufende Verträge, Laufzeiten und Fristen',
     verfuegbar: true,
   },
   {
     wert: 'VERSORGUNGSVERTRAEGE',
-    titel: 'Übersicht über Versorgungsverträge',
-    kurz: 'Versorgungsverträge',
+    titel: 'Versorgungsverträge',
     text: 'Strom, Gas und Wasser',
     verfuegbar: false,
   },
   {
     wert: 'PORTFOLIO',
     titel: 'Portfolio',
-    kurz: 'Portfolio',
     text: 'Geldanlagen und Depots',
     verfuegbar: false,
   },
@@ -60,4 +56,9 @@ export const KOMPONENTE_ICON: Record<Komponente, readonly string[]> = {
 
 export function istVerfuegbar(komponente: Komponente): boolean {
   return KOMPONENTEN.some((k) => k.wert === komponente && k.verfuegbar);
+}
+
+/** Name der Komponente in der Oberfläche, wie im Hauptmenü. */
+export function komponenteTitel(komponente: Komponente): string {
+  return KOMPONENTEN.find((k) => k.wert === komponente)?.titel ?? komponente;
 }
