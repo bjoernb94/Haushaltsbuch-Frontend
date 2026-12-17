@@ -10,12 +10,14 @@
   @include zeilen.liste;
 }
 
-.preis {
-  @include zeilen.zeile;
+// Die erste Zeile, die übrigen und die aktuelle der neuen Stufen (.preis-vorschau, nicht änderbar) in denselben Spalten.
+.preis,
+.preis-vorschau {
+  @include zeilen.zeile($spalten: 3);
+}
 
-  > .feldhinweis {
-    grid-column: 1 / -1;
-  }
+.preis > .feldhinweis {
+  grid-column: 1 / -1;
 }
 
 // Art aus der Vorschau und „automatisch“, in der Bezeichnung des Datums.
@@ -70,16 +72,4 @@
   font-size: $schrift-beschriftung;
   line-height: 1.45; // Zeilenhöhe wie die übrigen Hinweise
   color: var(--app-text-gedaempft);
-}
-
-// Die aktuelle von ihnen: wie die erste Zeile, nicht änderbar.
-.preis-vorschau {
-  @include zeilen.zeile;
-}
-
-// Das Datum der ersten Zeile ist der Vertragsbeginn; geändert wird er im Tab Kosten. Die aktuelle der
-// neuen Stufen legt erst das Speichern an. Beide nur lesen (oben).
-
-.erster .feldhinweis {
-  grid-column: 1 / -1;
 }

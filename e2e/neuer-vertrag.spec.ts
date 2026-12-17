@@ -696,6 +696,41 @@ test.describe('Neuer Vertrag', () => {
     ]);
   });
 
+  test('Preise: die Felder der ersten Zeile stehen bündig über denen der übrigen, auch mit Fehler', async ({
+    page,
+  }) => {
+    // Erst ab etwa 1440 px passt eine vierte Spalte von 180 px in die Zeile.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await backendSimulieren(page, { angemeldet: true });
+    await page.goto('/vertraege/neu');
+    await pflichtfelderFuellen(page);
+    await tab(page, 'Preisverlauf');
+    await page.getByRole('button', { name: 'Preis hinzufügen' }).click();
+    const spalten = async () =>
+      Promise.all(
+        [
+          page.locator('.preis.erster').getByLabel('Gilt ab'),
+          page.locator('.preis:not(.erster)').getByLabel('Gilt ab *'),
+          page.locator('.preis.erster').getByLabel('Betrag *'),
+          page.locator('.preis:not(.erster)').getByLabel('Betrag *'),
+        ].map(async (feld) => {
+          const { x, width } = (await feld.boundingBox())!;
+          return [Math.round(x), Math.round(width)];
+        }),
+      );
+    const pruefen = async () => {
+      const [erstesDatum, datum, ersterBetrag, betrag] = await spalten();
+      expect(erstesDatum).toEqual(datum);
+      expect(ersterBetrag).toEqual(betrag);
+    };
+    // Der Hinweis unter der ersten Zeile geht über die ganze Breite.
+    await pruefen();
+    // Ein Fehler ebenso, hier in der zweiten Zeile.
+    await page.getByRole('button', { name: 'Vertrag speichern' }).click();
+    await expect(page.locator('.preis:not(.erster) .feldfehler')).toBeVisible();
+    await pruefen();
+  });
+
   test('Preissteigerung seit Jahren: Termin vorbelegt, Stufen erst beim Speichern, danach automatisch', async ({
     page,
   }) => {

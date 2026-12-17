@@ -8,7 +8,7 @@
 }
 
 .zeile {
-  @include zeilen.zeile;
+  @include zeilen.zeile($spalten: 4);
 }
 
 .summe {
