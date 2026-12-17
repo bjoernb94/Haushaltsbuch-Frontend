@@ -22,6 +22,8 @@ import { ZurueckLink } from '../zurueck-link/zurueck-link';
 const RAND = 24;
 /** Halbe Breite des Inhalts: höchstens 1152 px, mittig. */
 const HALBE_BREITE = 576;
+/** Halbe Breite einer schmalen Seite (Seitenaktion {@code schmal}): höchstens 768 px, mittig. */
+const HALBE_BREITE_SCHMAL = 384;
 /** Abstand zwischen den Teilen der Kopfzeile. */
 const ABSTAND = 8;
 /** Abstand, Trennstrich und Abstand zwischen Hauptaktion und Glocke. */
@@ -33,12 +35,14 @@ const MIT_TRENNER = 25;
  * getrennt durch den Strich. Reine Darstellung, ab 901 px.
  * @param breite Breite der Kopfzeile
  * @param rechts Breite von Glocke und Nutzermenü, ohne Session {@code null}
+ * @param halbeBreite halbe Breite des Inhalts, an dem sich der Seitenteil ausrichtet
  */
 export function kopfAusrichten(
   breite: number,
   rechts: number | null,
+  halbeBreite = HALBE_BREITE,
 ): { luecke: number; getrennt: boolean } {
-  const rand = Math.max(RAND, breite / 2 - HALBE_BREITE);
+  const rand = Math.max(RAND, breite / 2 - halbeBreite);
   if (rechts === null) {
     return { luecke: rand - RAND, getrennt: true };
   }
@@ -50,7 +54,8 @@ export function kopfAusrichten(
 
 /**
  * Kopfzeile, sticky und durchscheinend. In der Shell (Variante {@code app}) ab 901 px mit Seitentitel,
- * Pfad und Hauptaktion der Seite (Seitenaktionen), bündig mit dem Inhalt; auf Impressum und Datenschutz
+ * Pfad und Hauptaktion der Seite (Seitenaktionen), bündig mit dem Inhalt (auch in einer schmalen Spalte,
+ * Seitenaktion {@code schmal}); auf Impressum und Datenschutz
  * ({@code einfach}) mit dem Logo am linken Rand. Mit Session am rechten Rand Glocke und Nutzermenü. Bis
  * 900 px ohne Logo und Titel, dafür mit „Zurück“ und „+“.
  */
@@ -67,6 +72,7 @@ export function kopfAusrichten(
     '[class.menue-offen]': 'menueOffen()',
     '[class.getrennt]': 'ausrichtung().getrennt',
     '[style.--kopf-luecke.px]': 'ausrichtung().luecke',
+    '[style.--kopf-halbe-breite.px]': 'halbeBreite()',
   },
 })
 export class Kopfzeile {
@@ -79,6 +85,9 @@ export class Kopfzeile {
   /** Center oder Nutzermenü offen: bis 900 px über die Tab-Leiste heben. */
   protected readonly menueOffen = computed(() => this.glockeOffen() || this.nutzerOffen());
   protected readonly ausrichtung = signal({ luecke: 0, getrennt: false });
+  protected readonly halbeBreite = computed(() =>
+    this.aktionen().schmal ? HALBE_BREITE_SCHMAL : HALBE_BREITE,
+  );
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly rechts = viewChild<ElementRef<HTMLElement>>('rechts');
@@ -104,6 +113,7 @@ export class Kopfzeile {
     const neu = kopfAusrichten(
       this.host.nativeElement.getBoundingClientRect().width,
       rechts ? rechts.getBoundingClientRect().width : null,
+      this.halbeBreite(),
     );
     const alt = this.ausrichtung();
     if (neu.luecke !== alt.luecke || neu.getrennt !== alt.getrennt) {

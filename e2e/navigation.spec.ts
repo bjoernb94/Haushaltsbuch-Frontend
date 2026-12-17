@@ -158,17 +158,23 @@ async function raender(page: Page, pfad: string) {
 test('Inhalt mit gleichem Abstand links und rechts; Titel und Hauptaktion bündig, Konto am Rand', async ({
   page,
 }) => {
-  for (const [breite, rand] of [
-    [1920, 268], // 1152 px mittig neben der Seitenleiste
-    [1280, 24], // mindestens 24 px
+  for (const [breite, rand, schmal] of [
+    [1920, 268, 460], // 1152 px mittig neben der Seitenleiste; die Spalte der Einstellungen 768 px
+    [1280, 24, 140], // mindestens 24 px
   ]) {
     await page.setViewportSize({ width: breite, height: 900 });
     for (const pfad of ['/start', '/vertraege', '/vertraege/neu', '/einstellungen']) {
       const name = `${pfad} ${breite}`;
       expect(await raender(page, pfad), name).toEqual([232 + rand, breite - rand]);
-      // Titel, ggf. mit Pfad davor.
+      // Titel, ggf. mit Pfad davor; in den Einstellungen bündig mit ihrer schmalen Spalte.
       const titel = (await page.locator('app-kopfzeile .titel').boundingBox())!;
-      expect(titel.x, name).toBe(232 + rand);
+      if (pfad === '/einstellungen') {
+        const spalte = (await page.locator('main .spalte').first().boundingBox())!;
+        expect(spalte.x, name).toBe(232 + schmal);
+        expect(titel.x, name).toBe(232 + schmal);
+      } else {
+        expect(titel.x, name).toBe(232 + rand);
+      }
       const knopf = (await nutzerKnopf(page).boundingBox())!;
       expect(Math.round(knopf.x + knopf.width), name).toBe(breite - 24);
     }

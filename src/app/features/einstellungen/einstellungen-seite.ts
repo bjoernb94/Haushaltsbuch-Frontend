@@ -120,6 +120,7 @@ export class EinstellungenSeite {
     seitenaktionenMelden(() => ({
       titel: 'Einstellungen',
       zurueck: { ziel: this.zurueck, label: this.zurueckLabel },
+      schmal: true,
     }));
   }
 }

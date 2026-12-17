@@ -43,8 +43,9 @@
 }
 
 // Titel und Hauptaktion: bündig mit dem Inhalt, der wie hier höchstens 1152 px breit und mittig steht
-// (raender.neben-seitenleiste; Prozent der Kopfzeile ohne ihren Rand). Rechts misst die Komponente, wie
-// weit er vor Glocke und Nutzermenü endet (--kopf-luecke).
+// (raender.neben-seitenleiste; Prozent der Kopfzeile ohne ihren Rand), auf schmalen Seiten 768 px
+// (--kopf-halbe-breite, Seitenaktion schmal). Rechts misst die Komponente, wie weit er vor Glocke und
+// Nutzermenü endet (--kopf-luecke).
 .seitenteil {
   flex: 1 1 auto;
   min-width: 0;
@@ -55,7 +56,7 @@
 
 @media (min-width: 901px) {
   .seitenteil {
-    margin-left: max(0px, calc(50% - 576px));
+    margin-left: max(0px, calc(50% - var(--kopf-halbe-breite, 576px)));
     margin-right: var(--kopf-luecke, 0px);
   }
 
