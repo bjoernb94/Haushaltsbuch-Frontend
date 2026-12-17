@@ -83,9 +83,16 @@
   }
 }
 
-@mixin zeile {
+// $spalten: Felder und „Entfernen“ einer Zeile. Mehr Spalten lässt das Raster nicht zu: Ein Text über die ganze Breite
+// (Hinweis, Fehler; grid-column 1 / -1) belegt sonst alle, die 180 px hineinpassen, auto-fit blendet keine leere aus,
+// und die Felder dieser Zeile stehen schmaler als die der übrigen. Je Spalte n Abstände statt n - 1 abgezogen, damit
+// Rundung nicht eine Spalte kostet.
+@mixin zeile($spalten) {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(180px, calc((100% - #{$spalten} * #{$abstand-3}) / #{$spalten}))), 1fr)
+  );
   align-items: end;
   gap: $abstand-3;
   padding: $abstand-3;
