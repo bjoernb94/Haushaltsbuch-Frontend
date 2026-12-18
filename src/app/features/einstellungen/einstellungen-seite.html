@@ -19,12 +19,7 @@
       <li>
         <a class="zeile link" routerLink="waehrung" [state]="unterseiteState">
           Währung
-          <span class="rechts">
-            @if (waehrung(); as text) {
-              <span class="wert">{{ text }}</span>
-            }
-            <ng-container *ngTemplateOutlet="pfeil"></ng-container>
-          </span>
+          <ng-container *ngTemplateOutlet="pfeil"></ng-container>
         </a>
       </li>
       <li>

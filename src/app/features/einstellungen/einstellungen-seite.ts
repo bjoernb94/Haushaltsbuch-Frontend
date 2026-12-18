@@ -3,19 +3,16 @@ import { ChangeDetectionStrategy, Component, computed, inject, LOCALE_ID } from 
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { STARTSEITE } from '../../core/auth/auth.guards';
-import { HaushaltService } from '../../core/haushalt/haushalt.service';
 import { systemstatusBeobachten } from '../../core/systemstatus/systemstatus.service';
 import {
   Wechselkursstand,
   WechselkurseService,
 } from '../../core/systemstatus/wechselkurse.service';
 import { VersionService } from '../../core/version/version.service';
-import { waehrungText } from '../../core/waehrung/waehrung';
 import { datumText } from '../../shared/format/datum.pipe';
 import { zeitpunktText } from '../../shared/format/zeitpunkt';
 import { HERKUNFT, herkunftAus, zurueckLabel } from '../../shared/herkunft/herkunft';
 import { seitenaktionenMelden } from '../../shared/seitenaktionen/seitenaktionen';
-import { geladen } from '../../shared/zustaende/ladezustand';
 import { EINSTELLUNGEN, istEinstellungen } from '../../shared/nutzermenue/nutzermenue';
 import { UNTERSEITE_STATE } from './unterseite';
 
@@ -49,20 +46,8 @@ export class EinstellungenSeite {
   /** Von Impressum und Datenschutz führt „Zurück“ hierher. */
   protected readonly rechtlichState = { [HERKUNFT]: EINSTELLUNGEN };
 
-  private readonly haushalte = inject(HaushaltService);
-  private readonly haushaltLadung = rxResource({ stream: () => this.haushalte.lesen() });
-  private readonly haushalt = geladen(this.haushaltLadung);
   private readonly wechselkurse = inject(WechselkurseService);
   private readonly kursLadung = rxResource({ stream: () => this.wechselkurse.lesen() });
-
-  /**
-   * Die Währung des Haushalts rechts in ihrer Zeile: beim Laden leer, ohne Antwort „Unbekannt“. Der Link bleibt; die
-   * Unterseite lädt selbst und zeigt ihren Fehler mit „Erneut versuchen“.
-   */
-  protected readonly waehrung = computed(() => {
-    const haushalt = this.haushalt();
-    return this.haushaltLadung.error() ? 'Unbekannt' : haushalt && waehrungText(haushalt.waehrung);
-  });
 
   /** Bis zur ersten Antwort ohne Angabe. */
   protected readonly dienste = computed(() => {
@@ -83,7 +68,7 @@ export class EinstellungenSeite {
 
   /**
    * Zeile „Wechselkurse (EZB)“: {@code UP} mit dem Tag des neuesten Kurses, {@code DOWN} mit dem letzten erfolgreichen
-   * Abruf (Ortszeit des Browsers), {@code UNKNOWN} neutral; ohne Antwort „Unbekannt“ wie die Währung.
+   * Abruf (Ortszeit des Browsers), {@code UNKNOWN} neutral; ohne Antwort „Unbekannt“.
    */
   protected readonly kurse = computed<{
     art: 'ok' | 'fehlt' | 'neutral' | 'unbekannt';

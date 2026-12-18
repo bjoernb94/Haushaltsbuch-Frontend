@@ -8,7 +8,9 @@ const auswahl = (page: Page) => page.getByRole('combobox', { name: 'Währung' })
 const speichern = (page: Page) => page.getByRole('button', { name: 'Speichern' });
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Änderungen verwerfen?' });
 const waehrungZeile = (page: Page) =>
-  page.getByRole('region', { name: 'Haushalt' }).getByRole('link', { name: /^Währung/ });
+  page
+    .getByRole('region', { name: 'Haushalt' })
+    .getByRole('link', { name: 'Währung', exact: true });
 
 /** Von den Verträgen über das Kontomenü und den Abschnitt Haushalt zur Währung. */
 async function zurWaehrung(page: Page) {
@@ -18,12 +20,11 @@ async function zurWaehrung(page: Page) {
     .getByRole('dialog', { name: 'Dein Konto' })
     .getByRole('link', { name: 'Einstellungen' })
     .click();
-  await expect(waehrungZeile(page)).toContainText('EUR – Euro');
   await waehrungZeile(page).click();
   await expect(page).toHaveURL(/\/einstellungen\/waehrung$/);
 }
 
-test('Währung ändern: erst mit „Speichern“, Toast, die Einstellungen zeigen die neue', async ({
+test('Währung ändern: erst mit „Speichern“, Toast, beim erneuten Öffnen die neue', async ({
   page,
 }) => {
   await backendSimulieren(page, { angemeldet: true });
@@ -49,11 +50,12 @@ test('Währung ändern: erst mit „Speichern“, Toast, die Einstellungen zeige
   expect(puts).toEqual([{ waehrung: 'USD', version: 0 }]);
   await expect(speichern(page)).toBeDisabled();
 
-  // Gespeichert: Zurück ohne Rückfrage, die Übersicht lädt die neue Währung.
+  // Gespeichert: Zurück ohne Rückfrage; erneut geöffnet lädt die Seite die neue Währung.
   await page.getByRole('banner').getByRole('link', { name: 'Einstellungen', exact: true }).click();
   await expect(page).toHaveURL(/\/einstellungen$/);
   await expect(dialog(page)).toHaveCount(0);
-  await expect(waehrungZeile(page)).toContainText('USD – US-Dollar');
+  await waehrungZeile(page).click();
+  await expect(auswahl(page)).toHaveValue('USD');
 });
 
 test('ungespeicherte Auswahl: Verlassen fragt nach', async ({ page }) => {
@@ -70,7 +72,8 @@ test('ungespeicherte Auswahl: Verlassen fragt nach', async ({ page }) => {
   await pfad.click();
   await dialog(page).getByRole('button', { name: 'Verwerfen' }).click();
   await expect(page).toHaveURL(/\/einstellungen$/);
-  await expect(waehrungZeile(page)).toContainText('EUR – Euro');
+  await waehrungZeile(page).click();
+  await expect(auswahl(page)).toHaveValue('EUR');
 });
 
 test('bei 409 (Komponenten inzwischen geändert) verwirft die Seite die Auswahl und meldet es', async ({
@@ -128,9 +131,10 @@ test('fehlt ein Dienst, ist „Speichern“ gesperrt', async ({ page }) => {
 test('Ladefehler mit „Erneut versuchen“', async ({ page }) => {
   await backendSimulieren(page, { angemeldet: true });
   // Erst nach dem Laden der Shell scheitern lassen: Sie liest den Haushalt für die Komponenten selbst.
+  const shell = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/haushalt');
   await page.goto('/einstellungen');
-  const link = page.getByRole('main').getByRole('link', { name: /Währung/ });
-  await expect(link).toContainText('EUR');
+  await shell;
+  const link = waehrungZeile(page);
   await page.route('/api/haushalt', (route) => problem(route, 500, 'INTERNER_FEHLER'), {
     times: 1,
   });
@@ -161,6 +165,7 @@ test(
 
     await page.getByRole('link', { name: 'Zurück zu Einstellungen' }).click();
     await expect(page).toHaveURL(/\/einstellungen$/);
-    await expect(waehrungZeile(page)).toContainText('NOK – Norwegische Krone');
+    await waehrungZeile(page).click();
+    await expect(auswahl(page)).toHaveValue('NOK');
   },
 );
