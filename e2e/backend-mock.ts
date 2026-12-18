@@ -24,7 +24,14 @@ import { HAUSHALT_WAEHRUNG, vertraegeSimulieren } from './vertraege-mock';
 
 export { BEISPIEL_VERTRAEGE, KATEGORIEN } from './vertraege-mock';
 
-export const MAX: ProfilAntwort = { vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' };
+export const MAX: ProfilAntwort = {
+  vorname: 'Max',
+  name: 'Muster',
+  email: 'max@beispiel.de',
+  sprache: 'de',
+  format: 'de-DE',
+  version: 0,
+};
 
 /** Alle Tabs in einer Zeile, ohne dass die Leiste waagerecht scrollt oder ein Text übersteht. */
 export async function tabsEinzeilig(liste: Locator) {
@@ -173,9 +180,12 @@ export async function backendSimulieren(
     kursFehlt = false,
     wechselkurse = WECHSELKURSE_AKTUELL as WechselkurseStand | null,
     waehrung = HAUSHALT_WAEHRUNG,
+    konto = {} as Partial<Pick<ProfilAntwort, 'sprache' | 'format'>>,
   } = {},
 ) {
   let session = angemeldet;
+  // Das Konto hinter /api/nutzer/ich; eine Registrierung ersetzt es durch das neue.
+  let profil: ProfilAntwort = { ...MAX, ...konto };
   let haushalt = mitHaushalt;
   let haushaltWaehrung = waehrung;
   const keinHaushalt = (route: Route) =>
@@ -238,7 +248,7 @@ export async function backendSimulieren(
   );
   await api.route('/api/nutzer/ich', (route) =>
     session
-      ? antwort<ProfilAntwort>(route, MAX)
+      ? antwort<ProfilAntwort>(route, profil)
       : problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.'),
   );
   await api.route('/api/anmeldung', async (route) => {
@@ -261,7 +271,8 @@ export async function backendSimulieren(
       : problem(route, 503, 'KEYCLOAK_NICHT_ERREICHBAR', 'Keycloak timed out.'),
   );
   await api.route('/api/registrierung', (route) => {
-    const { email }: RegistrierungAnfrage = route.request().postDataJSON();
+    const registrierung: RegistrierungAnfrage = route.request().postDataJSON();
+    const { email } = registrierung;
     if (email === PASSWORT_GESPERRT) {
       return problem(route, 400, 'VALIDIERUNG', 'Password is blacklisted.', [
         { feld: 'passwort', code: 'NichtGesperrt', parameter: {} },
@@ -273,6 +284,8 @@ export async function backendSimulieren(
     if (email === ABGELEHNT) {
       return problem(route, 400, 'REGISTRIERUNG_ABGELEHNT', 'Invalid password: minimum length 12.');
     }
+    const { vorname, name, sprache, format } = registrierung;
+    profil = { vorname, name, email, sprache, format, version: 0 };
     session = true;
     haushalt = false;
     return route.fulfill({ status: 201 });

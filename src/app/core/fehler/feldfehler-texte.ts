@@ -64,6 +64,9 @@ const TEXTE: Readonly<Record<RegelCode, (p: Parameter, format: string) => string
   // Ein Feldcode bedeutet app-weit dieselbe Regel, nicht nur bei Beträgen.
   Positive: () => 'Der Wert muss größer als 0 sein.',
   ErlaubteWaehrung: () => 'Diese Währung ist nicht möglich.',
+  // Sprache und Format wählt man nur aus einer Liste; ein eigener Text kommt mit den Einstellungen (#324).
+  ErlaubteSprache: () => ALLGEMEIN,
+  ErlaubtesFormat: () => ALLGEMEIN,
 };
 
 /**

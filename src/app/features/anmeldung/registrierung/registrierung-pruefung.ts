@@ -1,5 +1,7 @@
 import { Feldfehler, Passwortregel, RegistrierungAnfrage } from '../../../core/api/api';
 import { anfragePruefen } from '../../../core/pruefung/pruefung';
+import { FORMAT_ZUR_SPRACHE } from '../../../core/sprache/formate';
+import { Sprache } from '../../../core/sprache/sprachen';
 import { PASSWORT_REGELN_OFFEN, passwortFehlerText, passwortPruefen } from './passwort-regeln';
 
 export const FELDER = ['email', 'passwort', 'vorname', 'name'] as const;
@@ -16,13 +18,21 @@ export interface RegistrierungWerte {
 /** Code für {@code EMAIL_BEREITS_VERGEBEN}, das ohne {@code felder} kommt, am Feld der E-Mail-Adresse. */
 export const EMAIL_VERGEBEN = 'EMAIL_BEREITS_VERGEBEN';
 
-/** Die Anfrage aus den Eingaben; Texte ohne Leerraum am Rand, das Passwort unverändert. */
-export function registrierungAnfrage(w: RegistrierungWerte): RegistrierungAnfrage {
+/**
+ * Die Anfrage aus den Eingaben; Texte ohne Leerraum am Rand, das Passwort unverändert. Dazu die Sprache der Oberfläche
+ * als erste Wahl des Kontos und das Format zu ihr, nie ein gemerktes Format (es kann von einem anderen Konto stammen).
+ */
+export function registrierungAnfrage(
+  w: RegistrierungWerte,
+  sprache: Sprache,
+): RegistrierungAnfrage {
   return {
     email: w.email.trim(),
     passwort: w.passwort,
     name: w.name.trim(),
     vorname: w.vorname.trim(),
+    sprache,
+    format: FORMAT_ZUR_SPRACHE[sprache],
   };
 }
 
@@ -33,9 +43,10 @@ export function registrierungAnfrage(w: RegistrierungWerte): RegistrierungAnfrag
 export function registrierungPruefen(
   w: RegistrierungWerte,
   passwortregeln: readonly Passwortregel[],
+  sprache: Sprache,
 ): Feldfehler[] {
   return [
-    ...anfragePruefen('RegistrierungAnfrage', registrierungAnfrage(w)),
+    ...anfragePruefen('RegistrierungAnfrage', registrierungAnfrage(w, sprache)),
     ...passwortPruefen(passwortregeln, w.passwort, w.email),
   ];
 }

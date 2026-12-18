@@ -5,9 +5,18 @@ import { OHNE_ANMELDE_UMLEITUNG } from './auth-context';
 import { ProfilAntwort } from '../api/api';
 import { HaushaltZustand } from '../haushalt/haushalt-zustand';
 import { HAUSHALT_URL } from '../haushalt/haushalt.service';
+import { FORMAT_SPEICHER, FormatZustand } from '../sprache/format-zustand';
+import { SPRACHE_SPEICHER, SpracheZustand } from '../sprache/sprache-zustand';
 import { AuthService } from './auth.service';
 
-const MAX: ProfilAntwort = { vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' };
+const MAX: ProfilAntwort = {
+  vorname: 'Max',
+  name: 'Muster',
+  email: 'max@beispiel.de',
+  sprache: 'de',
+  format: 'de-DE',
+  version: 0,
+};
 
 describe('AuthService', () => {
   let auth: AuthService;
@@ -23,7 +32,52 @@ describe('AuthService', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    localStorage.clear();
+    document.documentElement.lang = 'de';
+  });
+
+  it('übernimmt Sprache und Format des Kontos und merkt sie, bevor der Nutzer gilt', async () => {
+    const sprache = TestBed.inject(SpracheZustand);
+    const format = TestBed.inject(FormatZustand);
+    let angemeldet: boolean | undefined;
+    auth.sitzungPruefen().subscribe((a) => (angemeldet = a));
+    http.expectOne('/api/nutzer/ich').flush({ ...MAX, sprache: 'en', format: 'en-US' });
+
+    // Bis die englischen Texte da sind, gilt der Nutzer noch nicht; die erste Seite zeichnet dann schon englisch.
+    expect(auth.nutzer()).toBeNull();
+    await vi.waitFor(() => expect(sprache.aktuell()).toBe('en'));
+    http.expectOne(HAUSHALT_URL).flush({ waehrung: 'EUR', komponenten: [], version: 0 });
+
+    expect(angemeldet).toBe(true);
+    expect(format.aktuell()).toBe('en-US');
+    expect(localStorage.getItem(SPRACHE_SPEICHER)).toBe('en');
+    expect(localStorage.getItem(FORMAT_SPEICHER)).toBe('en-US');
+  });
+
+  it('merkt die Sprache des Kontos auch, wenn sie schon gilt, ohne zu warten', () => {
+    auth.sitzungPruefen().subscribe();
+    http.expectOne('/api/nutzer/ich').flush(MAX);
+    http.expectOne(HAUSHALT_URL).flush({ waehrung: 'EUR', komponenten: [], version: 0 });
+    expect(localStorage.getItem(SPRACHE_SPEICHER)).toBe('de');
+  });
+
+  it('meldet auch an, wenn die Sprache des Kontos nicht lädt', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const sprache = TestBed.inject(SpracheZustand);
+    vi.spyOn(sprache, 'wechseln').mockRejectedValue(new Error('offline'));
+    let angemeldet: boolean | undefined;
+    auth.sitzungPruefen().subscribe((a) => (angemeldet = a));
+    http.expectOne('/api/nutzer/ich').flush({ ...MAX, sprache: 'en' });
+
+    await vi.waitFor(() =>
+      http.expectOne(HAUSHALT_URL).flush({ waehrung: 'EUR', komponenten: [], version: 0 }),
+    );
+    expect(angemeldet).toBe(true);
+    expect(sprache.aktuell()).toBe('de');
+    expect(console.error).toHaveBeenCalled();
+  });
 
   it('fragt den Status nur beim ersten Mal ab', () => {
     const ergebnisse: boolean[] = [];
@@ -85,6 +139,8 @@ describe('AuthService', () => {
       passwort: 'Geheim12!',
       vorname: 'Max',
       name: 'Muster',
+      sprache: 'de' as const,
+      format: 'de-DE' as const,
       komponenten: ['PORTFOLIO' as const],
     };
     auth.registrieren(registrierung).subscribe((a) => (angemeldet = a));
@@ -108,6 +164,8 @@ describe('AuthService', () => {
         passwort: 'Geheim12!',
         vorname: 'Max',
         name: 'Muster',
+        sprache: 'de',
+        format: 'de-DE',
       })
       .subscribe((a) => (angemeldet = a));
     http.expectOne('/api/registrierung').flush(null, { status: 201, statusText: 'Created' });

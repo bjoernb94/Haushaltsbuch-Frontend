@@ -24,6 +24,12 @@ export interface Szenario {
   ganzeSeite?: boolean;
 }
 
+/** Öffnet die Sprachwahl (ohne Session: Login, Registrierung, Impressum, Datenschutz). */
+async function sprachwahlOeffnen(page: Page) {
+  await page.getByRole('button', { name: 'Sprache Deutsch' }).click();
+  await page.getByRole('list', { name: 'Sprache' }).waitFor();
+}
+
 /** Angemeldet, alle Komponenten, Beispielverträge: Grundlage für Pfade ohne eigenes Szenario. */
 export const STANDARD_BACKEND: Backend = { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE };
 
@@ -281,6 +287,34 @@ export const SZENARIEN: Record<string, Szenario> = {
         .getByText(/Deine Sitzung endet um/)
         .waitFor({ timeout: 10_000 });
     },
+  },
+  'login-sprachwahl': {
+    beschreibung: 'Login mit offener Sprachwahl',
+    pfad: '/login',
+    backend: {},
+    schritte: sprachwahlOeffnen,
+  },
+  'login-englisch': {
+    beschreibung: 'Login nach der Wahl von English',
+    pfad: '/login',
+    backend: {},
+    schritte: async (page) => {
+      await sprachwahlOeffnen(page);
+      await page.getByRole('button', { name: 'English' }).click();
+      await page.locator('html[lang="en"]').waitFor({ state: 'attached' });
+    },
+  },
+  'registrierung-sprachwahl': {
+    beschreibung: 'Registrierung mit offener Sprachwahl',
+    pfad: '/registrierung',
+    backend: {},
+    schritte: sprachwahlOeffnen,
+  },
+  'impressum-sprachwahl': {
+    beschreibung: 'Impressum ohne Sitzung mit offener Sprachwahl',
+    pfad: '/impressum',
+    backend: {},
+    schritte: sprachwahlOeffnen,
   },
   'login-sitzung': {
     beschreibung: 'Login nach Ablauf der Sitzung mit Hinweis',

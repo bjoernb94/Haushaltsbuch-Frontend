@@ -160,6 +160,15 @@ describe('feldPruefen', () => {
     expect(vertrag('waehrung', 'JPY')).toEqual(['ErlaubteWaehrung']);
     expect(vertrag('waehrung', 'ISK')).toEqual([]);
   });
+
+  it('ErlaubteSprache und ErlaubtesFormat', () => {
+    expect(registrierung('sprache', 'en')).toEqual([]);
+    expect(registrierung('sprache', 'fr')).toEqual(['ErlaubteSprache']);
+    expect(registrierung('sprache', null)).toEqual(['NotNull']);
+    expect(registrierung('format', 'en-US')).toEqual([]);
+    expect(registrierung('format', 'fr-FR')).toEqual(['ErlaubtesFormat']);
+    expect(registrierung('format', null)).toEqual(['NotNull']);
+  });
 });
 
 describe('nachkommastellenPruefen', () => {

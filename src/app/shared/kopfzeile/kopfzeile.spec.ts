@@ -8,20 +8,33 @@ import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { Aktionen, Seitenaktionen } from '../seitenaktionen/seitenaktionen';
 import { kopfAusrichten, Kopfzeile } from './kopfzeile';
 
-const MAX: ProfilAntwort = { vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' };
+const MAX: ProfilAntwort = {
+  vorname: 'Max',
+  name: 'Muster',
+  email: 'max@beispiel.de',
+  sprache: 'de',
+  format: 'de-DE',
+  version: 0,
+};
 
 describe('Kopfzeile', () => {
   const nutzer = signal<ProfilAntwort | null>(MAX);
+  const sitzungBekannt = signal(true);
 
   beforeEach(async () => {
     nutzer.set(MAX);
+    sitzungBekannt.set(true);
     await TestBed.configureTestingModule({
       imports: [Kopfzeile],
       providers: [
         provideRouter([]),
         {
           provide: AuthService,
-          useValue: { nutzer, angemeldet: computed(() => !!nutzer()) },
+          useValue: {
+            nutzer,
+            angemeldet: computed(() => !!nutzer()),
+            sitzungBekannt,
+          },
         },
         { provide: HaushaltZustand, useValue: { ohneHaushalt: signal(false) } },
       ],
@@ -191,6 +204,28 @@ describe('Kopfzeile', () => {
     expect(element.querySelector('a.zurueck')).not.toBeNull();
     expect(element.querySelector('.nutzer-knopf')).toBeNull();
     expect(element.querySelector('app-glocke')).toBeNull();
+  });
+
+  it('zeigt auf Impressum und Datenschutz ohne Session rechts die Sprachwahl', async () => {
+    nutzer.set(null);
+    const { element } = await kopfzeile();
+    expect(element.querySelector('.rechts app-sprachwahl')).not.toBeNull();
+  });
+
+  it('zeigt die Sprachwahl erst, wenn feststeht, dass keine Session besteht', async () => {
+    nutzer.set(null);
+    sitzungBekannt.set(false);
+    const { fixture, element } = await kopfzeile();
+    expect(element.querySelector('app-sprachwahl')).toBeNull();
+    sitzungBekannt.set(true);
+    await fixture.whenStable();
+    expect(element.querySelector('app-sprachwahl')).not.toBeNull();
+  });
+
+  it('zeigt mit Session und in der Shell keine Sprachwahl', async () => {
+    expect((await kopfzeile()).element.querySelector('app-sprachwahl')).toBeNull();
+    nutzer.set(null);
+    expect((await kopfzeile(undefined, 'app')).element.querySelector('app-sprachwahl')).toBeNull();
   });
 
   describe('kopfAusrichten', () => {

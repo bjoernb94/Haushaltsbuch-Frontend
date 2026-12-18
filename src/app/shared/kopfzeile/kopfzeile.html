@@ -107,5 +107,10 @@
       <app-glocke [(offen)]="glockeOffen" />
       <app-nutzermenue [(offen)]="nutzerOffen" />
     </div>
+  } @else if (mitSprachwahl()) {
+    <!-- Ohne Session (Impressum, Datenschutz) die Sprachwahl; mit Session gilt die Sprache des Kontos. -->
+    <div #rechts class="rechts">
+      <app-sprachwahl />
+    </div>
   }
 </header>

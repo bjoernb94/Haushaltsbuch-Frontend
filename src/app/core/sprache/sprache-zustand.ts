@@ -1,7 +1,7 @@
 import { DestroyRef, DOCUMENT, inject, Injectable, signal } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { Platzhalter, Schluessel } from './schluessel';
-import { istSprache, QUELLSPRACHE, Sprache } from './sprachen';
+import { browserSprache, istSprache, QUELLSPRACHE, Sprache } from './sprachen';
 import { QUELLTEXTE, TEXTE_LADEN } from './texte-laden';
 
 /** Gemerkte Sprache im `localStorage`: gilt für alle Tabs dieses Browsers. */
@@ -10,8 +10,9 @@ export const SPRACHE_SPEICHER = 'haushaltsbuch.sprache';
 /**
  * Sprache der Oberfläche als Signal. Ein Wechsel lädt erst die Texte und schaltet dann um, ohne Neuladen: Was
  * `TextPipe` oder `text()` liest, zeichnet sich neu, Fokus und Eingaben bleiben. `<html lang>` wechselt mit. Die Wahl
- * merkt sich der Browser; andere Tabs folgen über das `storage`-Ereignis. Zustand ohne Nutzer (Oberfläche), keine
- * Ausnahme von ADR 0018.
+ * merkt sich der Browser; andere Tabs folgen über das `storage`-Ereignis. Nach dem Login gilt die Sprache des Kontos
+ * (`AuthService`), sie bleibt auch nach dem Abmelden gemerkt. Zustand ohne Nutzer (Oberfläche), keine Ausnahme von
+ * ADR 0018.
  */
 @Injectable({ providedIn: 'root' })
 export class SpracheZustand {
@@ -41,13 +42,17 @@ export class SpracheZustand {
   }
 
   /**
-   * Beim Start der App (`provideAppInitializer`): die gemerkte Sprache, sonst die Quellsprache. Lädt eine Sprache
-   * nicht, bleibt die Quellsprache; die App startet trotzdem.
+   * Beim Start der App (`provideAppInitializer`): die gemerkte Sprache (eigene Wahl oder die des Kontos), sonst die
+   * des Browsers. Die Sprache des Browsers merkt sich die App nicht, damit eine spätere Änderung dort noch greift. Lädt
+   * eine Sprache nicht, bleibt die Quellsprache; die App startet trotzdem.
    */
   async starten(): Promise<void> {
-    const gemerkt = this.gemerkt();
+    const navigator = this.dokument.defaultView?.navigator;
+    const gemerkt =
+      this.gemerkt() ??
+      browserSprache(navigator?.languages ?? (navigator?.language ? [navigator.language] : []));
     try {
-      await this.anwenden(gemerkt ?? QUELLSPRACHE);
+      await this.anwenden(gemerkt);
     } catch (fehler) {
       console.error(fehler);
       await this.anwenden(QUELLSPRACHE);
@@ -55,11 +60,18 @@ export class SpracheZustand {
   }
 
   /**
-   * Wechselt die Sprache und merkt sie sich für diesen Browser. Scheitert das Laden der Texte (z. B. offline), bleibt
-   * die alte Sprache und das Promise schlägt fehl; die Aufrufer melden das.
+   * Wechselt die Sprache und merkt sie sich für diesen Browser. Gilt sie schon, merkt sie sich die App sofort, ohne zu
+   * laden (z. B. die Sprache des Kontos nach dem Login). Scheitert das Laden der Texte (z. B. offline), bleibt die alte
+   * Sprache und das Promise schlägt fehl; die Aufrufer melden das. Überholt ein späterer Wechsel diesen, merkt sich die
+   * App nur den späteren.
    */
   async wechseln(sprache: Sprache): Promise<void> {
-    await this.anwenden(sprache);
+    if (sprache === this._aktuell()) {
+      // Ein noch laufendes Laden einer anderen Sprache darf danach nicht mehr umschalten.
+      this.wechsel++;
+    } else if (!(await this.anwenden(sprache))) {
+      return;
+    }
     try {
       this.dokument.defaultView?.localStorage.setItem(SPRACHE_SPEICHER, sprache);
     } catch {
@@ -84,15 +96,17 @@ export class SpracheZustand {
     }
   }
 
-  private async anwenden(sprache: Sprache): Promise<void> {
+  /** Schaltet um, sobald die Texte da sind; `false`, wenn inzwischen ein späterer Wechsel kam. */
+  private async anwenden(sprache: Sprache): Promise<boolean> {
     const nummer = ++this.wechsel;
     const texte = sprache === QUELLSPRACHE ? QUELLTEXTE : await this.texteLaden(sprache);
     if (nummer !== this.wechsel) {
-      return;
+      return false;
     }
     this.transloco.setTranslation(texte, sprache, { emitChange: false });
     this.transloco.setActiveLang(sprache);
     this._aktuell.set(sprache);
     this.dokument.documentElement.lang = sprache;
+    return true;
   }
 }

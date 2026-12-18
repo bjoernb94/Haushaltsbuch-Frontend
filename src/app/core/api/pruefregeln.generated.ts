@@ -7,7 +7,9 @@ export type RegelCode =
   | 'DecimalMin'
   | 'Digits'
   | 'Email'
+  | 'ErlaubteSprache'
   | 'ErlaubteWaehrung'
+  | 'ErlaubtesFormat'
   | 'Max'
   | 'Min'
   | 'NotEmpty'
@@ -23,6 +25,8 @@ export type Anfrage =
   | 'HaushaltKomponentenAenderung'
   | 'HaushaltWaehrungAenderung'
   | 'KontoLoeschungAnfrage'
+  | 'NutzerFormatAenderung'
+  | 'NutzerSpracheAenderung'
   | 'RegistrierungAnfrage'
   | 'VertragAenderung'
   | 'VertragAnfrage'
@@ -100,12 +104,44 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
       ],
     },
   },
+  NutzerFormatAenderung: {
+    'format': { bereinigt: true,
+      regeln: [
+        { code: 'ErlaubtesFormat', parameter: {"formate":["de-DE","en-GB","en-US"]} },
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'version': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+  },
+  NutzerSpracheAenderung: {
+    'sprache': { bereinigt: true,
+      regeln: [
+        { code: 'ErlaubteSprache', parameter: {"sprachen":["de","en"]} },
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'version': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+  },
   RegistrierungAnfrage: {
     'email': { bereinigt: true,
       regeln: [
         { code: 'Email', parameter: {"regexp":"^(?=[^@]{1,64}@)[A-Za-z0-9_%+\\-]+(?:\\.[A-Za-z0-9_%+\\-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9\\-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,63}$"} },
         { code: 'NotNull', parameter: {} },
         { code: 'Size', parameter: {"max":255} },
+      ],
+    },
+    'format': { bereinigt: true,
+      regeln: [
+        { code: 'ErlaubtesFormat', parameter: {"formate":["de-DE","en-GB","en-US"]} },
+        { code: 'NotNull', parameter: {} },
       ],
     },
     'name': { bereinigt: true,
@@ -118,6 +154,12 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
       regeln: [
         { code: 'NotEmpty', parameter: {} },
         { code: 'Size', parameter: {"max":255} },
+      ],
+    },
+    'sprache': { bereinigt: true,
+      regeln: [
+        { code: 'ErlaubteSprache', parameter: {"sprachen":["de","en"]} },
+        { code: 'NotNull', parameter: {} },
       ],
     },
     'vorname': { bereinigt: true,

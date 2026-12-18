@@ -101,6 +101,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/nutzer/ich/format": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["meinFormatAendern"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/nutzer/ich/loeschung": {
         parameters: {
             query?: never;
@@ -111,6 +127,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["kontoLoeschen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/nutzer/ich/sprache": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["meineSpracheAendern"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -298,6 +330,8 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** @enum {string} */
+        Format: "de-DE" | "en-GB" | "en-US";
         HaushaltAnfrage: {
             komponenten: components["schemas"]["Komponente"][];
             waehrung: components["schemas"]["Waehrung"];
@@ -338,6 +372,16 @@ export interface components {
         };
         /** @enum {string} */
         Kuendigungsart: "KUENDIGEN_BIS" | "MONATLICH_KUENDBAR" | "ENDET" | "KEINE_LAUFZEIT" | "NICHT_KUENDBAR" | "GEKUENDIGT" | "WIEDER_AB" | "BEENDET" | "STORNIERT";
+        NutzerFormatAenderung: {
+            format: components["schemas"]["Format"];
+            /** Format: int64 */
+            version: number;
+        };
+        NutzerSpracheAenderung: {
+            sprache: components["schemas"]["Sprache"];
+            /** Format: int64 */
+            version: number;
+        };
         Passwortregel: {
             code: string;
             parameter: {
@@ -379,7 +423,11 @@ export interface components {
         };
         ProfilAntwort: {
             email: string;
+            format: components["schemas"]["Format"];
             name: string;
+            sprache: components["schemas"]["Sprache"];
+            /** Format: int64 */
+            version: number;
             vorname: string;
         };
         Prognosepreis: {
@@ -390,10 +438,14 @@ export interface components {
         RegistrierungAnfrage: {
             /** Format: email */
             email: string;
+            format: components["schemas"]["Format"];
             name: string;
             passwort: string;
+            sprache: components["schemas"]["Sprache"];
             vorname: string;
         };
+        /** @enum {string} */
+        Sprache: "de" | "en";
         /** @enum {string} */
         Steigerungsart: "PROZENT" | "BETRAG";
         /** @enum {string} */
@@ -1263,6 +1315,100 @@ export interface operations {
             };
         };
     };
+    meinFormatAendern: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NutzerFormatAenderung"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfilAntwort"];
+                };
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG";
+                    };
+                };
+            };
+            /** @description Conflict: KONFLIKT. */
+            409: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KONFLIKT";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
     kontoLoeschen: {
         parameters: {
             query?: never;
@@ -1352,6 +1498,100 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "KEYCLOAK_NICHT_ERREICHBAR";
+                    };
+                };
+            };
+        };
+    };
+    meineSpracheAendern: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NutzerSpracheAenderung"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfilAntwort"];
+                };
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG";
+                    };
+                };
+            };
+            /** @description Conflict: KONFLIKT. */
+            409: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KONFLIKT";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
                     };
                 };
             };

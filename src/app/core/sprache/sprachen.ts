@@ -12,3 +12,24 @@ export const QUELLSPRACHE: Sprache = 'de';
 export function istSprache(wert: unknown): wert is Sprache {
   return (SPRACHEN as readonly unknown[]).includes(wert);
 }
+
+/**
+ * Name jeder Sprache in ihr selbst („Deutsch“, „English“), für die Sprachwahl: Wer die aktuelle Sprache nicht lesen
+ * kann, findet so die eigene. Kein Text der Oberfläche, deshalb nicht in `texte/`.
+ */
+export const SPRACHNAMEN: Readonly<Record<Sprache, string>> = {
+  de: 'Deutsch',
+  en: 'English',
+};
+
+/**
+ * Startsprache aus den Sprachen des Browsers, solange keine gemerkt ist: Steht Deutsch an erster Stelle (`de`,
+ * `de-AT` …), gilt Deutsch, sonst Englisch. Ohne Angabe des Browsers die Quellsprache.
+ */
+export function browserSprache(sprachen: readonly string[]): Sprache {
+  const erste = sprachen[0];
+  if (erste === undefined) {
+    return QUELLSPRACHE;
+  }
+  return /^de(-|$)/i.test(erste) ? 'de' : 'en';
+}

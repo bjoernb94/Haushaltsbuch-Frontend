@@ -31,6 +31,13 @@
       "ohneNachkommastellen": "Please enter the amount without decimals, e.g. {beispiel}."
     }
   },
+  "sprachwahl": {
+    "name": "Language",
+    "fehler": {
+      "titel": "The language could not be changed.",
+      "text": "Please check your connection and try again."
+    }
+  },
   "vertrag": {
     "anteilHinweis": "For shared contracts, e.g. 50 or {beispiel}. Overviews then only count your share."
   }

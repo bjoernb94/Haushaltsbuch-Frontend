@@ -30,7 +30,14 @@ describe('HaushaltEinrichtenSeite', () => {
   const nutzer = signal<ProfilAntwort | null>(null);
 
   beforeEach(async () => {
-    nutzer.set({ vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' });
+    nutzer.set({
+      vorname: 'Max',
+      name: 'Muster',
+      email: 'max@beispiel.de',
+      sprache: 'de',
+      format: 'de-DE',
+      version: 0,
+    });
     haushaltEinrichten = vi.fn(() => of(undefined));
     melden.mockClear();
     abmelden.mockClear();

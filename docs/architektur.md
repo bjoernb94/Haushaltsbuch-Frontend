@@ -400,9 +400,18 @@ Sprache in `core/sprache/texte/<sprache>.json`, Nachrichten im ICU-Format. Welch
   Platzhalter deckt alle Dateien in `texte/` ab; eine neue Sprache braucht nur ihren Eintrag in `SPRACHEN`
   (`sprachen.ts`) und ihre Datei. Scheitert das Laden, bleibt die alte Sprache, und `wechseln()` schlägt fehl.
 - **Start und Tabs:** `provideSprache()` (`app.config.ts`) wartet beim Start auf die gemerkte Sprache
-  (`localStorage`, `haushaltsbuch.sprache`), sonst gilt Deutsch; so zeichnet die erste Seite schon in der richtigen
-  Sprache. Ein Wechsel merkt sich die Wahl, andere Tabs folgen über das `storage`-Ereignis. `<html lang>` wechselt
-  mit. Startsprache aus dem Browser und Sprache des Kontos kommen mit #323.
+  (`localStorage`, `haushaltsbuch.sprache`), sonst die des Browsers (`navigator.languages`: steht `de*` vorn,
+  Deutsch, sonst Englisch); so zeichnet die erste Seite schon in der richtigen Sprache. Die des Browsers merkt sich
+  die App nicht, damit eine spätere Änderung dort noch greift. Ein Wechsel merkt sich die Wahl, andere Tabs folgen
+  über das `storage`-Ereignis; überholt ein späterer Wechsel ein langsames Laden, gilt und bleibt nur der spätere.
+  `<html lang>` wechselt mit. Unit-Tests (`src/testumgebung.ts`) und Playwright (`locale`) melden einen deutschen
+  Browser.
+- **Sprache des Kontos:** Vor der Anmeldung wählt man sie über die Sprachwahl (`shared/sprachwahl`,
+  [Sprachwahl](oberflaeche.md#sprachwahl)); „Konto erstellen“ schickt sie als `sprache` mit, dazu das passende
+  `format` (`FORMAT_ZUR_SPRACHE`), nie ein gemerktes. Nach `GET /api/nutzer/ich` übernimmt `AuthService` Sprache und
+  Format des Kontos und merkt sie, bevor der Nutzer gilt: Die erste Seite danach zeichnet schon in ihr, bis dahin
+  gilt die gemerkte. Lädt die Sprache nicht, bleibt die bisherige, die Anmeldung geht weiter. Nach dem Abmelden
+  bleiben beide gemerkt, der Login steht also in der Sprache des letzten Kontos.
 - **ICU:** `IcuTranspiler` formatiert mit `intl-messageformat` (FormatJS): benannte Platzhalter, `plural` und
   `select`, Pluralregeln aus `Intl.PluralRules`. Zahlen, Beträge und Datum stehen nicht als `{n, number}` oder
   `{d, date}` im Text, sondern kommen fertig aus `shared/format` (Format getrennt von der Sprache, [Format](#format)); `#` im
@@ -432,8 +441,8 @@ Zahlen und Beträgen; es wechselt zur Laufzeit wie die Sprache. `LOCALE_ID` kann
   und formatiert in UTC, damit kein Datum um einen Tag rutscht. Die Uhrzeit folgt dem Format (USA „3:26 PM“).
 - **`FormatZustand`** (`core/sprache`): `aktuell()` ist das gemerkte Format (`localStorage`, `haushaltsbuch.format`),
   sonst das zur Sprache passende (Deutsch `de-DE`, Englisch `en-GB`). Andere Tabs folgen über das `storage`-Ereignis.
-  `uebernehmen()` setzt und merkt ein Format (das Konto nach dem Login, #323; die Einstellungen, #324), `vergessen()`
-  lässt es wieder der Sprache folgen (Sprachwahl vor der Anmeldung, #323).
+  `uebernehmen()` setzt und merkt ein Format (das Konto nach dem Login; die Einstellungen, #324), `vergessen()`
+  lässt es wieder der Sprache folgen (nach einem Wechsel in der Sprachwahl ohne Session).
 - **Neu zeichnen:** Wer formatiert, liest `aktuell()` in einem `computed()`, im Template oder in einer nicht reinen
   Pipe (`BetragPipe`, `DatumPipe`); Funktionen außerhalb einer Komponente bekommen das Format als Argument. So ändert
   ein Wechsel alle Beträge und Daten der offenen Seite ohne Neuladen. Zahlenfelder lesen und zeigen nach dem

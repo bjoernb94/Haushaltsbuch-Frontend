@@ -1,5 +1,6 @@
 import { Feldfehler, Passwortregel } from '../../../core/api/api';
 import {
+  registrierungAnfrage,
   registrierungFehlerText,
   registrierungFeld,
   registrierungPruefen,
@@ -20,25 +21,40 @@ const REGELN: Passwortregel[] = [
 
 const felder = (fehler: Feldfehler[]) => fehler.map((f) => `${f.feld}:${f.code}`);
 
+describe('registrierungAnfrage', () => {
+  it('schickt die Sprache der Oberfläche und das Format zu ihr mit', () => {
+    expect(registrierungAnfrage({ ...GUELTIG, vorname: ' Max ' }, 'en')).toEqual({
+      email: 'max@beispiel.de',
+      passwort: 'Geheim12!',
+      name: 'Muster',
+      vorname: 'Max',
+      sprache: 'en',
+      format: 'en-GB',
+    });
+    expect(registrierungAnfrage(GUELTIG, 'de')).toMatchObject({ sprache: 'de', format: 'de-DE' });
+  });
+});
+
 describe('registrierungPruefen', () => {
   it('lässt gültige Daten durch', () => {
-    expect(registrierungPruefen(GUELTIG, REGELN)).toEqual([]);
+    expect(registrierungPruefen(GUELTIG, REGELN, 'de')).toEqual([]);
   });
 
   it('prüft mit den Feldregeln der Anfrage, Leerraum zählt als leer', () => {
     const fehler = registrierungPruefen(
       { ...GUELTIG, email: 'max@', name: ' ', vorname: '' },
       REGELN,
+      'de',
     );
     expect(felder(fehler)).toEqual(['email:Email', 'name:NotNull', 'vorname:NotNull']);
   });
 
   it('prüft das Passwort mit der Richtlinie', () => {
-    expect(felder(registrierungPruefen({ ...GUELTIG, passwort: 'geheim' }, REGELN))).toEqual([
+    expect(felder(registrierungPruefen({ ...GUELTIG, passwort: 'geheim' }, REGELN, 'de'))).toEqual([
       'passwort:Size',
       'passwort:Grossbuchstaben',
     ]);
-    expect(felder(registrierungPruefen({ ...GUELTIG, passwort: '' }, REGELN))).toEqual([
+    expect(felder(registrierungPruefen({ ...GUELTIG, passwort: '' }, REGELN, 'de'))).toEqual([
       'passwort:NotEmpty',
     ]);
   });

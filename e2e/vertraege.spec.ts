@@ -115,7 +115,11 @@ test.describe('Seite Verträge', () => {
         localStorage.setItem('haushaltsbuch.format', 'en-US');
       }
     });
-    await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
+    await backendSimulieren(page, {
+      angemeldet: true,
+      konto: { format: 'en-US' },
+      vertraege: BEISPIEL_VERTRAEGE,
+    });
     await page.goto('/vertraege/fitness?tab=preise');
     const panel = page.getByRole('complementary', { name: 'Fitnessstudio am Park' });
     const preise = panel.getByRole('tabpanel').getByRole('listitem');

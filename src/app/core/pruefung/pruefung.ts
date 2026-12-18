@@ -98,6 +98,10 @@ const PRUEFER: Readonly<Record<RegelCode, (wert: unknown, parameter: Parameter) 
   Positive: (wert) => (zahl(wert) ?? 1) > 0,
   ErlaubteWaehrung: (wert, p) =>
     typeof wert !== 'string' || (Array.isArray(p['waehrungen']) && p['waehrungen'].includes(wert)),
+  ErlaubteSprache: (wert, p) =>
+    typeof wert !== 'string' || (Array.isArray(p['sprachen']) && p['sprachen'].includes(wert)),
+  ErlaubtesFormat: (wert, p) =>
+    typeof wert !== 'string' || (Array.isArray(p['formate']) && p['formate'].includes(wert)),
 };
 
 /** Verletzte Regeln eines Felds, in der Reihenfolge der OpenAPI. Texte mit x-bereinigt vorher bereinigt wie im Backend. */

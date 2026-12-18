@@ -16,6 +16,7 @@ import { Glocke } from '../glocke/glocke';
 import { Logo } from '../logo/logo';
 import { Nutzermenue } from '../nutzermenue/nutzermenue';
 import { Seitenaktionen } from '../seitenaktionen/seitenaktionen';
+import { Sprachwahl } from '../sprachwahl/sprachwahl';
 import { ZurueckLink } from '../zurueck-link/zurueck-link';
 
 /** Rand der Kopfzeile und Mindestrand des Inhalts (raender.neben-seitenleiste). */
@@ -56,12 +57,13 @@ export function kopfAusrichten(
  * Kopfzeile, sticky und durchscheinend. In der Shell (Variante {@code app}) ab 901 px mit Seitentitel,
  * Pfad und Hauptaktion der Seite (Seitenaktionen), bündig mit dem Inhalt (auch in einer schmalen Spalte,
  * Seitenaktion {@code schmal}); auf Impressum und Datenschutz
- * ({@code einfach}) mit dem Logo am linken Rand. Mit Session am rechten Rand Glocke und Nutzermenü. Bis
+ * ({@code einfach}) mit dem Logo am linken Rand. Mit Session am rechten Rand Glocke und Nutzermenü, auf
+ * Impressum und Datenschutz ohne Session die Sprachwahl (erst, wenn feststeht, dass keine besteht). Bis
  * 900 px ohne Logo und Titel, dafür mit „Zurück“ und „+“.
  */
 @Component({
   selector: 'app-kopfzeile',
-  imports: [Glocke, Logo, Nutzermenue, RouterLink, ZurueckLink],
+  imports: [Glocke, Logo, Nutzermenue, RouterLink, Sprachwahl, ZurueckLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kopfzeile.html',
   styleUrl: './kopfzeile.scss',
@@ -79,7 +81,11 @@ export class Kopfzeile {
   readonly variante = input<'app' | 'einfach'>('einfach');
 
   protected readonly aktionen = inject(Seitenaktionen).aktionen;
-  protected readonly angemeldet = inject(AuthService).angemeldet;
+  private readonly auth = inject(AuthService);
+  protected readonly angemeldet = this.auth.angemeldet;
+  protected readonly mitSprachwahl = computed(
+    () => this.variante() === 'einfach' && this.auth.sitzungBekannt(),
+  );
   protected readonly glockeOffen = signal(false);
   protected readonly nutzerOffen = signal(false);
   /** Center oder Nutzermenü offen: bis 900 px über die Tab-Leiste heben. */
