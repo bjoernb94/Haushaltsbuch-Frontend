@@ -20,9 +20,10 @@ import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
 import { HaushaltService } from '../../../core/haushalt/haushalt.service';
 import { anfragePruefen } from '../../../core/pruefung/pruefung';
+import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
 import { systemstatusBeobachten } from '../../../core/systemstatus/systemstatus.service';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
-import { WAEHRUNGEN, waehrungName } from '../../../core/waehrung/waehrung';
+import { waehrungName, waehrungOptionen } from '../../../core/waehrung/waehrung';
 import { Auswahl } from '../../../shared/formular/auswahl';
 import {
   fehlerFokussieren,
@@ -57,13 +58,14 @@ const KONFLIKT = 'Dein Haushalt wurde inzwischen geändert. Bitte prüfen und er
   styleUrl: './waehrung-seite.scss',
 })
 export class WaehrungSeite {
+  private readonly sprache = inject(SpracheZustand);
   private readonly service = inject(HaushaltService);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
   private readonly ungespeichert = inject(UngespeicherteEingaben);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
-  protected readonly waehrungen = WAEHRUNGEN;
+  protected readonly waehrungen = computed(() => waehrungOptionen(this.sprache));
 
   /** Lädt beim Öffnen und nach 409; nach dem Speichern steht dort die Antwort ({@code set()}). */
   private readonly ladung = rxResource({ stream: () => this.service.lesen() });
@@ -153,7 +155,7 @@ export class WaehrungSeite {
         this.benachrichtigungen.melden({
           art: 'erfolg',
           titel: `Währung auf ${antwort.waehrung} geändert.`,
-          text: `Neue Einträge erfasst du in ${waehrungName(antwort.waehrung)}. Bestehende Einträge bleiben, wie sie sind.`,
+          text: `Neue Einträge erfasst du in ${waehrungName(antwort.waehrung, this.sprache)}. Bestehende Einträge bleiben, wie sie sind.`,
         });
       },
       error: (error: unknown) => this.fehlerBehandeln(error),

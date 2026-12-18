@@ -18,6 +18,7 @@ import {
   VertragUnterbrechungAntwort,
   VertragVorschauAntwort,
 } from '../../../../core/api/api';
+import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import {
   kuendigungText,
   UNTERBRECHUNG_ART_TEXT,
@@ -64,6 +65,7 @@ export const VERLAENGERUNGEN = optionen<Verlaengerung>({
   styleUrls: ['../_tab.scss', './tab-laufzeit.scss'],
 })
 export class VertragTabLaufzeit extends VertragTab {
+  private readonly format = inject(FormatZustand).aktuell;
   /** Die Frist des gespeicherten Vertrags, damit die Auswahl sie anbietet. */
   readonly gespeicherteFrist = input<number | null>();
   readonly nichtKuendbar = input.required<boolean>();
@@ -82,7 +84,7 @@ export class VertragTabLaufzeit extends VertragTab {
   protected readonly unterbrechungsZeilen = computed(() =>
     this.unterbrechungen().map((u) => ({
       id: u.id,
-      zeitraum: zeitraumText(u),
+      zeitraum: zeitraumText(u, this.format()),
       art: UNTERBRECHUNG_ART_TEXT[u.art],
       entfernt: this.entfernt().includes(u.id),
     })),
@@ -133,6 +135,6 @@ export class VertragTabLaufzeit extends VertragTab {
   /** „–“ ohne Termin, z. B. bei Werten, die das Backend ablehnt. */
   protected readonly vorschauText = computed(() => {
     const vorschau = this.vorschau();
-    return vorschau ? kuendigungText(vorschau.kuendigung) : '–';
+    return vorschau ? kuendigungText(vorschau.kuendigung, this.format()) : '–';
   });
 }

@@ -1,12 +1,6 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  LOCALE_ID,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Preispunkt, VertragUnterbrechungAntwort } from '../../../../core/api/api';
+import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 
@@ -84,7 +78,7 @@ interface Zeichnung {
   styleUrl: './vertrag-preisverlauf.scss',
 })
 export class VertragPreisverlauf {
-  private readonly locale = inject(LOCALE_ID);
+  private readonly format = inject(FormatZustand).aktuell;
 
   /** Mindestens zwei, sortiert nach {@code ab}. */
   readonly punkte = input.required<Preispunkt[]>();
@@ -102,7 +96,8 @@ export class VertragPreisverlauf {
       this.punkte()
         .map(
           ({ ab, betrag, art }) =>
-            `ab ${datumText(ab)} ${geldText(betrag, this.waehrung(), this.locale)}` + ZUSATZ[art],
+            `ab ${datumText(ab, this.format())} ${geldText(betrag, this.waehrung(), this.format())}` +
+            ZUSATZ[art],
         )
         .join(', '),
   );
@@ -182,7 +177,7 @@ export class VertragPreisverlauf {
       jahre,
       achse: [max, min].map((wert) => ({
         y: runden(RAND + y(wert)),
-        text: geldText(wert, this.waehrung(), this.locale),
+        text: geldText(wert, this.waehrung(), this.format()),
       })),
     };
   });

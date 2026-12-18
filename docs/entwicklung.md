@@ -39,7 +39,8 @@ Regeln für den Code. Was `npm run lint` davon prüft, steht unter
   nicht selbst behandelt, geht über `core/fehler` ([Allgemeine Fehler](oberflaeche.md#allgemeine-fehler)).
 - **Daten:** Fachliche Daten sind ISO-Daten ohne Uhrzeit, und „heute“ bestimmt das Backend. Ausnahme ist reine
   Anzeige ohne fachliche Bedeutung, z.&nbsp;B. der Monat in der Begrüßung: Sie darf aus dem Browser kommen.
-- **Formatieren** von Geld und Datum über `shared/format` (`Intl` des Browsers), nicht mit `CurrencyPipe`,
+- **Formatieren** von Geld und Datum über `shared/format` (`Intl` des Browsers) mit dem Format aus `FormatZustand`
+  ([Format](architektur.md#format)), nicht mit `LOCALE_ID`, `CurrencyPipe`,
   `DatePipe` oder `formatCurrency` von Angular: Die halten rund 19&nbsp;kB im initialen Bundle und brauchen
   `registerLocaleData`, das nicht eingerichtet ist.
 - **409 `KONFLIKT`:** Eingaben verwerfen, neu laden, Info-Toast ([Konflikte](oberflaeche.md#konflikte-409)).
@@ -114,6 +115,8 @@ Außer den Regeln von ESLint und angular-eslint (samt Template- und Barrierefrei
   keine Formate (`{n, number}`) im Text ([Übersetzung](architektur.md#übersetzung)).
 - Transloco und `intl-messageformat` nur in `core/sprache` (`no-restricted-syntax`): Texte nur über `TextPipe` und
   `SpracheZustand.text()`, die nur bekannte Schlüssel annehmen.
+- `LOCALE_ID` nur in `app.config.ts` (`no-restricted-syntax`): Es kann sich zur Laufzeit nicht ändern; formatiert wird
+  mit `FormatZustand` ([Format](architektur.md#format)).
 - Das Diagramm [Abhängigkeiten der Ordner](architektur.md#abhängigkeiten-der-ordner) passt zu den Importen
   (`scripts/diagramm-erzeugen.mjs`, gleicher Importgraph wie die Zyklenprüfung in `scripts/importgraph.mjs`). Nach
   einer neuen Abhängigkeit oder einem neuen Fachmodul `npm run doku:diagramm` ausführen und das Ergebnis einchecken.
@@ -212,9 +215,9 @@ Gleiches heißt überall gleich, damit nichts nach zwei Dingen aussieht:
   (Tab „Kosten“), kürzen ihn („Pro Monat“).
 - Die Version steht immer mit „v“ (`v0.2.2`) und auf jeder Seite nur einmal.
 
-`LOCALE_ID` ist noch fest `de-DE` (`app.config.ts`; das Format zur Laufzeit kommt mit #318), `<html lang>` folgt
-der Sprache. Zahlen, Geld und Datum formatiert `shared/format` mit `Intl` und dieser Locale
-([Fachliches](#fachliches)); die Locale-Daten von Angular sind nicht eingebunden.
+Zahlen, Geld und Datum formatiert `shared/format` mit `Intl` nach dem Format aus `FormatZustand`, Namen (Monate,
+Währungen) folgen der Sprache ([Format](architektur.md#format)); `<html lang>` folgt der Sprache. `LOCALE_ID` steht
+nur in `app.config.ts`, Lint verbietet es überall sonst; die Locale-Daten von Angular sind nicht eingebunden.
 
 ## Fachmodul anlegen
 

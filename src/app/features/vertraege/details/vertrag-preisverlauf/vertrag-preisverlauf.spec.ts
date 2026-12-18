@@ -1,4 +1,4 @@
-import { Component, LOCALE_ID, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Preispunkt } from '../../../../core/api/api';
 import { VertragPreisverlauf } from './vertrag-preisverlauf';
@@ -23,7 +23,6 @@ async function zeichnen(
   heute = '2026-11-15',
   unterbrechungen: { von: string; bis: string }[] = [],
 ) {
-  TestBed.configureTestingModule({ providers: [{ provide: LOCALE_ID, useValue: 'de-DE' }] });
   const fixture = TestBed.createComponent(Host);
   fixture.componentInstance.punkte.set(punkte);
   fixture.componentInstance.heute.set(heute);

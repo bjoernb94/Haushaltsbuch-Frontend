@@ -29,6 +29,8 @@ export const appConfig: ApplicationConfig = {
       withInterceptors([authInterceptor]),
     ),
     provideSprache(),
+    // Nur für Angular selbst (dessen Pipes nutzt die App nicht). Formatiert wird nach FormatZustand, das sich zur
+    // Laufzeit ändert; LOCALE_ID kann das nicht, deshalb verbietet Lint es überall sonst.
     { provide: LOCALE_ID, useValue: 'de-DE' },
   ],
 };

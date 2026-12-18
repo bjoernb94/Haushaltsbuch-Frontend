@@ -118,12 +118,13 @@ export function vertragFehlerText(
   feld: VertragFeld,
   { feld: apiFeld, code, parameter }: Feldfehler,
   unterbrechungen: VertragAntwort['unterbrechungen'],
+  format: string,
 ): string | undefined {
   const einmal = einmalkostenTeil(feld);
   if (feld === 'entfernteUnterbrechungen') {
     return UNTERBRECHUNG_UNBEKANNT_TEXT;
   }
-  const zuUnterbrechungen = unterbrechungFehlerText(code, unterbrechungen);
+  const zuUnterbrechungen = unterbrechungFehlerText(code, unterbrechungen, format);
   if (zuUnterbrechungen) {
     return zuUnterbrechungen;
   }

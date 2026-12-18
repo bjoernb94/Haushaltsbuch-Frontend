@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, LOCALE_ID, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NEVER, ReplaySubject, Subject } from 'rxjs';
 import {
@@ -440,7 +440,6 @@ describe('VertragFormular', () => {
     });
 
     it('zeigt „Dein Anteil“ mit den Beträgen der Vorschau, ohne Anteil keine Zeile', async () => {
-      TestBed.overrideProvider(LOCALE_ID, { useValue: 'de-DE' });
       const { el, setzen } = await offen();
       const status = () => {
         TestBed.tick();
@@ -473,7 +472,6 @@ describe('VertragFormular', () => {
     });
 
     it('nennt unter dem Betrag den heutigen Preis der Vorschau, wenn er ein späterer ist', async () => {
-      TestBed.overrideProvider(LOCALE_ID, { useValue: 'de-DE' });
       const { el, setzen } = await offen();
       const hinweis = () => {
         TestBed.tick();
@@ -875,7 +873,6 @@ describe('VertragFormular', () => {
 
   describe('Zusammenfassung', () => {
     async function mitZusammenfassung() {
-      TestBed.overrideProvider(LOCALE_ID, { useValue: 'de-DE' });
       const fixture = TestBed.createComponent(VertragFormular);
       fixture.componentRef.setInput('kategorien', KATEGORIEN);
       fixture.componentRef.setInput('vorgabeWaehrung', 'EUR');
@@ -1217,7 +1214,6 @@ describe('VertragFormular', () => {
     });
 
     it('kennzeichnet die Zeilen nach der Vorschau, ohne Infobox „Preisverlauf“', async () => {
-      TestBed.overrideProvider(LOCALE_ID, { useValue: 'de-DE' });
       vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
       onTestFinished(() => {
         vi.useRealTimers();
@@ -1262,7 +1258,6 @@ describe('VertragFormular', () => {
     });
 
     it('nennt die Stufen, die erst das Speichern anlegt, die aktuelle als feste Zeile', async () => {
-      TestBed.overrideProvider(LOCALE_ID, { useValue: 'de-DE' });
       vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
       onTestFinished(() => {
         vi.useRealTimers();
@@ -1335,7 +1330,6 @@ describe('VertragFormular', () => {
       expect(el.querySelector('.preis-vorschau')).toBeNull();
     });
     it('ohne spätere Zeile steht der Hinweis auf neue Stufen am Ende', async () => {
-      TestBed.overrideProvider(LOCALE_ID, { useValue: 'de-DE' });
       vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
       onTestFinished(() => {
         vi.useRealTimers();
@@ -1484,7 +1478,6 @@ describe('VertragFormular', () => {
     });
 
     it('Prognose: Hinweis ohne Wert oder Datum, sonst die Preise der Vorschau', async () => {
-      TestBed.overrideProvider(LOCALE_ID, { useValue: 'de-DE' });
       const antwort = new ReplaySubject<VertragVorschauAntwort>(1);
       vorschau.mockReturnValue(antwort);
       const { setzen, einschalten, prognose, fixture } = await imTabPreise();
@@ -1720,7 +1713,6 @@ describe('VertragFormular', () => {
     });
 
     it('zeigt die Summe der Vorschau, solange es Zeilen gibt', async () => {
-      TestBed.overrideProvider(LOCALE_ID, { useValue: 'de-DE' });
       const antwort = new ReplaySubject<VertragVorschauAntwort>(1);
       vorschau.mockReturnValue(antwort);
       const { el, fixture, hinzufuegen } = await imTabKosten();
@@ -1968,7 +1960,6 @@ describe('VertragFormular', () => {
     });
 
     it('belegt Regel und Garantie vor, in der Währung des Vertrags', async () => {
-      TestBed.overrideProvider(LOCALE_ID, { useValue: 'de-DE' });
       const { feld } = await offen({
         ...VERTRAG,
         preisgarantieBis: '2026-12-31',

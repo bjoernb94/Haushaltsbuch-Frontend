@@ -1,14 +1,7 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  LOCALE_ID,
-  output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Verlaengerung, VertragAntwort } from '../../../../core/api/api';
+import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { waehrungZeichen } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { fristenMit, VERLAENGERUNGEN } from '../tab-laufzeit/tab-laufzeit';
@@ -45,7 +38,7 @@ export const WIEDERAUFNAHME_FORMULAR_ID = 'wieder-formular';
   styleUrl: './wiederaufnahme-felder.scss',
 })
 export class WiederaufnahmeFelder {
-  private readonly locale = inject(LOCALE_ID);
+  private readonly format = inject(FormatZustand).aktuell;
 
   readonly formular = input.required<WiederaufnahmeGruppe>();
   readonly vertrag = input.required<VertragAntwort>();
@@ -59,11 +52,11 @@ export class WiederaufnahmeFelder {
   protected readonly verlaengerungen = VERLAENGERUNGEN;
 
   protected readonly fruehestens = computed(() =>
-    datumText(this.vertrag().berechnet.wiederaufnahme?.fruehestens ?? null),
+    datumText(this.vertrag().berechnet.wiederaufnahme?.fruehestens ?? null, this.format()),
   );
   /** Zeichen der Währung des Vertrags rechts im Feld. */
   protected readonly einheit = computed(() =>
-    waehrungZeichen(this.vertrag().waehrung, this.locale),
+    waehrungZeichen(this.vertrag().waehrung, this.format()),
   );
   /** Der aktuelle Betrag; wer nichts einträgt, behält ihn. */
   protected readonly platzhalter = computed(() =>

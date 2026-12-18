@@ -1,7 +1,6 @@
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -258,7 +257,6 @@ describe('VertraegeSeite', () => {
           withComponentInputBinding(),
         ),
         provideLocationMocks(),
-        { provide: LOCALE_ID, useValue: 'de-DE' },
         { provide: Benachrichtigungen, useValue: { melden } },
         {
           provide: HaushaltService,

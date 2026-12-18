@@ -16,7 +16,7 @@ pointers; how things work is described once, in `docs/`. Read the matching file 
   errors, 409, unsaved input, form errors, layout and navigation (narrow/wide, sidebar, header, tab bar, page actions,
   dialogs), imprint and privacy policy, contracts, settings.
 - `docs/entwicklung.md`: setup, conventions (code rules, money, design first, tokens and scales, what lint checks),
-  names and language (incl. UI language and source texts, `LOCALE_ID`), checklist for a new Fachmodul, dependency
+  names and language (incl. UI language and source texts, format), checklist for a new Fachmodul, dependency
   and Angular updates, git workflow, workflow scripts, CI jobs and actions pinned by SHA.
 - `docs/tests.md`: unit tests, E2E mock, `@mobil`, WebKit, axe, coverage, image check.
 - `docs/betrieb.md`: image, Trivy, `instanz.json`, headers, "Fehlerbilder" (troubleshooting by symptom).
@@ -94,7 +94,8 @@ Each rule is described, with its reason, in the linked file.
 - **No business calculations in the SPA** (ADR 0010): status, costs, dates, sorting and "today" come from the
   backend; form checks are for usability only.
 - **Money** (ADR 0030/0033, `entwicklung.md#geld`): never assume EUR; sums are converted by the backend, the SPA
-  only shows the hints. Format money and dates via `shared/format`, never Angular's `CurrencyPipe`/`DatePipe`.
+  only shows the hints. Format money and dates via `shared/format` with `FormatZustand` (names follow the language, digits the format), never
+  `LOCALE_ID` (lint) or Angular's `CurrencyPipe`/`DatePipe`.
 - **Errors** (ADR 0007, `oberflaeche.md`): texts by `code`, never show `detail`; unhandled cases go through
   `core/fehler` (`fehlerMelden()` toast after actions, `fehlerGrund()` in load-error boxes). Feedback after actions
   is a toast via `Benachrichtigungen.melden()`, never a box in the page (an artboard showing a box is wrong).

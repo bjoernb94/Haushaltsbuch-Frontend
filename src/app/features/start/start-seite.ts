@@ -4,7 +4,6 @@ import {
   computed,
   effect,
   inject,
-  LOCALE_ID,
   PendingTasks,
   untracked,
 } from '@angular/core';
@@ -16,6 +15,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { HaushaltService } from '../../core/haushalt/haushalt.service';
 import { istVerfuegbar } from '../../core/komponenten/komponente';
+import { SpracheZustand } from '../../core/sprache/sprache-zustand';
+import { monatText } from '../../shared/format/monat';
 import { HinweisBox } from '../../shared/hinweis-box/hinweis-box';
 import { Kachel } from '../../shared/kachel/kachel';
 import { seitenaktionenMelden } from '../../shared/seitenaktionen/seitenaktionen';
@@ -42,11 +43,10 @@ export class StartSeite {
 
   protected readonly vorname = computed(() => this.auth.nutzer()?.vorname);
 
-  /** Reine Anzeige, darf daher aus dem Browser kommen. */
-  protected readonly monat = new Intl.DateTimeFormat(inject(LOCALE_ID), {
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date());
+  /** Reine Anzeige, darf daher aus dem Browser kommen; der Monatsname folgt der Sprache. */
+  private readonly heute = new Date();
+  private readonly sprache = inject(SpracheZustand).aktuell;
+  protected readonly monat = computed(() => monatText(this.heute, this.sprache()));
 
   /**
    * Währung des Haushalts für die Beispielbeträge der Platzhalter-Kacheln. Reine Beispielwerte ohne fachliche

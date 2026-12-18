@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, LOCALE_ID, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import {
@@ -133,7 +133,6 @@ describe('VertragFormular: Preissteigerung und automatische Preise', () => {
     anfragen = [];
     TestBed.configureTestingModule({
       providers: [
-        { provide: LOCALE_ID, useValue: 'de-DE' },
         {
           provide: VertragService,
           useValue: {

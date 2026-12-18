@@ -1,13 +1,27 @@
-import { Pipe, PipeTransform } from '@angular/core';
+import { inject, Pipe, PipeTransform } from '@angular/core';
+import { FormatZustand } from '../../core/sprache/format-zustand';
 
-/** ISO-Datum als „TT.MM.JJJJ“; ohne Umweg über {@code Date}, damit keine Zeitzone es verschiebt. */
-export function datumText(iso: string | null): string {
-  return iso ? iso.split('-').reverse().join('.') : '';
+/**
+ * ISO-Datum in Ziffern nach dem Format: „30.11.2026“, „30/11/2026“, „11/30/2026“. Ohne Monatsnamen, denn Namen folgen
+ * der Sprache. Gelesen und formatiert in UTC, damit keine Zeitzone es um einen Tag verschiebt.
+ */
+export function datumText(iso: string | null, format: string): string {
+  return iso
+    ? new Intl.DateTimeFormat(format, {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).format(new Date(`${iso}T00:00:00Z`))
+    : '';
 }
 
-@Pipe({ name: 'datum' })
+/** Nicht rein: Die Pipe liest das Signal des Formats, so zeichnet ein Wechsel auch `OnPush`-Komponenten neu. */
+@Pipe({ name: 'datum', pure: false })
 export class DatumPipe implements PipeTransform {
+  private readonly format = inject(FormatZustand).aktuell;
+
   transform(iso: string | null): string {
-    return datumText(iso);
+    return datumText(iso, this.format());
   }
 }

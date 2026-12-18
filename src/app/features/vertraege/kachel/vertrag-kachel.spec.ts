@@ -1,5 +1,4 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NEVER, of, throwError } from 'rxjs';
@@ -55,11 +54,7 @@ describe('VertragKachel', () => {
     uebersicht.mockReset();
     await TestBed.configureTestingModule({
       imports: [VertragKachel],
-      providers: [
-        provideRouter([]),
-        { provide: LOCALE_ID, useValue: 'de-DE' },
-        { provide: VertragService, useValue: { uebersicht } },
-      ],
+      providers: [provideRouter([]), { provide: VertragService, useValue: { uebersicht } }],
     }).compileComponents();
   });
 

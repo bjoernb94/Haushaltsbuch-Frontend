@@ -161,7 +161,7 @@ in `features/`.
   im `sessionStorage` des Tabs, gebunden an den angemeldeten Nutzer; als einziges übersteht es das Neuladen und
   steht deshalb in der Datenschutzerklärung ([Benachrichtigungen](oberflaeche.md#benachrichtigungen)).
 - **Zustand ohne Nutzer** dürfen Services halten: Zustand der Oberfläche (`UngespeicherteEingaben`,
-  `Seitenaktionen`, `SpracheZustand`), Ablauf der Sitzung (`Sitzung`) und Angaben zur Instanz
+  `Seitenaktionen`, `SpracheZustand`, `FormatZustand`), Ablauf der Sitzung (`Sitzung`) und Angaben zur Instanz
   (`SystemstatusService`, `VersionService`, `InstanzService`).
 
 Ein neuer Service mit Zustand ohne Nutzer braucht keinen Eintrag; soll einer Daten eines Nutzers oder Haushalts
@@ -405,7 +405,7 @@ Sprache in `core/sprache/texte/<sprache>.json`, Nachrichten im ICU-Format. Welch
   mit. Startsprache aus dem Browser und Sprache des Kontos kommen mit #323.
 - **ICU:** `IcuTranspiler` formatiert mit `intl-messageformat` (FormatJS): benannte Platzhalter, `plural` und
   `select`, Pluralregeln aus `Intl.PluralRules`. Zahlen, Beträge und Datum stehen nicht als `{n, number}` oder
-  `{d, date}` im Text, sondern kommen fertig aus `shared/format` (Format getrennt von der Sprache, #318); `#` im
+  `{d, date}` im Text, sondern kommen fertig aus `shared/format` (Format getrennt von der Sprache, [Format](#format)); `#` im
   `plural` nur für kleine Anzahlen.
 - **Schlüssel** nach Bedeutung, nicht nach Ort (`aktion.abmelden`, nicht `nutzermenue.knopf2`). Was andere Clients
   ebenso brauchen (Fehler nach `code`, Enums, Benachrichtigungen), steht unter `gemeinsam.*`. Kein HTML in Texten.
@@ -414,6 +414,30 @@ Sprache in `core/sprache/texte/<sprache>.json`, Nachrichten im ICU-Format. Welch
   Sprache. Ein fertiger Text im `title` bleibt, wie er ist, bis die Texte umgezogen sind (#320, #321).
 - **Prüfung:** `npm run lint` prüft die Dateien (`scripts/texte-pruefen.mjs`): je Sprache eine Datei, überall die
   Schlüssel von `de.json`, gültiges ICU mit denselben Platzhaltern, kein HTML, keine Formate.
+
+### Format
+
+Das Format (`de-DE`, `en-GB`, `en-US`, wie `Format` in der API) bestimmt Reihenfolge und Trennzeichen von Datum,
+Zahlen und Beträgen; es wechselt zur Laufzeit wie die Sprache. `LOCALE_ID` kann das nicht und steht deshalb nur in
+`app.config.ts` (für Angular selbst); überall sonst verbietet Lint es.
+
+- **Regel:** Namen folgen der **Sprache**, Ziffern, Trennzeichen und Reihenfolge dem **Format**. Deutsch mit Format
+  USA zeigt „12/17/2026“, aber „Dezember 2026“. Eine Locale aus beidem (`de-US`) geht nicht: Dafür hat `Intl` keine
+  Daten und fällt auf `de` zurück („17.12.2026“). Deshalb nimmt `shared/format` zwei Locales: das Format für
+  `geldText()`, `datumText()`, `zeitpunktText()` und Uhrzeiten, die Sprache für `monatText()`. Wörter und
+  Währungsnamen kommen aus der Übersetzung (`gemeinsam.vergangen.*`, `gemeinsam.waehrung.*`), so wie im Design und in
+  jedem Browser gleich.
+- **Datum nur in Ziffern** („17.12.2026“, „17/12/2026“, „12/17/2026“), auch mit Uhrzeit: Mittlere Stile von `Intl`
+  enthalten im Englischen Monatsnamen („Dec 17, 2026“), die mit Sprache Deutsch falsch wären. `datumText()` liest
+  und formatiert in UTC, damit kein Datum um einen Tag rutscht. Die Uhrzeit folgt dem Format (USA „3:26 PM“).
+- **`FormatZustand`** (`core/sprache`): `aktuell()` ist das gemerkte Format (`localStorage`, `haushaltsbuch.format`),
+  sonst das zur Sprache passende (Deutsch `de-DE`, Englisch `en-GB`). Andere Tabs folgen über das `storage`-Ereignis.
+  `uebernehmen()` setzt und merkt ein Format (das Konto nach dem Login, #323; die Einstellungen, #324), `vergessen()`
+  lässt es wieder der Sprache folgen (Sprachwahl vor der Anmeldung, #323).
+- **Neu zeichnen:** Wer formatiert, liest `aktuell()` in einem `computed()`, im Template oder in einer nicht reinen
+  Pipe (`BetragPipe`, `DatumPipe`); Funktionen außerhalb einer Komponente bekommen das Format als Argument. So ändert
+  ein Wechsel alle Beträge und Daten der offenen Seite ohne Neuladen. Eingaben (Betragsfelder, Fehlertexte mit
+  Grenzen aus `core/fehler`) lesen und schreiben noch deutsch; das Format für Eingaben kommt mit #319.
 
 ## Anwendungsstart
 
@@ -432,7 +456,8 @@ Sprache in `core/sprache/texte/<sprache>.json`, Nachrichten im ICU-Format. Welch
   `ActivatedRoute`.
 - **`provideSprache()`:** Übersetzung und Seitentitel; beim Start wartet die App auf die gemerkte Sprache
   ([Übersetzung](#übersetzung)).
-- **`LOCALE_ID` `de-DE`** und CSRF-Header wie unter [API-Anbindung](#api-anbindung); zu Sprache und Formaten siehe
+- **`LOCALE_ID` `de-DE`** nur für Angular selbst ([Format](#format)) und CSRF-Header wie unter
+  [API-Anbindung](#api-anbindung); zu Sprache und Formaten siehe
   [Sprache der Oberfläche](entwicklung.md#sprache-der-oberfläche).
 
 ## Entscheidungen

@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, inject } from '@angular/core';
 import { ControlContainer, FormGroupDirective, ReactiveFormsModule } from '@angular/forms';
 import { Erhoehungsrhythmus, Steigerungsart } from '../../../../core/api/api';
+import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { InfoKnopf } from '../../../../shared/info-knopf/info-knopf';
 import { VertragFeld } from '../vertrag-werte';
@@ -32,6 +33,7 @@ const RHYTHMEN = (Object.keys(RHYTHMUS_TEXT) as Erhoehungsrhythmus[]).map((wert)
   styleUrl: './vertrag-preissteigerung.scss',
 })
 export class VertragPreissteigerung {
+  private readonly format = inject(FormatZustand).aktuell;
   readonly idPrefix = input.required<string>();
   readonly fehler = input.required<ReadonlyMap<VertragFeld, string>>();
   /** Zeichen der Währung des Vertrags für die Einheit der Erhöhung, z. B. „€“. */
@@ -51,7 +53,7 @@ export class VertragPreissteigerung {
 
   protected readonly vorschlagText = computed(() => {
     const vorschlag = this.terminVorschlag();
-    return vorschlag ? datumText(vorschlag) : '';
+    return vorschlag ? datumText(vorschlag, this.format()) : '';
   });
 
   protected readonly rhythmen = RHYTHMEN;

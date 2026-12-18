@@ -9,7 +9,6 @@ import {
   inject,
   Injector,
   input,
-  LOCALE_ID,
   OnInit,
   output,
   signal,
@@ -29,6 +28,7 @@ import {
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode, problemFelder } from '../../../core/fehler/problem';
+import { FormatZustand } from '../../../core/sprache/format-zustand';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import { waehrungZeichen } from '../../../shared/format/betrag.pipe';
 import {
@@ -110,7 +110,7 @@ export class VertragFormular implements OnInit {
   private readonly vertraege = inject(VertragService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
-  private readonly locale = inject(LOCALE_ID);
+  private readonly format = inject(FormatZustand).aktuell;
   private readonly ungespeichert = inject(UngespeicherteEingaben);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
 
@@ -141,7 +141,7 @@ export class VertragFormular implements OnInit {
   /** Zeichen der gewählten Währung rechts in den Betragsfeldern; folgt der Auswahl. */
   protected readonly einheit = computed(() => {
     const waehrung = this.werte().waehrung;
-    return waehrung ? waehrungZeichen(waehrung, this.locale) : '';
+    return waehrung ? waehrungZeichen(waehrung, this.format()) : '';
   });
   protected readonly platzhalter = computed(() => betragPlatzhalter(this.werte().waehrung));
   protected readonly name = computed(() => {
@@ -186,6 +186,7 @@ export class VertragFormular implements OnInit {
         feld,
         fehler,
         verbleibendeUnterbrechungen(this.vertrag(), this.werte().entfernteUnterbrechungen),
+        this.format(),
       ),
   });
 
@@ -201,7 +202,7 @@ export class VertragFormular implements OnInit {
   });
 
   protected readonly uebersicht = computed(() =>
-    uebersichtAus(this.werte(), this.vorschau(), this.kategorien(), this.locale),
+    uebersichtAus(this.werte(), this.vorschau(), this.kategorien(), this.format()),
   );
 
   constructor() {

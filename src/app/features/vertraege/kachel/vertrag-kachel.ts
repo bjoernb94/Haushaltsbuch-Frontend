@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { problemCode } from '../../../core/fehler/problem';
+import { FormatZustand } from '../../../core/sprache/format-zustand';
 import { Chip } from '../../../shared/chip/chip';
 import { BetragPipe } from '../../../shared/format/betrag.pipe';
 import { datumText } from '../../../shared/format/datum.pipe';
@@ -30,6 +31,7 @@ import { Kachel } from '../../../shared/kachel/kachel';
   styleUrl: './vertrag-kachel.scss',
 })
 export class VertragKachel {
+  private readonly format = inject(FormatZustand).aktuell;
   private readonly vertraege = inject(VertragService);
 
   private readonly ladung = rxResource({ stream: () => this.vertraege.uebersicht() });
@@ -44,7 +46,7 @@ export class VertragKachel {
   protected readonly infoKosten = computed(() => {
     const daten = this.uebersicht();
     return [
-      ...infoUmrechnung(daten, 'monat'),
+      ...infoUmrechnung(daten, 'monat', this.format()),
       ...(daten?.hatAnteile ? [INFO_NUR_ANTEIL] : []),
       ...(daten?.hatNichtBegonnene ? [INFO_OHNE_NICHT_BEGONNENE] : []),
       INFO_RUNDUNG,
@@ -58,8 +60,8 @@ export class VertragKachel {
       einheit: ZAHLWEISE_EINHEIT[frist.zahlweise],
       // Wie in Liste und Details (DS-01); nicht dringend kurz „bis …“, damit es schmal in die Zeile passt.
       termin: frist.dringend
-        ? jetztKuendigenText(frist.kuendigenBis)
-        : `bis ${datumText(frist.kuendigenBis)}`,
+        ? jetztKuendigenText(frist.kuendigenBis, this.format())
+        : `bis ${datumText(frist.kuendigenBis, this.format())}`,
       ...fristChip(frist.dringend),
     })),
   );

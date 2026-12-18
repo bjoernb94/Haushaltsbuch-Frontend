@@ -12,7 +12,7 @@
             beschreibung('waehrung', bearbeiten() ? id('waehrung') + '-hinweis' : undefined)
           "
         >
-          @for (option of waehrungen; track option.wert) {
+          @for (option of waehrungen(); track option.wert) {
             <option [value]="option.wert">{{ option.text }}</option>
           }
         </select>

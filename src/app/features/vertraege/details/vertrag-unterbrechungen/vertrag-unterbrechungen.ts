@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, inject } from '@angular/core';
 import { VertragUnterbrechungAntwort } from '../../../../core/api/api';
+import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { InfoKnopf } from '../../../../shared/info-knopf/info-knopf';
 import { INFO_UNTERBRECHUNG, UNTERBRECHUNG_ART_TEXT, zeitraumText } from '../../vertrag-texte';
 
@@ -15,13 +16,14 @@ import { INFO_UNTERBRECHUNG, UNTERBRECHUNG_ART_TEXT, zeitraumText } from '../../
   styleUrl: './vertrag-unterbrechungen.scss',
 })
 export class VertragUnterbrechungen {
+  private readonly format = inject(FormatZustand).aktuell;
   readonly unterbrechungen = input.required<VertragUnterbrechungAntwort[]>();
 
   protected readonly info = INFO_UNTERBRECHUNG;
   protected readonly zeilen = computed(() =>
     this.unterbrechungen().map((u) => ({
       id: u.id,
-      zeitraum: zeitraumText(u),
+      zeitraum: zeitraumText(u, this.format()),
       art: UNTERBRECHUNG_ART_TEXT[u.art],
     })),
   );

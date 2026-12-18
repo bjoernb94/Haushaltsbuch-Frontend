@@ -22,8 +22,9 @@ import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachricht
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { KOMPONENTEN } from '../../../core/komponenten/komponente';
 import { Sitzung } from '../../../core/sitzung/sitzung';
+import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
 import { systemstatusBeobachten } from '../../../core/systemstatus/systemstatus.service';
-import { WAEHRUNGEN } from '../../../core/waehrung/waehrung';
+import { waehrungOptionen } from '../../../core/waehrung/waehrung';
 import { Auswahl } from '../../../shared/formular/auswahl';
 import {
   fehlerFokussieren,
@@ -62,6 +63,7 @@ const FEHLER_ALLGEMEIN = 'Dein Haushalt konnte nicht eingerichtet werden.';
   styleUrl: './haushalt-einrichten-seite.scss',
 })
 export class HaushaltEinrichtenSeite {
+  private readonly sprache = inject(SpracheZustand);
   private readonly auth = inject(AuthService);
   private readonly haushalt = inject(HaushaltZustand);
   private readonly sitzung = inject(Sitzung);
@@ -72,7 +74,7 @@ export class HaushaltEinrichtenSeite {
   private readonly fb = inject(NonNullableFormBuilder);
 
   protected readonly komponenten = KOMPONENTEN;
-  protected readonly waehrungen = WAEHRUNGEN;
+  protected readonly waehrungen = computed(() => waehrungOptionen(this.sprache));
   protected readonly nutzer = this.auth.nutzer;
 
   protected readonly formular = this.fb.group({

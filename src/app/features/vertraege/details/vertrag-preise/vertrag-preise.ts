@@ -4,11 +4,11 @@ import {
   computed,
   inject,
   input,
-  LOCALE_ID,
   output,
   signal,
 } from '@angular/core';
 import { VertragAntwort } from '../../../../core/api/api';
+import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { InfoKnopf } from '../../../../shared/info-knopf/info-knopf';
 import { VertragPreisverlauf } from '../vertrag-preisverlauf/vertrag-preisverlauf';
 import { Abschnitt, gruppenText, gruppieren } from '../../automatische-preise';
@@ -37,7 +37,7 @@ interface Zeile {
   styleUrl: './vertrag-preise.scss',
 })
 export class VertragPreise {
-  private readonly locale = inject(LOCALE_ID);
+  private readonly format = inject(FormatZustand).aktuell;
 
   readonly vertrag = input.required<VertragAntwort>();
 
@@ -61,7 +61,7 @@ export class VertragPreise {
       text: preisText(
         betragErrechnet && preis.art === 'AKTUELL' ? { ...preis, art: 'FRUEHER' } : preis,
         waehrung,
-        this.locale,
+        this.format(),
       ),
       art:
         preis.art === 'AKTUELL'
@@ -77,7 +77,7 @@ export class VertragPreise {
       const aktuell = betragErrechnet && i === errechnet.length - 1;
       return {
         ab: punkt.ab,
-        text: errechnetText(punkt, aktuell, waehrung, this.locale),
+        text: errechnetText(punkt, aktuell, waehrung, this.format()),
         art: aktuell ? 'aktuell' : 'frueher',
         automatisch: false,
       };
@@ -86,7 +86,7 @@ export class VertragPreise {
       ...[...gespeichert, ...stufen].sort((a, b) => a.ab.localeCompare(b.ab)),
       ...berechnet.prognose.map<Zeile>((preis) => ({
         ab: preis.ab,
-        text: prognoseText(preis, waehrung, this.locale),
+        text: prognoseText(preis, waehrung, this.format()),
         art: 'prognose',
         automatisch: false,
       })),
