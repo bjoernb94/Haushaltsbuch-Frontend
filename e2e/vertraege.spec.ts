@@ -105,6 +105,40 @@ test.describe('Seite Verträge', () => {
     ]);
   });
 
+  test('Format USA: Datum und Beträge im Format, ein Wechsel in einem anderen Tab gilt ohne Neuladen', async ({
+    page,
+    context,
+  }) => {
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem('e2e-format')) {
+        sessionStorage.setItem('e2e-format', 'gesetzt');
+        localStorage.setItem('haushaltsbuch.format', 'en-US');
+      }
+    });
+    await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
+    await page.goto('/vertraege/fitness?tab=preise');
+    const panel = page.getByRole('complementary', { name: 'Fitnessstudio am Park' });
+    const preise = panel.getByRole('tabpanel').getByRole('listitem');
+    // Wörter bleiben deutsch (Sprache), Ziffern und Trennzeichen folgen dem Format.
+    await expect(page.getByText('Jetzt kündigen: bis 11/30/2026', { exact: true })).toBeVisible();
+    await expect(preise).toHaveText([
+      'ab 05/01/2025: €29.90',
+      'ab 01/01/2026: €34.90 · aktuell',
+      'ab 03/01/2027: €39.90 · angekündigt',
+    ]);
+
+    // Ein anderer Tab wählt das deutsche Format: Diese Seite zeichnet neu, ohne zu laden.
+    const anderer = await context.newPage();
+    await anderer.goto('/favicon.svg');
+    await anderer.evaluate(() => localStorage.setItem('haushaltsbuch.format', 'de-DE'));
+    await expect(preise).toHaveText([
+      'ab 01.05.2025: 29,90 €',
+      'ab 01.01.2026: 34,90 € · aktuell',
+      'ab 01.03.2027: 39,90 € · angekündigt',
+    ]);
+    await expect(page.getByText('Jetzt kündigen: bis 30.11.2026', { exact: true })).toBeVisible();
+  });
+
   test('geteilter Vertrag: Chip, „nur dein Anteil“ an den Kennzahlen, Anteil in den Details', async ({
     page,
   }) => {

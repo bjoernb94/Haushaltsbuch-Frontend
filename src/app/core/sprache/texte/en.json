@@ -1,5 +1,28 @@
 {
   "aktion": {
     "abmelden": "Sign out"
+  },
+  "gemeinsam": {
+    "vergangen": {
+      "geradeEben": "Just now",
+      "minuten": "{minuten} min ago",
+      "stunden": "{stunden} hr ago",
+      "gestern": "Yesterday"
+    },
+    "waehrung": {
+      "EUR": "Euro",
+      "USD": "US dollar",
+      "GBP": "Pound sterling",
+      "CHF": "Swiss franc",
+      "DKK": "Danish krone",
+      "SEK": "Swedish krona",
+      "NOK": "Norwegian krone",
+      "PLN": "Polish złoty",
+      "CZK": "Czech koruna",
+      "HUF": "Hungarian forint",
+      "RON": "Romanian leu",
+      "ISK": "Icelandic króna",
+      "TRY": "Turkish lira"
+    }
   }
 }

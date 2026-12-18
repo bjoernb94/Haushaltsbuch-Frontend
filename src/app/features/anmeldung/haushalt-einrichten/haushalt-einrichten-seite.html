@@ -33,7 +33,7 @@
           [attr.aria-invalid]="!!fehlerText('waehrung')"
           [attr.aria-describedby]="beschreibung('waehrung', 'haushalt-waehrung-hilfe')"
         >
-          @for (option of waehrungen; track option.wert) {
+          @for (option of waehrungen(); track option.wert) {
             <option [value]="option.wert">{{ option.text }}</option>
           }
         </select>

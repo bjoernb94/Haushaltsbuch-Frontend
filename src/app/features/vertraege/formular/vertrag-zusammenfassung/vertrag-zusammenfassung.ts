@@ -31,13 +31,13 @@ export function uebersichtAus(
   w: VertragWerte,
   v: VertragVorschauAntwort | null,
   kategorien: VertragKategorieAntwort[],
-  locale: string,
+  format: string,
 ): Uebersicht {
   const anbieter = w.anbieter.trim();
   const bezeichnung = w.bezeichnung.trim();
   const kategorie = kategorien.find(({ id }) => id === w.kategorieId);
   // Ohne Währung (nur, solange das Formular nicht vorbelegt ist) gibt es auch keine Vorschau.
-  const text = (wert: number) => (w.waehrung ? geldText(wert, w.waehrung, locale) : NOCH_OFFEN);
+  const text = (wert: number) => (w.waehrung ? geldText(wert, w.waehrung, format) : NOCH_OFFEN);
   const zahlweise = w.zahlweise ? ` ${ZAHLWEISE_TEXT[w.zahlweise]}` : '';
 
   const proMonat =
@@ -50,13 +50,13 @@ export function uebersichtAus(
   const kuendigung = w.nichtKuendbar
     ? 'Nicht kündbar'
     : v
-      ? kuendigungText(v.kuendigung)
+      ? kuendigungText(v.kuendigung, format)
       : NOCH_OFFEN;
   const aenderung = v?.naechstePreisaenderung;
   const preis = !v
     ? NOCH_OFFEN
     : aenderung
-      ? `ab ${datumText(aenderung.ab)}: ${text(aenderung.betrag)} (${PREISAENDERUNG_ART_TEXT[aenderung.art]})`
+      ? `ab ${datumText(aenderung.ab, format)}: ${text(aenderung.betrag)} (${PREISAENDERUNG_ART_TEXT[aenderung.art]})`
       : 'Keine bekannt';
   const einmalkosten =
     v?.einmalkosten != null ? text(v.einmalkosten) : w.einmalkosten.length ? NOCH_OFFEN : 'Keine';
@@ -70,7 +70,7 @@ export function uebersichtAus(
       { label: 'Betrag', wert: v?.betrag != null ? text(v.betrag) + zahlweise : NOCH_OFFEN },
       // Umgerechnet und damit gerundet, sobald ein Wert dasteht.
       { label: 'Pro Monat', wert: proMonat, info: v?.kostenProMonat != null ? [INFO_RUNDUNG] : [] },
-      { label: 'Vertragsbeginn', wert: datumText(w.beginn) || NOCH_OFFEN },
+      { label: 'Vertragsbeginn', wert: datumText(w.beginn, format) || NOCH_OFFEN },
       { label: 'Kündigung', wert: kuendigung },
       { label: 'Nächste Preisänderung', wert: preis },
       { label: 'Einmalkosten', wert: einmalkosten },

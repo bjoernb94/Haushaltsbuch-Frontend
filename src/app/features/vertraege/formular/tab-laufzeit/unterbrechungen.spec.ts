@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, LOCALE_ID, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NEVER } from 'rxjs';
 import { VertragAntwort, VertragVorschauAnfrage } from '../../../../core/api/api';
@@ -91,10 +91,7 @@ describe('Unterbrechungen im Formular', () => {
     vorschau.mockReset();
     vorschau.mockReturnValue(NEVER);
     TestBed.configureTestingModule({
-      providers: [
-        { provide: VertragService, useValue: { vorschau } },
-        { provide: LOCALE_ID, useValue: 'de-DE' },
-      ],
+      providers: [{ provide: VertragService, useValue: { vorschau } }],
     });
   });
   afterEach(() => {

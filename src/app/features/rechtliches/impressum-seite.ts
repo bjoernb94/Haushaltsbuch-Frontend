@@ -5,11 +5,11 @@ import {
   computed,
   ElementRef,
   inject,
-  LOCALE_ID,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { InstanzService } from '../../core/instanz/instanz.service';
+import { FormatZustand } from '../../core/sprache/format-zustand';
 import { Stand, VersionService } from '../../core/version/version.service';
 import { DatumPipe } from '../../shared/format/datum.pipe';
 import { zeitpunktText } from '../../shared/format/zeitpunkt';
@@ -55,17 +55,17 @@ function standText({ version, commit, buildZeit }: Stand, locale: string): strin
   styleUrl: './impressum-seite.scss',
 })
 export class ImpressumSeite {
-  private readonly locale = inject(LOCALE_ID);
+  private readonly format = inject(FormatZustand).aktuell;
   private readonly version = inject(VersionService);
 
   protected readonly instanz = inject(InstanzService);
 
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment);
 
-  protected readonly frontend = standText(this.version.frontend, this.locale);
+  protected readonly frontend = computed(() => standText(this.version.frontend, this.format()));
   protected readonly backend = computed(() => {
     const backend = this.version.backend();
-    return backend ? standText(backend, this.locale) : 'nicht bekannt';
+    return backend ? standText(backend, this.format()) : 'nicht bekannt';
   });
 
   protected readonly lizenzUrl = LIZENZ_URL;

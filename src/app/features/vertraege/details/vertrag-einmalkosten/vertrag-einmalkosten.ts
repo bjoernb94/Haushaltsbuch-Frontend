@@ -1,12 +1,6 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  LOCALE_ID,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { VertragAntwort } from '../../../../core/api/api';
+import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 
@@ -21,19 +15,19 @@ import { datumText } from '../../../../shared/format/datum.pipe';
   styleUrl: './vertrag-einmalkosten.scss',
 })
 export class VertragEinmalkosten {
-  private readonly locale = inject(LOCALE_ID);
+  private readonly format = inject(FormatZustand).aktuell;
 
   readonly vertrag = input.required<VertragAntwort>();
 
   protected readonly zeilen = computed(() =>
     this.vertrag().einmalkosten.map(({ bezeichnung, betrag, faelligAm }) => ({
-      text: `${bezeichnung} · fällig am ${datumText(faelligAm)}`,
-      betrag: geldText(betrag, this.vertrag().waehrung, this.locale),
+      text: `${bezeichnung} · fällig am ${datumText(faelligAm, this.format())}`,
+      betrag: geldText(betrag, this.vertrag().waehrung, this.format()),
     })),
   );
 
   protected readonly gesamt = computed(
     () =>
-      `Gesamt ${geldText(this.vertrag().berechnet.einmalkosten, this.vertrag().waehrung, this.locale)}`,
+      `Gesamt ${geldText(this.vertrag().berechnet.einmalkosten, this.vertrag().waehrung, this.format())}`,
   );
 }

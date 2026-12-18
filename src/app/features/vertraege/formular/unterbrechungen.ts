@@ -22,21 +22,22 @@ export function verbleibendeUnterbrechungen(
 export function unterbrechungFehlerText(
   code: string,
   verbleibende: readonly VertragUnterbrechungAntwort[],
+  format: string,
 ): string | null {
   const erste = verbleibende.at(0);
   const letzte = verbleibende.at(-1);
   switch (code) {
     case 'BeginnVorUnterbrechung':
       return erste
-        ? `Der Vertragsbeginn muss vor der ersten Unterbrechung (ab ${datumText(erste.von)}) liegen.`
+        ? `Der Vertragsbeginn muss vor der ersten Unterbrechung (ab ${datumText(erste.von, format)}) liegen.`
         : 'Der Vertragsbeginn muss vor der ersten Unterbrechung liegen.';
     case 'KuendigungNachUnterbrechung':
       return letzte
-        ? `Die Kündigung muss nach der letzten Unterbrechung (bis ${datumText(letzte.bis)}) liegen.`
+        ? `Die Kündigung muss nach der letzten Unterbrechung (bis ${datumText(letzte.bis, format)}) liegen.`
         : 'Die Kündigung muss nach der letzten Unterbrechung liegen.';
     case 'LaufzeitendeNachAktuellemBeginn':
       return letzte
-        ? `Das Laufzeitende muss nach der letzten Unterbrechung (bis ${datumText(letzte.bis)}) liegen.`
+        ? `Das Laufzeitende muss nach der letzten Unterbrechung (bis ${datumText(letzte.bis, format)}) liegen.`
         : 'Das Laufzeitende muss nach der letzten Unterbrechung liegen.';
     case 'UnterbrechungenGetrennt':
       return 'Die Unterbrechungen überschneiden sich.';

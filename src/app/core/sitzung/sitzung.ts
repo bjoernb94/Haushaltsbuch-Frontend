@@ -1,19 +1,11 @@
 import { HttpHeaders } from '@angular/common/http';
-import {
-  DestroyRef,
-  DOCUMENT,
-  effect,
-  inject,
-  Injectable,
-  LOCALE_ID,
-  signal,
-  untracked,
-} from '@angular/core';
+import { DestroyRef, DOCUMENT, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { Benachrichtigungen } from '../benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../fehler/allgemeiner-fehler';
+import { FormatZustand } from '../sprache/format-zustand';
 import { UngespeicherteEingaben } from '../ungespeichert/ungespeicherte-eingaben';
 
 /**
@@ -57,7 +49,10 @@ export class Sitzung {
   private readonly ungespeichert = inject(UngespeicherteEingaben);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
   private readonly dokument = inject(DOCUMENT);
-  private readonly uhrzeit = new Intl.DateTimeFormat(inject(LOCALE_ID), { timeStyle: 'short' });
+  private readonly format = inject(FormatZustand).aktuell;
+  /** Uhrzeit des Endes im Format („15:26“, „3:26 PM“); core darf `shared/format` nicht nutzen. */
+  private readonly uhrzeit = (zeit: number): string =>
+    new Intl.DateTimeFormat(this.format(), { timeStyle: 'short' }).format(zeit);
 
   private readonly _zustand = signal<SitzungZustand>('aktiv');
   private readonly _restSekunden = signal(0);
@@ -314,7 +309,7 @@ export class Sitzung {
     this.senden({ typ: 'angekuendigt', ...this.angekuendigt });
     this.benachrichtigungen.melden({
       art: 'warnung',
-      titel: `Deine Sitzung endet um ${this.uhrzeit.format(this.ende!)}.`,
+      titel: `Deine Sitzung endet um ${this.uhrzeit(this.ende!)}.`,
       text: 'Speichere deine Eingaben. Danach meldest du dich einmal neu an.',
       dauerhaft: stufe === ENDE_HINWEISE_MS.length,
     });

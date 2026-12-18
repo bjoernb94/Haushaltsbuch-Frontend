@@ -1,14 +1,7 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  LOCALE_ID,
-  output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { FormArray } from '@angular/forms';
 import { VertragVorschauAntwort } from '../../../../core/api/api';
+import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { PreisZeile, VertragPreisliste } from '../vertrag-preisliste/vertrag-preisliste';
@@ -37,7 +30,7 @@ const PROGNOSE_KEINE = 'Bis zum Vertragsende ist keine Erhöhung zu erwarten.';
   styleUrl: '../_tab.scss',
 })
 export class VertragTabPreise extends VertragTab {
-  private readonly locale = inject(LOCALE_ID);
+  private readonly format = inject(FormatZustand).aktuell;
 
   readonly preise = input.required<FormArray<PreisZeile>>();
   /** Zeichen der Währung des Vertrags rechts in den Betragsfeldern, z. B. „€“. */
@@ -76,7 +69,7 @@ export class VertragTabPreise extends VertragTab {
     }
     const zeilen = vorschau.prognose.map(
       ({ ab, betrag }) =>
-        `ab ${datumText(ab)} voraussichtlich ${geldText(betrag, waehrung, this.locale)}`,
+        `ab ${datumText(ab, this.format())} voraussichtlich ${geldText(betrag, waehrung, this.format())}`,
     );
     return { zeilen, hinweis: zeilen.length ? null : PROGNOSE_KEINE };
   });

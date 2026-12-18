@@ -111,8 +111,8 @@ export function fristChip(dringend: boolean): Pick<KuendigungAnzeige, 'ton' | 's
 export const JETZT_KUENDIGEN = 'Jetzt kündigen';
 
 /** Text einer dringenden Frist, damit sie auch ohne Farbe auffällt: „Jetzt kündigen: bis 30.11.2026“. */
-export function jetztKuendigenText(kuendigenBis: string | null): string {
-  return `${JETZT_KUENDIGEN}: bis ${datumText(kuendigenBis)}`;
+export function jetztKuendigenText(kuendigenBis: string | null, format: string): string {
+  return `${JETZT_KUENDIGEN}: bis ${datumText(kuendigenBis, format)}`;
 }
 
 const NEUTRAL = { ton: 'neutral', symbol: null } as const;
@@ -131,33 +131,36 @@ export function fristDauerText(fristMonate: number | null): string | null {
   }
 }
 
-const KUENDIGUNG_ANZEIGE: Record<Kuendigungsart, (k: Kuendigung) => KuendigungAnzeige> = {
-  KUENDIGEN_BIS: (k) => ({
+const KUENDIGUNG_ANZEIGE: Record<
+  Kuendigungsart,
+  (k: Kuendigung, format: string) => KuendigungAnzeige
+> = {
+  KUENDIGEN_BIS: (k, format) => ({
     text: k.dringend
-      ? jetztKuendigenText(k.kuendigenBis)
-      : `Kündbar bis ${datumText(k.kuendigenBis)}`,
-    zusatz: `Vertrag endet zum ${datumText(k.zum)}`,
+      ? jetztKuendigenText(k.kuendigenBis, format)
+      : `Kündbar bis ${datumText(k.kuendigenBis, format)}`,
+    zusatz: `Vertrag endet zum ${datumText(k.zum, format)}`,
     ...fristChip(k.dringend),
   }),
-  MONATLICH_KUENDBAR: (k) => ({
+  MONATLICH_KUENDBAR: (k, format) => ({
     text: 'Monatlich kündbar',
-    zusatz: `Kündbar zum ${datumText(k.zum)}`,
+    zusatz: `Kündbar zum ${datumText(k.zum, format)}`,
     ...NEUTRAL,
   }),
-  ENDET: (k) => ({
-    text: `Endet am ${datumText(k.zum)}`,
+  ENDET: (k, format) => ({
+    text: `Endet am ${datumText(k.zum, format)}`,
     zusatz: 'Verlängert sich nicht',
     ...NEUTRAL,
   }),
   KEINE_LAUFZEIT: () => ({ text: 'Kein Termin bekannt', zusatz: '', ...NEUTRAL }),
   NICHT_KUENDBAR: () => ({ text: 'Nicht kündbar', zusatz: 'Pflichtbeitrag', ...NEUTRAL }),
-  GEKUENDIGT: (k) => ({
-    text: `Gekündigt zum ${datumText(k.zum)}`,
+  GEKUENDIGT: (k, format) => ({
+    text: `Gekündigt zum ${datumText(k.zum, format)}`,
     zusatz: '',
     ...NEUTRAL,
   }),
-  WIEDER_AB: (k) => ({
-    text: `Wieder ab ${datumText(k.zum)}`,
+  WIEDER_AB: (k, format) => ({
+    text: `Wieder ab ${datumText(k.zum, format)}`,
     zusatz: 'Gekündigt, wird wieder aufgenommen',
     ...NEUTRAL,
   }),
@@ -166,13 +169,13 @@ const KUENDIGUNG_ANZEIGE: Record<Kuendigungsart, (k: Kuendigung) => KuendigungAn
 };
 
 /** Badge aus {@code berechnet.kuendigung}; Termine und Art kommen vom Backend (ADR 0010). */
-export function kuendigungAnzeige(kuendigung: Kuendigung): KuendigungAnzeige {
-  return KUENDIGUNG_ANZEIGE[kuendigung.art](kuendigung);
+export function kuendigungAnzeige(kuendigung: Kuendigung, format: string): KuendigungAnzeige {
+  return KUENDIGUNG_ANZEIGE[kuendigung.art](kuendigung, format);
 }
 
 /** Als Fließtext: „Kündbar bis 30.11.2026. Vertrag endet zum 31.12.2026“. */
-export function kuendigungText(kuendigung: Kuendigung): string {
-  const { text, zusatz } = kuendigungAnzeige(kuendigung);
+export function kuendigungText(kuendigung: Kuendigung, format: string): string {
+  const { text, zusatz } = kuendigungAnzeige(kuendigung, format);
   return zusatz ? `${text}. ${zusatz}` : text;
 }
 
@@ -204,10 +207,10 @@ export function preisText(
     automatisch,
   }: Pick<VertragPreisAntwort, 'gueltigAb' | 'betrag' | 'art'> & { automatisch?: boolean },
   waehrung: string,
-  locale: string,
+  format: string,
 ): string {
   const kennzeichen = automatisch ? ` · ${AUTOMATISCH_TEXT}` : '';
-  return `ab ${datumText(gueltigAb)}: ${geldText(betrag, waehrung, locale)}${PREISZEILE_ZUSATZ[art]}${kennzeichen}`;
+  return `ab ${datumText(gueltigAb, format)}: ${geldText(betrag, waehrung, format)}${PREISZEILE_ZUSATZ[art]}${kennzeichen}`;
 }
 
 /** „ab 12.11.2026: 110,40 € · aktuell · errechnet“ für einen Punkt {@code ERRECHNET} des Verlaufs. */
@@ -215,38 +218,38 @@ export function errechnetText(
   { ab, betrag }: Prognosepreis,
   aktuell: boolean,
   waehrung: string,
-  locale: string,
+  format: string,
 ): string {
-  return `ab ${datumText(ab)}: ${geldText(betrag, waehrung, locale)}${aktuell ? ' · aktuell' : ''} · ${ERRECHNET_TEXT}`;
+  return `ab ${datumText(ab, format)}: ${geldText(betrag, waehrung, format)}${aktuell ? ' · aktuell' : ''} · ${ERRECHNET_TEXT}`;
 }
 
 /** „ab 01.01.2027: 601,47 € · Prognose“. */
 export function prognoseText(
   { ab, betrag }: Prognosepreis,
   waehrung: string,
-  locale: string,
+  format: string,
 ): string {
-  return `ab ${datumText(ab)}: ${geldText(betrag, waehrung, locale)} · Prognose`;
+  return `ab ${datumText(ab, format)}: ${geldText(betrag, waehrung, format)} · Prognose`;
 }
 
 /**
  * Statt „Beginn – Ende“: Status, Vertragsende, Tag der Wiederaufnahme ({@code kuendigung.zum}) und
  * aktueller Beginn kommen vom Backend (ADR 0010). Beendete zeigen die ganze Zeit ab {@code beginn}.
  */
-export function laufzeitZeile({ beginn, berechnet }: VertragAntwort): string {
+export function laufzeitZeile({ beginn, berechnet }: VertragAntwort, format: string): string {
   switch (berechnet.status) {
     case 'NICHT_BEGONNEN':
-      return `Beginnt am ${datumText(beginn)}`;
+      return `Beginnt am ${datumText(beginn, format)}`;
     case 'UNTERBROCHEN':
-      return `Gekündigt, wieder ab ${datumText(berechnet.kuendigung.zum)}`;
+      return `Gekündigt, wieder ab ${datumText(berechnet.kuendigung.zum, format)}`;
     case 'BEENDET':
-      return `${datumText(beginn)} – ${datumText(berechnet.vertragsende)}`;
+      return `${datumText(beginn, format)} – ${datumText(berechnet.vertragsende, format)}`;
     case 'STORNIERT':
-      return `Storniert, Beginn wäre ${datumText(beginn)}`;
+      return `Storniert, Beginn wäre ${datumText(beginn, format)}`;
     default:
       return berechnet.aktuellerBeginn > beginn
-        ? `Wieder seit ${datumText(berechnet.aktuellerBeginn)}`
-        : `Seit ${datumText(beginn)}`;
+        ? `Wieder seit ${datumText(berechnet.aktuellerBeginn, format)}`
+        : `Seit ${datumText(beginn, format)}`;
   }
 }
 
@@ -256,8 +259,11 @@ export function vorbei({ status }: VertragAntwort['berechnet']): boolean {
 }
 
 /** „Gekündigt zum 31.05.2026.“ bzw. „Beendet am …“ für einen Vertrag, der sich wieder aufnehmen lässt. */
-export function endeText({ status, vertragsende }: VertragAntwort['berechnet']): string {
-  return `${status === 'BEENDET' ? 'Beendet am' : 'Gekündigt zum'} ${datumText(vertragsende)}.`;
+export function endeText(
+  { status, vertragsende }: VertragAntwort['berechnet'],
+  format: string,
+): string {
+  return `${status === 'BEENDET' ? 'Beendet am' : 'Gekündigt zum'} ${datumText(vertragsende, format)}.`;
 }
 
 export const UNTERBRECHUNG_ART_TEXT: Record<Unterbrechungsart, string> = {
@@ -265,11 +271,11 @@ export const UNTERBRECHUNG_ART_TEXT: Record<Unterbrechungsart, string> = {
 };
 
 /** „01.06.2025 – 31.08.2025“. */
-export function zeitraumText({
-  von,
-  bis,
-}: Pick<VertragUnterbrechungAntwort, 'von' | 'bis'>): string {
-  return `${datumText(von)} – ${datumText(bis)}`;
+export function zeitraumText(
+  { von, bis }: Pick<VertragUnterbrechungAntwort, 'von' | 'bis'>,
+  format: string,
+): string {
+  return `${datumText(von, format)} – ${datumText(bis, format)}`;
 }
 
 /** Info an „Unterbrechungen“ in den Details. */
@@ -302,13 +308,14 @@ export const INFO_UNVOLLSTAENDIG =
 export function infoUmrechnung(
   uebersicht: VertragsuebersichtAntwort | null | undefined,
   kennzahl: 'monat' | 'jahr' | 'einmal',
+  format: string,
 ): string[] {
   if (!uebersicht) {
     return [];
   }
   const { umgerechnet, unvollstaendig, kursVom } = uebersicht;
   const waehrung = uebersicht.kostenProMonat.waehrung;
-  const kurs = datumText(kursVom);
+  const kurs = datumText(kursVom, format);
   const tag = kennzahl === 'einmal' ? 'Fälligkeitstags' : 'Abbuchungstags';
   const saetze: string[] = [];
   if (umgerechnet && kursVom) {
@@ -343,20 +350,20 @@ export const INFO_RUNDUNG_PROGNOSE =
  * „33,3“: Prozent wie vom Backend, beim Anteil höchstens eine Nachkommastelle, bei der Erhöhung
  * zwei („2,75“).
  */
-export function prozentText(wert: number, locale: string, stellen = 1): string {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: stellen }).format(wert);
+export function prozentText(wert: number, format: string, stellen = 1): string {
+  return new Intl.NumberFormat(format, { maximumFractionDigits: stellen }).format(wert);
 }
 
 /** „Jährlich um 2,5 %“, ohne Datum: {@code naechsteAm} ist nur der Anker im Rhythmus. */
 export function steigerungText(
   { art, prozent, betrag, rhythmus }: VertragPreissteigerungAntwort,
   waehrung: string,
-  locale: string,
+  format: string,
 ): string {
   const um =
     art === 'PROZENT'
-      ? `${prozentText(prozent ?? 0, locale, 2)} %`
-      : geldText(betrag!, waehrung, locale);
+      ? `${prozentText(prozent ?? 0, format, 2)} %`
+      : geldText(betrag!, waehrung, format);
   const text = `${RHYTHMUS_TEXT[rhythmus]} um ${um}`;
   return text[0].toUpperCase() + text.slice(1);
 }

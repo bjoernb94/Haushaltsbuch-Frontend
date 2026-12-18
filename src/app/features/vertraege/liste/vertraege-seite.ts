@@ -19,6 +19,7 @@ import { Benachrichtigungen, Meldung } from '../../../core/benachrichtigungen/be
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { HaushaltService } from '../../../core/haushalt/haushalt.service';
 import { problemCode } from '../../../core/fehler/problem';
+import { FormatZustand } from '../../../core/sprache/format-zustand';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import { BestaetigenDialog } from '../../../shared/bestaetigen-dialog/bestaetigen-dialog';
 import { BetragPipe } from '../../../shared/format/betrag.pipe';
@@ -74,6 +75,7 @@ const NEU = '/vertraege/neu';
   host: { '(document:keydown)': 'taste($event)' },
 })
 export class VertraegeSeite {
+  private readonly format = inject(FormatZustand).aktuell;
   private readonly vertraege = inject(VertragService);
   private readonly haushalt = inject(HaushaltService);
   private readonly router = inject(Router);
@@ -126,20 +128,20 @@ export class VertraegeSeite {
     this.uebersicht()?.hatAnteile ? [INFO_NUR_ANTEIL] : [],
   );
   protected readonly infoMonat = computed(() => [
-    ...infoUmrechnung(this.uebersicht(), 'monat'),
+    ...infoUmrechnung(this.uebersicht(), 'monat', this.format()),
     ...this.anteil(),
     ...(this.uebersicht()?.hatNichtBegonnene ? [INFO_OHNE_NICHT_BEGONNENE] : []),
     INFO_RUNDUNG,
   ]);
   protected readonly infoJahr = computed(() => [
-    ...infoUmrechnung(this.uebersicht(), 'jahr'),
+    ...infoUmrechnung(this.uebersicht(), 'jahr', this.format()),
     this.uebersicht()?.kostenImJahrMitPrognose ? INFO_KALENDERJAHR_MIT_PROGNOSE : INFO_KALENDERJAHR,
     ...this.anteil(),
     INFO_RUNDUNG,
   ]);
   /** Einmalkosten stehen fest; gerundet ist die Summe nur durch den Anteil oder die Umrechnung. */
   protected readonly infoEinmal = computed(() => {
-    const umrechnung = infoUmrechnung(this.uebersicht(), 'einmal');
+    const umrechnung = infoUmrechnung(this.uebersicht(), 'einmal', this.format());
     const gerundet = this.anteil().length > 0 || !!this.uebersicht()?.umgerechnet;
     return [...umrechnung, ...this.anteil(), ...(gerundet ? [INFO_RUNDUNG] : [])];
   });

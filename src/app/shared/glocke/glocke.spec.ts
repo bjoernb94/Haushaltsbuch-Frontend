@@ -1,4 +1,4 @@
-import { computed, LOCALE_ID, signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ProfilAntwort } from '../../core/api/api';
@@ -18,7 +18,6 @@ describe('Glocke', () => {
       imports: [Glocke],
       providers: [
         provideRouter([{ path: 'vertraege/:id', children: [] }]),
-        { provide: LOCALE_ID, useValue: 'de-DE' },
         { provide: AuthService, useValue: { nutzer, angemeldet: computed(() => !!nutzer()) } },
       ],
     });

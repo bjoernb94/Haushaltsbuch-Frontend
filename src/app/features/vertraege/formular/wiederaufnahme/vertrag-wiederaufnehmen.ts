@@ -19,6 +19,7 @@ import { VertragAntwort } from '../../../../core/api/api';
 import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../../core/fehler/problem';
+import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import {
@@ -66,6 +67,7 @@ const FEHLER_SENDEN = 'Der Vertrag konnte nicht wieder aufgenommen werden.';
   host: { '(click)': 'klick($event)' },
 })
 export class VertragWiederaufnehmen {
+  private readonly format = inject(FormatZustand).aktuell;
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly vertraege = inject(VertragService);
   private readonly destroyRef = inject(DestroyRef);
@@ -82,7 +84,7 @@ export class VertragWiederaufnehmen {
     return vertrag ? vertragName(vertrag) : '';
   });
   protected text(vertrag: VertragAntwort): string {
-    return `${endeText(vertrag.berechnet)} Bis zur Wiederaufnahme gilt er als unterbrochen, ohne Abbuchungen.`;
+    return `${endeText(vertrag.berechnet, this.format())} Bis zur Wiederaufnahme gilt er als unterbrochen, ohne Abbuchungen.`;
   }
   protected readonly formularId = WIEDERAUFNAHME_FORMULAR_ID;
   protected readonly formular = wiederaufnahmeGruppe(this.fb);
@@ -95,7 +97,7 @@ export class VertragWiederaufnehmen {
       return vertrag ? wiederaufnahmePruefen(this.formular.getRawValue(), vertrag) : [];
     },
     feld: wiederaufnahmeFeld,
-    text: wiederaufnahmeFehlerText,
+    text: (feld, fehler) => wiederaufnahmeFehlerText(feld, fehler, this.format()),
   });
 
   protected readonly feldFehler = this.fehler.texte;
@@ -214,7 +216,7 @@ export class VertragWiederaufnehmen {
     this.ungespeichert.vergessen();
     this.seite.nachAenderung({
       art: 'erfolg',
-      titel: `„${vertragName(vertrag)}“ wird ab ${datumText(datum)} wieder aufgenommen.`,
+      titel: `„${vertragName(vertrag)}“ wird ab ${datumText(datum, this.format())} wieder aufgenommen.`,
     });
     this.abbrechen();
   }

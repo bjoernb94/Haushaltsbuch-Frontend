@@ -7,12 +7,12 @@ import {
   inject,
   Injector,
   input,
-  LOCALE_ID,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 import { VertragAntwort } from '../../../../core/api/api';
+import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { BetragPipe, geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { Chip } from '../../../../shared/chip/chip';
@@ -44,7 +44,7 @@ let letzteZeile = 0;
   styleUrl: './vertrag-zeile.scss',
 })
 export class VertragZeile {
-  private readonly locale = inject(LOCALE_ID);
+  private readonly format = inject(FormatZustand).aktuell;
   private readonly injector = inject(Injector);
 
   readonly vertrag = input.required<VertragAntwort>();
@@ -68,7 +68,7 @@ export class VertragZeile {
   protected readonly beendet = computed(() => vorbei(this.vertrag().berechnet));
   protected readonly wiederaufnehmbar = computed(() => !!this.vertrag().berechnet.wiederaufnahme);
   protected readonly kuendigung = computed(() =>
-    kuendigungAnzeige(this.vertrag().berechnet.kuendigung),
+    kuendigungAnzeige(this.vertrag().berechnet.kuendigung, this.format()),
   );
 
   protected readonly meta = computed(() => {
@@ -88,10 +88,10 @@ export class VertragZeile {
     const text = ZAHLWEISE_TEXT[zahlweise];
     return zahlweise === 'MONATLICH'
       ? text
-      : `${text} · ${geldText(berechnet.kostenProMonat, waehrung, this.locale)}/Monat`;
+      : `${text} · ${geldText(berechnet.kostenProMonat, waehrung, this.format())}/Monat`;
   });
 
-  protected readonly laufzeit = computed(() => laufzeitZeile(this.vertrag()));
+  protected readonly laufzeit = computed(() => laufzeitZeile(this.vertrag(), this.format()));
 
   /**
    * „Preis ↑ ab 01.01.2027“ (der Pfeil vergleicht nur die beiden Beträge des Backends) und bei
@@ -105,12 +105,12 @@ export class VertragZeile {
       const pfeil = aenderung.betrag < betrag ? '↓' : '↑';
       const prognose = aenderung.art === 'PROGNOSE' ? ' (Prognose)' : '';
       chips.push({
-        text: `Preis ${pfeil} ab ${datumText(aenderung.ab)}${prognose}`,
+        text: `Preis ${pfeil} ab ${datumText(aenderung.ab, this.format())}${prognose}`,
         ton: 'warnung',
       });
     }
     if (berechnet.eigenerAnteil && anteilProzent !== null) {
-      chips.push({ text: `Anteil ${prozentText(anteilProzent, this.locale)} %`, ton: 'info' });
+      chips.push({ text: `Anteil ${prozentText(anteilProzent, this.format())} %`, ton: 'info' });
     }
     return chips;
   });

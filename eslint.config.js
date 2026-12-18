@@ -49,6 +49,22 @@ const NUR_IM_SERVICE = {
   message: 'HttpClient nur in *.service.ts: Aufrufe ans Backend gehören in einen Service.',
 };
 
+// Übersetzung nur über core/sprache (TextPipe, SpracheZustand.text()), die nur bekannte Schlüssel annehmen (#317). Die
+// Pipe und Direktive von Transloco nähmen jeden String, ein Tippfehler fiele erst im Browser auf.
+const NUR_UEBER_SPRACHE = {
+  selector: 'ImportDeclaration[source.value=/^(@jsverse\\u002Ftransloco|intl-messageformat)/]',
+  message:
+    'Übersetzung nur über core/sprache: TextPipe im Template, SpracheZustand.text() im Code (typsichere Schlüssel).',
+};
+
+// Format nur über FormatZustand (#318): LOCALE_ID ist fest und kann sich zur Laufzeit nicht ändern; nur app.config.ts
+// setzt es (für Angular selbst).
+const NUR_UEBER_FORMAT = {
+  selector: "ImportSpecifier[imported.name='LOCALE_ID']",
+  message:
+    'Kein LOCALE_ID: Format über FormatZustand.aktuell() (Zahlen, Beträge, Datum), Namen über SpracheZustand.',
+};
+
 /**
  * no-restricted-imports je Schicht. Spätere Einträge überschreiben die Optionen früherer, deshalb trägt jeder Eintrag
  * alle Muster seiner Dateien; die allgemeine Schicht src/app steht zuerst, damit die genaueren sie überschreiben.
@@ -118,22 +134,20 @@ module.exports = defineConfig([
     },
   },
   ...importregeln(),
+  // Übersetzung und Format nur über core/sprache (no-restricted-syntax; spätere Einträge überschreiben frühere, deshalb
+  // je Dateigruppe alle Verbote, die dort gelten).
   {
-    // Übersetzung nur über core/sprache (TextPipe, SpracheZustand.text()), die nur bekannte Schlüssel annehmen
-    // (#317). Die Pipe und Direktive von Transloco nähmen jeden String, ein Tippfehler fiele erst im Browser auf.
     files: ['src/**/*.ts'],
-    ignores: ['src/app/core/sprache/**'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            'ImportDeclaration[source.value=/^(@jsverse\\u002Ftransloco|intl-messageformat)/]',
-          message:
-            'Übersetzung nur über core/sprache: TextPipe im Template, SpracheZustand.text() im Code (typsichere Schlüssel).',
-        },
-      ],
-    },
+    ignores: ['src/app/core/sprache/**', 'src/app/app.config.ts'],
+    rules: { 'no-restricted-syntax': ['error', NUR_UEBER_SPRACHE, NUR_UEBER_FORMAT] },
+  },
+  {
+    files: ['src/app/core/sprache/**/*.ts'],
+    rules: { 'no-restricted-syntax': ['error', NUR_UEBER_FORMAT] },
+  },
+  {
+    files: ['src/app/app.config.ts'],
+    rules: { 'no-restricted-syntax': ['error', NUR_UEBER_SPRACHE] },
   },
   {
     files: ['**/*.html'],

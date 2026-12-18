@@ -101,6 +101,7 @@ export function wiederaufnahmeFeld(pfad: string): WiederaufnahmeFeld | undefined
 export function wiederaufnahmeFehlerText(
   feld: WiederaufnahmeFeld,
   { code, parameter }: Feldfehler,
+  format: string,
 ): string | undefined {
   switch (code) {
     case 'NotNull':
@@ -113,7 +114,7 @@ export function wiederaufnahmeFehlerText(
     case 'Positive':
       return BETRAG_POSITIV_TEXT;
     case 'NachVertragsende':
-      return `Das Datum muss nach dem Vertragsende (${datumText(String(parameter['vertragsende']))}) liegen.`;
+      return `Das Datum muss nach dem Vertragsende (${datumText(String(parameter['vertragsende']), format)}) liegen.`;
     case 'LaufzeitendeBeiEnde':
       return 'Ohne Laufzeitende kann der Vertrag nicht zum Laufzeitende enden.';
     case 'LaufzeitendeNachBeginn':

@@ -45,7 +45,7 @@
                 [attr.aria-describedby]="fehlerText() ? 'waehrung-fehler' : null"
                 (blur)="verlassen()"
               >
-                @for (option of waehrungen; track option.wert) {
+                @for (option of waehrungen(); track option.wert) {
                   <option [value]="option.wert">{{ option.text }}</option>
                 }
               </select>

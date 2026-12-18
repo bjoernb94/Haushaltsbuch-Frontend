@@ -34,7 +34,7 @@ const fehler = (
 
 /** Text am Feld, wie ihn der Dialog zeigt: der eigene, sonst {@code undefined} für den allgemeinen. */
 const text = (f: Feldfehler) =>
-  wiederaufnahmeFehlerText(wiederaufnahmeFeld(f.feld!) as WiederaufnahmeFeld, f);
+  wiederaufnahmeFehlerText(wiederaufnahmeFeld(f.feld!) as WiederaufnahmeFeld, f, 'de-DE');
 
 describe('Prüfung „Wieder aufnehmen“', () => {
   it('prüft die Feldregeln; die Verlängerung kündbarer Verträge prüft nur das Backend', () => {

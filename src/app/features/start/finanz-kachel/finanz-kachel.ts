@@ -7,11 +7,11 @@ import {
   ElementRef,
   inject,
   input,
-  LOCALE_ID,
   signal,
   viewChild,
 } from '@angular/core';
 import { Waehrung } from '../../../core/api/api';
+import { FormatZustand } from '../../../core/sprache/format-zustand';
 import { BetragPipe, geldText } from '../../../shared/format/betrag.pipe';
 import { Kachel } from '../../../shared/kachel/kachel';
 
@@ -51,7 +51,7 @@ const BUCHUNGEN = [
 })
 export class FinanzKachel {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly locale = inject(LOCALE_ID);
+  private readonly format = inject(FormatZustand).aktuell;
   private readonly platz = viewChild.required<ElementRef<HTMLElement>>('platz');
 
   /** Währung des Haushalts, bis sie geladen ist (oder ohne Antwort) Euro; es sind nur Beispielwerte. */
@@ -65,7 +65,7 @@ export class FinanzKachel {
       text,
       datum,
       plus: wert > 0,
-      betrag: (wert > 0 ? '+' : '−') + geldText(Math.abs(wert), this.waehrung(), this.locale),
+      betrag: (wert > 0 ? '+' : '−') + geldText(Math.abs(wert), this.waehrung(), this.format()),
     })),
   );
   protected readonly mindesthoehe = computed(

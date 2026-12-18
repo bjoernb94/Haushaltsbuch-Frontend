@@ -6,13 +6,14 @@ import {
   DestroyRef,
   ElementRef,
   inject,
-  LOCALE_ID,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Benachrichtigungen, Eintrag } from '../../core/benachrichtigungen/benachrichtigungen';
+import { FormatZustand } from '../../core/sprache/format-zustand';
+import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import { ART_TEXT, MeldungSymbol } from '../benachrichtigungen/meldung-symbol';
 import { vergangenText } from '../format/vergangen';
 
@@ -32,7 +33,8 @@ const TAKT = 60_000;
   styleUrl: './meldungscenter.scss',
 })
 export class Meldungscenter {
-  private readonly locale = inject(LOCALE_ID);
+  private readonly sprache = inject(SpracheZustand);
+  private readonly format = inject(FormatZustand).aktuell;
   protected readonly benachrichtigungen = inject(Benachrichtigungen);
   protected readonly artText = ART_TEXT;
 
@@ -61,7 +63,9 @@ export class Meldungscenter {
   }
 
   protected wann(eintrag: Eintrag): string {
-    return vergangenText(eintrag.zeit, this.jetzt(), this.locale);
+    return vergangenText(eintrag.zeit, this.jetzt(), this.format(), (schluessel, platzhalter) =>
+      this.sprache.text(schluessel, platzhalter),
+    );
   }
 
   // Nach jeder Aktion bleibt der Fokus im Center, auch wenn ihr Knopf verschwindet.

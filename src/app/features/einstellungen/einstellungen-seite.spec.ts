@@ -1,5 +1,4 @@
 import { Location } from '@angular/common';
-import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, UrlTree } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -26,7 +25,6 @@ describe('EinstellungenSeite', () => {
   ) {
     TestBed.configureTestingModule({
       providers: [
-        { provide: LOCALE_ID, useValue: 'de-DE' },
         provideRouter([
           { path: 'einstellungen', component: EinstellungenSeite },
           { path: 'einstellungen/profil', children: [] },

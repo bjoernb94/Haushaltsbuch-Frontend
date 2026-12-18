@@ -5,12 +5,12 @@ import {
   computed,
   inject,
   input,
-  LOCALE_ID,
   output,
   signal,
 } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Preiszeilenart, VertragVorschauPreisAntwort, Waehrung } from '../../../../core/api/api';
+import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { Chip, ChipTon } from '../../../../shared/chip/chip';
 import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
@@ -98,11 +98,11 @@ export class VertragPreisliste {
   readonly entfernen = output<number>();
   readonly geaendert = output<{ index: number; feld: PreisEingabeFeld }>();
 
-  private readonly locale = inject(LOCALE_ID);
+  private readonly format = inject(FormatZustand).aktuell;
 
   protected readonly automatischText = AUTOMATISCH_TEXT;
 
-  protected readonly beginnText = computed(() => datumText(this.beginn()));
+  protected readonly beginnText = computed(() => datumText(this.beginn(), this.format()));
 
   protected readonly abschnitte = computed<Abschnitt<PreisWerte>[]>(() =>
     gruppieren(this.werte(), (zeile) => zeile.automatisch),
@@ -138,7 +138,10 @@ export class VertragPreisliste {
     const preis = this.neueStufen().find(({ art }) => art === 'AKTUELL');
     const waehrung = this.waehrung();
     return preis && waehrung
-      ? { gueltigAb: datumText(preis.gueltigAb), betrag: betragEingabe(preis.betrag, waehrung) }
+      ? {
+          gueltigAb: datumText(preis.gueltigAb, this.format()),
+          betrag: betragEingabe(preis.betrag, waehrung),
+        }
       : null;
   });
 
@@ -199,7 +202,7 @@ export class VertragPreisliste {
   /** Text für „Entfernen“, damit Screenreader wissen, welche Zeile gemeint ist. */
   protected entfernenLabel(index: number): string {
     const ab = this.zeilen().at(index).controls.gueltigAb.value;
-    return ab ? `Preis ab ${datumText(ab)} entfernen` : 'Preis entfernen';
+    return ab ? `Preis ab ${datumText(ab, this.format())} entfernen` : 'Preis entfernen';
   }
 
   /** Automatisch und so wie geladen: nur dann steht das Kennzeichen. */
@@ -269,7 +272,7 @@ export class VertragPreisliste {
       const preis = this.vorschauNachDatum().get(eintrag.gueltigAb);
       const etikett = preis && PREISZEILE_ETIKETT[preis.art];
       return etikett && this.waehrung()
-        ? [`${etikett} ${geldText(preis.betrag, this.waehrung(), this.locale)}`]
+        ? [`${etikett} ${geldText(preis.betrag, this.waehrung(), this.format())}`]
         : [];
     });
     return [text, ...zusaetze].join(' · ');

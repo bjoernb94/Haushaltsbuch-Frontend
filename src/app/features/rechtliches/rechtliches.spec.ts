@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { LOCALE_ID, signal, Type } from '@angular/core';
+import { signal, Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
@@ -39,7 +39,6 @@ describe('Impressum und Datenschutz', () => {
     await TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: LOCALE_ID, useValue: 'de-DE' },
         {
           provide: AuthService,
           useValue: {

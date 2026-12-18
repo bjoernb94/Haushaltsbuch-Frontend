@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { DestroyRef, LOCALE_ID, signal } from '@angular/core';
+import { DestroyRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
@@ -70,7 +70,6 @@ describe('Sitzung', () => {
         provideRouter([]),
         { provide: AuthService, useValue: auth },
         { provide: Benachrichtigungen, useValue: benachrichtigungen },
-        { provide: LOCALE_ID, useValue: 'de-DE' },
       ],
     });
     sitzung = TestBed.inject(Sitzung);

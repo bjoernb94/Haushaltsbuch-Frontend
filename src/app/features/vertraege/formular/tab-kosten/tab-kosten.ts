@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  LOCALE_ID,
-  output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import {
   ControlContainer,
   FormArray,
@@ -14,7 +6,9 @@ import {
   ReactiveFormsModule,
 } from '@angular/forms';
 import { VertragVorschauAntwort, Zahlungsweg, Zahlweise } from '../../../../core/api/api';
-import { WAEHRUNGEN } from '../../../../core/waehrung/waehrung';
+import { FormatZustand } from '../../../../core/sprache/format-zustand';
+import { SpracheZustand } from '../../../../core/sprache/sprache-zustand';
+import { waehrungOptionen } from '../../../../core/waehrung/waehrung';
 import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { InfoKnopf } from '../../../../shared/info-knopf/info-knopf';
@@ -42,7 +36,8 @@ import { Auswahl } from '../../../../shared/formular/auswahl';
   styleUrl: '../_tab.scss',
 })
 export class VertragTabKosten extends VertragTab {
-  private readonly locale = inject(LOCALE_ID);
+  private readonly sprache = inject(SpracheZustand);
+  private readonly format = inject(FormatZustand).aktuell;
 
   readonly einmalkosten = input.required<FormArray<EinmalkostenZeile>>();
   /** Zeichen der gewählten Währung rechts in den Betragsfeldern, z. B. „€“. */
@@ -58,7 +53,7 @@ export class VertragTabKosten extends VertragTab {
   readonly entfernen = output<number>();
   readonly geaendert = output<{ index: number; feld: keyof EinmalkostenWerte }>();
 
-  protected readonly waehrungen = WAEHRUNGEN;
+  protected readonly waehrungen = computed(() => waehrungOptionen(this.sprache));
   protected readonly zahlweisen = optionen<Zahlweise>(ZAHLWEISE_TEXT);
   protected readonly zahlungswege = optionen<Zahlungsweg>(ZAHLUNGSWEG_TEXT);
 
@@ -74,8 +69,8 @@ export class VertragTabKosten extends VertragTab {
     }
     const zahlweise = w.zahlweise ? ` ${ZAHLWEISE_TEXT[w.zahlweise]}` : '';
     return (
-      `${w.anteilProzent.trim()} % von ${geldText(vorschau.betrag, w.waehrung, this.locale)} = ` +
-      `${geldText(vorschau.eigenerAnteil.betrag, w.waehrung, this.locale)}${zahlweise}`
+      `${w.anteilProzent.trim()} % von ${geldText(vorschau.betrag, w.waehrung, this.format())} = ` +
+      `${geldText(vorschau.eigenerAnteil.betrag, w.waehrung, this.format())}${zahlweise}`
     );
   });
 
@@ -88,7 +83,7 @@ export class VertragTabKosten extends VertragTab {
     const aktuell = preise.find(({ art }) => art === 'AKTUELL');
     const waehrung = this.werte().waehrung;
     return aktuell && aktuell !== preise[0] && waehrung
-      ? `Aktuell: ${geldText(aktuell.betrag, waehrung, this.locale)} seit ${datumText(aktuell.gueltigAb)}`
+      ? `Aktuell: ${geldText(aktuell.betrag, waehrung, this.format())} seit ${datumText(aktuell.gueltigAb, this.format())}`
       : null;
   });
 
@@ -99,7 +94,7 @@ export class VertragTabKosten extends VertragTab {
     const summe = this.vorschau()?.einmalkosten;
     const { einmalkosten, waehrung } = this.werte();
     return einmalkosten.length && summe != null && waehrung
-      ? `Einmalkosten gesamt: ${geldText(summe, waehrung, this.locale)}`
+      ? `Einmalkosten gesamt: ${geldText(summe, waehrung, this.format())}`
       : null;
   });
 }

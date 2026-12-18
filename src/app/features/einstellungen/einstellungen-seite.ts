@@ -1,8 +1,9 @@
 import { Location, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, LOCALE_ID } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { STARTSEITE } from '../../core/auth/auth.guards';
+import { FormatZustand } from '../../core/sprache/format-zustand';
 import { systemstatusBeobachten } from '../../core/systemstatus/systemstatus.service';
 import {
   Wechselkursstand,
@@ -64,7 +65,7 @@ export class EinstellungenSeite {
     this.kursLadung.error() ? null : this.kursLadung.value(),
   );
 
-  private readonly locale = inject(LOCALE_ID);
+  private readonly format = inject(FormatZustand).aktuell;
 
   /**
    * Zeile „Wechselkurse (EZB)“: {@code UP} mit dem Tag des neuesten Kurses, {@code DOWN} mit dem letzten erfolgreichen
@@ -85,7 +86,7 @@ export class EinstellungenSeite {
     switch (stand.status) {
       case 'UP':
         return stand.neuesterKurs
-          ? { art: 'ok', text: `Kurse vom ${datumText(stand.neuesterKurs)}` }
+          ? { art: 'ok', text: `Kurse vom ${datumText(stand.neuesterKurs, this.format())}` }
           : { art: 'ok', text: 'Aktuell' };
       case 'DOWN':
         return {
@@ -93,7 +94,7 @@ export class EinstellungenSeite {
           text: 'Abruf fehlgeschlagen',
           zusatz: stand.letzterErfolg
             ? // Datum und Uhrzeit bleiben zusammen; auf schmalen Bildschirmen bricht der Text davor um.
-              `Zuletzt geladen am ${zeitpunktText(stand.letzterErfolg, this.locale).replaceAll(' ', '\u00a0')}`
+              `Zuletzt geladen am ${zeitpunktText(stand.letzterErfolg, this.format()).replaceAll(' ', '\u00a0')}`
             : 'Noch keine Kurse geladen',
         };
       default:

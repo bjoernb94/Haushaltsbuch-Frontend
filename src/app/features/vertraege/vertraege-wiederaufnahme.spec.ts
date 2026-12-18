@@ -1,7 +1,6 @@
 import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideLocationMocks } from '@angular/common/testing';
-import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -215,7 +214,6 @@ describe('Vertrag wieder aufnehmen', () => {
           withComponentInputBinding(),
         ),
         provideLocationMocks(),
-        { provide: LOCALE_ID, useValue: 'de-DE' },
         {
           provide: VertragService,
           useValue: { auflisten, uebersicht, wiederaufnehmen, vorschau: () => NEVER },
