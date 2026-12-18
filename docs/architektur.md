@@ -1,9 +1,9 @@
 # Architektur
 
-Aufbau der SPA: Schichten, Zustand, Anbindung der API, wie Seiten laden, Anmeldung und Sitzung, Komponenten und
-der Start der Anwendung. Das Verhalten der Oberfläche steht in [`oberflaeche.md`](oberflaeche.md), die Regeln für
-Code in [`entwicklung.md`](entwicklung.md#konventionen), Tests in [`tests.md`](tests.md). Die Gründe stehen in den
-[Entscheidungen](#entscheidungen) im Backend.
+Aufbau der SPA: Schichten, Zustand, Anbindung der API, wie Seiten laden, Anmeldung und Sitzung, Komponenten,
+Übersetzung und der Start der Anwendung. Das Verhalten der Oberfläche steht in [`oberflaeche.md`](oberflaeche.md),
+die Regeln für Code in [`entwicklung.md`](entwicklung.md#konventionen), Tests in [`tests.md`](tests.md). Die Gründe
+stehen in den [Entscheidungen](#entscheidungen) im Backend.
 
 ## Überblick
 
@@ -161,8 +161,8 @@ in `features/`.
   im `sessionStorage` des Tabs, gebunden an den angemeldeten Nutzer; als einziges übersteht es das Neuladen und
   steht deshalb in der Datenschutzerklärung ([Benachrichtigungen](oberflaeche.md#benachrichtigungen)).
 - **Zustand ohne Nutzer** dürfen Services halten: Zustand der Oberfläche (`UngespeicherteEingaben`,
-  `Seitenaktionen`), Ablauf der Sitzung (`Sitzung`) und Angaben zur Instanz (`SystemstatusService`,
-  `VersionService`, `InstanzService`).
+  `Seitenaktionen`, `SpracheZustand`), Ablauf der Sitzung (`Sitzung`) und Angaben zur Instanz
+  (`SystemstatusService`, `VersionService`, `InstanzService`).
 
 Ein neuer Service mit Zustand ohne Nutzer braucht keinen Eintrag; soll einer Daten eines Nutzers oder Haushalts
 halten, ist das eine neue Ausnahme im ADR und hier, und der Service wird beim Abmelden geleert.
@@ -384,6 +384,37 @@ Solange der Code der Kachel lädt, zeigt der Rahmen „Wird geladen …“, sche
 zwischen Fachmodulen. Platzhalter-Kacheln noch nicht verfügbarer Komponenten liegen in `features/start/`, bis es ihr
 Fachmodul gibt.
 
+## Übersetzung
+
+Die Oberfläche wechselt die Sprache zur Laufzeit, ohne Neuladen (ADR 0039): Transloco in `core/sprache`, Texte je
+Sprache in `core/sprache/texte/<sprache>.json`, Nachrichten im ICU-Format. Welche Sprache gilt, entscheidet
+`SpracheZustand`; Komponenten kennen Transloco nicht (Lint).
+
+- **Texte holen:** im Template `{{ 'aktion.abmelden' | text }}` (`TextPipe`), im Code `SpracheZustand.text()`. Beide
+  nehmen nur einen `Schluessel`: den Typ der Pfade in `de.json`, ohne Generator. Ein Tippfehler bricht den Build,
+  im Template über `strictTemplates`. Die Pipe ist nicht rein und liest das Signal der Sprache; so zeichnet ein
+  Wechsel auch `OnPush`-Komponenten neu, ohne sie neu aufzubauen (Fokus und Eingaben bleiben).
+- **Laden:** Deutsch ist die Quellsprache und liegt im Start-Bundle. Jede andere Sprache lädt beim Wechsel per
+  `import()` (`texte-laden.ts`) als eigene Datei mit Hash im Namen: nach einem Update keine alten Texte aus dem Cache,
+  keine eigene nginx-Route, keine Anfrage über `HttpClient` und damit nichts unter `/api` (ADR 0029). Der Pfad mit
+  Platzhalter deckt alle Dateien in `texte/` ab; eine neue Sprache braucht nur ihren Eintrag in `SPRACHEN`
+  (`sprachen.ts`) und ihre Datei. Scheitert das Laden, bleibt die alte Sprache, und `wechseln()` schlägt fehl.
+- **Start und Tabs:** `provideSprache()` (`app.config.ts`) wartet beim Start auf die gemerkte Sprache
+  (`localStorage`, `haushaltsbuch.sprache`), sonst gilt Deutsch; so zeichnet die erste Seite schon in der richtigen
+  Sprache. Ein Wechsel merkt sich die Wahl, andere Tabs folgen über das `storage`-Ereignis. `<html lang>` wechselt
+  mit. Startsprache aus dem Browser und Sprache des Kontos kommen mit #323.
+- **ICU:** `IcuTranspiler` formatiert mit `intl-messageformat` (FormatJS): benannte Platzhalter, `plural` und
+  `select`, Pluralregeln aus `Intl.PluralRules`. Zahlen, Beträge und Datum stehen nicht als `{n, number}` oder
+  `{d, date}` im Text, sondern kommen fertig aus `shared/format` (Format getrennt von der Sprache, #318); `#` im
+  `plural` nur für kleine Anzahlen.
+- **Schlüssel** nach Bedeutung, nicht nach Ort (`aktion.abmelden`, nicht `nutzermenue.knopf2`). Was andere Clients
+  ebenso brauchen (Fehler nach `code`, Enums, Benachrichtigungen), steht unter `gemeinsam.*`. Kein HTML in Texten.
+- **Seitentitel:** `SeitentitelStrategy` macht aus einem Schlüssel im `title` der Route „<Text> – Haushaltsbuch“ und
+  setzt ihn nach einem Sprachwechsel neu. „Haushaltsbuch“ ist der Produktname (`PRODUKTNAME`) und bleibt in jeder
+  Sprache. Ein fertiger Text im `title` bleibt, wie er ist, bis die Texte umgezogen sind (#320, #321).
+- **Prüfung:** `npm run lint` prüft die Dateien (`scripts/texte-pruefen.mjs`): je Sprache eine Datei, überall die
+  Schlüssel von `de.json`, gültiges ICU mit denselben Platzhaltern, kein HTML, keine Formate.
+
 ## Anwendungsstart
 
 `app.config.ts` richtet die Anwendung ein; was davon nicht Standard ist, hat einen Grund:
@@ -399,6 +430,8 @@ Fachmodul gibt.
   außerhalb des Blickfelds; zurück im Verlauf stellt der Router die alte Position wieder her.
 - **`withComponentInputBinding()`:** Parameter der Route kommen als `input()` in die Seite, nicht über
   `ActivatedRoute`.
+- **`provideSprache()`:** Übersetzung und Seitentitel; beim Start wartet die App auf die gemerkte Sprache
+  ([Übersetzung](#übersetzung)).
 - **`LOCALE_ID` `de-DE`** und CSRF-Header wie unter [API-Anbindung](#api-anbindung); zu Sprache und Formaten siehe
   [Sprache der Oberfläche](entwicklung.md#sprache-der-oberfläche).
 

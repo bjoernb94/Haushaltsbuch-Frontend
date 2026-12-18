@@ -12,6 +12,10 @@ Vitest über den Test-Builder von Angular: `npm test` im Watch-Modus, `npm run t
 `useValue`, HTTP über `provideHttpClientTesting`. Einen eigenen Unit-Test bekommt nur, was eigene Logik hat (etwa
 Tastaturbedienung, Dialoge, Guards); reine Darstellung ist über die Eltern abgedeckt.
 
+Jeder Unit-Test bekommt die Provider aus `src/testumgebung.ts` (`providersFile` in `angular.json`): die Übersetzung
+mit Deutsch als Sprache, damit Templates mit `TextPipe` ohne eigenen Provider laufen. Ein Test, der die Sprache
+wechselt, setzt sie danach zurück und leert den `localStorage`.
+
 Eine Resource, die lädt, zählt als offene Aufgabe (`PendingTasks`): `fixture.whenStable()` wartet, bis die Antwort
 da ist. Bleibt sie im Test aus (`NEVER`, offener `Subject`, unbeantwortete Anfrage am `HttpTestingController`), die
 Seite mit `fixture.detectChanges()` statt `whenStable()` zeichnen (die Specs haben dafür einen Schalter `warten`, auf

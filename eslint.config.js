@@ -119,6 +119,23 @@ module.exports = defineConfig([
   },
   ...importregeln(),
   {
+    // Übersetzung nur über core/sprache (TextPipe, SpracheZustand.text()), die nur bekannte Schlüssel annehmen
+    // (#317). Die Pipe und Direktive von Transloco nähmen jeden String, ein Tippfehler fiele erst im Browser auf.
+    files: ['src/**/*.ts'],
+    ignores: ['src/app/core/sprache/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'ImportDeclaration[source.value=/^(@jsverse\\u002Ftransloco|intl-messageformat)/]',
+          message:
+            'Übersetzung nur über core/sprache: TextPipe im Template, SpracheZustand.text() im Code (typsichere Schlüssel).',
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
     rules: {},

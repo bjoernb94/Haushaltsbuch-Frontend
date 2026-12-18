@@ -7,6 +7,7 @@ import { ProfilAntwort } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
 import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { Benachrichtigungen } from '../../core/benachrichtigungen/benachrichtigungen';
+import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import { UngespeicherteEingaben } from '../../core/ungespeichert/ungespeicherte-eingaben';
 import { istEinstellungen, Nutzermenue } from './nutzermenue';
 
@@ -153,6 +154,22 @@ describe('Nutzermenue', () => {
     element.querySelector<HTMLButtonElement>('.abmelden')!.click();
     await vi.waitFor(() => expect(navigiert).toHaveBeenCalledWith('/login'));
     expect(abmelden).toHaveBeenCalledOnce();
+  });
+
+  it('zeigt „Abmelden“ aus der Übersetzung und wechselt die Sprache ohne Neuladen, der Fokus bleibt', async () => {
+    const { element, fixture, oeffnen } = await menue();
+    await oeffnen();
+    const knopf = element.querySelector<HTMLButtonElement>('.abmelden')!;
+    expect(knopf.textContent.trim()).toBe('Abmelden');
+
+    knopf.focus();
+    await TestBed.inject(SpracheZustand).wechseln('en');
+    await fixture.whenStable();
+    expect(knopf.textContent.trim()).toBe('Sign out');
+    expect(document.activeElement).toBe(knopf);
+
+    await TestBed.inject(SpracheZustand).wechseln('de');
+    localStorage.clear();
   });
 
   it('leert die Meldungen, solange die Sitzung besteht, und meldet danach die Abmeldung', async () => {

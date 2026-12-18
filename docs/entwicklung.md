@@ -109,6 +109,11 @@ Außer den Regeln von ESLint und angular-eslint (samt Template- und Barrierefrei
   gesetzt (`scripts/tokens-pruefen.mjs`, läuft vor `ng lint`). Ein unbekannter Name ist für den Browser kein Fehler,
   die Farbe fiele nach dem Umbenennen eines Tokens still weg. Ob die Farben zum Design System passen, prüft
   `npm run design:pruefen`.
+- Die Übersetzungen sind vollständig (`scripts/texte-pruefen.mjs`, läuft vor `ng lint`): je Sprache aus
+  `SPRACHEN` eine Datei, überall die Schlüssel von `de.json`, gültiges ICU mit denselben Platzhaltern, kein HTML und
+  keine Formate (`{n, number}`) im Text ([Übersetzung](architektur.md#übersetzung)).
+- Transloco und `intl-messageformat` nur in `core/sprache` (`no-restricted-syntax`): Texte nur über `TextPipe` und
+  `SpracheZustand.text()`, die nur bekannte Schlüssel annehmen.
 - Das Diagramm [Abhängigkeiten der Ordner](architektur.md#abhängigkeiten-der-ordner) passt zu den Importen
   (`scripts/diagramm-erzeugen.mjs`, gleicher Importgraph wie die Zyklenprüfung in `scripts/importgraph.mjs`). Nach
   einer neuen Abhängigkeit oder einem neuen Fachmodul `npm run doku:diagramm` ausführen und das Ergebnis einchecken.
@@ -184,15 +189,19 @@ mit den Begriffen aus dem
   (`HaushaltZustand`, `PreissteigerungZustand`), `-texte.ts` für Texte je Code, `-testdaten.ts` für gemeinsame Daten der Specs.
   Angular-Komponenten haben kein Suffix `.component` (Stil von Angular ab v20); Services `.service.ts`, Routen
   `.routes.ts`.
-- **Kommentare, Doku, Commits und Texte der Oberfläche** sind deutsch.
+- **Bezeichner, Kommentare, Doku und Commits** sind deutsch, auch die Schlüssel der Übersetzung. Die Oberfläche
+  gibt es auf Deutsch und Englisch ([Sprache der Oberfläche](#sprache-der-oberfläche)).
 - **Neue Fachbegriffe** kommen erst ins Glossar im Backend, dann in den Code.
 
 ### Sprache der Oberfläche
 
-Die Oberfläche gibt es nur auf Deutsch; eine Übersetzung ist nicht geplant, darum gibt es kein
-`@angular/localize` und keine Dateien je Sprache. Texte stehen direkt in Template und Komponente; Texte je Code
-(Enums der API, Fehlercodes) in `*-texte.ts` (`features/vertraege/vertrag-texte.ts`,
-`core/fehler/feldfehler-texte.ts`) als `Record` über den Typ, so meldet der Compiler einen neuen Code ohne Text.
+Die Oberfläche gibt es auf Deutsch und Englisch, umschaltbar zur Laufzeit
+([Übersetzung](architektur.md#übersetzung), ADR 0039). Deutsch ist die Quellsprache: Texte entstehen in
+`core/sprache/texte/de.json` und kommen über ihren Schlüssel in Template (`TextPipe`) oder Code
+(`SpracheZustand.text()`), nie als fester Text. Neue und geänderte Texte gehören sofort in beide Dateien; der Bestand
+zieht mit #320 und #321 um. Bis dahin stehen Texte je Code (Enums der API, Fehlercodes) noch in `*-texte.ts`
+(`features/vertraege/vertrag-texte.ts`, `core/fehler/feldfehler-texte.ts`) als `Record` über den Typ, so meldet der
+Compiler einen neuen Code ohne Text.
 
 Gleiches heißt überall gleich, damit nichts nach zwei Dingen aussieht:
 
@@ -203,9 +212,9 @@ Gleiches heißt überall gleich, damit nichts nach zwei Dingen aussieht:
   (Tab „Kosten“), kürzen ihn („Pro Monat“).
 - Die Version steht immer mit „v“ (`v0.2.2`) und auf jeder Seite nur einmal.
 
-`LOCALE_ID` ist `de-DE` (`app.config.ts`), `index.html` hat `lang="de"`. Zahlen, Geld und Datum formatiert
-`shared/format` mit `Intl` und dieser Locale ([Fachliches](#fachliches)); die Locale-Daten von Angular sind nicht
-eingebunden.
+`LOCALE_ID` ist noch fest `de-DE` (`app.config.ts`; das Format zur Laufzeit kommt mit #318), `<html lang>` folgt
+der Sprache. Zahlen, Geld und Datum formatiert `shared/format` mit `Intl` und dieser Locale
+([Fachliches](#fachliches)); die Locale-Daten von Angular sind nicht eingebunden.
 
 ## Fachmodul anlegen
 
