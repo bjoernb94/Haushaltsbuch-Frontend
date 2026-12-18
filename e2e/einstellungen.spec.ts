@@ -104,8 +104,18 @@ test.describe('Stand der Wechselkurse', () => {
 
   test('noch nicht abgerufen', async ({ page }) => {
     await backendSimulieren(page, { angemeldet: true, wechselkurse: { status: 'UNKNOWN' } });
+    const haushalt: string[] = [];
+    page.on('request', (r) => {
+      if (new URL(r.url()).pathname === '/api/haushalt') haushalt.push(r.method());
+    });
     await page.goto('/einstellungen');
     await expect(kurse(page)).toHaveText(/Noch nicht abgerufen/);
+    // Währung und Komponenten sind reine Links; den Haushalt liest nur die Shell (Komponenten), die Übersicht nicht.
+    await expect(abschnitt(page, 'Haushalt').getByRole('link')).toHaveText([
+      /^\s*Währung\s*$/,
+      /^\s*Komponenten\s*$/,
+    ]);
+    expect(haushalt).toEqual(['GET']);
   });
 
   test('ohne Antwort „Unbekannt“, der Rest der Seite bleibt', async ({ page }) => {

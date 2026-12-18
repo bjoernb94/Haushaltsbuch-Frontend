@@ -320,7 +320,7 @@ Die Einstellungen zeigen unter „Systemstatus“ auch den Stand der Wechselkurs
 (`/actuator/health/wechselkurse`, `core/systemstatus/wechselkurse.service.ts`), einmal beim Öffnen geladen; das
 Backend lädt die Kurse erst, wenn eine Umrechnung sie braucht. `UP`: „Kurse vom …“ (neuester Kurs), `DOWN` (503):
 „Abruf fehlgeschlagen“ mit dem letzten erfolgreichen Abruf in Ortszeit, `UNKNOWN`: „Noch nicht abgerufen“; ohne
-Antwort „Unbekannt“ wie die Währung. Die EZB sperrt nichts, sie gehört im Backend bewusst nicht zum Systemstatus.
+Antwort „Unbekannt“. Die EZB sperrt nichts, sie gehört im Backend bewusst nicht zum Systemstatus.
 
 ### Version und Umgebung
 

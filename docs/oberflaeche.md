@@ -259,8 +259,9 @@ Hinweis-Box „Info“ darauf hin, bis zur nächsten Änderung ([Konflikte](#kon
 
 ### Währung
 
-Die Einstellungen zeigen im Abschnitt „Haushalt“ rechts neben „Währung“ die aktuelle Währung aus `GET /api/haushalt`
-(„EUR – Euro“), beim Laden nichts, ohne Antwort „Unbekannt“; der Link bleibt, denn die Unterseite lädt selbst.
+Die Einstellungen zeigen „Währung“ im Abschnitt „Haushalt“ wie „Profil“ und „Komponenten“ als reinen Link ohne Wert
+und laden dafür den Haushalt nicht: Lange Namen brächen die Zeile, die Unterseite zeigt die Währung ohnehin, und die
+Startseite nennt sie über die Beträge.
 
 Die Seite Währung lädt den Haushalt beim Öffnen samt `version`; ohne ihn lässt sich nichts speichern, darum stehen
 beim Laden und bei einem Ladefehler („Erneut versuchen“) Hinweise statt des Formulars. Gespeichert wird erst mit
