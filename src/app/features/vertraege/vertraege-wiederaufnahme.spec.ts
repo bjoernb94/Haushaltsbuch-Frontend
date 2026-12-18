@@ -39,9 +39,9 @@ function vertrag(
     bezeichnung: null,
     kategorie: { id: 'k', schluessel: 'STREAMING_ABOS', name: null },
     vertragsnummer: null,
-    betrag: 13.99,
+    betrag: '13.99',
     betragErrechnet: false,
-    preise: [{ gueltigAb: beginn, betrag: 13.99, art: 'AKTUELL', automatisch: false }],
+    preise: [{ gueltigAb: beginn, betrag: '13.99', art: 'AKTUELL', automatisch: false }],
     anteilProzent: null,
     einmalkosten: [],
     preissteigerung: null,
@@ -62,12 +62,12 @@ function vertrag(
     berechnet: {
       status: 'AKTIV',
       aktuellerBeginn: beginn,
-      kostenProMonat: 13.99,
-      kostenImJahr: 167.88,
+      kostenProMonat: '13.99',
+      kostenImJahr: '167.88',
       kostenImJahrMitPrognose: false,
       jahr: 2026,
       eigenerAnteil: null,
-      einmalkosten: 0,
+      einmalkosten: '0',
       naechstePreisaenderung: null,
       preisverlauf: [],
       prognose: [],
@@ -128,17 +128,17 @@ const MUSIK = vertrag({
   id: 'musik',
   anbieter: 'Musikdienst',
   beginn: '2023-04-01',
-  betrag: 10.99,
+  betrag: '10.99',
   preise: [
-    { gueltigAb: '2023-04-01', betrag: 9.99, art: 'FRUEHER', automatisch: false },
-    { gueltigAb: '2025-02-01', betrag: 10.99, art: 'AKTUELL', automatisch: false },
+    { gueltigAb: '2023-04-01', betrag: '9.99', art: 'FRUEHER', automatisch: false },
+    { gueltigAb: '2025-02-01', betrag: '10.99', art: 'AKTUELL', automatisch: false },
   ],
   unterbrechungen: [{ id: 'u1', von: '2025-06-01', bis: '2025-08-31', art: 'KUENDIGUNG' }],
   berechnet: {
     aktuellerBeginn: '2025-09-01',
     preisverlauf: [
-      { ab: '2023-04-01', betrag: 9.99, art: 'GEZAHLT' },
-      { ab: '2025-02-01', betrag: 10.99, art: 'GEZAHLT' },
+      { ab: '2023-04-01', betrag: '9.99', art: 'GEZAHLT' },
+      { ab: '2025-02-01', betrag: '10.99', art: 'GEZAHLT' },
     ],
   },
 });
@@ -157,10 +157,10 @@ const UNTERBROCHEN = vertrag({
 
 const UEBERSICHT: VertragsuebersichtAntwort = {
   laufendeVertraege: 1,
-  kostenProMonat: { wert: 10.99, waehrung: 'EUR' },
-  kostenImJahr: { wert: 100, waehrung: 'EUR' },
+  kostenProMonat: { wert: '10.99', waehrung: 'EUR' },
+  kostenImJahr: { wert: '100', waehrung: 'EUR' },
   kostenImJahrMitPrognose: false,
-  einmalkostenImJahr: { wert: 0, waehrung: 'EUR' },
+  einmalkostenImJahr: { wert: '0', waehrung: 'EUR' },
   umgerechnet: false,
   unvollstaendig: false,
   kursVom: null,
@@ -484,7 +484,7 @@ describe('Vertrag wieder aufnehmen', () => {
         laufzeitende: '2027-11-30',
         verlaengerung: 'ZAHLUNGSINTERVALL',
         kuendigungsfristMonate: 1,
-        betrag: 15.99,
+        betrag: '15.99',
       });
       expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(false);
       expect(url()).toBe('/vertraege/stream');

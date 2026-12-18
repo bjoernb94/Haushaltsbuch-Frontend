@@ -97,7 +97,7 @@ test.describe('Vertrag wieder aufnehmen', () => {
       datum: '2027-03-01',
       verlaengerung: 'ZAHLUNGSINTERVALL',
       kuendigungsfristMonate: 1,
-      betrag: 11.9,
+      betrag: '11.9',
     });
 
     // In der Zukunft: bis dahin unterbrochen.
@@ -199,7 +199,7 @@ test.describe('Vertrag wieder aufnehmen', () => {
     await betrag.fill('13.000');
     const anfrage = page.waitForRequest((r) => r.url().endsWith('/wiederaufnahme'));
     await box.getByRole('button', { name: 'Wieder aufnehmen' }).click();
-    expect((await anfrage).postDataJSON()).toMatchObject({ betrag: 13000 });
+    expect((await anfrage).postDataJSON()).toMatchObject({ betrag: '13000' });
     await expect(box).toBeHidden();
   });
 

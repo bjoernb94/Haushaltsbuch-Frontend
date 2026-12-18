@@ -1,4 +1,5 @@
 import { Feldfehler, VertragAntwort } from '../../../core/api/api';
+import { Dezimal } from '../../../core/dezimal/dezimal';
 import { anfragePruefen, nachkommastellenPruefen } from '../../../core/pruefung/pruefung';
 import { lesefehlerPruefen } from '../../../shared/formular/zahl-fehler';
 import { anfrageAus } from './vertrag-anfrage';
@@ -55,10 +56,10 @@ export function vertragPruefen(
  * Die Regel {@code Nachkommastellen} gilt für das ganze Objekt; das Formular prüft sie mit der gewählten Währung
  * immer, auch nach einem Wechsel beim Bearbeiten (dann rundete das Backend still).
  */
-function betraege(a: VertragSpeichern): [string, number | null][] {
+function betraege(a: VertragSpeichern): [string, Dezimal | null][] {
   return [
-    ...a.preise.map((preis, i): [string, number | null] => [`preise[${i}].betrag`, preis.betrag]),
-    ...a.einmalkosten.map((zeile, i): [string, number | null] => [
+    ...a.preise.map((preis, i): [string, Dezimal | null] => [`preise[${i}].betrag`, preis.betrag]),
+    ...a.einmalkosten.map((zeile, i): [string, Dezimal | null] => [
       `einmalkosten[${i}].betrag`,
       zeile.betrag,
     ]),

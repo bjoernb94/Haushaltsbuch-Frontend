@@ -499,11 +499,11 @@ describe('Bearbeiten', () => {
     bezeichnung: null,
     kategorie: { id: 'k1', schluessel: 'VERSICHERUNG', name: null },
     vertragsnummer: null,
-    betrag: 586.8,
+    betrag: '586.8',
     preise: [
       {
         gueltigAb: '2026-01-31',
-        betrag: 586.8,
+        betrag: '586.8',
         art: 'AKTUELL',
         automatisch: false,
       },
@@ -527,12 +527,12 @@ describe('Bearbeiten', () => {
       aktuellerBeginn: '2026-01-31',
       wiederaufnahme: null,
       status: 'AKTIV',
-      kostenProMonat: 586.8,
-      kostenImJahr: 7041.6,
+      kostenProMonat: '586.8',
+      kostenImJahr: '7041.6',
       kostenImJahrMitPrognose: false,
       jahr: 2026,
       eigenerAnteil: null,
-      einmalkosten: 0,
+      einmalkosten: '0',
       naechstePreisaenderung: null,
       preisverlauf: [],
       prognose: [],
@@ -561,7 +561,7 @@ describe('Bearbeiten', () => {
     });
 
     it('ohne Preise steht der Betrag des Vertrags unter „Betrag“', () => {
-      expect(werteAus({ ...VERTRAG, betrag: 12.5, preise: [] }).betrag).toBe(12.5);
+      expect(werteAus({ ...VERTRAG, betrag: '12.5', preise: [] }).betrag).toBe('12.5');
     });
 
     it('eine Regel ohne Wert zur Art lässt den Wert leer', () => {
@@ -577,18 +577,18 @@ describe('Bearbeiten', () => {
         werteAus({ ...VERTRAG, preissteigerung: { ...regel, art: 'BETRAG' } }).steigerungswert,
       ).toBeNull();
       expect(
-        werteAus({ ...VERTRAG, preissteigerung: { ...regel, prozent: 2.5 } }).steigerungswert,
-      ).toBe(2.5);
+        werteAus({ ...VERTRAG, preissteigerung: { ...regel, prozent: '2.5' } }).steigerungswert,
+      ).toBe('2.5');
     });
 
     it('der erste Preis steht unter „Betrag“, auch wenn ein späterer aktuell ist', () => {
       const werte = werteAus({
         ...VERTRAG,
-        betrag: 20,
+        betrag: '20',
         preise: [
-          { gueltigAb: '2026-01-31', betrag: 10, art: 'FRUEHER', automatisch: false },
-          { gueltigAb: '2026-01-01', betrag: 20, art: 'AKTUELL', automatisch: false },
-          { gueltigAb: '2027-01-01', betrag: 25.5, art: 'ANGEKUENDIGT', automatisch: false },
+          { gueltigAb: '2026-01-31', betrag: '10', art: 'FRUEHER', automatisch: false },
+          { gueltigAb: '2026-01-01', betrag: '20', art: 'AKTUELL', automatisch: false },
+          { gueltigAb: '2027-01-01', betrag: '25.5', art: 'ANGEKUENDIGT', automatisch: false },
         ],
       });
       expect(werte).toMatchObject({
@@ -604,10 +604,10 @@ describe('Bearbeiten', () => {
       const werte = werteAus({
         ...VERTRAG,
         einmalkosten: [
-          { bezeichnung: 'Router', betrag: 99, faelligAm: '2026-01-15' },
+          { bezeichnung: 'Router', betrag: '99', faelligAm: '2026-01-15' },
           {
             bezeichnung: 'Anschluss',
-            betrag: 49.9,
+            betrag: '49.9',
             faelligAm: '2026-02-01',
           },
         ],
@@ -626,7 +626,7 @@ describe('Bearbeiten', () => {
       });
       const regel = {
         art: 'PROZENT' as const,
-        prozent: 2.75,
+        prozent: '2.75',
         betrag: null,
         rhythmus: 'ZWEIJAEHRLICH' as const,
         naechsteAm: '2025-01-01',
@@ -641,7 +641,7 @@ describe('Bearbeiten', () => {
       ).toMatchObject({
         steigt: true,
         steigerungsart: 'PROZENT',
-        steigerungswert: 2.75,
+        steigerungswert: '2.75',
         rhythmus: 'ZWEIJAEHRLICH',
         naechsteErhoehungAm: '2025-01-01',
         preisgarantieBis: '2026-12-31',
@@ -651,14 +651,14 @@ describe('Bearbeiten', () => {
         ...regel,
         art: 'BETRAG' as const,
         prozent: null,
-        betrag: 1,
+        betrag: '1',
       };
-      expect(werteAus({ ...VERTRAG, preissteigerung: betrag }).steigerungswert).toBe(1);
+      expect(werteAus({ ...VERTRAG, preissteigerung: betrag }).steigerungswert).toBe('1');
     });
 
     it('belegt den Anteil als Zahl vor, ohne Anteil leer', () => {
-      expect(werteAus({ ...VERTRAG, anteilProzent: 50 }).anteilProzent).toBe(50);
-      expect(werteAus({ ...VERTRAG, anteilProzent: 33.3 }).anteilProzent).toBe(33.3);
+      expect(werteAus({ ...VERTRAG, anteilProzent: '50' }).anteilProzent).toBe('50');
+      expect(werteAus({ ...VERTRAG, anteilProzent: '33.3' }).anteilProzent).toBe('33.3');
       expect(werteAus(VERTRAG).anteilProzent).toBeNull();
     });
 
@@ -706,8 +706,8 @@ describe('Bearbeiten', () => {
     });
 
     it.each([
-      ['33,3', 33.3],
-      ['100', 100],
+      ['33,3', '33.3'],
+      ['100', '100'],
       ['33,33', null],
       ['0', null],
       ['150', null],
@@ -730,11 +730,11 @@ describe('Bearbeiten', () => {
         ],
       });
       expect(anfrage.preise).toEqual([
-        { gueltigAb: '2027-01-01', betrag: 19.99 },
-        { gueltigAb: '2027-06-01', betrag: 25 },
-        { gueltigAb: null, betrag: 30 },
+        { gueltigAb: '2027-01-01', betrag: '19.99' },
+        { gueltigAb: '2027-06-01', betrag: '25' },
+        { gueltigAb: null, betrag: '30' },
         // Vor dem Beginn: eine Regel über mehrere Felder, die meldet die Vorschau.
-        { gueltigAb: '2026-12-31', betrag: 15 },
+        { gueltigAb: '2026-12-31', betrag: '15' },
       ]);
       expect(preise).toEqual([0, 1, 2, 5]);
     });
@@ -760,7 +760,7 @@ describe('Bearbeiten', () => {
         { bezeichnung: 'Router', betrag: null, faelligAm: null },
         {
           bezeichnung: 'Anschluss',
-          betrag: 49,
+          betrag: '49',
           faelligAm: '2026-03-01',
         },
       ]);
@@ -787,8 +787,8 @@ describe('Bearbeiten', () => {
       const regel = { ...PFLICHT, steigt: true, naechsteErhoehungAm: '2027-01-01' };
       const prozent = (wert: string) =>
         vorschauAus({ ...regel, steigerungswert: deProzent(wert) }).preissteigerung?.prozent;
-      expect(prozent('2,75')).toBe(2.75);
-      expect(prozent('100')).toBe(100);
+      expect(prozent('2,75')).toBe('2.75');
+      expect(prozent('100')).toBe('100');
       expect(prozent('2,755')).toBeNull();
       expect(prozent('101')).toBeNull();
       expect(prozent('0')).toBeNull();
@@ -796,7 +796,7 @@ describe('Bearbeiten', () => {
       const betrag = (wert: string) =>
         vorschauAus({ ...regel, steigerungsart: 'BETRAG', steigerungswert: deBetrag(wert) })
           .preissteigerung?.betrag;
-      expect(betrag('1,00')).toEqual(1);
+      expect(betrag('1,00')).toEqual('1');
       expect(betrag('0')).toBeNull();
       expect(vorschauAus(PFLICHT).preissteigerung).toBeNull();
     });
@@ -813,7 +813,7 @@ describe('Bearbeiten', () => {
       };
       const auswahl = vorschauAuswahl(isk);
       expect(auswahl.anfrage.waehrung).toBe('ISK');
-      expect(auswahl.anfrage.preise).toEqual([{ gueltigAb: '2027-01-01', betrag: 12500 }]);
+      expect(auswahl.anfrage.preise).toEqual([{ gueltigAb: '2027-01-01', betrag: '12500' }]);
       expect(auswahl.anfrage.einmalkosten).toEqual([]);
       // Fehlt der erste Preis, fehlen alle.
       expect(vorschauAus({ ...isk, betrag: deBetrag('12.500,5') }).preise).toEqual([]);
@@ -829,7 +829,7 @@ describe('Bearbeiten', () => {
         kategorieId: 'k1',
         vertragsnummer: null,
         waehrung: 'USD',
-        preise: [{ gueltigAb: '2026-01-31', betrag: 586.8 }],
+        preise: [{ gueltigAb: '2026-01-31', betrag: '586.8' }],
         zahlweise: 'MONATLICH',
         beginn: '2026-01-31',
         zahlungsweg: null,
@@ -850,17 +850,17 @@ describe('Bearbeiten', () => {
     it('schickt Anteil, Einmalkosten, Regel, Garantie und Erinnerung ohne Änderung zurück', () => {
       const gespeichert: VertragAntwort = {
         ...VERTRAG,
-        anteilProzent: 50,
+        anteilProzent: '50',
         einmalkosten: [
           {
             bezeichnung: 'Anschluss',
             faelligAm: '2026-02-01',
-            betrag: 49,
+            betrag: '49',
           },
         ],
         preissteigerung: {
           art: 'PROZENT',
-          prozent: 2.5,
+          prozent: '2.5',
           betrag: null,
           rhythmus: 'JAEHRLICH',
           naechsteAm: '2027-01-01',
@@ -869,7 +869,7 @@ describe('Bearbeiten', () => {
         erinnerungSonderkuendigung: false,
       };
       expect(anfrageAus(werteAus(gespeichert), gespeichert)).toMatchObject({
-        anteilProzent: 50,
+        anteilProzent: '50',
         einmalkosten: gespeichert.einmalkosten,
         preissteigerung: gespeichert.preissteigerung,
         preisgarantieBis: '2026-12-31',
@@ -879,7 +879,7 @@ describe('Bearbeiten', () => {
 
     it('übernimmt die Währung des Vertrags, nicht EUR', () => {
       const werte = { ...werteAus(VERTRAG), betrag: deBetrag('10,00') };
-      expect(anfrageAus(werte, VERTRAG).preise[0].betrag).toEqual(10);
+      expect(anfrageAus(werte, VERTRAG).preise[0].betrag).toEqual('10');
     });
   });
 });

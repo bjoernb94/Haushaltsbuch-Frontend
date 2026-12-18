@@ -16,7 +16,7 @@ const text = (wert: string) => wert.replaceAll(/[\u00a0\u202f]/g, ' ');
 @Component({
   imports: [BetragPipe, DatumPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<span>{{ { wert: 1234.5, waehrung: 'EUR' } | betrag }}</span
+  template: `<span>{{ { wert: '1234.5', waehrung: 'EUR' } | betrag }}</span
     ><time>{{ '2026-12-17' | datum }}</time>`,
 })
 class Gastgeber {}
@@ -26,20 +26,20 @@ describe('Formatierung', () => {
 
   describe('Beträge', () => {
     it('folgen dem Format: Trennzeichen und Stellung des Zeichens', () => {
-      expect(text(geldText(1234.5, 'EUR', 'de-DE'))).toBe('1.234,50 €');
-      expect(text(geldText(1234.5, 'EUR', 'en-GB'))).toBe('€1,234.50');
-      expect(text(geldText(1234.5, 'EUR', 'en-US'))).toBe('€1,234.50');
+      expect(text(geldText('1234.5', 'EUR', 'de-DE'))).toBe('1.234,50 €');
+      expect(text(geldText('1234.5', 'EUR', 'en-GB'))).toBe('€1,234.50');
+      expect(text(geldText('1234.5', 'EUR', 'en-US'))).toBe('€1,234.50');
     });
 
     it('nehmen die Währung des Betrags statt EUR anzunehmen', () => {
-      expect(text(geldText(12, 'USD', 'de-DE'))).toBe('12,00 $');
-      expect(text(geldText(12, 'CHF', 'de-DE'))).toBe('12,00 CHF');
-      expect(text(geldText(12, 'USD', 'en-US'))).toBe('$12.00');
+      expect(text(geldText('12', 'USD', 'de-DE'))).toBe('12,00 $');
+      expect(text(geldText('12', 'CHF', 'de-DE'))).toBe('12,00 CHF');
+      expect(text(geldText('12', 'USD', 'en-US'))).toBe('$12.00');
     });
 
     it('nutzen die Nachkommastellen der Währung', () => {
-      expect(text(geldText(12500, 'ISK', 'de-DE'))).toBe('12.500 ISK');
-      expect(text(geldText(12500, 'ISK', 'en-GB'))).toBe('ISK 12,500');
+      expect(text(geldText('12500', 'ISK', 'de-DE'))).toBe('12.500 ISK');
+      expect(text(geldText('12500', 'ISK', 'en-GB'))).toBe('ISK 12,500');
     });
 
     it('nennen das Zeichen der Währung im Format', () => {
@@ -47,14 +47,14 @@ describe('Formatierung', () => {
       expect(waehrungZeichen('USD', 'en-US')).toBe('$');
     });
 
-    it('BetragPipe nimmt das aktuelle Format, auch eine Zahl mit Währung als Argument', () => {
+    it('BetragPipe nimmt das aktuelle Format, auch einen Dezimalwert mit Währung als Argument', () => {
       const pipe = TestBed.runInInjectionContext(() => new BetragPipe());
-      const betrag = (wert: number, waehrung: Waehrung) => text(pipe.transform({ wert, waehrung }));
-      expect(betrag(586.8, 'EUR')).toBe('586,80 €');
-      expect(text(pipe.transform(9.5, 'USD'))).toBe('9,50 $');
+      const betrag = (wert: string, waehrung: Waehrung) => text(pipe.transform({ wert, waehrung }));
+      expect(betrag('586.80', 'EUR')).toBe('586,80 €');
+      expect(text(pipe.transform('9.50', 'USD'))).toBe('9,50 $');
 
       TestBed.inject(FormatZustand).uebernehmen('en-US');
-      expect(betrag(586.8, 'EUR')).toBe('€586.80');
+      expect(betrag('586.80', 'EUR')).toBe('€586.80');
     });
   });
 

@@ -95,7 +95,9 @@ Each rule is described, with its reason, in the linked file.
   backend; form checks are for usability only.
 - **Money** (ADR 0030/0033, `entwicklung.md#geld`): never assume EUR; sums are converted by the backend, the SPA
   only shows the hints. Format money and dates via `shared/format` with `FormatZustand` (names follow the language, digits the format), never
-  `LOCALE_ID` (lint) or Angular's `CurrencyPipe`/`DatePipe`.
+  `LOCALE_ID` (lint) or Angular's `CurrencyPipe`/`DatePipe`. Decimal values (amounts, percent) stay decimal strings
+  (`Dezimal`), never `number`; compare and count digits only via `core/dezimal`, the only place allowed to import
+  `big.js` (lint). `<` on two strings compiles but compares text.
 - **Errors** (ADR 0007, `oberflaeche.md`): texts by `code`, never show `detail`; unhandled cases go through
   `core/fehler` (`fehlerMelden()` toast after actions, `fehlerGrund()` in load-error boxes). Feedback after actions
   is a toast via `Benachrichtigungen.melden()`, never a box in the page (an artboard showing a box is wrong).

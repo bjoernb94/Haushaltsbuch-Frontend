@@ -60,7 +60,7 @@ export class VertragTabKosten extends VertragTab {
   /** Hinweis am Anteil mit einem Beispiel im Format („33,3“ / „33.3“). */
   protected readonly anteilHinweis = computed(() =>
     this.sprache.text('vertrag.anteilHinweis', {
-      beispiel: zahlEingabeText(33.3, this.format(), 'prozent'),
+      beispiel: zahlEingabeText('33.3', this.format(), 'prozent'),
     }),
   );
 
@@ -72,7 +72,12 @@ export class VertragTabKosten extends VertragTab {
     const vorschau = this.vorschau();
     const w = this.werte();
     const anteil = w.anteilProzent;
-    if (!vorschau?.eigenerAnteil || !vorschau.betrag || typeof anteil !== 'number' || !w.waehrung) {
+    if (
+      !vorschau?.eigenerAnteil ||
+      vorschau.betrag == null ||
+      typeof anteil !== 'string' ||
+      !w.waehrung
+    ) {
       return null;
     }
     const zahlweise = w.zahlweise ? ` ${ZAHLWEISE_TEXT[w.zahlweise]}` : '';

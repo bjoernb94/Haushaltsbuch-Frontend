@@ -316,7 +316,7 @@ export interface components {
         };
         Betrag: {
             waehrung: components["schemas"]["Waehrung"];
-            wert: number;
+            wert: string;
         };
         /** @enum {string} */
         Erhoehungsrhythmus: "VIERTELJAEHRLICH" | "HALBJAEHRLICH" | "JAEHRLICH" | "ZWEIJAEHRLICH" | "DREIJAEHRLICH";
@@ -395,7 +395,7 @@ export interface components {
             /** Format: date */
             ab: string;
             art: components["schemas"]["Preisaenderungsart"];
-            betrag: number;
+            betrag: string;
         };
         /** @enum {string} */
         Preisaenderungsart: "ANGEKUENDIGT" | "PROGNOSE";
@@ -403,7 +403,7 @@ export interface components {
             /** Format: date */
             ab: string;
             art: components["schemas"]["Preispunktart"];
-            betrag: number;
+            betrag: string;
         };
         /** @enum {string} */
         Preispunktart: "GEZAHLT" | "ERRECHNET" | "ANGEKUENDIGT" | "PROGNOSE";
@@ -433,7 +433,7 @@ export interface components {
         Prognosepreis: {
             /** Format: date */
             ab: string;
-            betrag: number;
+            betrag: string;
         };
         RegistrierungAnfrage: {
             /** Format: email */
@@ -454,7 +454,7 @@ export interface components {
         Verlaengerung: "ZAHLUNGSINTERVALL" | "MONATLICH" | "ZWOELF_MONATE" | "KEINE";
         VertragAenderung: {
             anbieter: string;
-            anteilProzent?: number | null;
+            anteilProzent?: string | null;
             /** Format: date */
             beginn: string;
             bezeichnung?: string | null;
@@ -485,7 +485,7 @@ export interface components {
         };
         VertragAnfrage: {
             anbieter: string;
-            anteilProzent?: number | null;
+            anteilProzent?: string | null;
             /** Format: date */
             beginn: string;
             bezeichnung?: string | null;
@@ -513,11 +513,11 @@ export interface components {
         };
         VertragAntwort: {
             anbieter: string;
-            anteilProzent: number | null;
+            anteilProzent: string | null;
             /** Format: date */
             beginn: string;
             berechnet: components["schemas"]["VertragBerechnet"];
-            betrag: number;
+            betrag: string;
             betragErrechnet: boolean;
             bezeichnung: string | null;
             einmalkosten: components["schemas"]["VertragEinmalkostenAntwort"][];
@@ -552,12 +552,12 @@ export interface components {
             /** Format: date */
             aktuellerBeginn: string;
             eigenerAnteil: components["schemas"]["VertragEigenerAnteil"] | null;
-            einmalkosten: number;
+            einmalkosten: string;
             /** Format: int32 */
             jahr: number;
-            kostenImJahr: number;
+            kostenImJahr: string;
             kostenImJahrMitPrognose: boolean;
-            kostenProMonat: number;
+            kostenProMonat: string;
             kuendigung: components["schemas"]["Kuendigung"];
             naechstePreisaenderung: components["schemas"]["Preisaenderung"] | null;
             preisverlauf: components["schemas"]["Preispunkt"][];
@@ -568,18 +568,18 @@ export interface components {
             wiederaufnahme: components["schemas"]["Wiederaufnahmetermin"] | null;
         };
         VertragEigenerAnteil: {
-            betrag: number;
-            kostenImJahr: number;
-            kostenProMonat: number;
+            betrag: string;
+            kostenImJahr: string;
+            kostenProMonat: string;
         };
         VertragEinmalkostenAnfrage: {
-            betrag: number;
+            betrag: string;
             bezeichnung: string;
             /** Format: date */
             faelligAm: string;
         };
         VertragEinmalkostenAntwort: {
-            betrag: number;
+            betrag: string;
             bezeichnung: string;
             /** Format: date */
             faelligAm: string;
@@ -594,31 +594,31 @@ export interface components {
         VertragKategorieSchluessel: "STREAMING_ABOS" | "SOFTWARE_APPS" | "VERSICHERUNG" | "MOBILFUNK_INTERNET" | "MITGLIEDSCHAFTEN" | "GEBUEHREN_BEITRAEGE" | "SONSTIGES";
         VertragPreisAnfrage: {
             automatisch?: boolean | null;
-            betrag: number;
+            betrag: string;
             /** Format: date */
             gueltigAb: string;
         };
         VertragPreisAntwort: {
             art: components["schemas"]["Preiszeilenart"];
             automatisch: boolean;
-            betrag: number;
+            betrag: string;
             /** Format: date */
             gueltigAb: string;
         };
         VertragPreissteigerungAnfrage: {
             art: components["schemas"]["Steigerungsart"];
-            betrag?: number | null;
+            betrag?: string | null;
             /** Format: date */
             naechsteAm: string;
-            prozent?: number | null;
+            prozent?: string | null;
             rhythmus: components["schemas"]["Erhoehungsrhythmus"];
         };
         VertragPreissteigerungAntwort: {
             art: components["schemas"]["Steigerungsart"];
-            betrag: number | null;
+            betrag: string | null;
             /** Format: date */
             naechsteAm: string;
-            prozent: number | null;
+            prozent: string | null;
             rhythmus: components["schemas"]["Erhoehungsrhythmus"];
         };
         VertragUnterbrechungAntwort: {
@@ -631,7 +631,7 @@ export interface components {
             von: string;
         };
         VertragVorschauAnfrage: {
-            anteilProzent?: number | null;
+            anteilProzent?: string | null;
             /** Format: date */
             beginn?: string | null;
             einmalkosten?: components["schemas"]["VertragVorschauEinmalkosten"][] | null;
@@ -654,10 +654,10 @@ export interface components {
             zahlweise?: components["schemas"]["Zahlweise"] | null;
         };
         VertragVorschauAntwort: {
-            betrag: number | null;
+            betrag: string | null;
             eigenerAnteil: components["schemas"]["VertragVorschauEigenerAnteil"] | null;
-            einmalkosten: number | null;
-            kostenProMonat: number | null;
+            einmalkosten: string | null;
+            kostenProMonat: string | null;
             kuendigung: components["schemas"]["Kuendigung"];
             naechstePreisaenderung: components["schemas"]["Preisaenderung"] | null;
             preise: components["schemas"]["VertragVorschauPreisAntwort"][];
@@ -666,35 +666,35 @@ export interface components {
             vorschlagNaechsteAm: string | null;
         };
         VertragVorschauEigenerAnteil: {
-            betrag: number;
-            kostenProMonat: number | null;
+            betrag: string;
+            kostenProMonat: string | null;
         };
         VertragVorschauEinmalkosten: {
-            betrag?: number | null;
+            betrag?: string | null;
             bezeichnung?: string | null;
             /** Format: date */
             faelligAm?: string | null;
         };
         VertragVorschauPreis: {
             automatisch?: boolean | null;
-            betrag?: number | null;
+            betrag?: string | null;
             /** Format: date */
             gueltigAb?: string | null;
         };
         VertragVorschauPreisAntwort: {
             art: components["schemas"]["Preiszeilenart"];
             automatisch: boolean;
-            betrag: number;
+            betrag: string;
             /** Format: date */
             gueltigAb: string;
             neu: boolean;
         };
         VertragVorschauPreissteigerung: {
             art?: components["schemas"]["Steigerungsart"] | null;
-            betrag?: number | null;
+            betrag?: string | null;
             /** Format: date */
             naechsteAm?: string | null;
-            prozent?: number | null;
+            prozent?: string | null;
             rhythmus?: components["schemas"]["Erhoehungsrhythmus"] | null;
         };
         VertragVorschauUnterbrechung: {
@@ -705,7 +705,7 @@ export interface components {
             von?: string | null;
         };
         VertragWiederaufnahme: {
-            betrag?: number | null;
+            betrag?: string | null;
             /** Format: date */
             datum: string;
             /** Format: int32 */

@@ -28,7 +28,7 @@ const MIT_DOLLAR = BEISPIEL_VERTRAEGE.map((v) =>
     ? {
         ...v,
         beginn: '2026-01-01',
-        berechnet: { ...v.berechnet, status: 'AKTIV' as const, kostenImJahr: 119.88 },
+        berechnet: { ...v.berechnet, status: 'AKTIV' as const, kostenImJahr: '119.88' },
       }
     : v,
 );

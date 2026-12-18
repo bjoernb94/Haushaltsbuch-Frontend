@@ -21,7 +21,7 @@ const LEER = {
 const VERTRAG = {
   version: 3,
   kuendbar: true,
-  betrag: 9.99,
+  betrag: '9.99',
   waehrung: 'EUR',
 } as VertragAntwort;
 
@@ -102,7 +102,7 @@ describe('Prüfung „Wieder aufnehmen“', () => {
     expect(text(fehler('betrag', 'Unlesbar'))).toBe(
       'Bitte gib einen gültigen Betrag ein, z. B. 1.234,50.',
     );
-    expect(text(fehler('betrag', 'Mehrdeutig', { gemeint: 1500 }))).toBe(
+    expect(text(fehler('betrag', 'Mehrdeutig', { gemeint: '1500' }))).toBe(
       'Nicht eindeutig. Meinst du 1.500,00?',
     );
     expect(text(fehler('betrag', 'Nachkommastellen', { stellen: 0 }))).toBe(

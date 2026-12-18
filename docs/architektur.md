@@ -111,6 +111,7 @@ src/app/
     haushalt/    HaushaltService (HTTP) und HaushaltZustand (gebuchte Komponenten)
     instanz/     Angaben des Betreibers aus instanz.json
     komponenten/ Komponenten mit Titel, Icon und verfuegbar
+    dezimal/     Dezimalwerte der API als String: vergleichen, Stellen zählen (big.js nur hier)
     pruefung/    Feldregeln aus der OpenAPI anwenden (anfragePruefen)
     sitzung/     Restzeit, Verlängern, Ablauf, Abstimmung der Tabs
     systemstatus/  Erreichbarkeit der Dienste, Wechselkurse der EZB
@@ -206,7 +207,9 @@ Feldfehler im selben Format wie `felder` einer Antwort `VALIDIERUNG`, mit Index 
 Texte mit `x-bereinigt` bereinigt sie vorher wie das Backend (Leerraum am Rand wie `strip()` in Java, geschützte
 Leerzeichen bleiben, leer wird `null`); alle anderen Felder prüft sie, wie sie sind, auch das Passwort
 (`x-unbereinigt`). Felder eines fehlenden Objekts prüft sie nicht, wie `@Valid`. Kommt im Backend ein neuer `code`
-dazu, kompiliert die SPA erst, wenn `core/pruefung` ihn kennt.
+dazu, kompiliert die SPA erst, wenn `core/pruefung` ihn kennt. Regeln zu Zahlen (`DecimalMin`, `Digits`, `Positive` …)
+prüfen den Dezimal-String genau über `core/dezimal`; einen String, der keiner ist, meldet nur `Dezimalzahl`, ein Datum
+in anderer Schreibweise nur `Datum`, wie im Backend ([Geld](entwicklung.md#geld)).
 
 Nicht geprüft werden Enums (ein unbekannter Wert ist im Backend `ANFRAGE_UNGUELTIG`, kein Feldfehler; die Formulare
 bieten nur gültige Werte an) und Regeln über mehrere Felder; die meldet nur das Backend.
@@ -446,7 +449,7 @@ Zahlen und Beträgen; es wechselt zur Laufzeit wie die Sprache. `LOCALE_ID` kann
 - **Neu zeichnen:** Wer formatiert, liest `aktuell()` in einem `computed()`, im Template oder in einer nicht reinen
   Pipe (`BetragPipe`, `DatumPipe`); Funktionen außerhalb einer Komponente bekommen das Format als Argument. So ändert
   ein Wechsel alle Beträge und Daten der offenen Seite ohne Neuladen. Zahlenfelder lesen und zeigen nach dem
-  Format und halten die gelesene Zahl, nicht den Text ([Zahlenfelder](oberflaeche.md#zahlenfelder)); Fehlertexte aus
+  Format und halten den gelesenen Dezimal-String, nicht den Text ([Zahlenfelder](oberflaeche.md#zahlenfelder)); Fehlertexte aus
   `core/fehler` schreiben Grenzen im Format.
 
 ## Anwendungsstart

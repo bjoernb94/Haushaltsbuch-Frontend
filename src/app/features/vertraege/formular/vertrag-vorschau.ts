@@ -1,15 +1,21 @@
 import { Feldfehler, VertragAntwort, VertragVorschauAnfrage } from '../../../core/api/api';
-import { nachkommastellen, nachkommastellenPruefen } from '../../../core/pruefung/pruefung';
+import { Dezimal, dezimalVergleichen, nachkommastellen } from '../../../core/dezimal/dezimal';
+import { nachkommastellenPruefen } from '../../../core/pruefung/pruefung';
 import { PreisEingabe, PreissteigerungEingabe } from '../vertrag.service';
 import { verbleibendeUnterbrechungen } from './unterbrechungen';
 import { anfrageAus } from './vertrag-anfrage';
 import { VertragWerte } from './vertrag-werte';
 
 // Wie das Backend (1 bis 100, höchstens eine Nachkommastelle); nur damit die Vorschau nicht scheitert.
-function anteilFuerVorschau(anteil: number | null): number | null {
-  return anteil !== null && anteil >= 1 && anteil <= 100 && nachkommastellen(anteil) <= 1
+function anteilFuerVorschau(anteil: Dezimal | null): Dezimal | null {
+  return anteil !== null && zwischen(anteil, '1', '100') && nachkommastellen(anteil) <= 1
     ? anteil
     : null;
+}
+
+/** Ob {@code wert} von {@code min} bis {@code max} reicht, beide eingeschlossen. */
+function zwischen(wert: Dezimal, min: Dezimal, max: Dezimal): boolean {
+  return dezimalVergleichen(wert, min) >= 0 && dezimalVergleichen(wert, max) <= 0;
 }
 
 /**
@@ -25,8 +31,8 @@ function steigerungFuerVorschau(
   }
   const prozent =
     regel.prozent != null &&
-    regel.prozent > 0 &&
-    regel.prozent <= 100 &&
+    dezimalVergleichen(regel.prozent, '0') > 0 &&
+    dezimalVergleichen(regel.prozent, '100') <= 0 &&
     nachkommastellen(regel.prozent) <= 2
       ? regel.prozent
       : null;
@@ -35,8 +41,10 @@ function steigerungFuerVorschau(
 }
 
 /** Größer 0 und mit nicht mehr Nachkommastellen, als die Währung hat; sonst meldet das Formular den Betrag. */
-function passt(betrag: number, waehrung: string): boolean {
-  return betrag > 0 && !nachkommastellenPruefen('', betrag, waehrung).length;
+function passt(betrag: Dezimal, waehrung: string): boolean {
+  return (
+    dezimalVergleichen(betrag, '0') > 0 && !nachkommastellenPruefen('', betrag, waehrung).length
+  );
 }
 
 /**

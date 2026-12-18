@@ -21,7 +21,7 @@ function formular(text?: (feld: Feld, fehler: Feldfehler) => string | undefined)
       ...anfragePruefen('VertragWiederaufnahme', {
         version: 1,
         datum: werte.datum || null,
-        betrag: werte.betrag ? Number(werte.betrag) : null,
+        betrag: werte.betrag || null,
       }),
       ...zusatz,
     ],

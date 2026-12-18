@@ -64,7 +64,7 @@ test.describe('Beträge nach Format', () => {
     await expect(page.getByLabel('Betrag *').first()).toHaveValue('1,234.50');
 
     const anfrage = await speichernUndAnfrageLesen(page);
-    expect(anfrage.preise[0]).toEqual({ gueltigAb: '2026-01-01', betrag: 1234.5 });
+    expect(anfrage.preise[0]).toEqual({ gueltigAb: '2026-01-01', betrag: '1234.5' });
   });
 
   test('Format Großbritannien: deutsche und mehrdeutige Schreibweise am Feld abgelehnt, ohne zu senden', async ({
@@ -133,7 +133,7 @@ test.describe('Beträge nach Format', () => {
     await expect(betrag).toHaveAttribute('placeholder', '0.00');
 
     const anfrage = await speichernUndAnfrageLesen(page);
-    expect(anfrage.preise[0].betrag).toBe(1234.5);
+    expect(anfrage.preise[0].betrag).toBe('1234.5');
   });
 
   test('Bearbeiten im Format USA: gespeicherte Beträge und Anteil im Format vorbelegt', async ({
@@ -159,6 +159,38 @@ test.describe('Beträge nach Format', () => {
     ).toHaveValue('34.90');
   });
 
+  // Dezimalwerte bleiben Strings (#325): Kein Wert läuft über number, jede Engine formatiert den String genau.
+  test('mehr Ziffern, als eine JavaScript-Zahl genau fasst: gelesen, geschickt und gezeigt ohne Rundung', async ({
+    page,
+  }) => {
+    const gross = '12345678901234567.89';
+    const kfz = BEISPIEL_VERTRAEGE.find(({ id }) => id === 'kfz')!;
+    await backendSimulieren(page, {
+      angemeldet: true,
+      vertraege: [
+        {
+          ...kfz,
+          betrag: gross,
+          preise: [{ ...kfz.preise[0], betrag: gross }],
+          berechnet: { ...kfz.berechnet, kostenProMonat: gross },
+        },
+      ],
+    });
+    await page.goto('/vertraege/kfz?tab=kosten');
+    await expect(page.locator('.kachel', { hasText: 'Kosten pro Monat' })).toContainText(
+      /12\.345\.678\.901\.234\.567,89\s€/,
+    );
+
+    await page.goto('/vertraege/neu');
+    await pflichtfelderOhneBetrag(page);
+    const betrag = page.getByLabel('Betrag ab Vertragsbeginn *');
+    await betrag.fill('12.345.678.901.234.567,89');
+    await betrag.blur();
+    await expect(betrag).toHaveValue('12.345.678.901.234.567,89');
+    const anfrage = await speichernUndAnfrageLesen(page);
+    expect(anfrage.preise[0].betrag).toBe(gross);
+  });
+
   test(
     'schmal: Eingabe, Fehler und neu formatierte Anzeige wie breit',
     { tag: '@mobil' },
@@ -179,7 +211,7 @@ test.describe('Beträge nach Format', () => {
       await expect(betrag).toHaveValue('2,500.00');
       await expect(betrag).toHaveAttribute('aria-invalid', 'false');
       const anfrage = await speichernUndAnfrageLesen(page, 'Sichern');
-      expect(anfrage.preise[0].betrag).toBe(2500);
+      expect(anfrage.preise[0].betrag).toBe('2500');
     },
   );
 });

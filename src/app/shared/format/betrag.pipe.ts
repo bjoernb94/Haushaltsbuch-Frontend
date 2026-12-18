@@ -1,5 +1,6 @@
 import { inject, Pipe, PipeTransform } from '@angular/core';
 import { Betrag } from '../../core/api/api';
+import { Dezimal } from '../../core/dezimal/dezimal';
 import { FormatZustand } from '../../core/sprache/format-zustand';
 
 export function betragText({ wert, waehrung }: Betrag, format: string): string {
@@ -7,11 +8,14 @@ export function betragText({ wert, waehrung }: Betrag, format: string): string {
 }
 
 /**
- * Eine Zahl in einer Währung, z. B. die Beträge eines Vertrags in dessen {@code waehrung} („12.500 ISK“); die
- * Nachkommastellen je Währung nach {@code Intl}, Trennzeichen und Stellung des Zeichens nach dem Format.
+ * Ein Dezimalwert in einer Währung, z. B. die Beträge eines Vertrags in dessen {@code waehrung} („12.500 ISK“); die
+ * Nachkommastellen je Währung nach {@code Intl}, Trennzeichen und Stellung des Zeichens nach dem Format. Der String geht
+ * unverändert an {@code Intl.NumberFormat}, das ihn genau formatiert (ES2023), ohne Umweg über {@code number}.
  */
-export function geldText(wert: number, waehrung: string, format: string): string {
-  return new Intl.NumberFormat(format, { style: 'currency', currency: waehrung }).format(wert);
+export function geldText(wert: Dezimal, waehrung: string, format: string): string {
+  return new Intl.NumberFormat(format, { style: 'currency', currency: waehrung }).format(
+    wert as Intl.StringNumericLiteral,
+  );
 }
 
 /** Zeichen der Währung im Format, z. B. „€“ als Einheit rechts in einem Betragsfeld. */
@@ -24,7 +28,7 @@ export function waehrungZeichen(waehrung: string, format: string): string {
 }
 
 /**
- * Betrag mit seiner Währung im aktuellen Format, z. B. „586,80 €“; eine Zahl (Betrag eines Vertrags) mit der Währung
+ * Betrag mit seiner Währung im aktuellen Format, z. B. „586,80 €“; ein Dezimalwert (Betrag eines Vertrags) mit der Währung
  * als Argument: {@code vertrag.betrag | betrag: vertrag.waehrung}. Nicht rein: Die Pipe liest das Signal des Formats,
  * so zeichnet ein Wechsel auch `OnPush`-Komponenten neu.
  */
@@ -33,9 +37,9 @@ export class BetragPipe implements PipeTransform {
   private readonly format = inject(FormatZustand).aktuell;
 
   transform(betrag: Betrag): string;
-  transform(wert: number, waehrung: string): string;
-  transform(betrag: Betrag | number, waehrung?: string): string {
-    return typeof betrag === 'number'
+  transform(wert: Dezimal, waehrung: string): string;
+  transform(betrag: Betrag | Dezimal, waehrung?: string): string {
+    return typeof betrag === 'string'
       ? geldText(betrag, waehrung!, this.format())
       : betragText(betrag, this.format());
   }

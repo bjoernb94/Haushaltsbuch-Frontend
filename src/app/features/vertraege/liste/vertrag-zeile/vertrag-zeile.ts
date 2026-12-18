@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { VertragAntwort } from '../../../../core/api/api';
+import { dezimalVergleichen } from '../../../../core/dezimal/dezimal';
 import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { BetragPipe, geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
@@ -102,7 +103,7 @@ export class VertragZeile {
     const chips: VertragChip[] = [];
     const aenderung = berechnet.naechstePreisaenderung;
     if (aenderung) {
-      const pfeil = aenderung.betrag < betrag ? '↓' : '↑';
+      const pfeil = dezimalVergleichen(aenderung.betrag, betrag) < 0 ? '↓' : '↑';
       const prognose = aenderung.art === 'PROGNOSE' ? ' (Prognose)' : '';
       chips.push({
         text: `Preis ${pfeil} ab ${datumText(aenderung.ab, this.format())}${prognose}`,

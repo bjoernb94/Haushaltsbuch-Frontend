@@ -71,7 +71,7 @@ export class VertragPreissteigerung {
   /** „z. B. 2,5“ bzw. „z. B. 100“, im Format. */
   protected readonly wertPlatzhalter = computed(() =>
     this.sprache.text('gemeinsam.zahl.beispiel', {
-      beispiel: this.art() === 'PROZENT' ? zahlEingabeText(2.5, this.format(), 'prozent') : '100',
+      beispiel: this.art() === 'PROZENT' ? zahlEingabeText('2.5', this.format(), 'prozent') : '100',
     }),
   );
 

@@ -9,7 +9,7 @@ describe('anfrageAus', () => {
       kategorieId: 'k1',
       vertragsnummer: null,
       waehrung: 'EUR',
-      preise: [{ gueltigAb: '2027-01-01', betrag: 19.99 }],
+      preise: [{ gueltigAb: '2027-01-01', betrag: '19.99' }],
       zahlweise: 'MONATLICH',
       beginn: '2027-01-01',
       zahlungsweg: null,
@@ -47,8 +47,8 @@ describe('anfrageAus', () => {
       ],
     });
     expect(anfrage.preise).toEqual([
-      { gueltigAb: '2026-01-01', betrag: 19.99 },
-      { gueltigAb: '2027-01-01', betrag: 24.99 },
+      { gueltigAb: '2026-01-01', betrag: '19.99' },
+      { gueltigAb: '2027-01-01', betrag: '24.99' },
       { gueltigAb: '2025-01-01', betrag: null },
     ]);
   });
@@ -62,7 +62,7 @@ describe('anfrageAus', () => {
       ],
     });
     expect(anfrage.einmalkosten).toEqual([
-      { bezeichnung: 'Router', betrag: 1049.5, faelligAm: '2026-03-01' },
+      { bezeichnung: 'Router', betrag: '1049.5', faelligAm: '2026-03-01' },
       { bezeichnung: null, betrag: null, faelligAm: null },
     ]);
     expect(anfrageAus(PFLICHT).einmalkosten).toEqual([]);
@@ -84,7 +84,7 @@ describe('anfrageAus', () => {
     });
     expect(anfrageAus({ ...regel, steigt: true }).preissteigerung).toEqual({
       art: 'PROZENT',
-      prozent: 2.75,
+      prozent: '2.75',
       betrag: null,
       rhythmus: 'VIERTELJAEHRLICH',
       naechsteAm: '2027-01-01',
@@ -96,7 +96,7 @@ describe('anfrageAus', () => {
         steigerungsart: 'BETRAG',
         steigerungswert: deBetrag('1,50'),
       }).preissteigerung,
-    ).toMatchObject({ prozent: null, betrag: 1.5 });
+    ).toMatchObject({ prozent: null, betrag: '1.5' });
     expect(
       anfrageAus({
         ...regel,
@@ -108,7 +108,7 @@ describe('anfrageAus', () => {
   });
 
   it('schickt den Anteil als Zahl, leer als null', () => {
-    expect(anfrageAus({ ...PFLICHT, anteilProzent: deProzent('33,3') }).anteilProzent).toBe(33.3);
+    expect(anfrageAus({ ...PFLICHT, anteilProzent: deProzent('33,3') }).anteilProzent).toBe('33.3');
     expect(anfrageAus({ ...PFLICHT, anteilProzent: deProzent(' ') }).anteilProzent).toBeNull();
   });
 

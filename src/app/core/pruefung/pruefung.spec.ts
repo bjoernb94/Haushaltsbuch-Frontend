@@ -19,7 +19,7 @@ const GUELTIG = {
   zahlweise: 'MONATLICH',
   kuendbar: true,
   erinnerungSonderkuendigung: false,
-  preise: [{ betrag: 19.99, gueltigAb: '2026-01-01' }],
+  preise: [{ betrag: '19.99', gueltigAb: '2026-01-01' }],
   einmalkosten: [],
 };
 
@@ -35,6 +35,7 @@ describe('Prüfregeln aus der OpenAPI', () => {
     });
     expect(regeln['preise[]'].regeln.map(({ code }) => code)).toEqual(['NotNull']);
     expect(regeln['preise[].betrag'].regeln.map(({ code }) => code)).toEqual([
+      'Dezimalzahl',
       'Digits',
       'NotNull',
       'Positive',
@@ -98,27 +99,45 @@ describe('feldPruefen', () => {
   });
 
   it('Digits wie BigDecimal: Stellen vor und nach dem Komma', () => {
-    expect(vertrag('preise[].betrag', 19.99)).toEqual([]);
-    expect(vertrag('preise[].betrag', 19.999)).toEqual(['Digits']);
-    expect(vertrag('preise[].betrag', 1.1)).toEqual([]);
+    expect(vertrag('preise[].betrag', '19.99')).toEqual([]);
+    expect(vertrag('preise[].betrag', '19.999')).toEqual(['Digits']);
+    expect(vertrag('preise[].betrag', '1.1')).toEqual([]);
+    // Nullen am Ende zählen nicht, wie stripTrailingZeros().
+    expect(vertrag('preise[].betrag', '19.9900')).toEqual([]);
     // Digits allein; kleiner oder gleich 0 meldet zusätzlich Positive.
-    expect(vertrag('preise[].betrag', -0.5)).toEqual(['Positive']);
-    expect(vertrag('preise[].betrag', 0)).toEqual(['Positive']);
-    expect(vertrag('preise[].betrag', 1e16)).toEqual([]);
-    expect(vertrag('preise[].betrag', 1e17)).toEqual(['Digits']);
-    expect(vertrag('preise[].betrag', 1e-7)).toEqual(['Digits']);
-    expect(vertrag('anteilProzent', 33.3)).toEqual([]);
-    expect(vertrag('anteilProzent', 33.33)).toEqual(['Digits']);
+    expect(vertrag('preise[].betrag', '-0.5')).toEqual(['Positive']);
+    expect(vertrag('preise[].betrag', '0')).toEqual(['Positive']);
+    expect(vertrag('preise[].betrag', '0.00')).toEqual(['Positive']);
+    expect(vertrag('preise[].betrag', '99999999999999999.99')).toEqual([]);
+    expect(vertrag('preise[].betrag', '100000000000000000')).toEqual(['Digits']);
+    expect(vertrag('preise[].betrag', '0.0000001')).toEqual(['Digits']);
+    expect(vertrag('anteilProzent', '33.3')).toEqual([]);
+    expect(vertrag('anteilProzent', '33.33')).toEqual(['Digits']);
+  });
+
+  it('Dezimalzahl: nur die Schreibweise der API, die übrigen Regeln übergehen den Wert', () => {
+    expect(vertrag('preise[].betrag', '1234.50')).toEqual([]);
+    expect(vertrag('preise[].betrag', '1,5')).toEqual(['Dezimalzahl']);
+    expect(vertrag('preise[].betrag', '1e5')).toEqual(['Dezimalzahl']);
+    expect(vertrag('preise[].betrag', ' 5')).toEqual(['Dezimalzahl']);
+    expect(vertrag('anteilProzent', '150.55')).toEqual(['DecimalMax', 'Digits']);
+  });
+
+  it('Datum: nur ISO-Daten', () => {
+    expect(vertrag('beginn', '2026-01-01')).toEqual([]);
+    expect(vertrag('beginn', '01.01.2026')).toEqual(['Datum']);
   });
 
   it('Wertebereiche: DecimalMin/-Max mit und ohne inclusive, Min/Max', () => {
-    expect(vertrag('anteilProzent', 1)).toEqual([]);
-    expect(vertrag('anteilProzent', 0.5)).toEqual(['DecimalMin']);
-    expect(vertrag('anteilProzent', 100.1)).toEqual(['DecimalMax']);
+    expect(vertrag('anteilProzent', '1')).toEqual([]);
+    expect(vertrag('anteilProzent', '1.0')).toEqual([]);
+    expect(vertrag('anteilProzent', '0.5')).toEqual(['DecimalMin']);
+    expect(vertrag('anteilProzent', '100.1')).toEqual(['DecimalMax']);
+    expect(vertrag('anteilProzent', '100')).toEqual([]);
     const prozent = PRUEFREGELN.VertragAnfrage['preissteigerung.prozent'];
-    expect(feldPruefen(prozent, 0).map(({ code }) => code)).toEqual(['DecimalMin']);
-    expect(feldPruefen(prozent, 0.01)).toEqual([]);
-    expect(feldPruefen(prozent, 100)).toEqual([]);
+    expect(feldPruefen(prozent, '0').map(({ code }) => code)).toEqual(['DecimalMin']);
+    expect(feldPruefen(prozent, '0.01')).toEqual([]);
+    expect(feldPruefen(prozent, '100')).toEqual([]);
     expect(vertrag('kuendigungsfristMonate', 0)).toEqual([]);
     expect(vertrag('kuendigungsfristMonate', 24)).toEqual([]);
     expect(vertrag('kuendigungsfristMonate', 25)).toEqual(['Max']);
@@ -173,19 +192,19 @@ describe('feldPruefen', () => {
 
 describe('nachkommastellenPruefen', () => {
   it('erlaubt so viele Nachkommastellen, wie die Währung hat (ISK keine)', () => {
-    expect(nachkommastellenPruefen('betrag', 12.5, 'EUR')).toEqual([]);
-    expect(nachkommastellenPruefen('betrag', 12500, 'ISK')).toEqual([]);
-    expect(nachkommastellenPruefen('betrag', 12500.5, 'ISK')).toEqual([
+    expect(nachkommastellenPruefen('betrag', '12.5', 'EUR')).toEqual([]);
+    expect(nachkommastellenPruefen('betrag', '12500', 'ISK')).toEqual([]);
+    expect(nachkommastellenPruefen('betrag', '12500.5', 'ISK')).toEqual([
       { feld: 'betrag', code: 'Nachkommastellen', parameter: { stellen: 0 } },
     ]);
-    expect(nachkommastellenPruefen('preise[1].betrag', 1.005, 'EUR')).toEqual([
+    expect(nachkommastellenPruefen('preise[1].betrag', '1.005', 'EUR')).toEqual([
       { feld: 'preise[1].betrag', code: 'Nachkommastellen', parameter: { stellen: 2 } },
     ]);
   });
 
   it('prüft ohne Betrag oder ohne Währung nichts', () => {
     expect(nachkommastellenPruefen('betrag', null, 'ISK')).toEqual([]);
-    expect(nachkommastellenPruefen('betrag', 0.5, null)).toEqual([]);
+    expect(nachkommastellenPruefen('betrag', '0.5', null)).toEqual([]);
   });
 });
 
@@ -200,8 +219,8 @@ describe('anfragePruefen', () => {
         ...GUELTIG,
         anbieter: ' ',
         preise: [
-          { betrag: 19.99, gueltigAb: '2026-01-01' },
-          { betrag: 0, gueltigAb: '1800-01-01' },
+          { betrag: '19.99', gueltigAb: '2026-01-01' },
+          { betrag: '0', gueltigAb: '1800-01-01' },
           null,
         ],
         einmalkosten: [{ bezeichnung: '', betrag: null, faelligAm: '2026-02-01' }],
@@ -225,7 +244,7 @@ describe('anfragePruefen', () => {
     expect(
       anfragePruefen('VertragAnfrage', {
         ...GUELTIG,
-        preissteigerung: { art: 'PROZENT', rhythmus: null, naechsteAm: '2027-01-01', prozent: 0 },
+        preissteigerung: { art: 'PROZENT', rhythmus: null, naechsteAm: '2027-01-01', prozent: '0' },
       }).map(({ feld, code }) => `${feld} ${code}`),
     ).toEqual(['preissteigerung.prozent DecimalMin', 'preissteigerung.rhythmus NotNull']);
   });

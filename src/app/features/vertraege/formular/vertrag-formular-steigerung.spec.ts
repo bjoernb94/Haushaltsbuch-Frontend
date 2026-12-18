@@ -42,7 +42,7 @@ function antwort(mehr: Partial<VertragVorschauAntwort> = {}): VertragVorschauAnt
 
 function preis(
   gueltigAb: string,
-  wert: number,
+  wert: string,
   automatisch = false,
   art: VertragPreisAntwort['art'] = 'FRUEHER',
 ): VertragPreisAntwort {
@@ -58,21 +58,21 @@ const VERTRAG: VertragAntwort = {
   bezeichnung: null,
   kategorie: KATEGORIEN[0],
   vertragsnummer: null,
-  betrag: 110.4,
+  betrag: '110.4',
   betragErrechnet: false,
   preise: [
-    preis('2021-03-01', 100),
-    preis('2022-03-01', 102, true),
-    preis('2023-03-01', 104.04, true),
-    preis('2024-03-01', 106.12, true),
-    preis('2025-03-01', 108.24, true),
-    preis('2026-03-01', 110.4, true, 'AKTUELL'),
+    preis('2021-03-01', '100'),
+    preis('2022-03-01', '102', true),
+    preis('2023-03-01', '104.04', true),
+    preis('2024-03-01', '106.12', true),
+    preis('2025-03-01', '108.24', true),
+    preis('2026-03-01', '110.4', true, 'AKTUELL'),
   ],
   anteilProzent: null,
   einmalkosten: [],
   preissteigerung: {
     art: 'PROZENT',
-    prozent: 2,
+    prozent: '2',
     betrag: null,
     rhythmus: 'JAEHRLICH',
     naechsteAm: '2022-03-01',
@@ -94,12 +94,12 @@ const VERTRAG: VertragAntwort = {
     aktuellerBeginn: '2021-03-01',
     wiederaufnahme: null,
     status: 'AKTIV',
-    kostenProMonat: 110.4,
-    kostenImJahr: 1324.8,
+    kostenProMonat: '110.4',
+    kostenImJahr: '1324.8',
     kostenImJahrMitPrognose: false,
     jahr: 2026,
     eigenerAnteil: null,
-    einmalkosten: 0,
+    einmalkosten: '0',
     naechstePreisaenderung: null,
     preisverlauf: [],
     prognose: [],
@@ -258,12 +258,12 @@ describe('VertragFormular: Preissteigerung und automatische Preise', () => {
       el.querySelector('form')!.dispatchEvent(new Event('submit'));
       await fixture.whenStable();
       expect(host.gespeichert[0].preise).toEqual([
-        { gueltigAb: '2021-03-01', betrag: 100 },
-        { gueltigAb: '2022-03-01', betrag: 102, automatisch: true },
-        { gueltigAb: '2023-03-01', betrag: 104.04, automatisch: true },
-        { gueltigAb: '2024-03-01', betrag: 106.12, automatisch: true },
-        { gueltigAb: '2025-03-01', betrag: 108.24, automatisch: true },
-        { gueltigAb: '2026-03-01', betrag: 110.4, automatisch: true },
+        { gueltigAb: '2021-03-01', betrag: '100' },
+        { gueltigAb: '2022-03-01', betrag: '102', automatisch: true },
+        { gueltigAb: '2023-03-01', betrag: '104.04', automatisch: true },
+        { gueltigAb: '2024-03-01', betrag: '106.12', automatisch: true },
+        { gueltigAb: '2025-03-01', betrag: '108.24', automatisch: true },
+        { gueltigAb: '2026-03-01', betrag: '110.4', automatisch: true },
       ]);
     });
 
@@ -345,7 +345,7 @@ describe('VertragFormular: Preissteigerung und automatische Preise', () => {
     it('ohne automatische Preise kein Hinweis zur Regel', async () => {
       const { el, setzen } = await offen({
         ...VERTRAG,
-        preise: [preis('2021-03-01', 100, false, 'AKTUELL')],
+        preise: [preis('2021-03-01', '100', false, 'AKTUELL')],
       });
       setzen('steigerungswert', '3');
       expect(el.querySelector('.regel-hinweis')).toBeNull();
