@@ -44,11 +44,53 @@ describe('SpracheZustand', () => {
     expect(document.documentElement.lang).toBe('en');
   });
 
-  it('startet mit der Quellsprache bei unbekanntem oder fehlendem Wert', async () => {
+  it('startet ohne gemerkte Sprache mit der des Browsers, ohne sie zu merken', async () => {
+    const browser = vi.spyOn(navigator, 'languages', 'get');
+    const start = async (sprachen: string[]) => {
+      browser.mockReturnValue(sprachen);
+      const sprache = TestBed.inject(SpracheZustand);
+      await sprache.starten();
+      return sprache.aktuell();
+    };
+    zustand();
+    expect(await start(['de-AT', 'en'])).toBe('de');
+    expect(await start(['en-US', 'de'])).toBe('en');
+    expect(await start(['fr-FR'])).toBe('en');
+    expect(await start(['DE'])).toBe('de');
+    expect(await start(['dev'])).toBe('en');
+    expect(await start([])).toBe('de');
+    expect(localStorage.getItem(SPRACHE_SPEICHER)).toBeNull();
+  });
+
+  it('nimmt navigator.language, wenn der Browser keine Liste kennt', async () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(undefined as unknown as string[]);
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+    const sprache = zustand();
+    await sprache.starten();
+    expect(sprache.aktuell()).toBe('en');
+  });
+
+  it('die gemerkte Sprache geht der des Browsers vor', async () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US']);
+    localStorage.setItem(SPRACHE_SPEICHER, 'de');
+    const sprache = zustand();
+    await sprache.starten();
+    expect(sprache.aktuell()).toBe('de');
+  });
+
+  it('startet mit der Sprache des Browsers bei unbekanntem gemerktem Wert', async () => {
     localStorage.setItem(SPRACHE_SPEICHER, 'fr');
     const sprache = zustand();
     await sprache.starten();
     expect(sprache.aktuell()).toBe('de');
+  });
+
+  it('merkt eine Sprache, die schon gilt, sofort und ohne zu laden', () => {
+    const laden = vi.fn(() => Promise.resolve(QUELLTEXTE));
+    const sprache = zustand(laden);
+    void sprache.wechseln('de');
+    expect(localStorage.getItem(SPRACHE_SPEICHER)).toBe('de');
+    expect(laden).not.toHaveBeenCalled();
   });
 
   it('startet mit der Quellsprache, wenn die gemerkte nicht lädt', async () => {
@@ -81,6 +123,7 @@ describe('SpracheZustand', () => {
     englischFertig(await texteLaden('en'));
     await englisch;
     expect(sprache.aktuell()).toBe('de');
+    expect(localStorage.getItem(SPRACHE_SPEICHER)).toBe('de');
   });
 
   it('folgt einem Wechsel in einem anderen Tab', async () => {

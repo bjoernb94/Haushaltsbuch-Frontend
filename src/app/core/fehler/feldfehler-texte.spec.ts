@@ -24,6 +24,8 @@ describe('feldfehlerText', () => {
     ],
     ['Positive', {}, 'Der Wert muss größer als 0 sein.'],
     ['ErlaubteWaehrung', { waehrungen: ['EUR'] }, 'Diese Währung ist nicht möglich.'],
+    ['ErlaubteSprache', { sprachen: ['de', 'en'] }, 'Bitte prüfe diese Eingabe.'],
+    ['ErlaubtesFormat', { formate: ['de-DE'] }, 'Bitte prüfe diese Eingabe.'],
     ['Nachkommastellen', { stellen: 0 }, 'Bitte ohne Nachkommastellen eingeben.'],
     ['Nachkommastellen', { stellen: 2 }, 'Höchstens 2 Nachkommastellen.'],
   ])('%s %o', (code, parameter, text) => {

@@ -1,0 +1,84 @@
+<div class="sprachwahl">
+  <button
+    #knopf
+    type="button"
+    class="knopf"
+    aria-controls="sprachwahl-liste"
+    [attr.aria-expanded]="offen()"
+    (click)="umschalten()"
+  >
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9"></circle>
+      <path d="M3 12h18"></path>
+      <path
+        d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9s1.3-6.4 3.8-9z"
+      ></path>
+    </svg>
+    <span class="sr-only">{{ 'sprachwahl.name' | text }} </span>
+    <span [attr.lang]="aktuell()">{{ name() }}</span>
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 9l6 6 6-6"></path>
+    </svg>
+  </button>
+
+  @if (offen()) {
+    <button
+      #hintergrund
+      type="button"
+      class="hintergrund"
+      tabindex="-1"
+      aria-hidden="true"
+      (click)="schliessen()"
+    ></button>
+    <ul #liste id="sprachwahl-liste" class="liste" [attr.aria-label]="'sprachwahl.name' | text">
+      @for (sprache of sprachen; track sprache.code) {
+        <li>
+          <button
+            type="button"
+            class="eintrag"
+            [attr.lang]="sprache.code"
+            [attr.aria-current]="sprache.code === aktuell() ? 'true' : null"
+            (click)="waehlen(sprache.code)"
+          >
+            <span>{{ sprache.name }}</span>
+            @if (sprache.code === aktuell()) {
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5"></path>
+              </svg>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>

@@ -2,6 +2,7 @@
 @use 'masse' as *;
 
 .rahmen {
+  position: relative;
   min-height: calc(100vh - var(--app-streifen-hoehe, 0px));
   box-sizing: border-box;
   display: flex;
@@ -96,6 +97,14 @@
   color: var(--app-text-gedaempft);
 }
 
+// Nebeneinander oben rechts über dem Inhalt, gedämpft (Vorgaben des Bausteins); der Rand gleicht das Innen-Padding
+// des Knopfs aus.
+app-sprachwahl {
+  position: absolute;
+  top: $abstand-4;
+  right: $abstand-4;
+}
+
 // :where hält die Spezifität niedrig, damit die Regeln der Umbruchpunkte greifen.
 .rahmen:where(.breit) .inhalt {
   flex-basis: 560px;
@@ -112,6 +121,17 @@
 
   .inhalt {
     flex: 1 0 auto;
+  }
+
+  // In der Markenfläche, hell auf Grün ohne Hover-Fläche wie im Design, auf einer Mittellinie mit dem Logo (36 px,
+  // Knopf 44 px); rechts bündig mit dem Logo-Rand nach dem Innen-Padding des Knopfs.
+  app-sprachwahl {
+    top: $abstand-12 - $abstand-1;
+    right: $abstand-12 - $abstand-2;
+    --sprachwahl-farbe: var(--app-auf-gruen-text);
+    --sprachwahl-hover-grund: transparent;
+    --sprachwahl-hover-farbe: var(--app-auf-gruen-text);
+    --sprachwahl-fokus: var(--app-auf-gruen-text);
   }
 }
 
@@ -140,6 +160,12 @@
     .inhalt {
       padding-top: $abstand-8;
       gap: $abstand-6;
+    }
+
+    // Ausnahme von der Skala: Mitte des Logos (16 + 13 px) minus halber Knopf (22 px).
+    app-sprachwahl {
+      top: 7px;
+      right: raender.$handy - $abstand-2;
     }
   }
 

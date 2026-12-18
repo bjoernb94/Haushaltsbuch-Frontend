@@ -197,6 +197,22 @@ alle anderen Maße stehen im Canvas.
 - **Scrollen:** Eine neue Seite beginnt oben ([Anwendungsstart](architektur.md#anwendungsstart)); Navigationen
   innerhalb einer Seite übergeben `scroll: 'manual'` ([Verträge](#verträge)).
 
+### Sprachwahl
+
+Ohne Session wählt man die Sprache selbst (`shared/sprachwahl`): auf Login und Registrierung, auf Impressum und
+Datenschutz rechts in der Kopfzeile. Mit Session gilt die Sprache des Kontos, dort gibt es keine Sprachwahl
+([Übersetzung](architektur.md#übersetzung)). Ein leiser Textknopf (Weltkugel, aktuelle Sprache, Pfeil,
+`aria-expanded`) öffnet eine kleine Liste wie das Nutzermenü: jede Sprache in ihrer eigenen Sprache (mit `lang`),
+damit man die eigene findet, auch wenn man die aktuelle nicht lesen kann; die aktuelle mit Haken und
+`aria-current`. Esc, Klick daneben und die Wahl schließen sie, der Fokus geht zurück auf den Knopf; Tab hinaus
+schließt sie auch. Ein eigener Umschalter für das Format fehlt: Vor der Anmeldung folgt es der Sprache.
+
+Auf Login und Registrierung steht sie, solange Markenfläche und Inhalt nebeneinander stehen, oben rechts über dem
+Inhalt (gedämpft); untereinander rechts in der grünen Fläche auf einer Mittellinie mit dem Logo (hell). Sie steht
+vor dem Formular in der Tab-Reihenfolge. Scheitert das Laden einer Sprache, bleibt die alte, und ein Fehler-Toast
+meldet es. Auf Impressum und Datenschutz erscheint sie erst, wenn feststeht, dass keine Session besteht, damit sie
+nicht kurz vor dem Nutzermenü aufblitzt.
+
 ### Impressum und Datenschutz
 
 `/impressum` und `/datenschutz` (`features/rechtliches`) sind mit und ohne Session erreichbar, ohne Guard; sie

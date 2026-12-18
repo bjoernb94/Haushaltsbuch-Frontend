@@ -10,7 +10,14 @@ import { Seitenaktionen } from '../../../shared/seitenaktionen/seitenaktionen';
 import { UNTERSEITE_STATE } from '../unterseite';
 import { ProfilSeite } from './profil-seite';
 
-const MAX: ProfilAntwort = { vorname: 'Max', name: 'Mustermann', email: 'max@beispiel.de' };
+const MAX: ProfilAntwort = {
+  vorname: 'Max',
+  name: 'Mustermann',
+  email: 'max@beispiel.de',
+  sprache: 'de',
+  format: 'de-DE',
+  version: 0,
+};
 
 describe('ProfilSeite', () => {
   let systemstatus: BehaviorSubject<Systemstatus>;

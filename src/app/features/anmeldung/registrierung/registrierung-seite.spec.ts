@@ -218,6 +218,8 @@ describe('RegistrierungSeite', () => {
       passwort: 'Geheim12!',
       name: 'Muster',
       vorname: 'Max',
+      sprache: 'de',
+      format: 'de-DE',
     });
     expect(router.navigateByUrl).toHaveBeenCalledWith('/haushalt-einrichten');
   });

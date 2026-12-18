@@ -22,6 +22,7 @@ import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachricht
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
 import { Feldfehler, Passwortregel } from '../../../core/api/api';
+import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
 import { systemstatusBeobachten } from '../../../core/systemstatus/systemstatus.service';
 import {
   fehlerFokussieren,
@@ -63,6 +64,7 @@ const RICHTLINIE_FEHLER = 'Die Anforderungen an das Passwort konnten nicht gelad
 })
 export class RegistrierungSeite {
   private readonly auth = inject(AuthService);
+  private readonly sprache = inject(SpracheZustand);
   private readonly router = inject(Router);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
   private readonly destroyRef = inject(DestroyRef);
@@ -108,7 +110,8 @@ export class RegistrierungSeite {
   private readonly passwortregeln = computed<Passwortregel[]>(() => this.geladeneRegeln() ?? []);
 
   private readonly fehler = new Formularfehler<Feld>({
-    pruefen: () => registrierungPruefen(this.aktuelleWerte(), this.passwortregeln()),
+    pruefen: () =>
+      registrierungPruefen(this.aktuelleWerte(), this.passwortregeln(), this.sprache.aktuell()),
     feld: registrierungFeld,
     text: (feld, fehler) =>
       registrierungFehlerText(feld, fehler, feld === 'passwort' && this.inListe(fehler)),
@@ -199,7 +202,7 @@ export class RegistrierungSeite {
 
     this.sendet.set(true);
     this.auth
-      .registrieren(registrierungAnfrage(this.aktuelleWerte()))
+      .registrieren(registrierungAnfrage(this.aktuelleWerte(), this.sprache.aktuell()))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (angemeldet) => {

@@ -61,9 +61,9 @@ test.describe('CSP', () => {
 
   test('die App lädt eine andere Sprache ohne Verstoß', async ({ page }) => {
     const fehler = await verstoesseSammeln(page);
-    // Gemerkte Sprache wie nach einem Wechsel: Der Start lädt die Texte per import() aus einer eigenen Datei.
+    // Gemerkte Sprache und Sprache des Kontos Englisch: Der Start lädt die Texte per import() aus einer eigenen Datei.
     await page.addInitScript(() => localStorage.setItem('haushaltsbuch.sprache', 'en'));
-    await backendSimulieren(page, { angemeldet: true });
+    await backendSimulieren(page, { angemeldet: true, konto: { sprache: 'en' } });
     await page.goto('/start');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await page.getByRole('button', { name: /^Konto von / }).click();

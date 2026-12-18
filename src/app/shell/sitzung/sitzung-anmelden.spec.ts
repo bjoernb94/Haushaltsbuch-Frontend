@@ -8,7 +8,14 @@ import { Benachrichtigungen } from '../../core/benachrichtigungen/benachrichtigu
 import { Sitzung, SitzungZustand } from '../../core/sitzung/sitzung';
 import { SitzungAnmelden } from './sitzung-anmelden';
 
-const MAX: ProfilAntwort = { vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' };
+const MAX: ProfilAntwort = {
+  vorname: 'Max',
+  name: 'Muster',
+  email: 'max@beispiel.de',
+  sprache: 'de',
+  format: 'de-DE',
+  version: 0,
+};
 
 function fehler(status: number, body: object) {
   return throwError(() => new HttpErrorResponse({ status, error: body }));

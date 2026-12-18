@@ -4,8 +4,22 @@ import { ProfilAntwort } from '../api/api';
 import { AuthService } from '../auth/auth.service';
 import { Benachrichtigungen } from './benachrichtigungen';
 
-const MAX: ProfilAntwort = { vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' };
-const ERIKA: ProfilAntwort = { vorname: 'Erika', name: 'Beispiel', email: 'erika@beispiel.de' };
+const MAX: ProfilAntwort = {
+  vorname: 'Max',
+  name: 'Muster',
+  email: 'max@beispiel.de',
+  sprache: 'de',
+  format: 'de-DE',
+  version: 0,
+};
+const ERIKA: ProfilAntwort = {
+  vorname: 'Erika',
+  name: 'Beispiel',
+  email: 'erika@beispiel.de',
+  sprache: 'de',
+  format: 'de-DE',
+  version: 0,
+};
 const SPEICHER = 'haushaltsbuch.benachrichtigungen';
 
 describe('Benachrichtigungen', () => {

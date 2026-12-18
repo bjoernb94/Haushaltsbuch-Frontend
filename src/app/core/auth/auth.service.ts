@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { catchError, finalize, map, Observable, of, shareReplay, switchMap, tap } from 'rxjs';
+import { catchError, finalize, from, map, Observable, of, shareReplay, switchMap, tap } from 'rxjs';
 import {
   Passwortregel,
   PasswortrichtlinieAntwort,
@@ -9,6 +9,8 @@ import {
 } from '../api/api';
 import { OHNE_ANMELDE_UMLEITUNG } from './auth-context';
 import { HaushaltZustand } from '../haushalt/haushalt-zustand';
+import { FormatZustand } from '../sprache/format-zustand';
+import { SpracheZustand } from '../sprache/sprache-zustand';
 
 const OHNE_UMLEITUNG = () => new HttpContext().set(OHNE_ANMELDE_UMLEITUNG, true);
 
@@ -16,18 +18,22 @@ const OHNE_UMLEITUNG = () => new HttpContext().set(OHNE_ANMELDE_UMLEITUNG, true)
  * Anmeldung über das eigene Formular der SPA. Das Backend holt die Tokens bei Keycloak und
  * hält sie in der Session; die SPA kennt nur das Session-Cookie und fragt den Status über
  * GET /api/nutzer/ich ab. Mit dem Nutzer lädt er die gebuchten Komponenten in den {@link HaushaltZustand} und setzt
- * sie mit ihm zurück.
+ * sie mit ihm zurück. Sprache und Format des Kontos gelten ab dann und bleiben gemerkt, auch nach dem Abmelden.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly haushalt = inject(HaushaltZustand);
+  private readonly sprache = inject(SpracheZustand);
+  private readonly format = inject(FormatZustand);
 
   /** {@code undefined}, solange der Status noch nicht beim Backend abgefragt wurde. */
   private readonly aktuellerNutzer = signal<ProfilAntwort | null | undefined>(undefined);
 
   readonly nutzer = computed(() => this.aktuellerNutzer() ?? null);
   readonly angemeldet = computed(() => !!this.aktuellerNutzer());
+  /** Ob das Backend schon geantwortet hat; bis dahin ist offen, ob eine Session besteht. */
+  readonly sitzungBekannt = computed(() => this.aktuellerNutzer() !== undefined);
 
   /** Die laufende erste Abfrage, solange sie läuft. */
   private laufendePruefung: Observable<boolean> | null = null;
@@ -110,6 +116,8 @@ export class AuthService {
 
   private nutzerLaden(): Observable<boolean> {
     return this.http.get<ProfilAntwort>('/api/nutzer/ich', { context: OHNE_UMLEITUNG() }).pipe(
+      // Erst die Sprache des Kontos, dann der Nutzer: Die erste Seite danach zeichnet schon in ihr.
+      switchMap((nutzer) => this.kontoUebernehmen(nutzer).pipe(map(() => nutzer))),
       tap((nutzer) => this.aktuellerNutzer.set(nutzer)),
       switchMap(() => this.haushalt.laden()),
       map(() => this.angemeldet()),
@@ -120,6 +128,25 @@ export class AuthService {
         // Backend nicht erreichbar o. Ä.: vorerst als abgemeldet behandeln (der Login zeigt
         // dann den Fehler), aber nicht merken, damit die nächste Prüfung es erneut versucht.
         return of(false);
+      }),
+    );
+  }
+
+  /**
+   * Sprache und Format des Kontos übernehmen. Laden die Texte nicht (z. B. offline), bleibt die bisherige Sprache; die
+   * Anmeldung geht trotzdem weiter.
+   */
+  private kontoUebernehmen({ sprache, format }: ProfilAntwort): Observable<void> {
+    this.format.uebernehmen(format);
+    if (sprache === this.sprache.aktuell()) {
+      // Gilt schon: nur merken, ohne auf das Laden zu warten.
+      void this.sprache.wechseln(sprache);
+      return of(undefined);
+    }
+    return from(this.sprache.wechseln(sprache)).pipe(
+      catchError((fehler: unknown) => {
+        console.error(fehler);
+        return of(undefined);
       }),
     );
   }

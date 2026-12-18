@@ -31,6 +31,13 @@
       "ohneNachkommastellen": "Bitte ohne Nachkommastellen eingeben, z. B. {beispiel}."
     }
   },
+  "sprachwahl": {
+    "name": "Sprache",
+    "fehler": {
+      "titel": "Die Sprache konnte nicht gewechselt werden.",
+      "text": "Bitte prüfe deine Verbindung und versuche es erneut."
+    }
+  },
   "vertrag": {
     "anteilHinweis": "Bei geteilten Verträgen, z. B. 50 oder {beispiel}. Übersichten zählen dann nur deinen Anteil."
   }

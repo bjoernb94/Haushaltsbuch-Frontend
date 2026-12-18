@@ -43,6 +43,7 @@ describe('Impressum und Datenschutz', () => {
           provide: AuthService,
           useValue: {
             angemeldet,
+            sitzungBekannt: signal(true),
             sitzungPruefen,
             nutzer: signal(null),
           },

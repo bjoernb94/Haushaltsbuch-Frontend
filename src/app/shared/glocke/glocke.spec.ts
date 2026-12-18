@@ -6,7 +6,14 @@ import { AuthService } from '../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../core/benachrichtigungen/benachrichtigungen';
 import { Glocke } from './glocke';
 
-const MAX: ProfilAntwort = { vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' };
+const MAX: ProfilAntwort = {
+  vorname: 'Max',
+  name: 'Muster',
+  email: 'max@beispiel.de',
+  sprache: 'de',
+  format: 'de-DE',
+  version: 0,
+};
 
 describe('Glocke', () => {
   const nutzer = signal<ProfilAntwort | null>(MAX);

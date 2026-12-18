@@ -3,7 +3,10 @@ import { backendSimulieren, BEISPIEL_VERTRAEGE } from './backend-mock';
 
 // Beträge nach dem Format lesen, Mehrdeutiges ablehnen, beim Verlassen neu formatiert zeigen (#319).
 
-/** Format (und Sprache) wie gemerkt, nur beim ersten Laden: Ein anderer Tab darf es danach ändern. */
+/**
+ * Format (und Sprache) wie gemerkt, nur beim ersten Laden: Ein anderer Tab darf es danach ändern. Mit Session gilt nach
+ * dem Laden das des Kontos (#323), die Tests geben es deshalb auch dem Konto.
+ */
 async function gemerkt(page: Page, format: string, sprache?: string) {
   await page.addInitScript(
     ([f, s]) => {
@@ -45,7 +48,7 @@ test.describe('Beträge nach Format', () => {
     page,
   }) => {
     await gemerkt(page, 'en-GB');
-    await backendSimulieren(page, { angemeldet: true });
+    await backendSimulieren(page, { angemeldet: true, konto: { format: 'en-GB' } });
     await page.goto('/vertraege/neu');
     await pflichtfelderOhneBetrag(page);
     const betrag = page.getByLabel('Betrag ab Vertragsbeginn *');
@@ -68,7 +71,7 @@ test.describe('Beträge nach Format', () => {
     page,
   }) => {
     await gemerkt(page, 'en-GB');
-    await backendSimulieren(page, { angemeldet: true });
+    await backendSimulieren(page, { angemeldet: true, konto: { format: 'en-GB' } });
     let gesendet = false;
     page.on('request', (r) => {
       if (r.method() === 'POST' && new URL(r.url()).pathname === '/api/vertraege') gesendet = true;
@@ -101,7 +104,7 @@ test.describe('Beträge nach Format', () => {
 
   test('Sprache Englisch: Fehlertexte übersetzt, Beispiel im Format', async ({ page }) => {
     await gemerkt(page, 'en-US', 'en');
-    await backendSimulieren(page, { angemeldet: true });
+    await backendSimulieren(page, { angemeldet: true, konto: { format: 'en-US', sprache: 'en' } });
     await page.goto('/vertraege/neu');
     await pflichtfelderOhneBetrag(page);
     const betrag = page.getByLabel('Betrag ab Vertragsbeginn *');
@@ -115,7 +118,7 @@ test.describe('Beträge nach Format', () => {
     context,
   }) => {
     await gemerkt(page, 'de-DE');
-    await backendSimulieren(page, { angemeldet: true });
+    await backendSimulieren(page, { angemeldet: true, konto: { format: 'de-DE' } });
     await page.goto('/vertraege/neu');
     await pflichtfelderOhneBetrag(page);
     const betrag = page.getByLabel('Betrag ab Vertragsbeginn *');
@@ -137,7 +140,11 @@ test.describe('Beträge nach Format', () => {
     page,
   }) => {
     await gemerkt(page, 'en-US');
-    await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
+    await backendSimulieren(page, {
+      angemeldet: true,
+      konto: { format: 'en-US' },
+      vertraege: BEISPIEL_VERTRAEGE,
+    });
     await page.goto('/vertraege');
     const name = 'Fitnessstudio am Park';
     await page.getByRole('button', { name: `Aktionen für ${name}` }).click();
@@ -158,7 +165,7 @@ test.describe('Beträge nach Format', () => {
     async ({ page }) => {
       await page.setViewportSize({ width: 393, height: 800 });
       await gemerkt(page, 'en-GB');
-      await backendSimulieren(page, { angemeldet: true });
+      await backendSimulieren(page, { angemeldet: true, konto: { format: 'en-GB' } });
       await page.goto('/vertraege/neu');
       await pflichtfelderOhneBetrag(page);
       const betrag = page.getByLabel('Betrag ab Vertragsbeginn *');

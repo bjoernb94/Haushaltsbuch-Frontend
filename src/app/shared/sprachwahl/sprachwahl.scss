@@ -1,0 +1,105 @@
+@use 'masse' as *;
+
+// Farben von der Seite: auf Grün hell, auf hellem Grund gedämpft mit hellgrünem Hover.
+:host {
+  display: block;
+  color: var(--sprachwahl-farbe, var(--app-text-gedaempft));
+}
+
+.sprachwahl {
+  position: relative;
+  z-index: 32;
+}
+
+.knopf {
+  min-height: 44px;
+  padding: 0 $abstand-2;
+  display: inline-flex;
+  align-items: center;
+  gap: $abstand-2;
+  border: 0;
+  border-radius: $radius-mittel;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: $schrift-beschriftung;
+  line-height: 1.2;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--sprachwahl-hover-grund, var(--app-gruen-hell));
+    color: var(--sprachwahl-hover-farbe, var(--app-gruen-dunkel));
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--sprachwahl-fokus, var(--app-gruen-fokus-rand));
+    outline-offset: 2px;
+  }
+}
+
+.hintergrund {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+// Wie das Nutzermenü: 44 px je Eintrag, aktuelle Sprache fett mit Haken.
+.liste {
+  position: absolute;
+  top: calc(100% + #{$abstand-1});
+  right: 0;
+  z-index: 31;
+  min-width: 200px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: $abstand-2;
+  list-style: none;
+  border: 1px solid var(--app-trenner);
+  border-radius: $radius-karte;
+  background: var(--app-flaeche);
+  box-shadow: 0 12px 32px var(--app-schatten-menue);
+}
+
+.eintrag {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 $abstand-3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $abstand-3;
+  border: 0;
+  border-radius: $radius-mittel;
+  background: transparent;
+  color: var(--app-text);
+  font: inherit;
+  font-size: $schrift-text;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--app-hover);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--app-gruen-fokus-rand);
+    outline-offset: -3px;
+  }
+
+  &[aria-current='true'] {
+    font-weight: 800;
+    color: var(--app-gruen-dunkel);
+  }
+
+  svg {
+    flex: none;
+  }
+}

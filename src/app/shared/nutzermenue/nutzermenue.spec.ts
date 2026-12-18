@@ -11,7 +11,14 @@ import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import { UngespeicherteEingaben } from '../../core/ungespeichert/ungespeicherte-eingaben';
 import { istEinstellungen, Nutzermenue } from './nutzermenue';
 
-const MAX: ProfilAntwort = { vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' };
+const MAX: ProfilAntwort = {
+  vorname: 'Max',
+  name: 'Muster',
+  email: 'max@beispiel.de',
+  sprache: 'de',
+  format: 'de-DE',
+  version: 0,
+};
 
 describe('Nutzermenue', () => {
   const nutzer = signal<ProfilAntwort | null>(MAX);

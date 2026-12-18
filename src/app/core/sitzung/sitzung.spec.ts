@@ -9,7 +9,14 @@ import { Benachrichtigungen } from '../benachrichtigungen/benachrichtigungen';
 import { UngespeicherteEingaben } from '../ungespeichert/ungespeicherte-eingaben';
 import { DROSSEL_MS, Sitzung, WARNUNG_MS } from './sitzung';
 
-const MAX: ProfilAntwort = { vorname: 'Max', name: 'Muster', email: 'max@beispiel.de' };
+const MAX: ProfilAntwort = {
+  vorname: 'Max',
+  name: 'Muster',
+  email: 'max@beispiel.de',
+  sprache: 'de',
+  format: 'de-DE',
+  version: 0,
+};
 const MINUTE = 60_000;
 
 /** Kanal zu den anderen Tabs, ohne echtes BroadcastChannel: zeigt, was gesendet wurde, und liefert Nachrichten. */
