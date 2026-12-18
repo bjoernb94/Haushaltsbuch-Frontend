@@ -3,20 +3,21 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 Angular SPA of a household-budget app ("Haushaltsbuch"). Backend: `../Haushaltsbuch-Backend` (Spring Boot,
-Keycloak, has its own CLAUDE.md). UI text, identifiers, comments, the README and `docs/` are in German; keep it
-that way. This file only holds commands, hard rules and pointers; how things work is described once, in `docs/`.
-Read the matching file before changing an area:
+Keycloak, has its own CLAUDE.md). Identifiers, comments, translation keys, the README and `docs/` are in German;
+keep it that way. The UI is German (source language) and English. This file only holds commands, hard rules and
+pointers; how things work is described once, in `docs/`. Read the matching file before changing an area:
 
 - `docs/architektur.md`: overview diagram (layers, lazy boundaries, allowed imports), state (no store library,
   exceptions to ADR 0018), API binding with `api:typen` and field rules, loading with `rxResource`, login and
   registration, session clock, system status, version and stage, password rules, booked components, start tiles,
-  app startup (`app.config.ts`: global error listeners, router options), link to the ADR index in the backend.
+  translation (Transloco, keys, ICU, loading other languages), app startup (`app.config.ts`: global error
+  listeners, router options), link to the ADR index in the backend.
 - `docs/oberflaeche.md`: rules and reasons only, no values from the canvas: toasts and notification centre, general
   errors, 409, unsaved input, form errors, layout and navigation (narrow/wide, sidebar, header, tab bar, page actions,
   dialogs), imprint and privacy policy, contracts, settings.
 - `docs/entwicklung.md`: setup, conventions (code rules, money, design first, tokens and scales, what lint checks),
-  names and language (incl. German-only UI, `LOCALE_ID`), checklist for a new Fachmodul, dependency and Angular
-  updates, git workflow, workflow scripts, CI jobs and actions pinned by SHA.
+  names and language (incl. UI language and source texts, `LOCALE_ID`), checklist for a new Fachmodul, dependency
+  and Angular updates, git workflow, workflow scripts, CI jobs and actions pinned by SHA.
 - `docs/tests.md`: unit tests, E2E mock, `@mobil`, WebKit, axe, coverage, image check.
 - `docs/betrieb.md`: image, Trivy, `instanz.json`, headers, "Fehlerbilder" (troubleshooting by symptom).
 
@@ -30,7 +31,8 @@ npm start              # dev server on :4200, proxies the same paths as nginx to
 npm run build          # production build (budgets: initial 500 kB warning)
 npm run build:pruefen  # production build as in CI and npm run pruefen: any WARNING (e.g. a budget) fails it
 npm run lint           # import cycles, dependency diagram, GitHub Actions pinned by SHA, Markdown links (incl. to
-                       # the backend repo if checked out), names in backticks in docs, known --app-* variables, then ESLint (angular-eslint
+                       # the backend repo if checked out), names in backticks in docs, known --app-* variables,
+                       # translations (same keys and placeholders in every language), then ESLint (angular-eslint
                        # template + a11y rules, layer imports, max-lines, typed no-floating/misused-promises)
 npm run doku:diagramm  # regenerate the folder dependency diagram in docs/architektur.md (lint fails if stale)
 npm run format:check   # Prettier; npm run format to fix (ng add/generate may reformat angular.json)
@@ -84,6 +86,11 @@ Each rule is described, with its reason, in the linked file.
 - **Styling** (`entwicklung.md#konventionen`): no UI library; colours only as `--app-*` tokens (canvas: `var(--app-…, <value>)`,
   SVG colours via `style`); font sizes, radii and spacing only from `src/styles/_masse.scss` (exceptions with a
   comment); every `<select>` inside `app-auswahl`; icons as inline SVG.
+- **Texts only as keys** (ADR 0039, `architektur.md#übersetzung`): new or changed UI text goes into
+  `core/sprache/texte/de.json` and `en.json` and is used via `| text` or `SpracheZustand.text()`, never written into
+  template or code (existing texts move in #320/#321); keys by meaning, shared ones under `gemeinsam.*`, named ICU
+  placeholders only, no HTML, numbers and dates pre-formatted via `shared/format`. Transloco only inside
+  `core/sprache`.
 - **No business calculations in the SPA** (ADR 0010): status, costs, dates, sorting and "today" come from the
   backend; form checks are for usability only.
 - **Money** (ADR 0030/0033, `entwicklung.md#geld`): never assume EUR; sums are converted by the backend, the SPA

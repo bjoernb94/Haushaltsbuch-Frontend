@@ -25,6 +25,8 @@ export default defineConfig({
   reporter: [['html'], ['junit', { outputFile: 'junit/e2e.xml' }]],
   use: {
     baseURL: `http://localhost:${port}`,
+    // Ohne Angabe meldet Playwright en-US, und die App startet ab #323 auf Englisch (Startsprache aus dem Browser).
+    locale: 'de-DE',
     trace: 'on-first-retry',
   },
   projects: [

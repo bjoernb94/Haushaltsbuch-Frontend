@@ -91,6 +91,9 @@
         },
         "test": {
           "builder": "@angular/build:unit-test",
+          "options": {
+            "providersFile": "src/testumgebung.ts"
+          },
           "configurations": {
             "ci": {
               "watch": false,

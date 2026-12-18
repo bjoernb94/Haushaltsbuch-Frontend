@@ -16,6 +16,7 @@ import { filter, map } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { Sitzung } from '../../core/sitzung/sitzung';
+import { TextPipe } from '../../core/sprache/text.pipe';
 import { HERKUNFT, herkunftAus } from '../herkunft/herkunft';
 import { initialen } from './initialen';
 
@@ -55,7 +56,7 @@ export function einstellungenStateBeobachten(): Signal<Record<string, unknown>> 
  */
 @Component({
   selector: 'app-nutzermenue',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './nutzermenue.html',
   styleUrl: './nutzermenue.scss',

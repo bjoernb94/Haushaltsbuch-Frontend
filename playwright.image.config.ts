@@ -12,6 +12,8 @@ export default defineConfig({
   ],
   use: {
     baseURL: 'http://127.0.0.1:18080',
+    // Ohne Angabe meldet Playwright en-US, und die App startet ab #323 auf Englisch (Startsprache aus dem Browser).
+    locale: 'de-DE',
     trace: 'retain-on-failure',
   },
   projects: [
