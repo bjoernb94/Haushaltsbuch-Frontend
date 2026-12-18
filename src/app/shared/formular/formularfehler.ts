@@ -16,6 +16,11 @@ export interface FormularfehlerOptionen<F extends string> {
   feld: (pfad: string) => F | undefined;
   /** Eigener Text des Formulars für einen Fehler an diesem Feld; sonst der allgemeine aus {@code core/fehler}. */
   text?: (feld: F, fehler: Feldfehler) => string | null | undefined;
+  /**
+   * Format für Zahlen und Daten in den allgemeinen Texten (Grenzen), meist {@code FormatZustand.aktuell}; ein
+   * Signal, damit ein Wechsel die Texte neu schreibt. Ohne {@code de-DE}.
+   */
+  format?: () => string;
 }
 
 /**
@@ -57,7 +62,10 @@ export class Formularfehler<F extends string> {
     for (const quelle of [this.vomServer(), this.ausVorschau(), this.eigene()]) {
       for (const [feld, fehler] of quelle) {
         if (!texte.has(feld)) {
-          texte.set(feld, this.optionen.text?.(feld, fehler) ?? feldfehlerText(fehler));
+          texte.set(
+            feld,
+            this.optionen.text?.(feld, fehler) ?? feldfehlerText(fehler, this.optionen.format?.()),
+          );
         }
       }
     }

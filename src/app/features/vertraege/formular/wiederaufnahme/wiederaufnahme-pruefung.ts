@@ -7,17 +7,22 @@ import {
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { anfragePruefen, nachkommastellenPruefen } from '../../../../core/pruefung/pruefung';
 import { Eingabe } from '../../vertrag.service';
-import { BETRAG_POSITIV_TEXT, UNLESBAR } from '../vertrag-fehlertexte';
-import { betragLesen } from '../vertrag-werte';
+import { Zahleingabe, zahlWert } from '../../../../shared/format/zahl-eingabe';
+import {
+  betragFehlerText,
+  lesefehlerPruefen,
+  TextFunktion,
+} from '../../../../shared/formular/zahl-fehler';
+import { BETRAG_POSITIV_TEXT } from '../vertrag-fehlertexte';
 
-/** Werte der Felder im Dialog „Wieder aufnehmen“, unverändert wie eingegeben. */
+/** Werte der Felder im Dialog „Wieder aufnehmen“: Texte wie eingegeben, der Betrag wie gelesen. */
 export interface WiederaufnahmeWerte {
   datum: string;
   verlaengerung: Verlaengerung | '';
   laufzeitende: string;
   kuendigungsfristMonate: string;
   /** Leer, wenn sich der Preis nicht ändert. */
-  betrag: string;
+  betrag: Zahleingabe;
 }
 
 export type WiederaufnahmeFeld = keyof WiederaufnahmeWerte;
@@ -26,8 +31,6 @@ const PFLICHT_TEXT = {
   datum: 'Bitte gib das Datum der Wiederaufnahme ein.',
   verlaengerung: 'Bitte wähle, wie sich der Vertrag verlängert.',
 } as const;
-
-const BETRAG_TEXT = 'Bitte gib einen gültigen Betrag ein, z. B. 13,99.';
 
 /**
  * Vorbelegung: Datum aus {@code berechnet.wiederaufnahme.vorschlag}, Verlängerung und Frist wie
@@ -39,23 +42,21 @@ export function wiederaufnahmeWerte(v: VertragAntwort): WiederaufnahmeWerte {
     verlaengerung: v.verlaengerung === 'KEINE' ? '' : (v.verlaengerung ?? ''),
     laufzeitende: '',
     kuendigungsfristMonate: v.kuendigungsfristMonate?.toString() ?? '',
-    betrag: '',
+    betrag: null,
   };
 }
 
 /**
- * Feldfehler vor dem Absenden, Pfade wie im Backend: die Feldregeln der Anfrage (ADR 0025 im Backend), ein
- * Betrag, der sich nicht lesen lässt (er fehlte sonst still in der Anfrage), und einer mit mehr Nachkommastellen,
+ * Feldfehler vor dem Absenden, Pfade wie im Backend: ein Betrag, der sich nicht lesen lässt (er fehlte sonst still in
+ * der Anfrage), die Feldregeln der Anfrage (ADR 0025 im Backend) und einer mit mehr Nachkommastellen,
  * als die Währung des Vertrags hat (Regel {@code Nachkommastellen} des Vertrags, ISK ohne). Ob Datum und Laufzeit passen und ob
  * ein kündbarer Vertrag eine Verlängerung braucht, prüft nur das Backend (Regeln über mehrere Felder).
  */
 export function wiederaufnahmePruefen(w: WiederaufnahmeWerte, v: VertragAntwort): Feldfehler[] {
   const anfrage = wiederaufnahmeAnfrage(w, v);
   const fehler = [
+    ...lesefehlerPruefen('betrag', w.betrag),
     ...anfragePruefen('VertragWiederaufnahme', anfrage),
-    ...(w.betrag.trim() && betragLesen(w.betrag) === null
-      ? [{ feld: 'betrag', code: UNLESBAR, parameter: {} }]
-      : []),
   ];
   return fehler.some(({ feld }) => feld === 'betrag')
     ? fehler
@@ -77,7 +78,7 @@ export function wiederaufnahmeAnfrage(
     verlaengerung: v.kuendbar ? w.verlaengerung || null : null,
     kuendigungsfristMonate:
       v.kuendbar && w.kuendigungsfristMonate ? Number(w.kuendigungsfristMonate) : null,
-    betrag: w.betrag.trim() ? betragLesen(w.betrag) : null,
+    betrag: zahlWert(w.betrag),
   };
 }
 
@@ -96,21 +97,24 @@ export function wiederaufnahmeFeld(pfad: string): WiederaufnahmeFeld | undefined
 
 /**
  * Eigener Text des Dialogs für einen Fehler an diesem Feld, auch zu den Regeln über mehrere Felder;
- * {@code undefined}, wenn der allgemeine aus {@code core/fehler} passt.
+ * {@code undefined}, wenn der allgemeine aus {@code core/fehler} passt. Am Betrag mit Beispiel im Format und den
+ * Nachkommastellen der Währung des Vertrags ({@code stellen}).
  */
 export function wiederaufnahmeFehlerText(
   feld: WiederaufnahmeFeld,
-  { code, parameter }: Feldfehler,
+  fehler: Feldfehler,
   format: string,
+  stellen: number,
+  text: TextFunktion,
 ): string | undefined {
+  const { code, parameter } = fehler;
+  const zuBetrag = feld === 'betrag' ? betragFehlerText(fehler, format, stellen, text) : undefined;
+  if (zuBetrag) {
+    return zuBetrag;
+  }
   switch (code) {
     case 'NotNull':
-      if (feld === 'betrag') {
-        return BETRAG_TEXT;
-      }
       return feld in PFLICHT_TEXT ? PFLICHT_TEXT[feld as keyof typeof PFLICHT_TEXT] : undefined;
-    case UNLESBAR:
-      return BETRAG_TEXT;
     case 'Positive':
       return BETRAG_POSITIV_TEXT;
     case 'NachVertragsende':

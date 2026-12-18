@@ -23,6 +23,15 @@
       "RON": "Rumänischer Leu",
       "ISK": "Isländische Krone",
       "TRY": "Türkische Lira"
+    },
+    "zahl": {
+      "beispiel": "z. B. {beispiel}",
+      "betragUngueltig": "Bitte gib einen gültigen Betrag ein, z. B. {beispiel}.",
+      "mehrdeutig": "Nicht eindeutig. Meinst du {betrag}?",
+      "ohneNachkommastellen": "Bitte ohne Nachkommastellen eingeben, z. B. {beispiel}."
     }
+  },
+  "vertrag": {
+    "anteilHinweis": "Bei geteilten Verträgen, z. B. 50 oder {beispiel}. Übersichten zählen dann nur deinen Anteil."
   }
 }

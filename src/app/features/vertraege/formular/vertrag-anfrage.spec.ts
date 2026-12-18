@@ -1,5 +1,5 @@
 import { anfrageAus } from './vertrag-anfrage';
-import { LEER, PFLICHT } from './vertrag-testdaten';
+import { deBetrag, deProzent, LEER, PFLICHT } from './vertrag-testdaten';
 
 describe('anfrageAus', () => {
   it('schickt leere Felder als null, nie als ""', () => {
@@ -34,7 +34,7 @@ describe('anfrageAus', () => {
   });
 
   it.each(['', 'abc', '12.50'])('schickt den Betrag „%s“ als null', (b) => {
-    expect(anfrageAus({ ...PFLICHT, betrag: b }).preise[0].betrag).toBeNull();
+    expect(anfrageAus({ ...PFLICHT, betrag: deBetrag(b) }).preise[0].betrag).toBeNull();
   });
 
   it('der Betrag ist der erste Preis ab Vertragsbeginn, die Liste folgt in ihrer Reihenfolge', () => {
@@ -42,8 +42,8 @@ describe('anfrageAus', () => {
       ...PFLICHT,
       beginn: '2026-01-01',
       preise: [
-        { gueltigAb: '2027-01-01', betrag: '24,99', automatisch: false },
-        { gueltigAb: '2025-01-01', betrag: '', automatisch: false },
+        { gueltigAb: '2027-01-01', betrag: deBetrag('24,99'), automatisch: false },
+        { gueltigAb: '2025-01-01', betrag: deBetrag(''), automatisch: false },
       ],
     });
     expect(anfrage.preise).toEqual([
@@ -57,8 +57,8 @@ describe('anfrageAus', () => {
     const anfrage = anfrageAus({
       ...PFLICHT,
       einmalkosten: [
-        { bezeichnung: ' Router ', betrag: '1.049,50', faelligAm: '2026-03-01' },
-        { bezeichnung: '', betrag: 'abc', faelligAm: '' },
+        { bezeichnung: ' Router ', betrag: deBetrag('1.049,50'), faelligAm: '2026-03-01' },
+        { bezeichnung: '', betrag: deBetrag('abc'), faelligAm: '' },
       ],
     });
     expect(anfrage.einmalkosten).toEqual([
@@ -71,7 +71,7 @@ describe('anfrageAus', () => {
   it('schickt die Regel nur mit eingeschaltetem Schalter, zur Art nur den passenden Wert', () => {
     const regel = {
       ...PFLICHT,
-      steigerungswert: '2,75',
+      steigerungswert: deBetrag('2,75'),
       rhythmus: 'VIERTELJAEHRLICH' as const,
       naechsteErhoehungAm: '2027-01-01',
       preisgarantieBis: '2026-12-31',
@@ -90,18 +90,26 @@ describe('anfrageAus', () => {
       naechsteAm: '2027-01-01',
     });
     expect(
-      anfrageAus({ ...regel, steigt: true, steigerungsart: 'BETRAG', steigerungswert: '1,50' })
-        .preissteigerung,
+      anfrageAus({
+        ...regel,
+        steigt: true,
+        steigerungsart: 'BETRAG',
+        steigerungswert: deBetrag('1,50'),
+      }).preissteigerung,
     ).toMatchObject({ prozent: null, betrag: 1.5 });
     expect(
-      anfrageAus({ ...regel, steigt: true, steigerungswert: 'x', naechsteErhoehungAm: '' })
-        .preissteigerung,
+      anfrageAus({
+        ...regel,
+        steigt: true,
+        steigerungswert: deBetrag('x'),
+        naechsteErhoehungAm: '',
+      }).preissteigerung,
     ).toMatchObject({ prozent: null, naechsteAm: null });
   });
 
   it('schickt den Anteil als Zahl, leer als null', () => {
-    expect(anfrageAus({ ...PFLICHT, anteilProzent: '33,3' }).anteilProzent).toBe(33.3);
-    expect(anfrageAus({ ...PFLICHT, anteilProzent: ' ' }).anteilProzent).toBeNull();
+    expect(anfrageAus({ ...PFLICHT, anteilProzent: deProzent('33,3') }).anteilProzent).toBe(33.3);
+    expect(anfrageAus({ ...PFLICHT, anteilProzent: deProzent(' ') }).anteilProzent).toBeNull();
   });
 
   it('schickt die Frist als Zahl, auch 0', () => {

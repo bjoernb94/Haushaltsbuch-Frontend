@@ -436,8 +436,9 @@ Zahlen und Beträgen; es wechselt zur Laufzeit wie die Sprache. `LOCALE_ID` kann
   lässt es wieder der Sprache folgen (Sprachwahl vor der Anmeldung, #323).
 - **Neu zeichnen:** Wer formatiert, liest `aktuell()` in einem `computed()`, im Template oder in einer nicht reinen
   Pipe (`BetragPipe`, `DatumPipe`); Funktionen außerhalb einer Komponente bekommen das Format als Argument. So ändert
-  ein Wechsel alle Beträge und Daten der offenen Seite ohne Neuladen. Eingaben (Betragsfelder, Fehlertexte mit
-  Grenzen aus `core/fehler`) lesen und schreiben noch deutsch; das Format für Eingaben kommt mit #319.
+  ein Wechsel alle Beträge und Daten der offenen Seite ohne Neuladen. Zahlenfelder lesen und zeigen nach dem
+  Format und halten die gelesene Zahl, nicht den Text ([Zahlenfelder](oberflaeche.md#zahlenfelder)); Fehlertexte aus
+  `core/fehler` schreiben Grenzen im Format.
 
 ## Anwendungsstart
 

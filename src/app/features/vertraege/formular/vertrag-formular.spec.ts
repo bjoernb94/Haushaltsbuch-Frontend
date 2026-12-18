@@ -622,7 +622,7 @@ describe('VertragFormular', () => {
     await fixture.whenStable();
     expect(fehlerText('betrag')).toBeUndefined();
     await verlassen('betrag');
-    expect(fehlerText('betrag')).toBe('Bitte gib einen gültigen Betrag ein, z. B. 19,99.');
+    expect(fehlerText('betrag')).toBe('Bitte gib einen gültigen Betrag ein, z. B. 1.234,50.');
     expect(fehlerText('anbieter')).toBeUndefined();
     expect(box()).toBeUndefined();
 
@@ -1133,7 +1133,9 @@ describe('VertragFormular', () => {
       const betrag = erste().querySelectorAll('input')[1];
       expect(betrag.getAttribute('aria-invalid')).toBe('true');
       const fehler = document.getElementById(betrag.getAttribute('aria-describedby')!);
-      expect(fehler?.textContent?.trim()).toBe('Bitte gib einen gültigen Betrag ein, z. B. 19,99.');
+      expect(fehler?.textContent?.trim()).toBe(
+        'Bitte gib einen gültigen Betrag ein, z. B. 1.234,50.',
+      );
     });
 
     it('fügt Zeilen hinzu, fokussiert das Datum und schickt sie nach dem Betrag', async () => {
@@ -1921,7 +1923,7 @@ describe('VertragFormular', () => {
       await fixture.whenStable();
       expect(host.gespeichert).toEqual([]);
       expect(el.querySelector(`#${betrag.id}-fehler`)?.textContent?.trim()).toBe(
-        'Bitte ohne Nachkommastellen eingeben, z. B. 12.500.',
+        'Bitte ohne Nachkommastellen eingeben, z. B. 1.234.',
       );
 
       await setzen('betrag', '587');

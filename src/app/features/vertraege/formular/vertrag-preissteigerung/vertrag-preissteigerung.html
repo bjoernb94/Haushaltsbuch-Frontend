@@ -25,7 +25,8 @@
         <input
           [id]="id('steigerungswert')"
           type="text"
-          inputmode="decimal"
+          [appZahl]="art() === 'BETRAG' ? 'betrag' : 'prozent'"
+          [waehrung]="waehrung()"
           [placeholder]="wertPlatzhalter()"
           formControlName="steigerungswert"
           [attr.aria-invalid]="!!fehlerText('steigerungswert')"

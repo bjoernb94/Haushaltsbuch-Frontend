@@ -24,10 +24,21 @@ describe('feldfehlerText', () => {
     ],
     ['Positive', {}, 'Der Wert muss größer als 0 sein.'],
     ['ErlaubteWaehrung', { waehrungen: ['EUR'] }, 'Diese Währung ist nicht möglich.'],
-    ['Nachkommastellen', { stellen: 0 }, 'Bitte ohne Nachkommastellen eingeben, z. B. 12.500.'],
+    ['Nachkommastellen', { stellen: 0 }, 'Bitte ohne Nachkommastellen eingeben.'],
     ['Nachkommastellen', { stellen: 2 }, 'Höchstens 2 Nachkommastellen.'],
   ])('%s %o', (code, parameter, text) => {
     expect(feldfehlerText({ code, parameter })).toBe(text);
+  });
+
+  it('schreibt Zahlen und Daten der Grenzen im Format', () => {
+    const text = (code: string, parameter: Record<string, unknown>, format: string) =>
+      feldfehlerText({ code, parameter }, format);
+    expect(text('DecimalMax', { value: '99999999.99' }, 'en-GB')).toBe('Höchstens 99,999,999.99.');
+    expect(text('DecimalMax', { value: '99999999.99' }, 'de-DE')).toBe('Höchstens 99.999.999,99.');
+    expect(text('DecimalMin', { value: '0.01' }, 'en-US')).toBe('Mindestens 0.01.');
+    expect(text('PlausiblesDatum', { von: '1900-01-01', bis: '2199-12-31' }, 'en-US')).toBe(
+      'Bitte gib ein Datum zwischen dem 01/01/1900 und dem 12/31/2199 ein.',
+    );
   });
 
   it('hat für Regeln über mehrere Felder und unbekannte Codes einen allgemeinen Text', () => {

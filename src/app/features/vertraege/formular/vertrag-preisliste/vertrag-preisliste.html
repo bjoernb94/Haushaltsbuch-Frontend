@@ -22,10 +22,9 @@
         <input
           [id]="erstId('betrag')"
           type="text"
-          inputmode="decimal"
-          [placeholder]="platzhalter()"
-          [value]="betrag()"
-          (input)="betragEingabe($event)"
+          appZahl="betrag"
+          [waehrung]="waehrung()"
+          [formControl]="betrag()"
           [attr.aria-invalid]="!!ersterFehler()"
           [attr.aria-describedby]="ersterFehler() ? erstId('fehler') : null"
         />
@@ -173,8 +172,8 @@
         <input
           [id]="id(i, 'betrag')"
           type="text"
-          inputmode="decimal"
-          [placeholder]="platzhalter()"
+          appZahl="betrag"
+          [waehrung]="waehrung()"
           formControlName="betrag"
           [attr.aria-invalid]="!!fehlerText(i, 'betrag')"
           [attr.aria-describedby]="beschreibung(i)"

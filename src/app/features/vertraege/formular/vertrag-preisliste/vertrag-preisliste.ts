@@ -14,6 +14,9 @@ import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { Chip, ChipTon } from '../../../../shared/chip/chip';
 import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
+import { Zahleingabe, zahlEingabeText } from '../../../../shared/format/zahl-eingabe';
+import { ZahlFeld } from '../../../../shared/formular/zahl-feld';
+import { waehrungStellen } from '../../../../core/waehrung/waehrung';
 import {
   Abschnitt,
   gruppenText,
@@ -22,17 +25,11 @@ import {
   neuHinweisText,
 } from '../../automatische-preise';
 import { AUTOMATISCH_TEXT, PREISZEILE_ETIKETT } from '../../vertrag-texte';
-import {
-  betragEingabe,
-  preisFeld,
-  PreisEingabeFeld,
-  PreisWerte,
-  VertragFeld,
-} from '../vertrag-werte';
+import { preisFeld, PreisEingabeFeld, PreisWerte, VertragFeld } from '../vertrag-werte';
 
 export type PreisZeile = FormGroup<{
   gueltigAb: FormControl<string>;
-  betrag: FormControl<string>;
+  betrag: FormControl<Zahleingabe>;
   automatisch: FormControl<boolean>;
 }>;
 
@@ -64,17 +61,14 @@ export function preisSchluessel({ gueltigAb, betrag }: Pick<PreisWerte, 'gueltig
  */
 @Component({
   selector: 'app-vertrag-preisliste',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, Chip],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, Chip, ZahlFeld],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertrag-preisliste.html',
   styleUrl: './vertrag-preisliste.scss',
 })
 export class VertragPreisliste {
-  /**
-   * Der Betrag ab Vertragsbeginn aus dem Tab Kosten. Eine Eingabe hier meldet {@link betragGeaendert};
-   * ein zweites Feld am selben FormControl bekäme Eingaben im anderen nicht mit.
-   */
-  readonly betrag = input.required<string>();
+  /** Der Betrag ab Vertragsbeginn: dasselbe Control wie im Tab Kosten, beide Felder zeigen jede Eingabe. */
+  readonly betrag = input.required<FormControl<Zahleingabe>>();
   /** ISO-Datum, leer solange kein Vertragsbeginn eingegeben ist. */
   readonly beginn = input.required<string>();
   readonly zeilen = input.required<FormArray<PreisZeile>>();
@@ -84,16 +78,13 @@ export class VertragPreisliste {
   readonly geladen = input<ReadonlySet<string>>(new Set());
   /** Zeichen der Währung des Vertrags rechts in den Betragsfeldern, z. B. „€“. */
   readonly einheit = input.required<string>();
-  /** Platzhalter der Betragsfelder mit den Nachkommastellen der Währung („0,00“, ISK „0“). */
-  readonly platzhalter = input.required<string>();
-  /** Die gewählte Währung (Code), für die Beträge aus der Vorschau. */
+  /** Die gewählte Währung (Code), für die Betragsfelder und die Beträge aus der Vorschau. */
   readonly waehrung = input.required<Waehrung | ''>();
   /** Die Preise der Vorschau, samt der Stufen, die erst das Speichern anlegt. */
   readonly vorschau = input<VertragVorschauPreisAntwort[]>([]);
   readonly fehler = input.required<ReadonlyMap<VertragFeld, string>>();
   readonly idPrefix = input.required<string>();
 
-  readonly betragGeaendert = output<string>();
   readonly hinzufuegen = output();
   readonly entfernen = output<number>();
   readonly geaendert = output<{ index: number; feld: PreisEingabeFeld }>();
@@ -140,7 +131,7 @@ export class VertragPreisliste {
     return preis && waehrung
       ? {
           gueltigAb: datumText(preis.gueltigAb, this.format()),
-          betrag: betragEingabe(preis.betrag, waehrung),
+          betrag: zahlEingabeText(preis.betrag, this.format(), 'betrag', waehrungStellen(waehrung)),
         }
       : null;
   });
@@ -181,10 +172,6 @@ export class VertragPreisliste {
 
   /** Fehler am Betrag zeigt auch die erste Zeile; gezählt wird er im Tab Kosten. */
   protected readonly ersterFehler = computed(() => this.fehler().get('betrag') ?? null);
-
-  protected betragEingabe(event: Event): void {
-    this.betragGeaendert.emit((event.target as HTMLInputElement).value);
-  }
 
   protected id(index: number, feld: PreisEingabeFeld | 'hinweis'): string {
     return `${this.idPrefix()}-preise-${index}-${feld}`;

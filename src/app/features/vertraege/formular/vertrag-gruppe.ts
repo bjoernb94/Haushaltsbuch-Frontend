@@ -7,6 +7,7 @@ import {
   Zahlungsweg,
   Zahlweise,
 } from '../../../core/api/api';
+import { Zahleingabe } from '../../../shared/format/zahl-eingabe';
 import { EinmalkostenZeile } from './vertrag-einmalkosten-zeilen/vertrag-einmalkosten-zeilen';
 import { PreisZeile } from './vertrag-preisliste/vertrag-preisliste';
 import { VertragFeld } from './vertrag-werte';
@@ -19,9 +20,9 @@ export function vertragGruppe(fb: NonNullableFormBuilder) {
     kategorieId: [''],
     vertragsnummer: [''],
     waehrung: fb.control<Waehrung | ''>(''),
-    betrag: [''],
+    betrag: fb.control<Zahleingabe>(null),
     preise: fb.array<PreisZeile>([]),
-    anteilProzent: [''],
+    anteilProzent: fb.control<Zahleingabe>(null),
     zahlweise: fb.control<Zahlweise | ''>(''),
     beginn: [''],
     zahlungsweg: fb.control<Zahlungsweg | ''>(''),
@@ -36,7 +37,7 @@ export function vertragGruppe(fb: NonNullableFormBuilder) {
     preisgarantieBis: [''],
     steigt: [false],
     steigerungsart: fb.control<Steigerungsart>('PROZENT'),
-    steigerungswert: [''],
+    steigerungswert: fb.control<Zahleingabe>(null),
     rhythmus: fb.control<Erhoehungsrhythmus>('JAEHRLICH'),
     naechsteErhoehungAm: [''],
     erinnerungSonderkuendigung: [true],
@@ -45,11 +46,19 @@ export function vertragGruppe(fb: NonNullableFormBuilder) {
 }
 
 export function preisZeile(fb: NonNullableFormBuilder): PreisZeile {
-  return fb.group({ gueltigAb: [''], betrag: [''], automatisch: [false] });
+  return fb.group({
+    gueltigAb: [''],
+    betrag: fb.control<Zahleingabe>(null),
+    automatisch: [false],
+  });
 }
 
 export function einmalkostenZeile(fb: NonNullableFormBuilder): EinmalkostenZeile {
-  return fb.group({ bezeichnung: [''], betrag: [''], faelligAm: [''] });
+  return fb.group({
+    bezeichnung: [''],
+    betrag: fb.control<Zahleingabe>(null),
+    faelligAm: [''],
+  });
 }
 
 type Liste = 'preise' | 'einmalkosten';

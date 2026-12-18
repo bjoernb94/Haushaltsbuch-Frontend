@@ -55,10 +55,11 @@ jeder Kennzahl, weil die Flags für alle Summen einer Antwort gelten. Beträge e
 Währung, nie umgerechnet. Die Beispielwerte der Platzhalter-Kacheln stehen in der Währung des Haushalts (bis zur
 Antwort Euro).
 
-Die Nachkommastellen je Währung kommen aus `Intl` (`core/waehrung`, ISK keine); Formulare prüfen die Regel
-`Nachkommastellen` des Backends selbst (`nachkommastellenPruefen()`), immer mit der gewählten Währung. Namen der
-Währungen („EUR – Euro“) stehen in `core/waehrung`, die Währung des Haushalts liefert `GET /api/haushalt`
-(`core/haushalt`); die Seite, die sie braucht, lädt sie.
+Betragsfelder sind `<input appZahl [waehrung]>` mit der Zahl als Wert, nie Text mit `Number()`/`parseFloat`
+([Zahlenfelder](oberflaeche.md#zahlenfelder)). Die Nachkommastellen je Währung kommen aus `Intl` (`core/waehrung`,
+ISK keine); Formulare prüfen die Regel `Nachkommastellen` des Backends selbst (`nachkommastellenPruefen()`), immer mit
+der gewählten Währung. Namen der Währungen („EUR – Euro“) stehen in `core/waehrung`, die Währung des Haushalts liefert
+`GET /api/haushalt` (`core/haushalt`); die Seite, die sie braucht, lädt sie.
 
 ### Aufbau
 

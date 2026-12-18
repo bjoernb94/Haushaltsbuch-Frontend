@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { ZahlFeld } from '../../../../shared/formular/zahl-feld';
 import { EinmalkostenWerte, einmalkostenFeld, VertragFeld } from '../vertrag-werte';
 
 export type EinmalkostenZeile = FormGroup<{
-  [F in keyof EinmalkostenWerte]: FormControl<string>;
+  [F in keyof EinmalkostenWerte]: FormControl<EinmalkostenWerte[F]>;
 }>;
 
 /**
@@ -13,7 +14,7 @@ export type EinmalkostenZeile = FormGroup<{
  */
 @Component({
   selector: 'app-vertrag-einmalkosten-zeilen',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ZahlFeld],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertrag-einmalkosten-zeilen.html',
   styleUrl: './vertrag-einmalkosten-zeilen.scss',
@@ -22,8 +23,8 @@ export class VertragEinmalkostenZeilen {
   readonly zeilen = input.required<FormArray<EinmalkostenZeile>>();
   /** Zeichen der Währung des Vertrags rechts in den Betragsfeldern, z. B. „€“. */
   readonly einheit = input.required<string>();
-  /** Platzhalter der Betragsfelder mit den Nachkommastellen der Währung („0,00“, ISK „0“). */
-  readonly platzhalter = input.required<string>();
+  /** Die gewählte Währung (Code): Nachkommastellen und Platzhalter der Betragsfelder; leer wie zwei Stellen. */
+  readonly waehrung = input.required<string>();
   /** „Einmalkosten gesamt: …“, {@code null} ohne Summe aus der Vorschau. */
   readonly summe = input.required<string | null>();
   readonly fehler = input.required<ReadonlyMap<VertragFeld, string>>();

@@ -10,6 +10,8 @@ import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { SpracheZustand } from '../../../../core/sprache/sprache-zustand';
 import { waehrungOptionen } from '../../../../core/waehrung/waehrung';
 import { geldText } from '../../../../shared/format/betrag.pipe';
+import { zahlEingabeText } from '../../../../shared/format/zahl-eingabe';
+import { ZahlFeld } from '../../../../shared/formular/zahl-feld';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { InfoKnopf } from '../../../../shared/info-knopf/info-knopf';
 import { INFO_RUNDUNG, ZAHLUNGSWEG_TEXT, ZAHLWEISE_TEXT } from '../../vertrag-texte';
@@ -29,7 +31,7 @@ import { Auswahl } from '../../../../shared/formular/auswahl';
  */
 @Component({
   selector: 'app-vertrag-tab-kosten',
-  imports: [ReactiveFormsModule, Auswahl, InfoKnopf, VertragEinmalkostenZeilen],
+  imports: [ReactiveFormsModule, Auswahl, InfoKnopf, VertragEinmalkostenZeilen, ZahlFeld],
   viewProviders: [{ provide: ControlContainer, useExisting: FormGroupDirective }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tab-kosten.html',
@@ -42,8 +44,6 @@ export class VertragTabKosten extends VertragTab {
   readonly einmalkosten = input.required<FormArray<EinmalkostenZeile>>();
   /** Zeichen der gewählten Währung rechts in den Betragsfeldern, z. B. „€“. */
   readonly einheit = input.required<string>();
-  /** Platzhalter der Betragsfelder mit den Nachkommastellen der Währung („0,00“, ISK „0“). */
-  readonly platzhalter = input.required<string>();
   /** Beim Bearbeiten der Hinweis an „Währung“, dass nichts umgerechnet wird. */
   readonly bearbeiten = input(false);
   readonly werte = input.required<VertragWerte>();
@@ -57,19 +57,27 @@ export class VertragTabKosten extends VertragTab {
   protected readonly zahlweisen = optionen<Zahlweise>(ZAHLWEISE_TEXT);
   protected readonly zahlungswege = optionen<Zahlungsweg>(ZAHLUNGSWEG_TEXT);
 
+  /** Hinweis am Anteil mit einem Beispiel im Format („33,3“ / „33.3“). */
+  protected readonly anteilHinweis = computed(() =>
+    this.sprache.text('vertrag.anteilHinweis', {
+      beispiel: zahlEingabeText(33.3, this.format(), 'prozent'),
+    }),
+  );
+
   /**
-   * „50 % von 586,80 € = 293,40 € jährlich“: Prozent wie eingegeben, beide Beträge aus der Vorschau.
+   * „50 % von 586,80 € = 293,40 € jährlich“: Prozent wie gelesen, beide Beträge aus der Vorschau.
    * Ohne Anteil unter 100 % (oder ohne Preis) keine Zeile.
    */
   protected readonly anteilText = computed(() => {
     const vorschau = this.vorschau();
     const w = this.werte();
-    if (!vorschau?.eigenerAnteil || !vorschau.betrag || !w.anteilProzent.trim() || !w.waehrung) {
+    const anteil = w.anteilProzent;
+    if (!vorschau?.eigenerAnteil || !vorschau.betrag || typeof anteil !== 'number' || !w.waehrung) {
       return null;
     }
     const zahlweise = w.zahlweise ? ` ${ZAHLWEISE_TEXT[w.zahlweise]}` : '';
     return (
-      `${w.anteilProzent.trim()} % von ${geldText(vorschau.betrag, w.waehrung, this.format())} = ` +
+      `${zahlEingabeText(anteil, this.format(), 'prozent')} % von ${geldText(vorschau.betrag, w.waehrung, this.format())} = ` +
       `${geldText(vorschau.eigenerAnteil.betrag, w.waehrung, this.format())}${zahlweise}`
     );
   });

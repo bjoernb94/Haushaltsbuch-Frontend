@@ -23,8 +23,8 @@
           <input
             [id]="id(i, 'betrag')"
             type="text"
-            inputmode="decimal"
-            [placeholder]="platzhalter()"
+            appZahl="betrag"
+            [waehrung]="waehrung()"
             formControlName="betrag"
             [attr.aria-invalid]="!!fehlerText(i, 'betrag')"
             [attr.aria-describedby]="zeilenFehler(i) ? id(i, 'bezeichnung') + '-fehler' : null"

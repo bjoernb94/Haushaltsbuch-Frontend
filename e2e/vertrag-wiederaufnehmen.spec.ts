@@ -184,7 +184,7 @@ test.describe('Vertrag wieder aufnehmen', () => {
     await page.goto('/vertraege/isk/wiederaufnehmen');
     const box = dialog(page, 'Stellplatz Wohnmobil');
     const betrag = box.getByLabel('Neuer Betrag (optional)');
-    await expect(betrag).toHaveAttribute('placeholder', '12500');
+    await expect(betrag).toHaveAttribute('placeholder', '12.500');
     await expect(box.locator('.einheit')).toHaveText('ISK');
     // Die Einheit steht im Feld, nicht rechts in der Zeile daneben.
     const feld = (await betrag.boundingBox())!;
@@ -194,9 +194,7 @@ test.describe('Vertrag wieder aufnehmen', () => {
     await box.getByLabel('Verlängerung *').selectOption('ZAHLUNGSINTERVALL');
     await betrag.fill('100,5');
     await box.getByRole('button', { name: 'Wieder aufnehmen' }).click();
-    await expect(
-      box.getByText('Bitte ohne Nachkommastellen eingeben, z. B. 12.500.'),
-    ).toBeVisible();
+    await expect(box.getByText('Bitte ohne Nachkommastellen eingeben, z. B. 1.234.')).toBeVisible();
 
     await betrag.fill('13.000');
     const anfrage = page.waitForRequest((r) => r.url().endsWith('/wiederaufnahme'));
