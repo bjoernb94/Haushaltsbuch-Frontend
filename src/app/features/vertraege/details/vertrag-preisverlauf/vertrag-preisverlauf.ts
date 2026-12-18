@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Preispunkt, VertragUnterbrechungAntwort } from '../../../../core/api/api';
+import { achsenGrenzen, Dezimal, dezimalLage } from '../../../../core/dezimal/dezimal';
 import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
@@ -82,7 +83,7 @@ export class VertragPreisverlauf {
 
   /** Mindestens zwei, sortiert nach {@code ab}. */
   readonly punkte = input.required<Preispunkt[]>();
-  /** Die des Vertrags; die Beträge der Punkte sind Zahlen darin. */
+  /** Die des Vertrags; die Beträge der Punkte sind Dezimal-Strings darin. */
   readonly waehrung = input.required<string>();
   readonly heute = input<string>(heuteIso());
   readonly unterbrechungen = input<Pick<VertragUnterbrechungAntwort, 'von' | 'bis'>[]>([]);
@@ -110,15 +111,10 @@ export class VertragPreisverlauf {
     const t1 = plusMonate(Math.max(punkte[punkte.length - 1].zeit, heute), 6);
     const spanne = t1 - t0;
 
-    const werte = punkte.map(({ betrag }) => betrag);
-    let min = Math.min(...werte);
-    let max = Math.max(...werte);
-    if (max - min < 0.01) {
-      min *= 0.9;
-      max *= 1.1;
-    }
+    // Beträge bleiben Dezimal-Strings; nur die Lage auf der Achse ist eine Zahl (#325).
+    const { min, max } = achsenGrenzen(punkte.map(({ betrag }) => betrag));
     const x = (zeit: number) => runden(Math.max(0, Math.min(100, ((zeit - t0) / spanne) * 100)));
-    const y = (wert: number) => runden(UNTEN - ((wert - min) / (max - min || 1)) * (UNTEN - OBEN));
+    const y = (wert: Dezimal) => runden(UNTEN - dezimalLage(wert, min, max) * (UNTEN - OBEN));
 
     // Grenze zwischen durchgezogen und gestrichelt: heute, aber passend zur Art der Punkte.
     const letzterGezahlt = punkte.filter(({ art }) => bisHeute(art)).at(-1)?.zeit ?? t0;

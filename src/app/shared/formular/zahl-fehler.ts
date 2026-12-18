@@ -17,7 +17,7 @@ export type TextFunktion = (schluessel: Schluessel, platzhalter?: Platzhalter) =
  * gehört vor die Feldregeln: Ohne Zahl fehlt der Wert in der Anfrage, und {@code NotNull} sagte nicht, was falsch ist.
  */
 export function lesefehlerPruefen(feld: string, eingabe: Zahleingabe): Feldfehler[] {
-  if (eingabe === null || typeof eingabe === 'number') {
+  if (eingabe === null || typeof eingabe === 'string') {
     return [];
   }
   return eingabe.lesefehler === 'mehrdeutig'
@@ -43,7 +43,7 @@ export function betragFehlerText(
       return text('gemeinsam.zahl.betragUngueltig', { beispiel: betragBeispiel(format, stellen) });
     case MEHRDEUTIG:
       return text('gemeinsam.zahl.mehrdeutig', {
-        betrag: zahlEingabeText(Number(parameter['gemeint']), format, 'betrag', stellen),
+        betrag: zahlEingabeText(String(parameter['gemeint']), format, 'betrag', stellen),
       });
     case NACHKOMMASTELLEN:
       return Number(parameter['stellen']) === 0

@@ -8,7 +8,7 @@ const ANFRAGE: VertragAnfrage = {
   anbieter: 'Musterversicherung AG',
   kategorieId: '7cb7a2b8-38a6-432d-8546-03b3d74f76ec',
   waehrung: 'EUR',
-  preise: [{ gueltigAb: '2026-01-01', betrag: 586.8 }],
+  preise: [{ gueltigAb: '2026-01-01', betrag: '586.8' }],
   einmalkosten: [],
   erinnerungSonderkuendigung: true,
   zahlweise: 'JAEHRLICH',

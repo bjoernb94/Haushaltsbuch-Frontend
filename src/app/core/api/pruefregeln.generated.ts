@@ -3,8 +3,10 @@
 
 /** Code einer Feldregel, wie im Feldfehler des Backends. */
 export type RegelCode =
+  | 'Datum'
   | 'DecimalMax'
   | 'DecimalMin'
+  | 'Dezimalzahl'
   | 'Digits'
   | 'Email'
   | 'ErlaubteSprache'
@@ -180,11 +182,13 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
       regeln: [
         { code: 'DecimalMax', parameter: {"value":"100"} },
         { code: 'DecimalMin', parameter: {"value":"1"} },
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":1,"integer":3} },
       ],
     },
     'beginn': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'NotNull', parameter: {} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
@@ -207,6 +211,7 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'einmalkosten[].betrag': {
       regeln: [
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
         { code: 'NotNull', parameter: {} },
         { code: 'Positive', parameter: {} },
@@ -220,6 +225,7 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'einmalkosten[].faelligAm': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'NotNull', parameter: {} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
@@ -231,6 +237,7 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'gekuendigtZum': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
@@ -252,6 +259,7 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'laufzeitende': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
@@ -273,6 +281,7 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'preise[].betrag': {
       regeln: [
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
         { code: 'NotNull', parameter: {} },
         { code: 'Positive', parameter: {} },
@@ -280,12 +289,14 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'preise[].gueltigAb': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'NotNull', parameter: {} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
     'preisgarantieBis': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
@@ -296,12 +307,14 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'preissteigerung.betrag': {
       regeln: [
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
         { code: 'Positive', parameter: {} },
       ],
     },
     'preissteigerung.naechsteAm': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'NotNull', parameter: {} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
@@ -310,6 +323,7 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
       regeln: [
         { code: 'DecimalMax', parameter: {"value":"100"} },
         { code: 'DecimalMin', parameter: {"inclusive":false,"value":"0"} },
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":2,"integer":3} },
       ],
     },
@@ -361,11 +375,13 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
       regeln: [
         { code: 'DecimalMax', parameter: {"value":"100"} },
         { code: 'DecimalMin', parameter: {"value":"1"} },
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":1,"integer":3} },
       ],
     },
     'beginn': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'NotNull', parameter: {} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
@@ -388,6 +404,7 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'einmalkosten[].betrag': {
       regeln: [
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
         { code: 'NotNull', parameter: {} },
         { code: 'Positive', parameter: {} },
@@ -401,6 +418,7 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'einmalkosten[].faelligAm': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'NotNull', parameter: {} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
@@ -412,6 +430,7 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'gekuendigtZum': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
@@ -433,6 +452,7 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'laufzeitende': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
@@ -454,6 +474,7 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'preise[].betrag': {
       regeln: [
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
         { code: 'NotNull', parameter: {} },
         { code: 'Positive', parameter: {} },
@@ -461,12 +482,14 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'preise[].gueltigAb': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'NotNull', parameter: {} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
     'preisgarantieBis': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
@@ -477,12 +500,14 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'preissteigerung.betrag': {
       regeln: [
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
         { code: 'Positive', parameter: {} },
       ],
     },
     'preissteigerung.naechsteAm': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'NotNull', parameter: {} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
@@ -491,6 +516,7 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
       regeln: [
         { code: 'DecimalMax', parameter: {"value":"100"} },
         { code: 'DecimalMin', parameter: {"inclusive":false,"value":"0"} },
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":2,"integer":3} },
       ],
     },
@@ -521,11 +547,13 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
       regeln: [
         { code: 'DecimalMax', parameter: {"value":"100"} },
         { code: 'DecimalMin', parameter: {"value":"1"} },
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":1,"integer":3} },
       ],
     },
     'beginn': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
@@ -536,6 +564,7 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'einmalkosten[].betrag': {
       regeln: [
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
         { code: 'Positive', parameter: {} },
       ],
@@ -547,11 +576,13 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'einmalkosten[].faelligAm': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
     'gekuendigtZum': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
@@ -568,6 +599,7 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'laufzeitende': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
@@ -578,28 +610,33 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'preise[].betrag': {
       regeln: [
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
         { code: 'Positive', parameter: {} },
       ],
     },
     'preise[].gueltigAb': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
     'preisgarantieBis': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
     'preissteigerung.betrag': {
       regeln: [
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
         { code: 'Positive', parameter: {} },
       ],
     },
     'preissteigerung.naechsteAm': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
@@ -607,11 +644,13 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
       regeln: [
         { code: 'DecimalMax', parameter: {"value":"100"} },
         { code: 'DecimalMin', parameter: {"inclusive":false,"value":"0"} },
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":2,"integer":3} },
       ],
     },
     'preissteigerungBetrachtetBis': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
@@ -622,11 +661,13 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'unterbrechungen[].bis': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
     'unterbrechungen[].von': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },
@@ -639,12 +680,14 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
   VertragWiederaufnahme: {
     'betrag': {
       regeln: [
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
         { code: 'Positive', parameter: {} },
       ],
     },
     'datum': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'NotNull', parameter: {} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
@@ -657,6 +700,7 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
     'laufzeitende': {
       regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
         { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
       ],
     },

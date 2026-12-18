@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { VertragAntwort } from '../../../core/api/api';
+import { dezimalVergleichen } from '../../../core/dezimal/dezimal';
 import { FormatZustand } from '../../../core/sprache/format-zustand';
 import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
 import { waehrungText } from '../../../core/waehrung/waehrung';
@@ -200,8 +201,11 @@ export class VertragDetails {
       naechstePreisaenderung
         ? {
             label: 'Nächste Preisänderung',
-            // Richtung wie „Preis ↑ ab …“ in der Liste: vergleicht nur die beiden Beträge des Backends.
-            hinweis: naechstePreisaenderung.betrag < v.betrag ? 'Preis sinkt' : 'Preis steigt',
+            // Richtung wie „Preis ↑ ab …“ in der Liste: vergleicht nur die beiden Beträge des Backends, genau (#325).
+            hinweis:
+              dezimalVergleichen(naechstePreisaenderung.betrag, v.betrag) < 0
+                ? 'Preis sinkt'
+                : 'Preis steigt',
             wert: `ab ${datumText(naechstePreisaenderung.ab, this.format())}`,
             zusatz: `${geldText(naechstePreisaenderung.betrag, v.waehrung, this.format())} · ${PREISAENDERUNG_ART_TEXT[naechstePreisaenderung.art]}`,
             info: [],

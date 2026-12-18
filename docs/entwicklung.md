@@ -47,7 +47,7 @@ Regeln für den Code. Was `npm run lint` davon prüft, steht unter
 
 ### Geld
 
-Nie EUR annehmen (ADR 0030). Beträge innerhalb eines Vertrags sind reine Zahlen in seiner `waehrung` (Anzeige mit
+Nie EUR annehmen (ADR 0030). Beträge innerhalb eines Vertrags sind reine Dezimalwerte in seiner `waehrung` (Anzeige mit
 `geldText()` bzw. `betrag: waehrung`), außerhalb (Summen der Übersicht, anstehende Kündigungen) ein `Betrag` mit
 Währung. Summen über mehrere Fachobjekte stehen in der Währung des Haushalts, das Backend rechnet um (ADR 0033); die
 SPA zeigt nur die Hinweise nach `umgerechnet`, `unvollstaendig` und `kursVom` (für Verträge `infoUmrechnung()`), an
@@ -55,8 +55,16 @@ jeder Kennzahl, weil die Flags für alle Summen einer Antwort gelten. Beträge e
 Währung, nie umgerechnet. Die Beispielwerte der Platzhalter-Kacheln stehen in der Währung des Haushalts (bis zur
 Antwort Euro).
 
-Betragsfelder sind `<input appZahl [waehrung]>` mit der Zahl als Wert, nie Text mit `Number()`/`parseFloat`
-([Zahlenfelder](oberflaeche.md#zahlenfelder)). Die Nachkommastellen je Währung kommen aus `Intl` (`core/waehrung`,
+Betragsfelder sind `<input appZahl [waehrung]>` mit dem gelesenen Dezimalwert als Wert, nie Text mit
+`Number()`/`parseFloat` ([Zahlenfelder](oberflaeche.md#zahlenfelder)).
+
+Dezimalwerte (Beträge, Prozent) kommen und gehen als Dezimal-String (`"1234.50"`, #325, [ADR 0037](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0037-dezimalwerte-als-string.md) im Backend) und
+bleiben in der SPA überall ein String (`Dezimal` aus `core/dezimal`), nie `number`: Eine JavaScript-Zahl trifft nicht
+jeden Dezimalwert genau. Angezeigt wird der String direkt mit `Intl.NumberFormat` (`shared/format`), das ihn genau
+formatiert. Vergleichen (`dezimalVergleichen()`, z.&nbsp;B. für „Preis ↑“) und Stellen zählen (`dezimalStellen()`, wie
+`@Digits`) gehen nur über `core/dezimal`; nur dort steht `big.js` (Lint). Funktionen zum Rechnen gibt es dort bewusst
+nicht (ADR 0010); einzige Ausnahme sind Lage und Achse im Preisverlauf, nur zum Zeichnen. Ein Vergleich mit `<` auf zwei
+Strings kompiliert, vergleicht aber Text („9.99“ > „10“). Die Nachkommastellen je Währung kommen aus `Intl` (`core/waehrung`,
 ISK keine); Formulare prüfen die Regel `Nachkommastellen` des Backends selbst (`nachkommastellenPruefen()`), immer mit
 der gewählten Währung. Namen der Währungen („EUR – Euro“) stehen in `core/waehrung`, die Währung des Haushalts liefert
 `GET /api/haushalt` (`core/haushalt`); die Seite, die sie braucht, lädt sie.
@@ -118,6 +126,8 @@ Außer den Regeln von ESLint und angular-eslint (samt Template- und Barrierefrei
   `SpracheZustand.text()`, die nur bekannte Schlüssel annehmen.
 - `LOCALE_ID` nur in `app.config.ts` (`no-restricted-syntax`): Es kann sich zur Laufzeit nicht ändern; formatiert wird
   mit `FormatZustand` ([Format](architektur.md#format)).
+- `big.js` nur in `core/dezimal/dezimal.ts` (`no-restricted-syntax`): Dezimalwerte bleiben Strings, und Rechnen ist Sache
+  des Backends ([Geld](#geld)).
 - Das Diagramm [Abhängigkeiten der Ordner](architektur.md#abhängigkeiten-der-ordner) passt zu den Importen
   (`scripts/diagramm-erzeugen.mjs`, gleicher Importgraph wie die Zyklenprüfung in `scripts/importgraph.mjs`). Nach
   einer neuen Abhängigkeit oder einem neuen Fachmodul `npm run doku:diagramm` ausführen und das Ergebnis einchecken.

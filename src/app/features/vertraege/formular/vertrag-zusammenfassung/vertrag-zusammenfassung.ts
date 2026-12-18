@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { VertragKategorieAntwort, VertragVorschauAntwort } from '../../../../core/api/api';
+import { Dezimal } from '../../../../core/dezimal/dezimal';
 import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { InfoKnopf } from '../../../../shared/info-knopf/info-knopf';
@@ -37,7 +38,7 @@ export function uebersichtAus(
   const bezeichnung = w.bezeichnung.trim();
   const kategorie = kategorien.find(({ id }) => id === w.kategorieId);
   // Ohne Währung (nur, solange das Formular nicht vorbelegt ist) gibt es auch keine Vorschau.
-  const text = (wert: number) => (w.waehrung ? geldText(wert, w.waehrung, format) : NOCH_OFFEN);
+  const text = (wert: Dezimal) => (w.waehrung ? geldText(wert, w.waehrung, format) : NOCH_OFFEN);
   const zahlweise = w.zahlweise ? ` ${ZAHLWEISE_TEXT[w.zahlweise]}` : '';
 
   const proMonat =

@@ -53,9 +53,9 @@ describe('ZahlFeld', () => {
 
   it('liest jede Eingabe sofort nach dem Format, das Control hält die Zahl', () => {
     tippen('a', '1.234');
-    expect(gastgeber.wert.value).toBe(1234);
+    expect(gastgeber.wert.value).toBe('1234');
     tippen('a', '1.234,5');
-    expect(gastgeber.wert.value).toBe(1234.5);
+    expect(gastgeber.wert.value).toBe('1234.5');
     expect(feld('a').value).toBe('1.234,5');
   });
 
@@ -81,7 +81,7 @@ describe('ZahlFeld', () => {
     expect(gastgeber.wert.value).toEqual({
       lesefehler: 'mehrdeutig',
       text: '1,234',
-      gemeint: 1234,
+      gemeint: '1234',
     });
   });
 
@@ -91,7 +91,7 @@ describe('ZahlFeld', () => {
     format.uebernehmen('en-GB');
     fixture.detectChanges();
     expect(feld('a').value).toBe('1,234.50');
-    expect(gastgeber.wert.value).toBe(1234.5);
+    expect(gastgeber.wert.value).toBe('1234.5');
     expect(feld('a').placeholder).toBe('0.00');
   });
 
@@ -102,12 +102,12 @@ describe('ZahlFeld', () => {
     expect(feld('a').value).toBe('1.234');
 
     tippen('a', '1.234,5');
-    expect(gastgeber.wert.value).toBe(1234.5);
+    expect(gastgeber.wert.value).toBe('1234.5');
     verlassen('a');
     expect(feld('a').value).toBe('1,234.50');
 
     tippen('a', '1,234.5');
-    expect(gastgeber.wert.value).toBe(1234.5);
+    expect(gastgeber.wert.value).toBe('1234.5');
   });
 
   it('zwei Felder am selben Control zeigen beide jede Eingabe', () => {
@@ -120,7 +120,7 @@ describe('ZahlFeld', () => {
   });
 
   it('zeigt einen gesetzten Wert im Format, leer bleibt leer', () => {
-    gastgeber.wert.setValue(586.8);
+    gastgeber.wert.setValue('586.80');
     fixture.detectChanges();
     expect(feld('a').value).toBe('586,80');
     gastgeber.wert.setValue(null);
@@ -134,7 +134,7 @@ describe('ZahlFeld', () => {
     expect(feld('p').placeholder).toBe('100');
 
     tippen('p', '33,3');
-    expect(gastgeber.prozent.value).toBe(33.3);
+    expect(gastgeber.prozent.value).toBe('33.3');
     tippen('p', '1.000');
     expect(gastgeber.prozent.value).toEqual({ lesefehler: 'unlesbar', text: '1.000' });
   });
@@ -146,7 +146,7 @@ describe('ZahlFeld', () => {
     gastgeber.art.set('prozent');
     fixture.detectChanges();
     expect(feld('a').value).toBe('2,5');
-    expect(gastgeber.wert.value).toBe(2.5);
+    expect(gastgeber.wert.value).toBe('2.5');
   });
 
   it('sperrt das Feld mit dem Control', () => {

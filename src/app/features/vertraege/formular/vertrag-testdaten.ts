@@ -46,7 +46,7 @@ export const PFLICHT: VertragWerte = {
   ...LEER,
   anbieter: 'Anbieter',
   kategorieId: 'k1',
-  betrag: 19.99,
+  betrag: '19.99',
   zahlweise: 'MONATLICH',
   beginn: '2027-01-01',
 };

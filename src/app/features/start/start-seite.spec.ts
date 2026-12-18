@@ -16,7 +16,7 @@ import { Seitenaktionen } from '../../shared/seitenaktionen/seitenaktionen';
 import { KACHELN } from './kacheln';
 import { StartSeite } from './start-seite';
 
-const EUR0 = { wert: 0, waehrung: 'EUR' } as const;
+const EUR0 = { wert: '0', waehrung: 'EUR' } as const;
 const UEBERSICHT: VertragsuebersichtAntwort = {
   laufendeVertraege: 0,
   kostenProMonat: EUR0,

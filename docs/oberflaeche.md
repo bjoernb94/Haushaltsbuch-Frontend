@@ -142,13 +142,14 @@ Beträge und Prozent (Vertragsformular, „Wieder aufnehmen“) sind Textfelder 
 - **Lieber ablehnen als raten:** Gelesen wird nur die Schreibweise des Formats (`1.234,50` bei `de-DE`, `1,234.50` bei
   `en-GB`/`en-US`, jeweils auch ohne Tausendertrenner, `,5` als 0,5). Falsch gesetzte Tausendertrenner (`12.50` bei
   `de-DE`), andere Zeichen (auch Währungszeichen: Die Einheit steht schon im Feld) und ein Trenner am Ende sind
-  „nicht lesbar“; der Text bleibt stehen, damit man ihn korrigieren kann. Genau drei Ziffern nach dem Dezimaltrenner
+  „nicht lesbar“; der Text bleibt stehen, damit man ihn korrigieren kann. Eine Grenze für die Zahl der Ziffern gibt
+  es beim Lesen nicht (der Wert bleibt ein Dezimal-String, nie `number`), die Stellen prüft `Digits`. Genau drei Ziffern nach dem Dezimaltrenner
   hinter höchstens drei Ziffern (`1.234` bei `en-GB`) sind „mehrdeutig“, der Fehler nennt den anderen Betrag („Meinst
   du 1,234.00?“): Keine Währung hat drei Nachkommastellen, wer so schreibt, meint fast immer Tausender. Zu viele
   Nachkommastellen lehnt die Prüfung des Werts ab (`Digits`, `Nachkommastellen`), nicht das Lesen. Prozent kennen
   weder Tausendertrenner noch Minus.
-- **Der Wert, nicht der Text:** Das Feld liest bei jeder Eingabe, im Formular liegt immer die gelesene Zahl (bzw. der
-  Lesefehler); Prüfung (`core/pruefung`, `x-regeln`), Vorschau und Anfrage sehen nur sie. Beim Verlassen zeigt das
+- **Der Wert, nicht der Text:** Das Feld liest bei jeder Eingabe, im Formular liegt immer der gelesene Wert als
+  Dezimal-String wie in der API (`"1234.5"`, bzw. der Lesefehler); Prüfung (`core/pruefung`, `x-regeln`), Vorschau und Anfrage sehen nur sie. Beim Verlassen zeigt das
   Feld den Wert neu formatiert (`1234,5` → `1.234,50`, mit den Nachkommastellen der Währung, nie gerundet), damit man
   sieht, wie er gelesen wurde.
 - **Formatwechsel** (auch aus einem anderen Tab) ändern nur die Anzeige und den Platzhalter (`0,00` / `0.00`), nie den

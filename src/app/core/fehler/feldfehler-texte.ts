@@ -10,11 +10,13 @@ import { RegelCode } from '../api/pruefregeln.generated';
 type Parameter = Feldfehler['parameter'];
 
 /**
- * Zahl aus einem Parameter im Format, z. B. {@code "0.01"} → „0,01“ bei {@code de-DE}. Zehn Stellen reichen für jede
- * Grenze und halten Reste der Binärdarstellung fern.
+ * Zahl aus einem Parameter im Format, z. B. {@code "0.01"} → „0,01“ bei {@code de-DE}. Der Dezimal-String geht
+ * unverändert an {@code Intl.NumberFormat} (#325); zehn Stellen reichen für jede Grenze.
  */
 function zahl(wert: unknown, format: string): string {
-  return new Intl.NumberFormat(format, { maximumFractionDigits: 10 }).format(Number(wert));
+  return new Intl.NumberFormat(format, { maximumFractionDigits: 10 }).format(
+    String(wert) as Intl.StringNumericLiteral,
+  );
 }
 
 /** ISO-Datum in Ziffern im Format, in UTC (wie {@code datumText} in {@code shared/format}). */
@@ -67,6 +69,10 @@ const TEXTE: Readonly<Record<RegelCode, (p: Parameter, format: string) => string
   // Sprache und Format wählt man nur aus einer Liste; ein eigener Text kommt mit den Einstellungen (#324).
   ErlaubteSprache: () => ALLGEMEIN,
   ErlaubtesFormat: () => ALLGEMEIN,
+  // Schreibweise von Zahl und Datum in der Anfrage: Die SPA schickt beide immer kanonisch, ein Fehler ist ein Fehler
+  // der SPA, kein Text für den Nutzer.
+  Dezimalzahl: () => ALLGEMEIN,
+  Datum: () => ALLGEMEIN,
 };
 
 /**

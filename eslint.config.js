@@ -65,6 +65,14 @@ const NUR_UEBER_FORMAT = {
     'Kein LOCALE_ID: Format über FormatZustand.aktuell() (Zahlen, Beträge, Datum), Namen über SpracheZustand.',
 };
 
+// Dezimalwerte nur über core/dezimal (#325): Nur dort steht big.js, nach außen gibt es nur Strings. Rechnen ist Sache
+// des Backends (ADR 0010); ein Big in einer Komponente lüde dazu ein.
+const NUR_UEBER_DEZIMAL = {
+  selector: ":matches(ImportDeclaration, ImportExpression)[source.value='big.js']",
+  message:
+    'big.js nur in core/dezimal: Dezimalwerte bleiben Strings, Vergleiche und Stellen über core/dezimal (ADR 0010: kein Rechnen).',
+};
+
 /**
  * no-restricted-imports je Schicht. Spätere Einträge überschreiben die Optionen früherer, deshalb trägt jeder Eintrag
  * alle Muster seiner Dateien; die allgemeine Schicht src/app steht zuerst, damit die genaueren sie überschreiben.
@@ -134,20 +142,30 @@ module.exports = defineConfig([
     },
   },
   ...importregeln(),
-  // Übersetzung und Format nur über core/sprache (no-restricted-syntax; spätere Einträge überschreiben frühere, deshalb
-  // je Dateigruppe alle Verbote, die dort gelten).
+  // Übersetzung und Format nur über core/sprache, Dezimalwerte nur über core/dezimal (no-restricted-syntax; spätere
+  // Einträge überschreiben frühere, deshalb je Dateigruppe alle Verbote, die dort gelten).
   {
     files: ['src/**/*.ts'],
-    ignores: ['src/app/core/sprache/**', 'src/app/app.config.ts'],
-    rules: { 'no-restricted-syntax': ['error', NUR_UEBER_SPRACHE, NUR_UEBER_FORMAT] },
+    ignores: [
+      'src/app/core/sprache/**',
+      'src/app/app.config.ts',
+      'src/app/core/dezimal/dezimal.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': ['error', NUR_UEBER_SPRACHE, NUR_UEBER_FORMAT, NUR_UEBER_DEZIMAL],
+    },
   },
   {
     files: ['src/app/core/sprache/**/*.ts'],
-    rules: { 'no-restricted-syntax': ['error', NUR_UEBER_FORMAT] },
+    rules: { 'no-restricted-syntax': ['error', NUR_UEBER_FORMAT, NUR_UEBER_DEZIMAL] },
   },
   {
     files: ['src/app/app.config.ts'],
-    rules: { 'no-restricted-syntax': ['error', NUR_UEBER_SPRACHE] },
+    rules: { 'no-restricted-syntax': ['error', NUR_UEBER_SPRACHE, NUR_UEBER_DEZIMAL] },
+  },
+  {
+    files: ['src/app/core/dezimal/dezimal.ts'],
+    rules: { 'no-restricted-syntax': ['error', NUR_UEBER_SPRACHE, NUR_UEBER_FORMAT] },
   },
   {
     files: ['**/*.html'],

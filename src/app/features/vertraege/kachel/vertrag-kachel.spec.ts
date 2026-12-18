@@ -9,10 +9,10 @@ import { VertragKachel } from './vertrag-kachel';
 
 const UEBERSICHT: VertragsuebersichtAntwort = {
   laufendeVertraege: 9,
-  kostenProMonat: { wert: 202.08, waehrung: 'EUR' },
-  kostenImJahr: { wert: 2424.96, waehrung: 'EUR' },
+  kostenProMonat: { wert: '202.08', waehrung: 'EUR' },
+  kostenImJahr: { wert: '2424.96', waehrung: 'EUR' },
   kostenImJahrMitPrognose: false,
-  einmalkostenImJahr: { wert: 0, waehrung: 'EUR' },
+  einmalkostenImJahr: { wert: '0', waehrung: 'EUR' },
   umgerechnet: false,
   unvollstaendig: false,
   kursVom: null,
@@ -24,7 +24,7 @@ const UEBERSICHT: VertragsuebersichtAntwort = {
       id: 'kfz',
       anbieter: 'Musterversicherung AG',
       bezeichnung: 'Kfz-Versicherung',
-      betrag: { wert: 586.8, waehrung: 'EUR' },
+      betrag: { wert: '586.8', waehrung: 'EUR' },
       zahlweise: 'JAEHRLICH',
       kuendigenBis: '2026-11-30',
       zum: '2026-12-31',
@@ -34,7 +34,7 @@ const UEBERSICHT: VertragsuebersichtAntwort = {
       id: 'handy',
       anbieter: 'Mobilfunk GmbH',
       bezeichnung: null,
-      betrag: { wert: 19.99, waehrung: 'EUR' },
+      betrag: { wert: '19.99', waehrung: 'EUR' },
       zahlweise: 'MONATLICH',
       kuendigenBis: '2027-02-14',
       zum: '2027-03-14',
@@ -136,7 +136,7 @@ describe('VertragKachel', () => {
 
   it('zeigt die Summe in der Währung des Haushalts', async () => {
     uebersicht.mockReturnValue(
-      of({ ...UEBERSICHT, kostenProMonat: { wert: 12500, waehrung: 'ISK' } }),
+      of({ ...UEBERSICHT, kostenProMonat: { wert: '12500', waehrung: 'ISK' } }),
     );
     expect(text((await kachel()).element.querySelectorAll('.kennzahl')[1])).toBe(
       'Kosten pro Monat12.500 ISK',

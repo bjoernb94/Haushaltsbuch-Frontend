@@ -1,4 +1,5 @@
 import { Feldfehler } from '../api/api';
+import { Dezimal, dezimalStellen, dezimalVergleichen, istDezimal } from '../dezimal/dezimal';
 import { waehrungStellen } from '../waehrung/waehrung';
 import { Anfrage, Feldregeln, PRUEFREGELN, Regel, RegelCode } from '../api/pruefregeln.generated';
 
@@ -39,27 +40,44 @@ function laenge(wert: unknown): number | null {
 }
 
 /**
- * Stellen vor und nach dem Komma wie {@code BigDecimal} in Java ({@code Digits}): aus dem Text, den
- * {@code JSON.stringify} schickt, ohne Nullen am Ende des Nachkommateils.
+ * Ein Dezimalwert für die Regeln zu Dezimalzahlen ({@code DecimalMin}, {@code Digits} …): der Dezimal-String der
+ * Anfrage (#325), eine ganze Zahl (z. B. Monate) als String; alles andere prüft die Regel nicht ({@code null}).
  */
-function stellen(wert: number): { vorKomma: number; nachKomma: number } {
-  const [mantisse, exponent = '0'] = String(Math.abs(wert)).split('e');
-  const [ganz, bruch = ''] = mantisse.split('.');
-  let ziffern = (ganz + bruch).replace(/^0+/, '');
-  let skala = bruch.length - Number(exponent);
-  while (ziffern.endsWith('0')) {
-    ziffern = ziffern.slice(0, -1);
-    skala--;
+function dezimal(wert: unknown): Dezimal | null {
+  if (istDezimal(wert)) {
+    return wert;
   }
-  if (ziffern === '') {
-    return { vorKomma: 1, nachKomma: 0 };
-  }
-  return { vorKomma: ziffern.length - skala, nachKomma: Math.max(skala, 0) };
+  return Number.isSafeInteger(wert) ? String(wert) : null;
 }
 
-/** Nachkommastellen einer Zahl wie {@code Digits} im Backend sie zählt: „12.50“ hat eine. */
-export function nachkommastellen(wert: number): number {
-  return stellen(wert).nachKomma;
+/** Eine Grenze aus den Parametern ({@code "100"}, {@code "0.01"}) als Dezimal-String. */
+function dezimalGrenze(parameter: Parameter, name: string): Dezimal {
+  return String(parameter[name]);
+}
+
+/** Wie {@code DecimalMin}/{@code DecimalMax} im Backend: Vergleich mit der Grenze, {@code inclusive} als Standard. */
+function grenzePruefen(
+  wert: unknown,
+  p: Parameter,
+  erlaubt: (vergleich: number) => boolean,
+): boolean {
+  const d = dezimal(wert);
+  if (d === null) {
+    return true;
+  }
+  const vergleich = dezimalVergleichen(d, dezimalGrenze(p, 'value'));
+  return erlaubt(vergleich) && (p['inclusive'] !== false || vergleich !== 0);
+}
+
+const ISO_DATUM = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+
+/** Ob ein Text dem Muster eines Parameters folgt ({@code Dezimalzahl}, {@code Datum}); kein Text erfüllt die Regel. */
+function musterPruefen(wert: unknown, p: Parameter): boolean {
+  return (
+    typeof wert !== 'string' ||
+    typeof p['muster'] !== 'string' ||
+    new RegExp(p['muster'], 'u').test(wert)
+  );
 }
 
 /** Ob ein Wert die Regel erfüllt, je Code wie der Validator im Backend; {@code null} erfüllt alle außer Pflicht. */
@@ -77,25 +95,25 @@ const PRUEFER: Readonly<Record<RegelCode, (wert: unknown, parameter: Parameter) 
     new RegExp(p['regexp'], 'u').test(wert),
   Min: (wert, p) => (zahl(wert) ?? Infinity) >= grenze(p, 'value')!,
   Max: (wert, p) => (zahl(wert) ?? -Infinity) <= grenze(p, 'value')!,
-  DecimalMin: (wert, p) => {
-    const n = zahl(wert);
-    const g = grenze(p, 'value')!;
-    return n === null || (p['inclusive'] === false ? n > g : n >= g);
-  },
-  DecimalMax: (wert, p) => {
-    const n = zahl(wert);
-    const g = grenze(p, 'value')!;
-    return n === null || (p['inclusive'] === false ? n < g : n <= g);
-  },
+  DecimalMin: (wert, p) => grenzePruefen(wert, p, (vergleich) => vergleich >= 0),
+  DecimalMax: (wert, p) => grenzePruefen(wert, p, (vergleich) => vergleich <= 0),
   Digits: (wert, p) => {
-    const n = zahl(wert);
-    if (n === null) return true;
-    const { vorKomma, nachKomma } = stellen(n);
+    const d = dezimal(wert);
+    if (d === null) return true;
+    const { vorKomma, nachKomma } = dezimalStellen(d);
     return vorKomma <= grenze(p, 'integer')! && nachKomma <= grenze(p, 'fraction')!;
   },
+  Dezimalzahl: musterPruefen,
+  Datum: musterPruefen,
+  // Ein Text, der kein ISO-Datum ist, bekommt nur den Fehler Datum.
   PlausiblesDatum: (wert, p) =>
-    typeof wert !== 'string' || (wert >= String(p['von']) && wert <= String(p['bis'])),
-  Positive: (wert) => (zahl(wert) ?? 1) > 0,
+    typeof wert !== 'string' ||
+    !ISO_DATUM.test(wert) ||
+    (wert >= String(p['von']) && wert <= String(p['bis'])),
+  Positive: (wert) => {
+    const d = dezimal(wert);
+    return d === null || dezimalVergleichen(d, '0') > 0;
+  },
   ErlaubteWaehrung: (wert, p) =>
     typeof wert !== 'string' || (Array.isArray(p['waehrungen']) && p['waehrungen'].includes(wert)),
   ErlaubteSprache: (wert, p) =>
@@ -158,14 +176,14 @@ export const NACHKOMMASTELLEN = 'Nachkommastellen';
  */
 export function nachkommastellenPruefen(
   feld: string,
-  wert: number | null,
+  wert: Dezimal | null,
   waehrung: string | null,
 ): Feldfehler[] {
-  if (wert === null || !waehrung) {
+  if (wert === null || !waehrung || !istDezimal(wert)) {
     return [];
   }
   const erlaubt = waehrungStellen(waehrung);
-  return stellen(wert).nachKomma > erlaubt
+  return dezimalStellen(wert).nachKomma > erlaubt
     ? [{ feld, code: NACHKOMMASTELLEN, parameter: { stellen: erlaubt } }]
     : [];
 }

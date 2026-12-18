@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Waehrung } from '../../../core/api/api';
+import { istNegativ, ohneVorzeichen } from '../../../core/dezimal/dezimal';
 import { FormatZustand } from '../../../core/sprache/format-zustand';
 import { BetragPipe, geldText } from '../../../shared/format/betrag.pipe';
 import { Kachel } from '../../../shared/kachel/kachel';
@@ -24,16 +25,16 @@ export const ALLEIN = 5;
 
 /** Beispielwerte, bis das Backend die letzten Buchungen liefert; angezeigt in der Währung des Haushalts. */
 const BUCHUNGEN = [
-  { text: 'Gehalt', datum: '28.10.', wert: 3450 },
-  { text: 'Supermarkt', datum: '27.10.', wert: -86.4 },
-  { text: 'Tanken', datum: '24.10.', wert: -62.1 },
-  { text: 'Drogerie', datum: '22.10.', wert: -23.85 },
-  { text: 'Strom', datum: '20.10.', wert: -92 },
-  { text: 'Restaurant', datum: '18.10.', wert: -54.3 },
-  { text: 'Nebenjob', datum: '15.10.', wert: 400 },
-  { text: 'Supermarkt', datum: '11.10.', wert: -71.25 },
-  { text: 'Fitnessstudio', datum: '01.10.', wert: -34.9 },
-  { text: 'Miete', datum: '01.10.', wert: -980 },
+  { text: 'Gehalt', datum: '28.10.', wert: '3450' },
+  { text: 'Supermarkt', datum: '27.10.', wert: '-86.4' },
+  { text: 'Tanken', datum: '24.10.', wert: '-62.1' },
+  { text: 'Drogerie', datum: '22.10.', wert: '-23.85' },
+  { text: 'Strom', datum: '20.10.', wert: '-92' },
+  { text: 'Restaurant', datum: '18.10.', wert: '-54.3' },
+  { text: 'Nebenjob', datum: '15.10.', wert: '400' },
+  { text: 'Supermarkt', datum: '11.10.', wert: '-71.25' },
+  { text: 'Fitnessstudio', datum: '01.10.', wert: '-34.9' },
+  { text: 'Miete', datum: '01.10.', wert: '-980' },
 ];
 
 /**
@@ -64,8 +65,10 @@ export class FinanzKachel {
     BUCHUNGEN.slice(0, this.anzahl()).map(({ text, datum, wert }) => ({
       text,
       datum,
-      plus: wert > 0,
-      betrag: (wert > 0 ? '+' : '−') + geldText(Math.abs(wert), this.waehrung(), this.format()),
+      plus: !istNegativ(wert),
+      betrag:
+        (istNegativ(wert) ? '−' : '+') +
+        geldText(ohneVorzeichen(wert), this.waehrung(), this.format()),
     })),
   );
   protected readonly mindesthoehe = computed(

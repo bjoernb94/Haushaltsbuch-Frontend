@@ -36,6 +36,8 @@ const AUSNAHMEN = new Map([
   ['httpResource', 'Angular, nicht genutzt'],
   ['ErrorHandler', 'Angular, nicht genutzt'],
   ['CurrencyPipe', 'Angular, nicht genutzt'],
+  // npm-Paket (package.json), kein Pfad im Repo
+  ['big.js', 'npm-Paket'],
   ['DatePipe', 'Angular, nicht genutzt'],
   ['formatCurrency', 'Angular, nicht genutzt'],
   ['registerLocaleData', 'Angular, nicht genutzt'],

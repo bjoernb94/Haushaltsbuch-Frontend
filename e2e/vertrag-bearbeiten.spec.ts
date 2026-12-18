@@ -73,9 +73,9 @@ test.describe('Vertrag bearbeiten', () => {
     await expect(zeilen.nth(1).locator('.etikett')).toHaveText('angekündigt');
 
     expect((await speichernUndAnfrageLesen(page)).preise).toEqual([
-      { gueltigAb: '2025-05-01', betrag: 29.9 },
-      { gueltigAb: '2026-01-01', betrag: 34.9 },
-      { gueltigAb: '2027-06-01', betrag: 42 },
+      { gueltigAb: '2025-05-01', betrag: '29.90' },
+      { gueltigAb: '2026-01-01', betrag: '34.90' },
+      { gueltigAb: '2027-06-01', betrag: '42' },
     ]);
     await expect(zeile(page, FITNESS).getByText('Preis ↑ ab 01.06.2027')).toBeVisible();
   });
@@ -127,10 +127,10 @@ test.describe('Vertrag bearbeiten', () => {
     expect((await speichernUndAnfrageLesen(page)).einmalkosten).toEqual([
       {
         bezeichnung: 'Einrichtung',
-        betrag: 30,
+        betrag: '30.00',
         faelligAm: '2026-02-01',
       },
-      { bezeichnung: 'Hardware', betrag: 99.5, faelligAm: '2026-01-10' },
+      { bezeichnung: 'Hardware', betrag: '99.5', faelligAm: '2026-01-10' },
     ]);
 
     await expect(sheet(page)).toHaveCount(0);
@@ -174,7 +174,7 @@ test.describe('Vertrag bearbeiten', () => {
       erinnerungSonderkuendigung: false,
       preissteigerung: {
         art: 'PROZENT',
-        prozent: 10,
+        prozent: '10',
         betrag: null,
         rhythmus: 'ZWEIJAEHRLICH',
         naechsteAm: '2027-01-01',
@@ -291,7 +291,7 @@ test.describe('Vertrag bearbeiten', () => {
       kategorieId: 'kategorie-2',
       vertragsnummer: 'KFZ-4711-23',
       waehrung: 'EUR',
-      preise: [{ gueltigAb: '2023-01-01', betrag: 586.8 }],
+      preise: [{ gueltigAb: '2023-01-01', betrag: '586.80' }],
       zahlweise: 'JAEHRLICH',
       zahlungsweg: 'LASTSCHRIFT',
       kuendbar: true,
@@ -659,7 +659,7 @@ test.describe('Vertrag bearbeiten', () => {
 test.describe('Vertrag mit automatischen Preisen bearbeiten', () => {
   const jahr = new Date().getFullYear();
   const heute = new Date().toISOString().slice(0, 10);
-  const stufe = (j: number, wert: number) => ({
+  const stufe = (j: number, wert: string) => ({
     gueltigAb: `${j}-01-01`,
     betrag: wert,
     art: 'FRUEHER' as const,
@@ -673,18 +673,18 @@ test.describe('Vertrag mit automatischen Preisen bearbeiten', () => {
     bezeichnung: null,
     beginn: `${jahr - 5}-01-01`,
     zahlweise: 'MONATLICH',
-    betrag: 110.4,
+    betrag: '110.4',
     preise: [
-      { gueltigAb: `${jahr - 5}-01-01`, betrag: 100, art: 'FRUEHER', automatisch: false },
-      stufe(jahr - 4, 102),
-      stufe(jahr - 3, 104.04),
-      stufe(jahr - 2, 106.12),
-      stufe(jahr - 1, 108.24),
-      { ...stufe(jahr, 110.4), art: 'AKTUELL' },
+      { gueltigAb: `${jahr - 5}-01-01`, betrag: '100', art: 'FRUEHER', automatisch: false },
+      stufe(jahr - 4, '102'),
+      stufe(jahr - 3, '104.04'),
+      stufe(jahr - 2, '106.12'),
+      stufe(jahr - 1, '108.24'),
+      { ...stufe(jahr, '110.4'), art: 'AKTUELL' },
     ],
     preissteigerung: {
       art: 'PROZENT',
-      prozent: 2,
+      prozent: '2',
       betrag: null,
       rhythmus: 'JAEHRLICH',
       naechsteAm: `${jahr - 4}-01-01`,
@@ -741,7 +741,7 @@ test.describe('Vertrag mit automatischen Preisen bearbeiten', () => {
     const anfrage = await speichernUndAnfrageLesen(page);
     expect(anfrage.preise[2]).toEqual({
       gueltigAb: `${jahr - 3}-01-01`,
-      betrag: 105,
+      betrag: '105',
       automatisch: true,
     });
 

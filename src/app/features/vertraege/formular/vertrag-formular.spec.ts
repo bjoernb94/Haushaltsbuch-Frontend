@@ -36,7 +36,7 @@ const KATEGORIEN: VertragKategorieAntwort[] = [
 /** Vorschau, in der nur die Kündigung und ggf. die Preise zählen. */
 function vorschauPreis(
   gueltigAb: string,
-  wert: number,
+  wert: string,
   art: VertragVorschauAntwort['preise'][number]['art'],
   mehr: { automatisch?: boolean; neu?: boolean } = {},
 ): VertragVorschauAntwort['preise'][number] {
@@ -295,14 +295,14 @@ describe('VertragFormular', () => {
       vi.advanceTimersByTime(400);
       expect(vorschau).toHaveBeenLastCalledWith({
         ...OHNE_EINGABEN,
-        preise: [{ gueltigAb: null, betrag: 19.99 }],
+        preise: [{ gueltigAb: null, betrag: '19.99' }],
       });
       setzen('beginn', '2026-02-01');
       vi.advanceTimersByTime(400);
       expect(vorschau).toHaveBeenLastCalledWith({
         ...OHNE_EINGABEN,
         beginn: '2026-02-01',
-        preise: [{ gueltigAb: '2026-02-01', betrag: 19.99 }],
+        preise: [{ gueltigAb: '2026-02-01', betrag: '19.99' }],
       });
     });
 
@@ -410,8 +410,8 @@ describe('VertragFormular', () => {
       expect(vorschau).toHaveBeenLastCalledWith(
         expect.objectContaining({
           preise: [
-            { gueltigAb: '2026-01-01', betrag: 10 },
-            { gueltigAb: '2025-06-01', betrag: 12 },
+            { gueltigAb: '2026-01-01', betrag: '10' },
+            { gueltigAb: '2025-06-01', betrag: '12' },
           ],
         }),
       );
@@ -451,12 +451,12 @@ describe('VertragFormular', () => {
       setzen('anteilProzent', '33,3');
       vi.advanceTimersByTime(400);
       expect(vorschau).toHaveBeenLastCalledWith(
-        expect.objectContaining({ anteilProzent: 33.3, zahlweise: 'JAEHRLICH' }),
+        expect.objectContaining({ anteilProzent: '33.3', zahlweise: 'JAEHRLICH' }),
       );
       anfragen.at(-1)!.next(
         vorschauAntwort(ERGEBNIS, {
-          betrag: 586.8,
-          eigenerAnteil: { betrag: 195.4, kostenProMonat: 16.28 },
+          betrag: '586.8',
+          eigenerAnteil: { betrag: '195.4', kostenProMonat: '16.28' },
         }),
       );
       expect(status()).toBe('Dein Anteil: 33,3 % von 586,80 € = 195,40 € jährlich');
@@ -466,7 +466,7 @@ describe('VertragFormular', () => {
 
       setzen('anteilProzent', '');
       vi.advanceTimersByTime(400);
-      anfragen.at(-1)!.next(vorschauAntwort(ERGEBNIS, { betrag: 586.8 }));
+      anfragen.at(-1)!.next(vorschauAntwort(ERGEBNIS, { betrag: '586.8' }));
       expect(status()).toBe('');
       expect(info(el, 'deinem Anteil')).toBeNull();
     });
@@ -485,14 +485,14 @@ describe('VertragFormular', () => {
           preise: [
             {
               gueltigAb: '2013-01-01',
-              betrag: 55.2,
+              betrag: '55.2',
               art: 'FRUEHER',
               automatisch: false,
               neu: false,
             },
             {
               gueltigAb: '2021-07-01',
-              betrag: 52.2,
+              betrag: '52.2',
               art: 'AKTUELL',
               automatisch: false,
               neu: false,
@@ -511,7 +511,7 @@ describe('VertragFormular', () => {
           preise: [
             {
               gueltigAb: '2013-01-01',
-              betrag: 55.21,
+              betrag: '55.21',
               art: 'AKTUELL',
               automatisch: false,
               neu: false,
@@ -554,7 +554,7 @@ describe('VertragFormular', () => {
     expect(host.gespeichert[0]).toMatchObject({
       anbieter: 'Anbieter',
       kategorieId: 'k1',
-      preise: [{ gueltigAb: '2026-01-01', betrag: 19.99 }],
+      preise: [{ gueltigAb: '2026-01-01', betrag: '19.99' }],
       kuendbar: true,
       notiz: null,
     });
@@ -937,11 +937,11 @@ describe('VertragFormular', () => {
       await setzen('beginn', '2026-02-01');
       antwort.next(
         vorschauAntwort(KEINE, {
-          betrag: 586.8,
-          kostenProMonat: 48.9,
-          eigenerAnteil: { betrag: 195.4, kostenProMonat: 16.28 },
-          naechstePreisaenderung: { ab: '2027-06-01', betrag: 601.47, art: 'PROGNOSE' },
-          einmalkosten: 49.9,
+          betrag: '586.8',
+          kostenProMonat: '48.9',
+          eigenerAnteil: { betrag: '195.4', kostenProMonat: '16.28' },
+          naechstePreisaenderung: { ab: '2027-06-01', betrag: '601.47', art: 'PROGNOSE' },
+          einmalkosten: '49.9',
         }),
       );
       await new Promise((fertig) => setTimeout(fertig, 450));
@@ -992,7 +992,7 @@ describe('VertragFormular', () => {
       ];
       vorschau.mockReturnValueOnce(antworten[0]).mockReturnValueOnce(antworten[1]);
       const { fixture, setzen, zeilen } = await mitZusammenfassung();
-      antworten[0].next(vorschauAntwort(KEINE, { betrag: 10 }));
+      antworten[0].next(vorschauAntwort(KEINE, { betrag: '10' }));
       await new Promise((fertig) => setTimeout(fertig, 5));
       await fixture.whenStable();
       expect(zeilen()['Betrag']).toBe('10,00 €');
@@ -1148,8 +1148,8 @@ describe('VertragFormular', () => {
       pflichtfelderFuellen();
       await absenden();
       expect(host.gespeichert[0].preise).toEqual([
-        { gueltigAb: '2026-01-01', betrag: 19.99 },
-        { gueltigAb: '2027-01-01', betrag: 24.99 },
+        { gueltigAb: '2026-01-01', betrag: '19.99' },
+        { gueltigAb: '2027-01-01', betrag: '24.99' },
       ]);
     });
 
@@ -1236,7 +1236,7 @@ describe('VertragFormular', () => {
 
       // Ein einzelner Preis ist immer der aktuelle: kein Etikett.
       antwort.next(
-        vorschauAntwort(KEINE, { preise: [vorschauPreis('2026-01-01', 19.99, 'AKTUELL')] }),
+        vorschauAntwort(KEINE, { preise: [vorschauPreis('2026-01-01', '19.99', 'AKTUELL')] }),
       );
       TestBed.tick();
       await fixture.whenStable();
@@ -1245,8 +1245,8 @@ describe('VertragFormular', () => {
       antwort.next(
         vorschauAntwort(KEINE, {
           preise: [
-            vorschauPreis('2026-01-01', 19.99, 'AKTUELL'),
-            vorschauPreis('2027-01-01', 21.99, 'ANGEKUENDIGT'),
+            vorschauPreis('2026-01-01', '19.99', 'AKTUELL'),
+            vorschauPreis('2027-01-01', '21.99', 'ANGEKUENDIGT'),
           ],
         }),
       );
@@ -1276,13 +1276,13 @@ describe('VertragFormular', () => {
       antwort.next(
         vorschauAntwort(KEINE, {
           preise: [
-            vorschauPreis('2021-03-01', 100, 'FRUEHER'),
-            vorschauPreis('2022-03-01', 102, 'FRUEHER', neu),
-            vorschauPreis('2023-03-01', 104.04, 'FRUEHER', neu),
-            vorschauPreis('2024-03-01', 106.12, 'FRUEHER', neu),
-            vorschauPreis('2025-03-01', 108.24, 'FRUEHER', neu),
-            vorschauPreis('2026-03-01', 110.4, 'AKTUELL', neu),
-            vorschauPreis('2027-01-01', 120, 'ANGEKUENDIGT'),
+            vorschauPreis('2021-03-01', '100', 'FRUEHER'),
+            vorschauPreis('2022-03-01', '102', 'FRUEHER', neu),
+            vorschauPreis('2023-03-01', '104.04', 'FRUEHER', neu),
+            vorschauPreis('2024-03-01', '106.12', 'FRUEHER', neu),
+            vorschauPreis('2025-03-01', '108.24', 'FRUEHER', neu),
+            vorschauPreis('2026-03-01', '110.4', 'AKTUELL', neu),
+            vorschauPreis('2027-01-01', '120', 'ANGEKUENDIGT'),
           ],
         }),
       );
@@ -1318,9 +1318,9 @@ describe('VertragFormular', () => {
       antwort.next(
         vorschauAntwort(KEINE, {
           preise: [
-            vorschauPreis('2021-03-01', 100, 'FRUEHER'),
-            vorschauPreis('2022-03-01', 102, 'FRUEHER', neu),
-            vorschauPreis('2022-06-01', 90, 'AKTUELL'),
+            vorschauPreis('2021-03-01', '100', 'FRUEHER'),
+            vorschauPreis('2022-03-01', '102', 'FRUEHER', neu),
+            vorschauPreis('2022-06-01', '90', 'AKTUELL'),
           ],
         }),
       );
@@ -1344,8 +1344,8 @@ describe('VertragFormular', () => {
       antwort.next(
         vorschauAntwort(KEINE, {
           preise: [
-            vorschauPreis('2021-03-01', 100, 'FRUEHER'),
-            vorschauPreis('2022-03-01', 102, 'AKTUELL', { automatisch: true, neu: true }),
+            vorschauPreis('2021-03-01', '100', 'FRUEHER'),
+            vorschauPreis('2022-03-01', '102', 'AKTUELL', { automatisch: true, neu: true }),
           ],
         }),
       );
@@ -1455,7 +1455,7 @@ describe('VertragFormular', () => {
         erinnerungSonderkuendigung: true,
         preissteigerung: {
           art: 'PROZENT',
-          prozent: 2.5,
+          prozent: '2.5',
           betrag: null,
           rhythmus: 'JAEHRLICH',
           naechsteAm: '2027-01-01',
@@ -1494,8 +1494,8 @@ describe('VertragFormular', () => {
       antwort.next(
         vorschauAntwort(KEINE, {
           prognose: [
-            { ab: '2027-01-01', betrag: 20.49 },
-            { ab: '2028-01-01', betrag: 21 },
+            { ab: '2027-01-01', betrag: '20.49' },
+            { ab: '2028-01-01', betrag: '21' },
           ],
         }),
       );
@@ -1540,7 +1540,7 @@ describe('VertragFormular', () => {
           preise: [
             {
               gueltigAb: '2027-01-01',
-              betrag: 25,
+              betrag: '25',
               art: 'ANGEKUENDIGT',
               automatisch: false,
               neu: false,
@@ -1630,7 +1630,7 @@ describe('VertragFormular', () => {
       expect(host.gespeichert[1].einmalkosten).toEqual([
         {
           bezeichnung: 'Anschlussgebühr',
-          betrag: 49.9,
+          betrag: '49.9',
           faelligAm: '2026-12-01',
         },
       ]);
@@ -1720,7 +1720,7 @@ describe('VertragFormular', () => {
       const { el, fixture, hinzufuegen } = await imTabKosten();
       const summe = () =>
         el.querySelector('app-vertrag-einmalkosten-zeilen [role="status"]')?.textContent?.trim();
-      antwort.next(vorschauAntwort(KEINE, { einmalkosten: 49.9 }));
+      antwort.next(vorschauAntwort(KEINE, { einmalkosten: '49.9' }));
       // Die erste Anfrage startet nach timer(0); eine neue Zeile ändert die Anfrage und bräche sie ab.
       await new Promise((fertig) => setTimeout(fertig, 5));
       await fixture.whenStable();
@@ -1757,11 +1757,11 @@ describe('VertragFormular', () => {
       bezeichnung: 'Kfz',
       kategorie: KATEGORIEN[1],
       vertragsnummer: null,
-      betrag: 586.8,
+      betrag: '586.8',
       preise: [
         {
           gueltigAb: '2026-01-31',
-          betrag: 586.8,
+          betrag: '586.8',
           art: 'AKTUELL',
           automatisch: false,
         },
@@ -1785,12 +1785,12 @@ describe('VertragFormular', () => {
         aktuellerBeginn: '2026-01-31',
         wiederaufnahme: null,
         status: 'GEKUENDIGT',
-        kostenProMonat: 586.8,
-        kostenImJahr: 7041.6,
+        kostenProMonat: '586.8',
+        kostenImJahr: '7041.6',
         kostenImJahrMitPrognose: false,
         jahr: 2026,
         eigenerAnteil: null,
-        einmalkosten: 0,
+        einmalkosten: '0',
         naechstePreisaenderung: null,
         preisverlauf: [],
         prognose: [],
@@ -1910,7 +1910,7 @@ describe('VertragFormular', () => {
       expect(host.gespeichert[0]).toMatchObject({
         beginn: '2026-01-31',
         kuendigungsfristMonate: 4,
-        preise: [{ gueltigAb: '2026-01-31', betrag: 586.8 }],
+        preise: [{ gueltigAb: '2026-01-31', betrag: '586.8' }],
       });
     });
 
@@ -1931,7 +1931,7 @@ describe('VertragFormular', () => {
       await fixture.whenStable();
       expect(host.gespeichert[0]).toMatchObject({
         waehrung: 'ISK',
-        preise: [{ gueltigAb: '2026-01-31', betrag: 587 }],
+        preise: [{ gueltigAb: '2026-01-31', betrag: '587' }],
       });
     });
 
@@ -1952,13 +1952,13 @@ describe('VertragFormular', () => {
     it('belegt den Anteil vor und schickt ihn geändert zurück', async () => {
       const { fixture, el, feld, setzen, host } = await offen({
         ...inEuro(VERTRAG),
-        anteilProzent: 50,
+        anteilProzent: '50',
       });
       expect(feld('anteilProzent').value).toBe('50');
       await setzen('anteilProzent', '33,3');
       el.querySelector('form')!.dispatchEvent(new Event('submit'));
       await fixture.whenStable();
-      expect(host.gespeichert[0].anteilProzent).toBe(33.3);
+      expect(host.gespeichert[0].anteilProzent).toBe('33.3');
     });
 
     it('belegt Regel und Garantie vor, in der Währung des Vertrags', async () => {
@@ -1968,7 +1968,7 @@ describe('VertragFormular', () => {
         preissteigerung: {
           art: 'BETRAG',
           prozent: null,
-          betrag: 1.5,
+          betrag: '1.5',
           rhythmus: 'HALBJAEHRLICH',
           naechsteAm: '2027-01-01',
         },
@@ -1985,11 +1985,11 @@ describe('VertragFormular', () => {
     describe('Preise', () => {
       const MIT_PREISEN: VertragAntwort = {
         ...VERTRAG,
-        betrag: 20,
+        betrag: '20',
         preise: [
-          { gueltigAb: '2026-01-31', betrag: 10, art: 'FRUEHER', automatisch: false },
-          { gueltigAb: '2026-06-01', betrag: 20, art: 'AKTUELL', automatisch: false },
-          { gueltigAb: '2027-01-01', betrag: 25, art: 'ANGEKUENDIGT', automatisch: false },
+          { gueltigAb: '2026-01-31', betrag: '10', art: 'FRUEHER', automatisch: false },
+          { gueltigAb: '2026-06-01', betrag: '20', art: 'AKTUELL', automatisch: false },
+          { gueltigAb: '2027-01-01', betrag: '25', art: 'ANGEKUENDIGT', automatisch: false },
         ],
       };
       const zeilen = (el: HTMLElement) =>
@@ -2007,9 +2007,9 @@ describe('VertragFormular', () => {
         el.querySelector('form')!.dispatchEvent(new Event('submit'));
         await fixture.whenStable();
         expect(host.gespeichert[0].preise).toEqual([
-          { gueltigAb: '2026-01-31', betrag: 10 },
-          { gueltigAb: '2026-06-01', betrag: 20 },
-          { gueltigAb: '2027-01-01', betrag: 25 },
+          { gueltigAb: '2026-01-31', betrag: '10' },
+          { gueltigAb: '2026-06-01', betrag: '20' },
+          { gueltigAb: '2027-01-01', betrag: '25' },
         ]);
       });
 

@@ -1,3 +1,4 @@
+import { Dezimal } from '../../core/dezimal/dezimal';
 import {
   Erhoehungsrhythmus,
   Kuendigung,
@@ -350,8 +351,10 @@ export const INFO_RUNDUNG_PROGNOSE =
  * „33,3“: Prozent wie vom Backend, beim Anteil höchstens eine Nachkommastelle, bei der Erhöhung
  * zwei („2,75“).
  */
-export function prozentText(wert: number, format: string, stellen = 1): string {
-  return new Intl.NumberFormat(format, { maximumFractionDigits: stellen }).format(wert);
+export function prozentText(wert: Dezimal, format: string, stellen = 1): string {
+  return new Intl.NumberFormat(format, { maximumFractionDigits: stellen }).format(
+    wert as Intl.StringNumericLiteral,
+  );
 }
 
 /** „Jährlich um 2,5 %“, ohne Datum: {@code naechsteAm} ist nur der Anker im Rhythmus. */
@@ -362,7 +365,7 @@ export function steigerungText(
 ): string {
   const um =
     art === 'PROZENT'
-      ? `${prozentText(prozent ?? 0, format, 2)} %`
+      ? `${prozentText(prozent ?? '0', format, 2)} %`
       : geldText(betrag!, waehrung, format);
   const text = `${RHYTHMUS_TEXT[rhythmus]} um ${um}`;
   return text[0].toUpperCase() + text.slice(1);

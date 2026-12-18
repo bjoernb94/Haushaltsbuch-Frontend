@@ -146,7 +146,7 @@ test.describe('Neuer Vertrag', () => {
       kategorieId: 'kategorie-2',
       vertragsnummer: 'V-1',
       waehrung: 'EUR',
-      preise: [{ gueltigAb: '2026-01-01', betrag: 19.99 }],
+      preise: [{ gueltigAb: '2026-01-01', betrag: '19.99' }],
       zahlweise: 'MONATLICH',
       beginn: '2026-01-01',
       zahlungsweg: 'PAYPAL',
@@ -502,7 +502,7 @@ test.describe('Neuer Vertrag', () => {
     const anfrage = await speichernUndAnfrageLesen(page);
     expect(anfrage).toMatchObject({
       waehrung: 'ISK',
-      preise: [{ gueltigAb: '2026-01-01', betrag: 12500 }],
+      preise: [{ gueltigAb: '2026-01-01', betrag: '12500' }],
     });
   });
 
@@ -693,8 +693,8 @@ test.describe('Neuer Vertrag', () => {
     await expect(page.getByLabel('Betrag ab Vertragsbeginn *')).toHaveValue('9,99');
     await expect(page.getByText(/Aktuell: 19,99\s€ seit 01\.07\.2026/)).toBeVisible();
     expect((await speichernUndAnfrageLesen(page)).preise).toEqual([
-      { gueltigAb: '2026-01-01', betrag: 9.99 },
-      { gueltigAb: '2026-07-01', betrag: 19.99 },
+      { gueltigAb: '2026-01-01', betrag: '9.99' },
+      { gueltigAb: '2026-07-01', betrag: '19.99' },
     ]);
   });
 
@@ -763,7 +763,7 @@ test.describe('Neuer Vertrag', () => {
     await expect(page.locator('.preis:not(.erster)')).toHaveCount(0);
 
     const anfrage = await speichernUndAnfrageLesen(page);
-    expect(anfrage.preise).toEqual([{ gueltigAb: `${jahr - 5}-01-01`, betrag: 100 }]);
+    expect(anfrage.preise).toEqual([{ gueltigAb: `${jahr - 5}-01-01`, betrag: '100' }]);
     expect(anfrage.preissteigerung).toMatchObject({ naechsteAm: `${jahr - 4}-01-01` });
 
     await expect(page).toHaveURL(/\/vertraege$/);
@@ -794,7 +794,7 @@ test.describe('Neuer Vertrag', () => {
       /^Bitte eine Zahl von 1 bis 100 mit höchstens einer Nachkommastelle\./,
     );
     await anteil.fill('33,3');
-    expect((await speichernUndAnfrageLesen(page)).anteilProzent).toBe(33.3);
+    expect((await speichernUndAnfrageLesen(page)).anteilProzent).toBe('33.3');
   });
 
   test.describe('Tabs und Zusammenfassung', () => {
