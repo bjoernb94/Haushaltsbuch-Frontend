@@ -22,6 +22,8 @@ import { problemCode } from '../../../../core/fehler/problem';
 import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
 import { datumText } from '../../../../shared/format/datum.pipe';
+import { betragStellen } from '../../../../shared/format/zahl-eingabe';
+import { SpracheZustand } from '../../../../core/sprache/sprache-zustand';
 import {
   fehlerFokussieren,
   Formularfehler,
@@ -68,6 +70,7 @@ const FEHLER_SENDEN = 'Der Vertrag konnte nicht wieder aufgenommen werden.';
 })
 export class VertragWiederaufnehmen {
   private readonly format = inject(FormatZustand).aktuell;
+  private readonly sprache = inject(SpracheZustand);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly vertraege = inject(VertragService);
   private readonly destroyRef = inject(DestroyRef);
@@ -97,7 +100,15 @@ export class VertragWiederaufnehmen {
       return vertrag ? wiederaufnahmePruefen(this.formular.getRawValue(), vertrag) : [];
     },
     feld: wiederaufnahmeFeld,
-    text: (feld, fehler) => wiederaufnahmeFehlerText(feld, fehler, this.format()),
+    text: (feld, fehler) =>
+      wiederaufnahmeFehlerText(
+        feld,
+        fehler,
+        this.format(),
+        betragStellen(this.vertrag()?.waehrung ?? ''),
+        (schluessel, platzhalter) => this.sprache.text(schluessel, platzhalter),
+      ),
+    format: this.format,
   });
 
   protected readonly feldFehler = this.fehler.texte;

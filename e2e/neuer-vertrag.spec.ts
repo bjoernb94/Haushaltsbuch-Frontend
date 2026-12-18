@@ -368,11 +368,13 @@ test.describe('Neuer Vertrag', () => {
 
   test.describe('Feldfehler erscheinen am Feld', () => {
     // Feldregeln aus der OpenAPI und was sich nicht lesen lässt, meldet schon das Formular.
-    const UNLESBAR = 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.';
+    const UNLESBAR = 'Bitte gib einen gültigen Betrag ein, z. B. 1.234,50.';
     const faelle = [
       ['abc', UNLESBAR],
       ['12.50', UNLESBAR],
-      ['19,999', 'Höchstens 2 Nachkommastellen.'],
+      ['19,9999', 'Höchstens 2 Nachkommastellen.'],
+      ['1,234', 'Nicht eindeutig. Meinst du 1.234,00?'],
+      ['19 €', UNLESBAR],
       ['-5', 'Der Betrag muss größer als 0 sein.'],
       ['0', 'Der Betrag muss größer als 0 sein.'],
     ] as const;
@@ -493,7 +495,7 @@ test.describe('Neuer Vertrag', () => {
     await page.getByRole('button', { name: 'Vertrag speichern' }).click();
     // Der Betrag steht auch als erste Zeile im Tab Preisverlauf, mit demselben Fehler.
     await expect(
-      page.getByText('Bitte ohne Nachkommastellen eingeben, z. B. 12.500.').first(),
+      page.getByText('Bitte ohne Nachkommastellen eingeben, z. B. 1.234.').first(),
     ).toBeVisible();
 
     await betrag.fill('12.500');

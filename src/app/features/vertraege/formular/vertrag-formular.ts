@@ -29,8 +29,10 @@ import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachricht
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode, problemFelder } from '../../../core/fehler/problem';
 import { FormatZustand } from '../../../core/sprache/format-zustand';
+import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import { waehrungZeichen } from '../../../shared/format/betrag.pipe';
+import { betragStellen } from '../../../shared/format/zahl-eingabe';
 import {
   fehlerFokussieren,
   Formularfehler,
@@ -49,7 +51,6 @@ import { anfrageAus, werteAus } from './vertrag-anfrage';
 import { formularFeld, vertragFehlerText } from './vertrag-fehlertexte';
 import { vertragPruefen } from './vertrag-pruefung';
 import {
-  betragPlatzhalter,
   EinmalkostenWerte,
   einmalkostenFeld,
   EinzelFeld,
@@ -111,6 +112,7 @@ export class VertragFormular implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly format = inject(FormatZustand).aktuell;
+  private readonly sprache = inject(SpracheZustand);
   private readonly ungespeichert = inject(UngespeicherteEingaben);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
 
@@ -143,7 +145,6 @@ export class VertragFormular implements OnInit {
     const waehrung = this.werte().waehrung;
     return waehrung ? waehrungZeichen(waehrung, this.format()) : '';
   });
-  protected readonly platzhalter = computed(() => betragPlatzhalter(this.werte().waehrung));
   protected readonly name = computed(() => {
     const vertrag = this.vertrag();
     return vertrag && vertragName(vertrag);
@@ -182,12 +183,16 @@ export class VertragFormular implements OnInit {
     pruefen: () => vertragPruefen(this.formular.getRawValue(), this.vertrag()),
     feld: formularFeld,
     text: (feld, fehler) =>
-      vertragFehlerText(
-        feld,
-        fehler,
-        verbleibendeUnterbrechungen(this.vertrag(), this.werte().entfernteUnterbrechungen),
-        this.format(),
-      ),
+      vertragFehlerText(feld, fehler, {
+        unterbrechungen: verbleibendeUnterbrechungen(
+          this.vertrag(),
+          this.werte().entfernteUnterbrechungen,
+        ),
+        format: this.format(),
+        stellen: betragStellen(this.werte().waehrung),
+        text: (schluessel, platzhalter) => this.sprache.text(schluessel, platzhalter),
+      }),
+    format: this.format,
   });
 
   protected readonly feldFehler = this.fehler.texte;
@@ -256,7 +261,7 @@ export class VertragFormular implements OnInit {
     const werte = werteAus(vertrag);
     this.steigerung.geladenAus(werte);
     if (this.neuerPreis()) {
-      werte.preise.push({ gueltigAb: '', betrag: '', automatisch: false });
+      werte.preise.push({ gueltigAb: '', betrag: null, automatisch: false });
       this.tab.set('preise');
     }
     const preise = this.formular.controls.preise;

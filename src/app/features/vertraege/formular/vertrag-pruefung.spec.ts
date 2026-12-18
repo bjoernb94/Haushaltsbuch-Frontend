@@ -1,4 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
+import { betragStellen } from '../../../shared/format/zahl-eingabe';
 import { Feldfehler, VertragAntwort } from '../../../core/api/api';
 import { Formularfehler } from '../../../shared/formular/formularfehler';
 import { verbleibendeUnterbrechungen } from './unterbrechungen';
@@ -6,31 +9,36 @@ import { anfrageAus, OHNE_STEIGERUNG, werteAus } from './vertrag-anfrage';
 import { formularFeld, vertragFehlerText } from './vertrag-fehlertexte';
 import { vertragPruefen as feldfehlerVorab } from './vertrag-pruefung';
 import { VertragFeld, VertragWerte } from './vertrag-werte';
-import { LEER, PFLICHT } from './vertrag-testdaten';
+import { deBetrag, deProzent, LEER, PFLICHT } from './vertrag-testdaten';
 import { vorschauAus, vorschauAuswahl, vorschauFelder } from './vertrag-vorschau';
 
 /** Der Baustein, wie das Formular ihn einrichtet. */
 function formularfehler(
   pruefen: () => Feldfehler[],
   gespeichert: VertragAntwort | null = null,
-  w?: Pick<VertragWerte, 'entfernteUnterbrechungen'>,
+  w?: Partial<Pick<VertragWerte, 'entfernteUnterbrechungen' | 'waehrung'>>,
 ) {
+  // Vor dem computed der Texte: Der Zustand legt beim ersten Holen Signale an.
+  const sprache = TestBed.inject(SpracheZustand);
   return new Formularfehler<VertragFeld>({
     pruefen,
     feld: formularFeld,
     text: (feld, fehler) =>
-      vertragFehlerText(
-        feld,
-        fehler,
-        verbleibendeUnterbrechungen(gespeichert, w?.entfernteUnterbrechungen ?? []),
-        'de-DE',
-      ),
+      vertragFehlerText(feld, fehler, {
+        unterbrechungen: verbleibendeUnterbrechungen(
+          gespeichert,
+          w?.entfernteUnterbrechungen ?? [],
+        ),
+        format: 'de-DE',
+        stellen: betragStellen(w?.waehrung ?? 'EUR'),
+        text: (schluessel, platzhalter) => sprache.text(schluessel, platzhalter),
+      }),
   });
 }
 
 /** Texte je Feld, wenn das Formular mit diesen Werten abgesendet wird. */
 function vertragPruefen(w: VertragWerte, gespeichert: VertragAntwort | null = null) {
-  const fehler = formularfehler(() => feldfehlerVorab(w, gespeichert), gespeichert);
+  const fehler = formularfehler(() => feldfehlerVorab(w, gespeichert), gespeichert, w);
   fehler.absenden();
   return fehler.texte();
 }
@@ -48,16 +56,16 @@ function feldfehlerTexte(
 
 describe('vertragPruefen', () => {
   it('meldet einen Anteil, der sich nicht lesen lässt; leer ist 100 %', () => {
-    expect(vertragPruefen({ ...PFLICHT, anteilProzent: 'abc' }).get('anteilProzent')).toBe(
-      'Bitte eine Zahl von 1 bis 100 mit höchstens einer Nachkommastelle.',
-    );
-    expect(vertragPruefen({ ...PFLICHT, anteilProzent: '' }).size).toBe(0);
+    expect(
+      vertragPruefen({ ...PFLICHT, anteilProzent: deProzent('abc') }).get('anteilProzent'),
+    ).toBe('Bitte eine Zahl von 1 bis 100 mit höchstens einer Nachkommastelle.');
+    expect(vertragPruefen({ ...PFLICHT, anteilProzent: deProzent('') }).size).toBe(0);
   });
 
   it('prüft die Feldregeln der Anfrage, z. B. den Anteil bis 100 %', () => {
-    expect(vertragPruefen({ ...PFLICHT, anteilProzent: '150' }).get('anteilProzent')).toBe(
-      'Bitte eine Zahl von 1 bis 100 mit höchstens einer Nachkommastelle.',
-    );
+    expect(
+      vertragPruefen({ ...PFLICHT, anteilProzent: deProzent('150') }).get('anteilProzent'),
+    ).toBe('Bitte eine Zahl von 1 bis 100 mit höchstens einer Nachkommastelle.');
   });
 
   it('meldet alle leeren Pflichtfelder, Text bei Leerzeichen genügt nicht', () => {
@@ -82,19 +90,19 @@ describe('vertragPruefen', () => {
       const fehler = vertragPruefen({
         ...MIT_BEGINN,
         preise: [
-          { gueltigAb: '', betrag: '', automatisch: false },
-          { gueltigAb: '2026-06-01', betrag: '12.50', automatisch: false },
+          { gueltigAb: '', betrag: deBetrag(''), automatisch: false },
+          { gueltigAb: '2026-06-01', betrag: deBetrag('12.50'), automatisch: false },
         ],
       });
       expect(Object.fromEntries(fehler)).toEqual({
         'preise.0.gueltigAb': 'Bitte gib an, ab wann dieser Preis gilt.',
-        'preise.0.betrag': 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.',
-        'preise.1.betrag': 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.',
+        'preise.0.betrag': 'Bitte gib einen gültigen Betrag ein, z. B. 1.234,50.',
+        'preise.1.betrag': 'Bitte gib einen gültigen Betrag ein, z. B. 1.234,50.',
       });
     });
 
     it('der Betrag braucht kein Datum, er gilt ab Vertragsbeginn', () => {
-      const preise = [{ gueltigAb: '2027-01-01', betrag: '25', automatisch: false }];
+      const preise = [{ gueltigAb: '2027-01-01', betrag: deBetrag('25'), automatisch: false }];
       expect(vertragPruefen({ ...MIT_BEGINN, preise }).size).toBe(0);
     });
   });
@@ -106,17 +114,21 @@ describe('vertragPruefen', () => {
         steigerungswert: 'Bitte gib an, um wie viel der Preis steigt.',
         naechsteErhoehungAm: 'Bitte gib an, wann der Preis zum ersten Mal steigt.',
       });
-      const regel = { steigerungswert: '2,5', naechsteErhoehungAm: '2027-01-01' };
+      const regel = { steigerungswert: deBetrag('2,5'), naechsteErhoehungAm: '2027-01-01' };
       expect(vertragPruefen({ ...PFLICHT, steigt: true, ...regel }).size).toBe(0);
     });
 
     it('verlangt bei der Erhöhung als Betrag einen lesbaren Betrag', () => {
       const regel = { ...PFLICHT, steigt: true, naechsteErhoehungAm: '2027-01-01' };
-      const betrag = { ...regel, steigerungsart: 'BETRAG' as const, steigerungswert: '1.50' };
-      expect([...vertragPruefen(betrag).entries()]).toEqual([
-        ['steigerungswert', 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.'],
+      const alsBetrag = {
+        ...regel,
+        steigerungsart: 'BETRAG' as const,
+        steigerungswert: deBetrag('1.50'),
+      };
+      expect([...vertragPruefen(alsBetrag).entries()]).toEqual([
+        ['steigerungswert', 'Bitte gib einen gültigen Betrag ein, z. B. 1.234,50.'],
       ]);
-      expect(vertragPruefen({ ...betrag, steigerungswert: '1,50' }).size).toBe(0);
+      expect(vertragPruefen({ ...alsBetrag, steigerungswert: deBetrag('1,50') }).size).toBe(0);
     });
   });
 
@@ -125,17 +137,17 @@ describe('vertragPruefen', () => {
       const fehler = vertragPruefen({
         ...PFLICHT,
         einmalkosten: [
-          { bezeichnung: ' ', betrag: '', faelligAm: '' },
-          { bezeichnung: 'Router', betrag: '0', faelligAm: '2026-03-01' },
-          { bezeichnung: 'Anschluss', betrag: 'abc', faelligAm: '2026-03-01' },
+          { bezeichnung: ' ', betrag: deBetrag(''), faelligAm: '' },
+          { bezeichnung: 'Router', betrag: deBetrag('0'), faelligAm: '2026-03-01' },
+          { bezeichnung: 'Anschluss', betrag: deBetrag('abc'), faelligAm: '2026-03-01' },
         ],
       });
       expect(Object.fromEntries(fehler)).toEqual({
         'einmalkosten.0.bezeichnung': 'Bitte gib an, wofür die Kosten anfallen.',
-        'einmalkosten.0.betrag': 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.',
+        'einmalkosten.0.betrag': 'Bitte gib einen gültigen Betrag ein, z. B. 1.234,50.',
         'einmalkosten.0.faelligAm': 'Bitte gib an, wann die Kosten fällig sind.',
         'einmalkosten.1.betrag': 'Der Betrag muss größer als 0 sein.',
-        'einmalkosten.2.betrag': 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.',
+        'einmalkosten.2.betrag': 'Bitte gib einen gültigen Betrag ein, z. B. 1.234,50.',
       });
     });
   });
@@ -143,7 +155,7 @@ describe('vertragPruefen', () => {
   it('prüft Feldregeln wie Beträge größer 0, Regeln über mehrere Felder nur das Backend', () => {
     const werte = { ...PFLICHT, beginn: '2027-01-01', laufzeitende: '2026-01-01' };
     expect(vertragPruefen(werte).size).toBe(0);
-    expect(Object.fromEntries(vertragPruefen({ ...werte, betrag: '-1' }))).toEqual({
+    expect(Object.fromEntries(vertragPruefen({ ...werte, betrag: deBetrag('-1') }))).toEqual({
       betrag: 'Der Betrag muss größer als 0 sein.',
     });
   });
@@ -152,22 +164,26 @@ describe('vertragPruefen', () => {
     const ISK = { ...PFLICHT, waehrung: 'ISK' as const };
 
     it('ISK ohne Nachkommastellen; Tausenderpunkte sind erlaubt', () => {
-      expect(vertragPruefen({ ...ISK, betrag: '12500' }).size).toBe(0);
-      expect(vertragPruefen({ ...ISK, betrag: '12.500' }).size).toBe(0);
-      expect(Object.fromEntries(vertragPruefen({ ...ISK, betrag: '12.500,50' }))).toEqual({
-        betrag: 'Bitte ohne Nachkommastellen eingeben, z. B. 12.500.',
-      });
+      expect(vertragPruefen({ ...ISK, betrag: deBetrag('12500') }).size).toBe(0);
+      expect(vertragPruefen({ ...ISK, betrag: deBetrag('12.500') }).size).toBe(0);
+      expect(Object.fromEntries(vertragPruefen({ ...ISK, betrag: deBetrag('12.500,50') }))).toEqual(
+        {
+          betrag: 'Bitte ohne Nachkommastellen eingeben, z. B. 1.234.',
+        },
+      );
     });
 
     it('an jedem Betrag: Preise, Einmalkosten und Erhöhung um einen Betrag', () => {
       const fehler = vertragPruefen({
         ...ISK,
-        betrag: '12.500',
-        preise: [{ gueltigAb: '2028-01-01', betrag: '13.000,5', automatisch: false }],
-        einmalkosten: [{ bezeichnung: 'Kaution', betrag: '0,5', faelligAm: '2027-01-01' }],
+        betrag: deBetrag('12.500'),
+        preise: [{ gueltigAb: '2028-01-01', betrag: deBetrag('13.000,5'), automatisch: false }],
+        einmalkosten: [
+          { bezeichnung: 'Kaution', betrag: deBetrag('0,5'), faelligAm: '2027-01-01' },
+        ],
         steigt: true,
         steigerungsart: 'BETRAG',
-        steigerungswert: '100,5',
+        steigerungswert: deBetrag('100,5'),
         naechsteErhoehungAm: '2028-01-01',
       });
       expect([...fehler.keys()]).toEqual([
@@ -178,16 +194,32 @@ describe('vertragPruefen', () => {
     });
 
     it('mit der gewählten Währung, auch nach einem Wechsel beim Bearbeiten', () => {
-      expect(vertragPruefen({ ...PFLICHT, betrag: '19,99' }).size).toBe(0);
-      expect(vertragPruefen({ ...PFLICHT, waehrung: 'ISK', betrag: '19,99' }).get('betrag')).toBe(
-        'Bitte ohne Nachkommastellen eingeben, z. B. 12.500.',
-      );
+      expect(vertragPruefen({ ...PFLICHT, betrag: deBetrag('19,99') }).size).toBe(0);
+      expect(
+        vertragPruefen({ ...PFLICHT, waehrung: 'ISK', betrag: deBetrag('19,99') }).get('betrag'),
+      ).toBe('Bitte ohne Nachkommastellen eingeben, z. B. 1.234.');
     });
 
     it('nur einmal je Feld: Mehr als 2 Stellen meldet schon Digits', () => {
-      expect(Object.fromEntries(vertragPruefen({ ...PFLICHT, betrag: '1,005' }))).toEqual({
+      expect(
+        Object.fromEntries(vertragPruefen({ ...PFLICHT, betrag: deBetrag('1,0055') })),
+      ).toEqual({
         betrag: 'Höchstens 2 Nachkommastellen.',
       });
+    });
+
+    it('drei Nachkommastellen nach einer Tausendergruppe sind mehrdeutig, mit dem anderen Betrag im Text', () => {
+      expect(Object.fromEntries(vertragPruefen({ ...PFLICHT, betrag: deBetrag('1,005') }))).toEqual(
+        {
+          betrag: 'Nicht eindeutig. Meinst du 1.005,00?',
+        },
+      );
+      const isk = { ...PFLICHT, waehrung: 'ISK' as const, betrag: deBetrag('12,500') };
+      expect(vertragPruefen(isk).get('betrag')).toBe('Nicht eindeutig. Meinst du 12.500?');
+      const zeile = { bezeichnung: 'Router', betrag: deBetrag('1,234'), faelligAm: '2027-01-01' };
+      expect(
+        vertragPruefen({ ...PFLICHT, einmalkosten: [zeile] }).get('einmalkosten.0.betrag'),
+      ).toBe('Nicht eindeutig. Meinst du 1.234,00?');
     });
 
     it('verlangt eine Währung', () => {
@@ -197,9 +229,9 @@ describe('vertragPruefen', () => {
     });
   });
 
-  it.each(['abc', '12.50', '1,2,3'])('meldet den nicht lesbaren Betrag „%s“', (betrag) => {
-    expect([...vertragPruefen({ ...PFLICHT, betrag }).entries()]).toEqual([
-      ['betrag', 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.'],
+  it.each(['abc', '12.50', '1,2,3'])('meldet den nicht lesbaren Betrag „%s“', (text) => {
+    expect([...vertragPruefen({ ...PFLICHT, betrag: deBetrag(text) }).entries()]).toEqual([
+      ['betrag', 'Bitte gib einen gültigen Betrag ein, z. B. 1.234,50.'],
     ]);
   });
 });
@@ -214,7 +246,7 @@ describe('feldfehlerTexte', () => {
       'NotNull',
       {},
       'betrag',
-      'Bitte gib einen gültigen Betrag ein, z. B. 19,99.',
+      'Bitte gib einen gültigen Betrag ein, z. B. 1.234,50.',
     ],
     ['preise[0].betrag', 'Positive', {}, 'betrag', 'Der Betrag muss größer als 0 sein.'],
     ['preise[0].betrag', 'Digits', { fraction: 2 }, 'betrag', 'Höchstens 2 Nachkommastellen.'],
@@ -225,9 +257,9 @@ describe('feldfehlerTexte', () => {
       'Nachkommastellen',
       { stellen: 0 },
       'betrag',
-      'Bitte ohne Nachkommastellen eingeben, z. B. 12.500.',
+      'Bitte ohne Nachkommastellen eingeben, z. B. 1.234.',
     ],
-    ['preise', 'NotEmpty', {}, 'betrag', 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.'],
+    ['preise', 'NotEmpty', {}, 'betrag', 'Bitte gib einen gültigen Betrag ein, z. B. 1.234,50.'],
     ['preise', 'Size', { max: 100 }, 'betrag', 'Höchstens 100 Preise.'],
     ['preise[0].gueltigAb', 'NotNull', {}, 'beginn', 'Bitte gib an, wann der Vertrag beginnt.'],
     [
@@ -270,14 +302,14 @@ describe('feldfehlerTexte', () => {
       'NotNull',
       {},
       'preise.0.betrag',
-      'Bitte gib einen gültigen Betrag ein, z. B. 19,99.',
+      'Bitte gib einen gültigen Betrag ein, z. B. 1.234,50.',
     ],
     [
       'preise[1].betrag',
       'Nachkommastellen',
       { stellen: 0 },
       'preise.0.betrag',
-      'Bitte ohne Nachkommastellen eingeben, z. B. 12.500.',
+      'Bitte ohne Nachkommastellen eingeben, z. B. 1.234.',
     ],
     [
       'einmalkosten[1].bezeichnung',
@@ -298,7 +330,7 @@ describe('feldfehlerTexte', () => {
       'NotNull',
       {},
       'einmalkosten.0.betrag',
-      'Bitte gib einen gültigen Betrag ein, z. B. 19,99.',
+      'Bitte gib einen gültigen Betrag ein, z. B. 1.234,50.',
     ],
     [
       'einmalkosten[0].betrag',
@@ -362,7 +394,7 @@ describe('feldfehlerTexte', () => {
       'Nachkommastellen',
       { stellen: 0 },
       'steigerungswert',
-      'Bitte ohne Nachkommastellen eingeben, z. B. 12.500.',
+      'Bitte ohne Nachkommastellen eingeben, z. B. 1.234.',
     ],
     [
       'preissteigerung.naechsteAm',
@@ -519,7 +551,7 @@ describe('Bearbeiten', () => {
     it('belegt mit dem Vertragsbeginn vor, der Betrag steht mit Komma', () => {
       expect(werteAus(VERTRAG)).toMatchObject({
         beginn: '2026-01-31',
-        betrag: '586,80',
+        betrag: deBetrag('586,80'),
         kategorieId: 'k1',
         bezeichnung: '',
         kuendigungsfristMonate: '',
@@ -529,7 +561,7 @@ describe('Bearbeiten', () => {
     });
 
     it('ohne Preise steht der Betrag des Vertrags unter „Betrag“', () => {
-      expect(werteAus({ ...VERTRAG, betrag: 12.5, preise: [] }).betrag).toBe('12,50');
+      expect(werteAus({ ...VERTRAG, betrag: 12.5, preise: [] }).betrag).toBe(12.5);
     });
 
     it('eine Regel ohne Wert zur Art lässt den Wert leer', () => {
@@ -540,13 +572,13 @@ describe('Bearbeiten', () => {
         rhythmus: 'JAEHRLICH',
         naechsteAm: '2027-01-01',
       } as const;
-      expect(werteAus({ ...VERTRAG, preissteigerung: regel }).steigerungswert).toBe('');
+      expect(werteAus({ ...VERTRAG, preissteigerung: regel }).steigerungswert).toBeNull();
       expect(
         werteAus({ ...VERTRAG, preissteigerung: { ...regel, art: 'BETRAG' } }).steigerungswert,
-      ).toBe('');
+      ).toBeNull();
       expect(
         werteAus({ ...VERTRAG, preissteigerung: { ...regel, prozent: 2.5 } }).steigerungswert,
-      ).toBe('2,5');
+      ).toBe(2.5);
     });
 
     it('der erste Preis steht unter „Betrag“, auch wenn ein späterer aktuell ist', () => {
@@ -560,10 +592,10 @@ describe('Bearbeiten', () => {
         ],
       });
       expect(werte).toMatchObject({
-        betrag: '10,00',
+        betrag: deBetrag('10,00'),
         preise: [
-          { gueltigAb: '2026-01-01', betrag: '20,00', automatisch: false },
-          { gueltigAb: '2027-01-01', betrag: '25,50', automatisch: false },
+          { gueltigAb: '2026-01-01', betrag: deBetrag('20,00'), automatisch: false },
+          { gueltigAb: '2027-01-01', betrag: deBetrag('25,50'), automatisch: false },
         ],
       });
     });
@@ -581,8 +613,8 @@ describe('Bearbeiten', () => {
         ],
       });
       expect(werte.einmalkosten).toEqual([
-        { bezeichnung: 'Router', betrag: '99,00', faelligAm: '2026-01-15' },
-        { bezeichnung: 'Anschluss', betrag: '49,90', faelligAm: '2026-02-01' },
+        { bezeichnung: 'Router', betrag: deBetrag('99,00'), faelligAm: '2026-01-15' },
+        { bezeichnung: 'Anschluss', betrag: deBetrag('49,90'), faelligAm: '2026-02-01' },
       ]);
     });
 
@@ -609,7 +641,7 @@ describe('Bearbeiten', () => {
       ).toMatchObject({
         steigt: true,
         steigerungsart: 'PROZENT',
-        steigerungswert: '2,75',
+        steigerungswert: 2.75,
         rhythmus: 'ZWEIJAEHRLICH',
         naechsteErhoehungAm: '2025-01-01',
         preisgarantieBis: '2026-12-31',
@@ -621,13 +653,13 @@ describe('Bearbeiten', () => {
         prozent: null,
         betrag: 1,
       };
-      expect(werteAus({ ...VERTRAG, preissteigerung: betrag }).steigerungswert).toBe('1,00');
+      expect(werteAus({ ...VERTRAG, preissteigerung: betrag }).steigerungswert).toBe(1);
     });
 
-    it('belegt den Anteil mit Komma vor, ohne Anteil leer', () => {
-      expect(werteAus({ ...VERTRAG, anteilProzent: 50 }).anteilProzent).toBe('50');
-      expect(werteAus({ ...VERTRAG, anteilProzent: 33.3 }).anteilProzent).toBe('33,3');
-      expect(werteAus(VERTRAG).anteilProzent).toBe('');
+    it('belegt den Anteil als Zahl vor, ohne Anteil leer', () => {
+      expect(werteAus({ ...VERTRAG, anteilProzent: 50 }).anteilProzent).toBe(50);
+      expect(werteAus({ ...VERTRAG, anteilProzent: 33.3 }).anteilProzent).toBe(33.3);
+      expect(werteAus(VERTRAG).anteilProzent).toBeNull();
     });
 
     it('leitet „Gekündigt“ und „Nicht kündbar“ ab, Frist 0 bleibt erhalten', () => {
@@ -681,18 +713,20 @@ describe('Bearbeiten', () => {
       ['150', null],
       ['abc', null],
     ])('schickt den Anteil „%s“ nur, wenn das Backend ihn annimmt', (eingabe, erwartet) => {
-      expect(vorschauAus({ ...PFLICHT, anteilProzent: eingabe }).anteilProzent).toBe(erwartet);
+      expect(vorschauAus({ ...PFLICHT, anteilProzent: deProzent(eingabe) }).anteilProzent).toBe(
+        erwartet,
+      );
     });
 
     it('lässt Preise ohne brauchbaren Betrag weg und merkt sich die Positionen der übrigen', () => {
       const { anfrage, preise } = vorschauAuswahl({
         ...PFLICHT,
         preise: [
-          { gueltigAb: '2027-06-01', betrag: '25', automatisch: false },
-          { gueltigAb: '', betrag: '30', automatisch: false },
-          { gueltigAb: '2028-01-01', betrag: '', automatisch: false },
-          { gueltigAb: '2028-01-01', betrag: '-1', automatisch: false },
-          { gueltigAb: '2026-12-31', betrag: '15', automatisch: false },
+          { gueltigAb: '2027-06-01', betrag: deBetrag('25'), automatisch: false },
+          { gueltigAb: '', betrag: deBetrag('30'), automatisch: false },
+          { gueltigAb: '2028-01-01', betrag: deBetrag(''), automatisch: false },
+          { gueltigAb: '2028-01-01', betrag: deBetrag('-1'), automatisch: false },
+          { gueltigAb: '2026-12-31', betrag: deBetrag('15'), automatisch: false },
         ],
       });
       expect(anfrage.preise).toEqual([
@@ -707,9 +741,9 @@ describe('Bearbeiten', () => {
 
     it.each(['', '0', '12.50'])(
       'schickt ohne brauchbaren ersten Preis („%s“) keine Preise',
-      (betrag) => {
-        const preise = [{ gueltigAb: '2027-06-01', betrag: '25', automatisch: false }];
-        expect(vorschauAus({ ...PFLICHT, betrag, preise }).preise).toEqual([]);
+      (text) => {
+        const preise = [{ gueltigAb: '2027-06-01', betrag: deBetrag('25'), automatisch: false }];
+        expect(vorschauAus({ ...PFLICHT, betrag: deBetrag(text), preise }).preise).toEqual([]);
       },
     );
 
@@ -717,9 +751,9 @@ describe('Bearbeiten', () => {
       const { anfrage, einmalkosten } = vorschauAuswahl({
         ...PFLICHT,
         einmalkosten: [
-          { bezeichnung: 'Gutschrift', betrag: '-5', faelligAm: '2026-03-01' },
-          { bezeichnung: 'Router', betrag: '', faelligAm: '' },
-          { bezeichnung: 'Anschluss', betrag: '49', faelligAm: '2026-03-01' },
+          { bezeichnung: 'Gutschrift', betrag: deBetrag('-5'), faelligAm: '2026-03-01' },
+          { bezeichnung: 'Router', betrag: deBetrag(''), faelligAm: '' },
+          { bezeichnung: 'Anschluss', betrag: deBetrag('49'), faelligAm: '2026-03-01' },
         ],
       });
       expect(anfrage.einmalkosten).toEqual([
@@ -752,7 +786,7 @@ describe('Bearbeiten', () => {
     it('lässt Werte der Erhöhung weg, die das Backend sicher ablehnt', () => {
       const regel = { ...PFLICHT, steigt: true, naechsteErhoehungAm: '2027-01-01' };
       const prozent = (wert: string) =>
-        vorschauAus({ ...regel, steigerungswert: wert }).preissteigerung?.prozent;
+        vorschauAus({ ...regel, steigerungswert: deProzent(wert) }).preissteigerung?.prozent;
       expect(prozent('2,75')).toBe(2.75);
       expect(prozent('100')).toBe(100);
       expect(prozent('2,755')).toBeNull();
@@ -760,8 +794,8 @@ describe('Bearbeiten', () => {
       expect(prozent('0')).toBeNull();
       expect(prozent('abc')).toBeNull();
       const betrag = (wert: string) =>
-        vorschauAus({ ...regel, steigerungsart: 'BETRAG', steigerungswert: wert }).preissteigerung
-          ?.betrag;
+        vorschauAus({ ...regel, steigerungsart: 'BETRAG', steigerungswert: deBetrag(wert) })
+          .preissteigerung?.betrag;
       expect(betrag('1,00')).toEqual(1);
       expect(betrag('0')).toBeNull();
       expect(vorschauAus(PFLICHT).preissteigerung).toBeNull();
@@ -771,16 +805,18 @@ describe('Bearbeiten', () => {
       const isk = {
         ...PFLICHT,
         waehrung: 'ISK' as const,
-        betrag: '12.500',
-        preise: [{ gueltigAb: '2028-01-01', betrag: '13.000,5', automatisch: false }],
-        einmalkosten: [{ bezeichnung: 'Kaution', betrag: '0,5', faelligAm: '2027-01-01' }],
+        betrag: deBetrag('12.500'),
+        preise: [{ gueltigAb: '2028-01-01', betrag: deBetrag('13.000,5'), automatisch: false }],
+        einmalkosten: [
+          { bezeichnung: 'Kaution', betrag: deBetrag('0,5'), faelligAm: '2027-01-01' },
+        ],
       };
       const auswahl = vorschauAuswahl(isk);
       expect(auswahl.anfrage.waehrung).toBe('ISK');
       expect(auswahl.anfrage.preise).toEqual([{ gueltigAb: '2027-01-01', betrag: 12500 }]);
       expect(auswahl.anfrage.einmalkosten).toEqual([]);
       // Fehlt der erste Preis, fehlen alle.
-      expect(vorschauAus({ ...isk, betrag: '12.500,5' }).preise).toEqual([]);
+      expect(vorschauAus({ ...isk, betrag: deBetrag('12.500,5') }).preise).toEqual([]);
     });
   });
 
@@ -842,7 +878,7 @@ describe('Bearbeiten', () => {
     });
 
     it('übernimmt die Währung des Vertrags, nicht EUR', () => {
-      const werte = { ...werteAus(VERTRAG), betrag: '10,00' };
+      const werte = { ...werteAus(VERTRAG), betrag: deBetrag('10,00') };
       expect(anfrageAus(werte, VERTRAG).preise[0].betrag).toEqual(10);
     });
   });

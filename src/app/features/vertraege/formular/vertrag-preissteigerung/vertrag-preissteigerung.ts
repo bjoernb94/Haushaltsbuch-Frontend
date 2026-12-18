@@ -2,6 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, input, output, inject } f
 import { ControlContainer, FormGroupDirective, ReactiveFormsModule } from '@angular/forms';
 import { Erhoehungsrhythmus, Steigerungsart } from '../../../../core/api/api';
 import { FormatZustand } from '../../../../core/sprache/format-zustand';
+import { SpracheZustand } from '../../../../core/sprache/sprache-zustand';
+import { zahlEingabeText } from '../../../../shared/format/zahl-eingabe';
+import { ZahlFeld } from '../../../../shared/formular/zahl-feld';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { InfoKnopf } from '../../../../shared/info-knopf/info-knopf';
 import { VertragFeld } from '../vertrag-werte';
@@ -26,7 +29,7 @@ const RHYTHMEN = (Object.keys(RHYTHMUS_TEXT) as Erhoehungsrhythmus[]).map((wert)
  */
 @Component({
   selector: 'app-vertrag-preissteigerung',
-  imports: [ReactiveFormsModule, Auswahl, InfoKnopf],
+  imports: [ReactiveFormsModule, Auswahl, InfoKnopf, ZahlFeld],
   viewProviders: [{ provide: ControlContainer, useExisting: FormGroupDirective }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertrag-preissteigerung.html',
@@ -34,10 +37,13 @@ const RHYTHMEN = (Object.keys(RHYTHMUS_TEXT) as Erhoehungsrhythmus[]).map((wert)
 })
 export class VertragPreissteigerung {
   private readonly format = inject(FormatZustand).aktuell;
+  private readonly sprache = inject(SpracheZustand);
   readonly idPrefix = input.required<string>();
   readonly fehler = input.required<ReadonlyMap<VertragFeld, string>>();
   /** Zeichen der Währung des Vertrags für die Einheit der Erhöhung, z. B. „€“. */
   readonly einheit = input.required<string>();
+  /** Die gewählte Währung (Code): Nachkommastellen einer Erhöhung um einen Betrag. */
+  readonly waehrung = input.required<string>();
   readonly steigt = input.required<boolean>();
   readonly art = input.required<Steigerungsart>();
   readonly prognose = input.required<PrognoseAnzeige>();
@@ -62,8 +68,11 @@ export class VertragPreissteigerung {
     this.prognose().zeilen.length ? [INFO_RUNDUNG_PROGNOSE] : [],
   );
 
+  /** „z. B. 2,5“ bzw. „z. B. 100“, im Format. */
   protected readonly wertPlatzhalter = computed(() =>
-    this.art() === 'PROZENT' ? 'z. B. 2,5' : 'z. B. 100',
+    this.sprache.text('gemeinsam.zahl.beispiel', {
+      beispiel: this.art() === 'PROZENT' ? zahlEingabeText(2.5, this.format(), 'prozent') : '100',
+    }),
   );
 
   protected id(feld: string): string {

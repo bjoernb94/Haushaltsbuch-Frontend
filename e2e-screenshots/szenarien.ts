@@ -343,6 +343,28 @@ export const SZENARIEN: Record<string, Szenario> = {
       await page.getByText('Bitte prüfe die markierten Felder.').waitFor();
     },
   },
+  'vertrag-neu-betrag-mehrdeutig': {
+    beschreibung: 'Betrag „1,234“ abgesendet: Fehler nennt den anderen gemeinten Betrag',
+    pfad: '/vertraege/neu',
+    schritte: async (page) => {
+      // Pflichtfelder gefüllt, damit das Formular beim Absenden auf dem Betrag bleibt.
+      await page.getByLabel('Anbieter *').fill('Stadtwerke');
+      await page.getByLabel('Kategorie *').selectOption({ label: 'Versicherung' });
+      await page.getByRole('tab', { name: /^Kosten/ }).click();
+      await page.getByLabel('Betrag ab Vertragsbeginn *').fill('1,234');
+      await page.getByLabel('Zahlweise *').selectOption({ label: 'monatlich' });
+      await page.getByLabel('Vertragsbeginn *', { exact: true }).fill('2026-01-01');
+      await page
+        .getByRole('button', { name: /^(Vertrag speichern|Sichern)$/ })
+        .filter({ visible: true })
+        .first()
+        .click();
+      await page
+        .locator('#vertrag-1-betrag-fehler')
+        .getByText('Nicht eindeutig. Meinst du 1.234,00?')
+        .waitFor();
+    },
+  },
   'vertrag-wiederaufnehmen': {
     beschreibung: 'Dialog „Wieder aufnehmen“',
     pfad: '/vertraege/alt/wiederaufnehmen',

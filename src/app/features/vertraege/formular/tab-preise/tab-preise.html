@@ -1,14 +1,12 @@
 <fieldset>
   <legend>Preise</legend>
   <app-vertrag-preisliste
-    [betrag]="werte().betrag"
+    [betrag]="betrag()"
     [beginn]="werte().beginn"
-    (betragGeaendert)="betragGeaendert.emit($event)"
     [zeilen]="preise()"
     [werte]="werte().preise"
     [geladen]="geladen()"
     [einheit]="einheit()"
-    [platzhalter]="platzhalter()"
     [waehrung]="werte().waehrung"
     [vorschau]="vorschau()?.preise ?? []"
     [fehler]="fehler()"
@@ -24,6 +22,7 @@
     [idPrefix]="idPrefix()"
     [fehler]="fehler()"
     [einheit]="einheit()"
+    [waehrung]="werte().waehrung"
     [steigt]="werte().steigt"
     [art]="werte().steigerungsart"
     [prognose]="prognose()"

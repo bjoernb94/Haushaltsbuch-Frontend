@@ -1,23 +1,21 @@
 import { Feldfehler, VertragAntwort, VertragVorschauAnfrage } from '../../../core/api/api';
-import { nachkommastellenPruefen } from '../../../core/pruefung/pruefung';
+import { nachkommastellen, nachkommastellenPruefen } from '../../../core/pruefung/pruefung';
 import { PreisEingabe, PreissteigerungEingabe } from '../vertrag.service';
 import { verbleibendeUnterbrechungen } from './unterbrechungen';
 import { anfrageAus } from './vertrag-anfrage';
 import { VertragWerte } from './vertrag-werte';
 
 // Wie das Backend (1 bis 100, höchstens eine Nachkommastelle); nur damit die Vorschau nicht scheitert.
-const ANTEIL_VORSCHAU = /^\d{1,3}(,\d)?$/;
-
-function anteilFuerVorschau(eingabe: string, anteil: number | null): number | null {
-  return ANTEIL_VORSCHAU.test(eingabe.trim()) && anteil !== null && anteil >= 1 && anteil <= 100
+function anteilFuerVorschau(anteil: number | null): number | null {
+  return anteil !== null && anteil >= 1 && anteil <= 100 && nachkommastellen(anteil) <= 1
     ? anteil
     : null;
 }
 
-// Wie das Backend (größer 0, höchstens 100, zwei Nachkommastellen); nur damit die Vorschau nicht scheitert.
-const ERHOEHUNG_VORSCHAU = /^\d{1,3}(,\d{1,2})?$/;
-
-/** Ein Wert, den das Backend sicher ablehnt, fehlt; die Vorschau übergeht die Regel dann. */
+/**
+ * Ein Wert, den das Backend sicher ablehnt, fehlt; die Vorschau übergeht die Regel dann. Prozent wie das Backend:
+ * größer 0, höchstens 100, zwei Nachkommastellen.
+ */
 function steigerungFuerVorschau(
   w: VertragWerte,
   regel: PreissteigerungEingabe | null,
@@ -27,9 +25,9 @@ function steigerungFuerVorschau(
   }
   const prozent =
     regel.prozent != null &&
-    ERHOEHUNG_VORSCHAU.test(w.steigerungswert.trim()) &&
     regel.prozent > 0 &&
-    regel.prozent <= 100
+    regel.prozent <= 100 &&
+    nachkommastellen(regel.prozent) <= 2
       ? regel.prozent
       : null;
   const betrag = regel.betrag != null && passt(regel.betrag, w.waehrung) ? regel.betrag : null;
@@ -54,9 +52,9 @@ export interface VorschauAuswahl {
 /**
  * Das ganze Formular für die Vorschau. Was schon an einem einzelnen Feld scheitert und das Formular selbst
  * meldet, fehlt, damit die übrigen Werte beim Tippen bleiben: Preise und Einmalkosten ohne Betrag oder mit
- * Betrag nicht größer 0 oder mit mehr Nachkommastellen, als die Währung hat, ein Anteil nicht wie „33,3“, ein Prozent nicht wie „2,75“ oder über 100. Fehlt der
- * erste Preis, fehlen alle: Sonst wäre ein späterer der früheste und verstieße gegen
- * {@code ErsterPreisAbBeginn}. Regeln über mehrere Felder (z. B. ein Preis vor dem Beginn) prüft die Vorschau
+ * Betrag nicht größer 0 oder mit mehr Nachkommastellen, als die Währung hat, ein Anteil außerhalb von 1 bis 100
+ * oder mit mehr als einer Nachkommastelle, ein Prozent über 100 oder mit mehr als zwei. Fehlt der erste Preis,
+ * fehlen alle: Sonst wäre ein späterer der früheste und verstieße gegen {@code ErsterPreisAbBeginn}. Regeln über mehrere Felder (z. B. ein Preis vor dem Beginn) prüft die Vorschau
  * und meldet sie als Feldfehler ({@link vorschauFelder}); unvollständige Zeilen (auch ohne Datum) ignoriert sie.
  * Sie rechnet in der gewählten Währung und rundet auf deren Nachkommastellen.
  */
@@ -76,7 +74,7 @@ export function vorschauAuswahl(
       waehrung: a.waehrung,
       kuendbar: !w.nichtKuendbar,
       preise: preise.map((i) => a.preise[i]),
-      anteilProzent: anteilFuerVorschau(w.anteilProzent, a.anteilProzent),
+      anteilProzent: anteilFuerVorschau(a.anteilProzent),
       einmalkosten: einmalkosten.map((i) => a.einmalkosten[i]),
       preissteigerung: steigerungFuerVorschau(w, a.preissteigerung),
       preisgarantieBis: a.preisgarantieBis,

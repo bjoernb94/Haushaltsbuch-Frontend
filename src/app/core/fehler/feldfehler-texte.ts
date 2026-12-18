@@ -9,14 +9,22 @@ import { RegelCode } from '../api/pruefregeln.generated';
 
 type Parameter = Feldfehler['parameter'];
 
-/** Zahl aus einem Parameter mit Komma, z. B. {@code "0.01"} → „0,01“. */
-function zahl(wert: unknown): string {
-  return String(wert).replace('.', ',');
+/**
+ * Zahl aus einem Parameter im Format, z. B. {@code "0.01"} → „0,01“ bei {@code de-DE}. Zehn Stellen reichen für jede
+ * Grenze und halten Reste der Binärdarstellung fern.
+ */
+function zahl(wert: unknown, format: string): string {
+  return new Intl.NumberFormat(format, { maximumFractionDigits: 10 }).format(Number(wert));
 }
 
-/** ISO-Datum als „TT.MM.JJJJ“ (wie {@code datumText} in {@code shared/format}). */
-function datum(wert: unknown): string {
-  return String(wert).split('-').reverse().join('.');
+/** ISO-Datum in Ziffern im Format, in UTC (wie {@code datumText} in {@code shared/format}). */
+function datum(wert: unknown, format: string): string {
+  return new Intl.DateTimeFormat(format, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${String(wert)}T00:00:00Z`));
 }
 
 const ALLGEMEIN = 'Bitte prüfe diese Eingabe.';
@@ -27,7 +35,7 @@ const PFLICHT = 'Bitte fülle dieses Feld aus.';
  * Für jede Feldregel aus der OpenAPI ein Text; ein neuer {@code code} im Backend ist ein Typfehler, bis er hier
  * steht.
  */
-const TEXTE: Readonly<Record<RegelCode, (p: Parameter) => string>> = {
+const TEXTE: Readonly<Record<RegelCode, (p: Parameter, format: string) => string>> = {
   NotNull: () => PFLICHT,
   NotEmpty: () => PFLICHT,
   Size: (p) =>
@@ -37,33 +45,36 @@ const TEXTE: Readonly<Record<RegelCode, (p: Parameter) => string>> = {
         : `Mindestens ${p['min']} Zeichen.`
       : `Höchstens ${p['max']} Zeichen.`,
   Email: () => 'Bitte gib eine gültige E-Mail-Adresse ein.',
-  Min: (p) => `Mindestens ${zahl(p['value'])}.`,
-  Max: (p) => `Höchstens ${zahl(p['value'])}.`,
-  DecimalMin: (p) =>
+  Min: (p, f) => `Mindestens ${zahl(p['value'], f)}.`,
+  Max: (p, f) => `Höchstens ${zahl(p['value'], f)}.`,
+  DecimalMin: (p, f) =>
     p['inclusive'] === false
-      ? `Bitte eine Zahl größer als ${zahl(p['value'])}.`
-      : `Mindestens ${zahl(p['value'])}.`,
-  DecimalMax: (p) =>
+      ? `Bitte eine Zahl größer als ${zahl(p['value'], f)}.`
+      : `Mindestens ${zahl(p['value'], f)}.`,
+  DecimalMax: (p, f) =>
     p['inclusive'] === false
-      ? `Bitte eine Zahl kleiner als ${zahl(p['value'])}.`
-      : `Höchstens ${zahl(p['value'])}.`,
+      ? `Bitte eine Zahl kleiner als ${zahl(p['value'], f)}.`
+      : `Höchstens ${zahl(p['value'], f)}.`,
   Digits: (p) =>
     Number(p['fraction']) === 0
       ? 'Bitte ohne Nachkommastellen.'
       : `Höchstens ${p['fraction']} Nachkommastellen.`,
-  PlausiblesDatum: (p) =>
-    `Bitte gib ein Datum zwischen dem ${datum(p['von'])} und dem ${datum(p['bis'])} ein.`,
+  PlausiblesDatum: (p, f) =>
+    `Bitte gib ein Datum zwischen dem ${datum(p['von'], f)} und dem ${datum(p['bis'], f)} ein.`,
   // Ein Feldcode bedeutet app-weit dieselbe Regel, nicht nur bei Beträgen.
   Positive: () => 'Der Wert muss größer als 0 sein.',
   ErlaubteWaehrung: () => 'Diese Währung ist nicht möglich.',
 };
 
-/** Codes von Regeln des Objekts, die mehr als ein Formular kennt (nicht in {@code x-regeln}). */
+/**
+ * Codes von Regeln des Objekts, die mehr als ein Formular kennt (nicht in {@code x-regeln}). An Beträgen nennt
+ * {@code betragFehlerText} in {@code shared/formular} ein Beispiel im Format.
+ */
 const WEITERE_TEXTE: Readonly<Record<string, (p: Parameter) => string>> = {
   // stellen: die der Währung (ISK 0); mehr als 2 lehnt schon Digits ab.
   Nachkommastellen: (p) =>
     Number(p['stellen']) === 0
-      ? 'Bitte ohne Nachkommastellen eingeben, z. B. 12.500.'
+      ? 'Bitte ohne Nachkommastellen eingeben.'
       : `Höchstens ${p['stellen']} Nachkommastellen.`,
 };
 
@@ -72,16 +83,16 @@ function istRegelCode(code: string): code is RegelCode {
 }
 
 /**
- * Allgemeiner Text zu einem Feldfehler. Codes von Regeln über mehrere Felder (z. B.
- * {@code LaufzeitendeNachBeginn}) gehören zum Formular, das sie zeigt; ohne eigenen Text dort steht
+ * Allgemeiner Text zu einem Feldfehler, Zahlen und Daten der Grenzen im {@code format}. Codes von Regeln über mehrere
+ * Felder (z. B. {@code LaufzeitendeNachBeginn}) gehören zum Formular, das sie zeigt; ohne eigenen Text dort steht
  * „Bitte prüfe diese Eingabe.“.
  */
-export function feldfehlerText({
-  code,
-  parameter,
-}: Pick<Feldfehler, 'code' | 'parameter'>): string {
+export function feldfehlerText(
+  { code, parameter }: Pick<Feldfehler, 'code' | 'parameter'>,
+  format = 'de-DE',
+): string {
   if (istRegelCode(code)) {
-    return TEXTE[code](parameter ?? {});
+    return TEXTE[code](parameter ?? {}, format);
   }
   return Object.hasOwn(WEITERE_TEXTE, code) ? WEITERE_TEXTE[code](parameter ?? {}) : ALLGEMEIN;
 }

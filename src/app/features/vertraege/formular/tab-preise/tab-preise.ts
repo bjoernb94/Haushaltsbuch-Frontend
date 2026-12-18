@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { FormArray } from '@angular/forms';
+import { FormArray, FormControl } from '@angular/forms';
 import { VertragVorschauAntwort } from '../../../../core/api/api';
 import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
+import { Zahleingabe } from '../../../../shared/format/zahl-eingabe';
 import { PreisZeile, VertragPreisliste } from '../vertrag-preisliste/vertrag-preisliste';
 import {
   PrognoseAnzeige,
@@ -32,11 +33,11 @@ const PROGNOSE_KEINE = 'Bis zum Vertragsende ist keine Erhöhung zu erwarten.';
 export class VertragTabPreise extends VertragTab {
   private readonly format = inject(FormatZustand).aktuell;
 
+  /** Der Betrag ab Vertragsbeginn, die erste Zeile der Preisliste (dasselbe Control wie im Tab Kosten). */
+  readonly betrag = input.required<FormControl<Zahleingabe>>();
   readonly preise = input.required<FormArray<PreisZeile>>();
   /** Zeichen der Währung des Vertrags rechts in den Betragsfeldern, z. B. „€“. */
   readonly einheit = input.required<string>();
-  /** Platzhalter der Betragsfelder mit den Nachkommastellen der Währung („0,00“, ISK „0“). */
-  readonly platzhalter = input.required<string>();
   readonly werte = input.required<VertragWerte>();
   readonly vorschau = input.required<VertragVorschauAntwort | null>();
   /** Die automatischen Preise des gespeicherten Stands (Kennzeichen in der Liste). */
@@ -46,8 +47,6 @@ export class VertragTabPreise extends VertragTab {
   /** Die Regel weicht vom gespeicherten Stand ab, und es gibt schon automatische Preise. */
   readonly regelGeaendert = input(false);
 
-  /** Eingabe in der ersten Zeile der Preisliste, dem Betrag aus dem Tab Kosten. */
-  readonly betragGeaendert = output<string>();
   readonly hinzufuegen = output();
   readonly entfernen = output<number>();
   readonly geaendert = output<{ index: number; feld: PreisEingabeFeld }>();
@@ -59,7 +58,7 @@ export class VertragTabPreise extends VertragTab {
    */
   protected readonly prognose = computed<PrognoseAnzeige>(() => {
     const w = this.werte();
-    if (!w.steigerungswert.trim() || !w.naechsteErhoehungAm) {
+    if (w.steigerungswert === null || !w.naechsteErhoehungAm) {
       return { zeilen: [], hinweis: PROGNOSE_UNVOLLSTAENDIG };
     }
     const vorschau = this.vorschau();

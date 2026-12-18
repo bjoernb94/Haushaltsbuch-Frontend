@@ -23,6 +23,15 @@
       "RON": "Romanian leu",
       "ISK": "Icelandic króna",
       "TRY": "Turkish lira"
+    },
+    "zahl": {
+      "beispiel": "e.g. {beispiel}",
+      "betragUngueltig": "Please enter a valid amount, e.g. {beispiel}.",
+      "mehrdeutig": "Ambiguous. Did you mean {betrag}?",
+      "ohneNachkommastellen": "Please enter the amount without decimals, e.g. {beispiel}."
     }
+  },
+  "vertrag": {
+    "anteilHinweis": "For shared contracts, e.g. 50 or {beispiel}. Overviews then only count your share."
   }
 }

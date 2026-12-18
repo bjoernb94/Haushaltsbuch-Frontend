@@ -443,7 +443,7 @@ describe('Vertrag wieder aufnehmen', () => {
       expect(fehlerText('datum')).toBe('Bitte gib das Datum der Wiederaufnahme ein.');
       // Pflicht nur bei kündbaren Verträgen: eine Regel über mehrere Felder, die nur das Backend prüft.
       expect(fehlerText('verlaengerung')).toBeUndefined();
-      expect(fehlerText('betrag')).toBe('Bitte gib einen gültigen Betrag ein, z. B. 13,99.');
+      expect(fehlerText('betrag')).toBe('Bitte gib einen gültigen Betrag ein, z. B. 1.234,50.');
       const box = () => dialog()?.querySelector('[data-fehlerbox]')?.textContent?.trim();
       expect(box()).toBe('Bitte prüfe die markierten Felder.');
       expect(document.activeElement).toBe(feld('datum'));
@@ -464,7 +464,7 @@ describe('Vertrag wieder aufnehmen', () => {
       feld('betrag')!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
       await stabil();
 
-      expect(fehlerText('betrag')).toBe('Bitte gib einen gültigen Betrag ein, z. B. 13,99.');
+      expect(fehlerText('betrag')).toBe('Bitte gib einen gültigen Betrag ein, z. B. 1.234,50.');
       expect(fehlerText('kuendigungsfristMonate')).toBeUndefined();
       expect(dialog()?.querySelector('[data-fehlerbox]')).toBeNull();
     });

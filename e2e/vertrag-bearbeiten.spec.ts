@@ -391,7 +391,7 @@ test.describe('Vertrag bearbeiten', () => {
   test('Feldfehler: Sheet bleibt offen und zeigt sie am Feld', async ({ page }) => {
     const formular = await bearbeiten(page);
     await tab(page, 'Kosten');
-    await formular.getByLabel('Betrag ab Vertragsbeginn *').fill('19,999');
+    await formular.getByLabel('Betrag ab Vertragsbeginn *').fill('19,9999');
     await speichernKnopf(page).click();
     await expect(formular.getByRole('alert')).toHaveText('Bitte prüfe die markierten Felder.');
     await expect(formular.getByLabel('Betrag ab Vertragsbeginn *')).toHaveAccessibleDescription(

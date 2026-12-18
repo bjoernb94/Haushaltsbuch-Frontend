@@ -5,7 +5,12 @@ import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { waehrungZeichen } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { fristenMit, VERLAENGERUNGEN } from '../tab-laufzeit/tab-laufzeit';
-import { betragEingabe } from '../vertrag-werte';
+import {
+  betragStellen,
+  Zahleingabe,
+  zahlEingabeText,
+} from '../../../../shared/format/zahl-eingabe';
+import { ZahlFeld } from '../../../../shared/formular/zahl-feld';
 import { WiederaufnahmeFeld } from './wiederaufnahme-pruefung';
 import { Auswahl } from '../../../../shared/formular/auswahl';
 
@@ -16,7 +21,7 @@ export function wiederaufnahmeGruppe(fb: NonNullableFormBuilder) {
     verlaengerung: fb.control<Verlaengerung | ''>(''),
     laufzeitende: [''],
     kuendigungsfristMonate: [''],
-    betrag: [''],
+    betrag: fb.control<Zahleingabe>(null),
   });
 }
 
@@ -32,7 +37,7 @@ export const WIEDERAUFNAHME_FORMULAR_ID = 'wieder-formular';
  */
 @Component({
   selector: 'app-wiederaufnahme-felder',
-  imports: [ReactiveFormsModule, Auswahl],
+  imports: [ReactiveFormsModule, Auswahl, ZahlFeld],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './wiederaufnahme-felder.html',
   styleUrl: './wiederaufnahme-felder.scss',
@@ -58,9 +63,14 @@ export class WiederaufnahmeFelder {
   protected readonly einheit = computed(() =>
     waehrungZeichen(this.vertrag().waehrung, this.format()),
   );
-  /** Der aktuelle Betrag; wer nichts einträgt, behält ihn. */
+  /** Der aktuelle Betrag im Format; wer nichts einträgt, behält ihn. */
   protected readonly platzhalter = computed(() =>
-    betragEingabe(this.vertrag().betrag, this.vertrag().waehrung),
+    zahlEingabeText(
+      this.vertrag().betrag,
+      this.format(),
+      'betrag',
+      betragStellen(this.vertrag().waehrung),
+    ),
   );
   protected readonly fristen = computed(() => fristenMit(this.vertrag().kuendigungsfristMonate));
 

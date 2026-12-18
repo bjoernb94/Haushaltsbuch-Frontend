@@ -32,8 +32,8 @@
         <input
           [id]="id('betrag')"
           type="text"
-          inputmode="decimal"
-          [placeholder]="platzhalter()"
+          appZahl="betrag"
+          [waehrung]="werte().waehrung"
           formControlName="betrag"
           [attr.aria-invalid]="!!fehlerText('betrag')"
           [attr.aria-describedby]="beschreibung('betrag', id('betrag') + '-hinweis')"
@@ -109,7 +109,7 @@
         <input
           [id]="id('anteilProzent')"
           type="text"
-          inputmode="decimal"
+          appZahl="prozent"
           placeholder="100"
           formControlName="anteilProzent"
           [attr.aria-invalid]="!!fehlerText('anteilProzent')"
@@ -120,10 +120,7 @@
       @if (fehlerText('anteilProzent'); as text) {
         <p class="feldfehler" [id]="id('anteilProzent') + '-fehler'">{{ text }}</p>
       }
-      <span class="feldhinweis" [id]="id('anteilProzent') + '-hinweis'"
-        >Bei geteilten Verträgen, z. B. 50 oder 33,3. Übersichten zählen dann nur deinen
-        Anteil.</span
-      >
+      <span class="feldhinweis" [id]="id('anteilProzent') + '-hinweis'">{{ anteilHinweis() }}</span>
       <!-- Die Live-Region steht immer da, sonst sagen Screenreader die erste Zeile nicht an. Der
            Info-Knopf steht daneben, sonst wird er bei jeder Eingabe mit vorgelesen. -->
       <div class="vorschau anteil" [hidden]="!anteilText()">
@@ -143,7 +140,7 @@
   <app-vertrag-einmalkosten-zeilen
     [zeilen]="einmalkosten()"
     [einheit]="einheit()"
-    [platzhalter]="platzhalter()"
+    [waehrung]="werte().waehrung"
     [summe]="summe()"
     [fehler]="fehler()"
     [idPrefix]="idPrefix()"

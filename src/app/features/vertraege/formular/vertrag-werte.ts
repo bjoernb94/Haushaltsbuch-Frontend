@@ -7,15 +7,15 @@ import {
   Zahlungsweg,
   Zahlweise,
 } from '../../../core/api/api';
-import { waehrungStellen } from '../../../core/waehrung/waehrung';
+import { Zahleingabe } from '../../../shared/format/zahl-eingabe';
 import { VertragEingabe } from '../vertrag.service';
 
-// Werte des Vertragsformulars, wie eingegeben, und wie Beträge und Prozent gelesen und angezeigt werden.
+// Werte des Vertragsformulars: Texte wie eingegeben, Beträge und Prozent wie gelesen (Zahleingabe, #319).
 
 /** Eine Zeile der Liste „Preise“ nach dem Betrag ab Vertragsbeginn. */
 export interface PreisWerte {
   gueltigAb: string;
-  betrag: string;
+  betrag: Zahleingabe;
   /**
    * Vom Backend aus der Preissteigerung angelegt; geht unverändert zurück, ob es bleibt, entscheidet
    * das Backend (ADR 0022).
@@ -29,11 +29,11 @@ export type PreisEingabeFeld = Exclude<keyof PreisWerte, 'automatisch'>;
 /** Eine Zeile der Einmalkosten. */
 export interface EinmalkostenWerte {
   bezeichnung: string;
-  betrag: string;
+  betrag: Zahleingabe;
   faelligAm: string;
 }
 
-/** Werte der Formularfelder, unverändert wie eingegeben. */
+/** Werte der Formularfelder: Texte unverändert wie eingegeben, Zahlen wie gelesen. */
 export interface VertragWerte {
   anbieter: string;
   bezeichnung: string;
@@ -42,11 +42,11 @@ export interface VertragWerte {
   /** Gilt für alle Beträge des Vertrags; neu mit der Währung des Haushalts vorbelegt. */
   waehrung: Waehrung | '';
   /** Der erste Preis; er gilt ab {@link beginn}. */
-  betrag: string;
+  betrag: Zahleingabe;
   /** Alle späteren Preise, in der Reihenfolge der Antwort bzw. der Eingabe. */
   preise: PreisWerte[];
   /** Leer = 100 %. */
-  anteilProzent: string;
+  anteilProzent: Zahleingabe;
   zahlweise: Zahlweise | '';
   beginn: string;
   zahlungsweg: Zahlungsweg | '';
@@ -64,7 +64,7 @@ export interface VertragWerte {
   steigt: boolean;
   steigerungsart: Steigerungsart;
   /** Prozent oder Betrag, je nach {@link steigerungsart}. */
-  steigerungswert: string;
+  steigerungswert: Zahleingabe;
   rhythmus: Erhoehungsrhythmus;
   naechsteErhoehungAm: string;
   erinnerungSonderkuendigung: boolean;
@@ -95,42 +95,4 @@ export function preisFeld(index: number, feld: PreisEingabeFeld): PreisFeld {
 
 export function einmalkostenFeld(index: number, feld: keyof EinmalkostenWerte): EinmalkostenFeld {
   return `einmalkosten.${index}.${feld}`;
-}
-
-// Ohne Tausenderpunkte oder mit korrekt gesetzten. „12.50“ passt absichtlich nicht: Das ist weder
-// deutsch noch eindeutig und darf nicht still zu 1250 werden.
-const BETRAG_MUSTER = /^-?(\d+|\d{1,3}(\.\d{3})+)(,\d+)?$/;
-
-// Mehr Stellen kann eine JSON-Zahl aus dem Browser nicht genau wiedergeben.
-const BETRAG_MAX_STELLEN = 15;
-
-/** Liest einen Betrag mit Komma, {@code null} wenn das nicht eindeutig geht. Nicht gerundet. */
-export function betragLesen(eingabe: string): number | null {
-  const text = eingabe.trim();
-  if (!BETRAG_MUSTER.test(text) || text.replace(/\D/g, '').length > BETRAG_MAX_STELLEN) {
-    return null;
-  }
-  return Number(text.replaceAll('.', '').replace(',', '.'));
-}
-
-// Mit Komma wie im Design; was sich nicht lesen lässt, darf nicht still zu 100 % werden.
-const PROZENT_MUSTER = /^\d+(,\d+)?$/;
-
-/**
- * Liest Prozent mit Komma (Anteil, Erhöhung), {@code null} wenn das nicht geht. Grenzen prüft das
- * Backend.
- */
-export function prozentLesen(eingabe: string): number | null {
-  const text = eingabe.trim();
-  return PROZENT_MUSTER.test(text) ? Number(text.replace(',', '.')) : null;
-}
-
-/** Platzhalter der Betragsfelder mit den Nachkommastellen der Währung: „0,00“, ohne (ISK) „0“. */
-export function betragPlatzhalter(waehrung: string): string {
-  return waehrung && waehrungStellen(waehrung) === 0 ? '0' : '0,00';
-}
-
-/** Wie das Backend ihn speichert, mit Komma und den Stellen der Währung (EUR „12,50“, ISK „12500“). */
-export function betragEingabe(wert: number, waehrung: string): string {
-  return wert.toFixed(waehrungStellen(waehrung)).replace('.', ',');
 }

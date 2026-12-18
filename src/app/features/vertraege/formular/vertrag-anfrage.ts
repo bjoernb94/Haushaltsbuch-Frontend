@@ -1,14 +1,8 @@
-import { VertragAntwort, Waehrung } from '../../../core/api/api';
+import { VertragAntwort } from '../../../core/api/api';
+import { Zahleingabe, zahlWert } from '../../../shared/format/zahl-eingabe';
 import { EinmalkostenEingabe, PreisEingabe, PreissteigerungEingabe } from '../vertrag.service';
 import { verbleibendeUnterbrechungen } from './unterbrechungen';
-import {
-  betragEingabe,
-  betragLesen,
-  EinmalkostenWerte,
-  prozentLesen,
-  VertragSpeichern,
-  VertragWerte,
-} from './vertrag-werte';
+import { EinmalkostenWerte, VertragSpeichern, VertragWerte } from './vertrag-werte';
 
 // Von der Antwort des Backends zu den Formularwerten (Bearbeiten) und von den Werten zur Anfrage.
 
@@ -18,24 +12,23 @@ function textOderNull(eingabe: string): string | null {
 
 /**
  * Vorbelegung zum Bearbeiten. Das Backend sortiert die Preise nach Datum, der erste gilt ab Vertragsbeginn;
- * er steht unter „Betrag“, die übrigen in der Liste.
+ * er steht unter „Betrag“, die übrigen in der Liste. Zahlen bleiben Zahlen, die Felder zeigen sie im Format.
  */
 export function werteAus(v: VertragAntwort): VertragWerte {
   const [erster, ...spaetere] = v.preise;
-  const betrag = (wert: number) => betragEingabe(wert, v.waehrung);
   return {
     anbieter: v.anbieter,
     bezeichnung: v.bezeichnung ?? '',
     kategorieId: v.kategorie.id,
     vertragsnummer: v.vertragsnummer ?? '',
     waehrung: v.waehrung,
-    betrag: betrag(erster?.betrag ?? v.betrag),
+    betrag: erster?.betrag ?? v.betrag,
     preise: spaetere.map((preis) => ({
       gueltigAb: preis.gueltigAb,
-      betrag: betrag(preis.betrag),
+      betrag: preis.betrag,
       automatisch: preis.automatisch,
     })),
-    anteilProzent: v.anteilProzent?.toString().replace('.', ',') ?? '',
+    anteilProzent: v.anteilProzent,
     zahlweise: v.zahlweise,
     beginn: v.beginn,
     zahlungsweg: v.zahlungsweg ?? '',
@@ -48,11 +41,11 @@ export function werteAus(v: VertragAntwort): VertragWerte {
     notiz: v.notiz ?? '',
     einmalkosten: v.einmalkosten.map((zeile) => ({
       bezeichnung: zeile.bezeichnung,
-      betrag: betrag(zeile.betrag),
+      betrag: zeile.betrag,
       faelligAm: zeile.faelligAm,
     })),
     preisgarantieBis: v.preisgarantieBis ?? '',
-    ...steigerungWerte(v.preissteigerung, v.waehrung),
+    ...steigerungWerte(v.preissteigerung),
     erinnerungSonderkuendigung: v.erinnerungSonderkuendigung,
     entfernteUnterbrechungen: [],
   };
@@ -67,36 +60,28 @@ type SteigerungWerte = Pick<
 export const OHNE_STEIGERUNG: SteigerungWerte = {
   steigt: false,
   steigerungsart: 'PROZENT',
-  steigerungswert: '',
+  steigerungswert: null,
   rhythmus: 'JAEHRLICH',
   naechsteErhoehungAm: '',
 };
 
-function steigerungWerte(
-  regel: VertragAntwort['preissteigerung'],
-  waehrung: Waehrung,
-): SteigerungWerte {
+function steigerungWerte(regel: VertragAntwort['preissteigerung']): SteigerungWerte {
   if (!regel) {
     return OHNE_STEIGERUNG;
   }
   return {
     steigt: true,
     steigerungsart: regel.art,
-    steigerungswert:
-      regel.art === 'PROZENT'
-        ? (regel.prozent?.toString().replace('.', ',') ?? '')
-        : regel.betrag
-          ? betragEingabe(regel.betrag, waehrung)
-          : '',
+    steigerungswert: (regel.art === 'PROZENT' ? regel.prozent : regel.betrag) ?? null,
     rhythmus: regel.rhythmus,
     naechsteErhoehungAm: regel.naechsteAm,
   };
 }
 
-function preisEingabe(gueltigAb: string, betrag: string, automatisch = false): PreisEingabe {
+function preisEingabe(gueltigAb: string, betrag: Zahleingabe, automatisch = false): PreisEingabe {
   return {
     gueltigAb: gueltigAb || null,
-    betrag: betragLesen(betrag),
+    betrag: zahlWert(betrag),
     // Nur gesetzt, wenn die Antwort es so lieferte; fehlt es, zählt es als eingetragen.
     ...(automatisch && { automatisch }),
   };
@@ -105,7 +90,7 @@ function preisEingabe(gueltigAb: string, betrag: string, automatisch = false): P
 function einmalkostenEingabe(zeile: EinmalkostenWerte): EinmalkostenEingabe {
   return {
     bezeichnung: textOderNull(zeile.bezeichnung),
-    betrag: betragLesen(zeile.betrag),
+    betrag: zahlWert(zeile.betrag),
     faelligAm: zeile.faelligAm || null,
   };
 }
@@ -117,8 +102,8 @@ function steigerungEingabe(w: VertragWerte): PreissteigerungEingabe | null {
   }
   return {
     art: w.steigerungsart,
-    prozent: w.steigerungsart === 'PROZENT' ? prozentLesen(w.steigerungswert) : null,
-    betrag: w.steigerungsart === 'BETRAG' ? betragLesen(w.steigerungswert) : null,
+    prozent: w.steigerungsart === 'PROZENT' ? zahlWert(w.steigerungswert) : null,
+    betrag: w.steigerungsart === 'BETRAG' ? zahlWert(w.steigerungswert) : null,
     rhythmus: w.rhythmus,
     naechsteAm: w.naechsteErhoehungAm || null,
   };
@@ -159,7 +144,7 @@ export function anfrageAus(
       w.nichtKuendbar || !w.kuendigungsfristMonate ? null : Number(w.kuendigungsfristMonate),
     gekuendigtZum: w.gekuendigt ? w.gekuendigtZum || null : null,
     notiz: textOderNull(w.notiz),
-    anteilProzent: prozentLesen(w.anteilProzent),
+    anteilProzent: zahlWert(w.anteilProzent),
     einmalkosten: w.einmalkosten.map(einmalkostenEingabe),
     preissteigerung: steigerungEingabe(w),
     preisgarantieBis: w.preisgarantieBis || null,

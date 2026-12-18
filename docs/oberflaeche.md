@@ -116,10 +116,10 @@ das Formular sagt ihm nur, wie es prüft (meist `anfragePruefen()` mit der Anfra
   damit die übrigen Werte stehen bleiben; die Positionen der übrigen Zeilen merkt es sich, `vorschauFelder()` legt
   die Pfade der Antwort auf die Zeilen im Formular zurück.
 - **Texte:** je `code` allgemein in `core/fehler/feldfehler-texte.ts`, Werte wie Grenzen aus den `parameter`n des
-  Feldfehlers. Ein Formular überschreibt einen Text für ein Feld nur, wo der allgemeine nicht passt (z.&nbsp;B.
+  Feldfehlers, Zahlen und Daten darin im Format (Option `format` von `Formularfehler`). Ein Formular überschreibt einen Text für ein Feld nur, wo der allgemeine nicht passt (z.&nbsp;B.
   „Bitte gib den Anbieter ein.“), und hat die Texte zu Regeln über mehrere Felder.
-- **Was das Formular selbst prüft:** nur, was sonst still verloren ginge: Eingaben, die sich nicht lesen lassen
-  (z.&nbsp;B. „abc“ als Anteil), der Wert zu einem Schalter, den es nur in der SPA gibt („Gekündigt“ braucht
+- **Was das Formular selbst prüft:** nur, was sonst still verloren ginge: Zahlen, die sich nicht lesen lassen oder
+  mehrdeutig sind ([Zahlenfelder](#zahlenfelder)), der Wert zu einem Schalter, den es nur in der SPA gibt („Gekündigt“ braucht
   „Gekündigt zum“), und die Nachkommastellen der gewählten Währung (`nachkommastellenPruefen()`). Dazu bei der
   Registrierung die Passwortrichtlinie ([Passwortregeln](architektur.md#passwortregeln)).
 - **Codes ohne Feld:** Gehört ein Code des Backends ohne `felder` zu einem Feld (z.&nbsp;B.
@@ -133,6 +133,33 @@ das Formular sagt ihm nur, wie es prüft (meist `anfragePruefen()` mit der Anfra
   (Anmeldung, Registrierung, Haushalt einrichten, Dialoge mit Passwort), gibt es keine Markierung.
 - **Wo:** alle Formulare: Vertrag anlegen und bearbeiten, „Wieder aufnehmen“, Anmeldung, Registrierung, Haushalt
   einrichten, Währung, „Konto löschen“ und neu Anmelden nach Ablauf der Sitzung.
+
+## Zahlenfelder
+
+Beträge und Prozent (Vertragsformular, „Wieder aufnehmen“) sind Textfelder mit `appZahl` (`shared/formular/zahl-feld.ts`,
+#319); gelesen und gezeigt wird mit `shared/format/zahl-eingabe.ts`.
+
+- **Lieber ablehnen als raten:** Gelesen wird nur die Schreibweise des Formats (`1.234,50` bei `de-DE`, `1,234.50` bei
+  `en-GB`/`en-US`, jeweils auch ohne Tausendertrenner, `,5` als 0,5). Falsch gesetzte Tausendertrenner (`12.50` bei
+  `de-DE`), andere Zeichen (auch Währungszeichen: Die Einheit steht schon im Feld) und ein Trenner am Ende sind
+  „nicht lesbar“; der Text bleibt stehen, damit man ihn korrigieren kann. Genau drei Ziffern nach dem Dezimaltrenner
+  hinter höchstens drei Ziffern (`1.234` bei `en-GB`) sind „mehrdeutig“, der Fehler nennt den anderen Betrag („Meinst
+  du 1,234.00?“): Keine Währung hat drei Nachkommastellen, wer so schreibt, meint fast immer Tausender. Zu viele
+  Nachkommastellen lehnt die Prüfung des Werts ab (`Digits`, `Nachkommastellen`), nicht das Lesen. Prozent kennen
+  weder Tausendertrenner noch Minus.
+- **Der Wert, nicht der Text:** Das Feld liest bei jeder Eingabe, im Formular liegt immer die gelesene Zahl (bzw. der
+  Lesefehler); Prüfung (`core/pruefung`, `x-regeln`), Vorschau und Anfrage sehen nur sie. Beim Verlassen zeigt das
+  Feld den Wert neu formatiert (`1234,5` → `1.234,50`, mit den Nachkommastellen der Währung, nie gerundet), damit man
+  sieht, wie er gelesen wurde.
+- **Formatwechsel** (auch aus einem anderen Tab) ändern nur die Anzeige und den Platzhalter (`0,00` / `0.00`), nie den
+  Wert, und zählen nicht als ungespeicherte Eingabe. Im Feld, in dem man gerade tippt, gilt bis zum Verlassen das
+  Format vom Betreten: Der Text unter dem Cursor ändert sich nicht, und er wird nicht plötzlich anders gelesen.
+- **Fehlertexte** am Betrag nennen ein Beispiel im Format („z.&nbsp;B. 1.234,50“, ohne Nachkommastellen „1.234“;
+  `betragFehlerText()` in `shared/formular/zahl-fehler.ts`).
+- **Datumsfelder bleiben natives `<input type="date">`** (bewusste Abweichung vom Format): Der Browser zeigt sein
+  eigenes Format und liefert immer ISO; es gibt nichts falsch zu lesen, und Tastatur, Screenreader und die
+  Datumsauswahl auf dem Handy funktionieren ohne eigenen Code. Angezeigte Daten außerhalb von Feldern folgen dem
+  Format (`datumText()`).
 
 ## Layout und Navigation
 

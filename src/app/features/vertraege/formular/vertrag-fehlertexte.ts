@@ -1,4 +1,5 @@
 import { Feldfehler, VertragAntwort } from '../../../core/api/api';
+import { betragFehlerText, TextFunktion, UNLESBAR } from '../../../shared/formular/zahl-fehler';
 import { UNTERBRECHUNG_UNBEKANNT_TEXT, unterbrechungFehlerText } from './unterbrechungen';
 import {
   EinmalkostenWerte,
@@ -18,15 +19,14 @@ const PFLICHT_TEXT = {
   anbieter: 'Bitte gib den Anbieter ein.',
   kategorieId: 'Bitte wähle eine Kategorie.',
   waehrung: 'Bitte wähle die Währung.',
-  betrag: 'Bitte gib einen gültigen Betrag ein, z. B. 19,99.',
   zahlweise: 'Bitte wähle die Zahlweise.',
   beginn: 'Bitte gib an, wann der Vertrag beginnt.',
   gekuendigtZum: 'Bitte gib an, zu wann der Vertrag gekündigt ist.',
 } as const;
 
-const EINMALKOSTEN_PFLICHT_TEXT: Readonly<Record<keyof EinmalkostenWerte, string>> = {
+/** Ohne Betrag: Den Text dazu gibt {@code betragFehlerText}, im Format. */
+const EINMALKOSTEN_PFLICHT_TEXT: Readonly<Record<'bezeichnung' | 'faelligAm', string>> = {
   bezeichnung: 'Bitte gib an, wofür die Kosten anfallen.',
-  betrag: PFLICHT_TEXT.betrag,
   faelligAm: 'Bitte gib an, wann die Kosten fällig sind.',
 };
 
@@ -41,9 +41,6 @@ const GUELTIG_AB_TEXT = 'Bitte gib an, ab wann dieser Preis gilt.';
 export const BETRAG_POSITIV_TEXT = 'Der Betrag muss größer als 0 sein.';
 
 const ERSTER_PREIS_TEXT = 'Der früheste Preis muss ab Vertragsbeginn gelten.';
-
-/** Für Eingaben, die das Formular nicht lesen kann (z. B. „abc“ als Anteil); nur in der SPA. */
-export const UNLESBAR = 'Unlesbar';
 
 const FELD_ZUM_API_FELD: Readonly<Record<string, VertragFeld>> = {
   anbieter: 'anbieter',
@@ -110,16 +107,25 @@ function einmalkostenTeil(feld: VertragFeld): keyof EinmalkostenWerte | null {
   return feld.startsWith('einmalkosten.') ? (feld.split('.')[2] as keyof EinmalkostenWerte) : null;
 }
 
+/** Was die Texte außer dem Fehler brauchen: Format, Nachkommastellen der gewählten Währung und Übersetzung. */
+export interface FehlertextKontext {
+  /** Die übrigen Unterbrechungen, die die Texte zu ihnen nennen. */
+  unterbrechungen: VertragAntwort['unterbrechungen'];
+  format: string;
+  stellen: number;
+  text: TextFunktion;
+}
+
 /**
  * Eigener Text des Formulars für einen Fehler an diesem Feld; {@code undefined}, wenn der allgemeine aus
- * {@code core/fehler} passt. Die Texte zu den Unterbrechungen nennen die übrigen {@code unterbrechungen}.
+ * {@code core/fehler} passt. Texte an Beträgen nennen Beispiele im Format ({@code betragFehlerText}).
  */
 export function vertragFehlerText(
   feld: VertragFeld,
-  { feld: apiFeld, code, parameter }: Feldfehler,
-  unterbrechungen: VertragAntwort['unterbrechungen'],
-  format: string,
+  fehler: Feldfehler,
+  { unterbrechungen, format, stellen, text }: FehlertextKontext,
 ): string | undefined {
+  const { feld: apiFeld, code, parameter } = fehler;
   const einmal = einmalkostenTeil(feld);
   if (feld === 'entfernteUnterbrechungen') {
     return UNTERBRECHUNG_UNBEKANNT_TEXT;
@@ -128,6 +134,12 @@ export function vertragFehlerText(
   if (zuUnterbrechungen) {
     return zuUnterbrechungen;
   }
+  // Ohne Wert der Erhöhung um einen Betrag bleibt der Text „um wie viel“.
+  const amBetrag = istBetrag(feld) || (apiFeld === 'preissteigerung.betrag' && code !== 'NotNull');
+  const zuBetrag = amBetrag ? betragFehlerText(fehler, format, stellen, text) : undefined;
+  if (zuBetrag) {
+    return zuBetrag;
+  }
   const zahl = ['DecimalMin', 'DecimalMax', 'Digits', UNLESBAR].includes(code);
   if (feld === 'anteilProzent' && zahl) {
     return ANTEIL_TEXT;
@@ -135,18 +147,12 @@ export function vertragFehlerText(
   if (apiFeld === 'preissteigerung.prozent' && zahl) {
     return ERHOEHUNG_TEXT;
   }
-  if (apiFeld === 'preissteigerung.betrag' && code === UNLESBAR) {
-    return PFLICHT_TEXT.betrag;
-  }
   switch (code) {
     case 'NotNull':
     case 'NotEmpty':
     case UNLESBAR:
-      if (einmal) {
+      if (einmal && einmal !== 'betrag') {
         return EINMALKOSTEN_PFLICHT_TEXT[einmal];
-      }
-      if (istBetrag(feld)) {
-        return PFLICHT_TEXT.betrag;
       }
       if (feld in STEIGERUNG_PFLICHT_TEXT) {
         return STEIGERUNG_PFLICHT_TEXT[feld as keyof typeof STEIGERUNG_PFLICHT_TEXT];

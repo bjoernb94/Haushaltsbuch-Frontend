@@ -57,6 +57,11 @@ function stellen(wert: number): { vorKomma: number; nachKomma: number } {
   return { vorKomma: ziffern.length - skala, nachKomma: Math.max(skala, 0) };
 }
 
+/** Nachkommastellen einer Zahl wie {@code Digits} im Backend sie zählt: „12.50“ hat eine. */
+export function nachkommastellen(wert: number): number {
+  return stellen(wert).nachKomma;
+}
+
 /** Ob ein Wert die Regel erfüllt, je Code wie der Validator im Backend; {@code null} erfüllt alle außer Pflicht. */
 const PRUEFER: Readonly<Record<RegelCode, (wert: unknown, parameter: Parameter) => boolean>> = {
   NotNull: (wert) => wert != null,
