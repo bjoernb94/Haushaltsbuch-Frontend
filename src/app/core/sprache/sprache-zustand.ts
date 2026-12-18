@@ -2,7 +2,7 @@ import { DestroyRef, DOCUMENT, inject, Injectable, signal } from '@angular/core'
 import { TranslocoService } from '@jsverse/transloco';
 import { Platzhalter, Schluessel } from './schluessel';
 import { browserSprache, istSprache, QUELLSPRACHE, Sprache } from './sprachen';
-import { QUELLTEXTE, TEXTE_LADEN } from './texte-laden';
+import { QUELLTEXTE, Texte, TEXTE_LADEN } from './texte-laden';
 
 /** Gemerkte Sprache im `localStorage`: gilt für alle Tabs dieses Browsers. */
 export const SPRACHE_SPEICHER = 'haushaltsbuch.sprache';
@@ -25,6 +25,9 @@ export class SpracheZustand {
 
   /** Zählt die Wechsel, damit ein langsames Laden einen späteren Wechsel nicht überholt. */
   private wechsel = 0;
+
+  /** Schon geladene Texte je Sprache: Ein Wechsel nach {@link vorladen} kann nicht mehr am Laden scheitern. */
+  private readonly geladen = new Map<Sprache, Texte>([[QUELLSPRACHE, QUELLTEXTE]]);
 
   constructor() {
     // Die Quellsprache gilt sofort, auch bevor starten() fertig ist (z. B. in Unit-Tests).
@@ -80,6 +83,15 @@ export class SpracheZustand {
   }
 
   /**
+   * Lädt die Texte einer Sprache, ohne umzuschalten. Scheitert das Laden (z. B. offline), schlägt das Promise fehl.
+   * Wer erst etwas speichern und dann umschalten will (Einstellungen), lädt so vorher: Danach scheitert `wechseln()`
+   * nicht mehr am Laden.
+   */
+  async vorladen(sprache: Sprache): Promise<void> {
+    await this.texte(sprache);
+  }
+
+  /**
    * Text zu einem Schlüssel in der aktuellen Sprache. Liest das Signal, also rechnet ein `computed()` oder Template
    * nach einem Wechsel neu.
    */
@@ -99,7 +111,7 @@ export class SpracheZustand {
   /** Schaltet um, sobald die Texte da sind; `false`, wenn inzwischen ein späterer Wechsel kam. */
   private async anwenden(sprache: Sprache): Promise<boolean> {
     const nummer = ++this.wechsel;
-    const texte = sprache === QUELLSPRACHE ? QUELLTEXTE : await this.texteLaden(sprache);
+    const texte = await this.texte(sprache);
     if (nummer !== this.wechsel) {
       return false;
     }
@@ -108,5 +120,15 @@ export class SpracheZustand {
     this._aktuell.set(sprache);
     this.dokument.documentElement.lang = sprache;
     return true;
+  }
+
+  private async texte(sprache: Sprache): Promise<Texte> {
+    const bekannt = this.geladen.get(sprache);
+    if (bekannt) {
+      return bekannt;
+    }
+    const texte = await this.texteLaden(sprache);
+    this.geladen.set(sprache, texte);
+    return texte;
   }
 }

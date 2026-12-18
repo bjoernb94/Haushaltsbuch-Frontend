@@ -4,6 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { STARTSEITE } from '../../core/auth/auth.guards';
 import { FormatZustand } from '../../core/sprache/format-zustand';
+import { TextPipe } from '../../core/sprache/text.pipe';
 import { systemstatusBeobachten } from '../../core/systemstatus/systemstatus.service';
 import {
   Wechselkursstand,
@@ -18,14 +19,14 @@ import { EINSTELLUNGEN, istEinstellungen } from '../../shared/nutzermenue/nutzer
 import { UNTERSEITE_STATE } from './unterseite';
 
 /**
- * Einstellungen: Konto (Profil), Haushalt (Währung, Komponenten), Systemstatus mit dem Stand der Wechselkurse, Version und
+ * Einstellungen: Konto (Profil, Sprache und Format), Haushalt (Währung, Komponenten), Systemstatus mit dem Stand der Wechselkurse, Version und
  * Umgebung, rechtliche Links. Der Systemstatus steht in der Shell nur hier. „Zurück“ (bis 900 px in der Kopfzeile; darüber führt die
  * Seitenleiste weiter) führt zur Herkunft, ohne sie zur Startseite; die Unterseiten kehren im Verlauf
  * hierher zurück, damit sie erhalten bleibt.
  */
 @Component({
   selector: 'app-einstellungen-seite',
-  imports: [NgTemplateOutlet, RouterLink],
+  imports: [NgTemplateOutlet, RouterLink, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './einstellungen-seite.html',
   styleUrl: './einstellungen-seite.scss',

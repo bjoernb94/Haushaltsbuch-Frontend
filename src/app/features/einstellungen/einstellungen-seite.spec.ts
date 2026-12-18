@@ -151,9 +151,11 @@ describe('EinstellungenSeite', () => {
     expect(app[1].textContent).toContain('Unbekannt');
   });
 
-  it('verlinkt Profil, Währung und Komponenten, die im Verlauf hierher zurückkehren', async () => {
+  it('verlinkt Profil, Sprache und Format, Währung und Komponenten, die im Verlauf hierher zurückkehren', async () => {
     const element = await seite({ herkunft: '/vertraege' });
-    expect([...zeilen(element, 'Konto')].map((z) => z.textContent?.trim())).toEqual(['Profil']);
+    const konto = zeilen(element, 'Konto');
+    expect([...konto].map((z) => z.textContent?.trim())).toEqual(['Profil', 'Sprache und Format']);
+    expect(konto[1].querySelector('a')?.getAttribute('href')).toBe('/einstellungen/sprache');
     const haushalt = zeilen(element, 'Haushalt');
     // Nur Links ohne Wert; die Übersicht lädt dafür den Haushalt nicht (kein HaushaltService nötig).
     expect([...haushalt].map((z) => text(z))).toEqual(['Währung', 'Komponenten']);

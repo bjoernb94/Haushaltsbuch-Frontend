@@ -29,16 +29,36 @@
       "betragUngueltig": "Please enter a valid amount, e.g. {beispiel}.",
       "mehrdeutig": "Ambiguous. Did you mean {betrag}?",
       "ohneNachkommastellen": "Please enter the amount without decimals, e.g. {beispiel}."
-    }
+    },
+    "verbindungPruefen": "Please check your connection and try again.",
+    "aendernGesperrt": "Changing this is not possible right now."
   },
   "sprachwahl": {
     "name": "Language",
     "fehler": {
-      "titel": "The language could not be changed.",
-      "text": "Please check your connection and try again."
+      "titel": "The language could not be changed."
     }
   },
   "vertrag": {
     "anteilHinweis": "For shared contracts, e.g. 50 or {beispiel}. Overviews then only count your share."
+  },
+  "einstellungen": {
+    "spracheFormat": {
+      "titel": "Language and format",
+      "einleitung": "Your choice applies wherever you open the web app. The format sets how dates, numbers and amounts look and how you enter them. Your entries stay the same.",
+      "sprache": "Language",
+      "format": "Format",
+      "formate": {
+        "deDE": "Germany",
+        "enGB": "UK",
+        "enUS": "USA"
+      },
+      "formatOption": "{land} ({beispiel})",
+      "spracheGeaendert": "The language is now {sprache}.",
+      "spracheFehler": "The language could not be changed.",
+      "formatGeaendert": "Format changed to {format}.",
+      "formatFehler": "The format could not be changed.",
+      "konflikt": "Your account has been changed in the meantime. Please check and choose again."
+    }
   }
 }

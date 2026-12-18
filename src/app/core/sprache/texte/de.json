@@ -29,16 +29,36 @@
       "betragUngueltig": "Bitte gib einen gültigen Betrag ein, z. B. {beispiel}.",
       "mehrdeutig": "Nicht eindeutig. Meinst du {betrag}?",
       "ohneNachkommastellen": "Bitte ohne Nachkommastellen eingeben, z. B. {beispiel}."
-    }
+    },
+    "verbindungPruefen": "Bitte prüfe deine Verbindung und versuche es erneut.",
+    "aendernGesperrt": "Ändern ist gerade nicht möglich."
   },
   "sprachwahl": {
     "name": "Sprache",
     "fehler": {
-      "titel": "Die Sprache konnte nicht gewechselt werden.",
-      "text": "Bitte prüfe deine Verbindung und versuche es erneut."
+      "titel": "Die Sprache konnte nicht gewechselt werden."
     }
   },
   "vertrag": {
     "anteilHinweis": "Bei geteilten Verträgen, z. B. 50 oder {beispiel}. Übersichten zählen dann nur deinen Anteil."
+  },
+  "einstellungen": {
+    "spracheFormat": {
+      "titel": "Sprache und Format",
+      "einleitung": "Deine Wahl gilt überall, wo du die Web-App öffnest. Das Format legt fest, wie Datum, Zahlen und Beträge aussehen und wie du sie eingibst. An deinen Einträgen ändert sich dadurch nichts.",
+      "sprache": "Sprache",
+      "format": "Format",
+      "formate": {
+        "deDE": "Deutschland",
+        "enGB": "UK",
+        "enUS": "USA"
+      },
+      "formatOption": "{land} ({beispiel})",
+      "spracheGeaendert": "Die Sprache ist jetzt {sprache}.",
+      "spracheFehler": "Die Sprache konnte nicht geändert werden.",
+      "formatGeaendert": "Format auf {format} geändert.",
+      "formatFehler": "Das Format konnte nicht geändert werden.",
+      "konflikt": "Dein Konto wurde inzwischen geändert. Bitte prüfen und erneut wählen."
+    }
   }
 }

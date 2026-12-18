@@ -106,7 +106,7 @@ export class Sprachwahl {
       this.benachrichtigungen.melden({
         art: 'fehler',
         titel: this.sprache.text('sprachwahl.fehler.titel'),
-        text: this.sprache.text('sprachwahl.fehler.text'),
+        text: this.sprache.text('gemeinsam.verbindungPruefen'),
       });
     }
   }
