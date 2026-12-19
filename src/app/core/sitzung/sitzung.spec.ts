@@ -207,7 +207,9 @@ describe('Sitzung', () => {
       art: 'warnung',
       titel: {
         schluessel: 'gemeinsam.meldung.sitzung.ende',
-        parameter: { uhrzeit: { typ: 'uhrzeit', wert: '2026-12-06T17:11:00.000Z' } },
+        parameter: {
+          uhrzeit: { typ: 'uhrzeit', wert: new Date('2026-12-06T18:11:00').toISOString() },
+        },
       },
       text: { schluessel: 'gemeinsam.meldung.sitzung.endeText' },
       dauerhaft: false,
