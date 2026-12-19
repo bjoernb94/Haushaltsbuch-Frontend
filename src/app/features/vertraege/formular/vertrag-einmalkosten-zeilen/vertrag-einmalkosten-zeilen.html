@@ -1,16 +1,15 @@
 <p class="feldhinweis">
-  Zum Beispiel Anschlussgebühr, Aufnahmegebühr oder Hardware. Sie zählen nicht zu den laufenden
-  Kosten.
+  {{ 'vertrag.einmalkosten.hinweis' | text }}
 </p>
 <div class="zeilen">
   @for (zeile of zeilen().controls; track zeile; let i = $index) {
     <div class="zeile" [formGroup]="zeile">
       <div class="feld">
-        <label [for]="id(i, 'bezeichnung')">Wofür *</label>
+        <label [for]="id(i, 'bezeichnung')">{{ 'vertrag.feld.wofuer' | text }} *</label>
         <input
           [id]="id(i, 'bezeichnung')"
           type="text"
-          placeholder="z. B. Anschlussgebühr"
+          [placeholder]="'vertrag.einmalkosten.beispiel' | text"
           formControlName="bezeichnung"
           [attr.aria-invalid]="!!fehlerText(i, 'bezeichnung')"
           [attr.aria-describedby]="zeilenFehler(i) ? id(i, 'bezeichnung') + '-fehler' : null"
@@ -18,7 +17,7 @@
         />
       </div>
       <div class="feld">
-        <label [for]="id(i, 'betrag')">Betrag *</label>
+        <label [for]="id(i, 'betrag')">{{ 'vertrag.feld.betrag' | text }} *</label>
         <div class="mit-einheit">
           <input
             [id]="id(i, 'betrag')"
@@ -34,7 +33,7 @@
         </div>
       </div>
       <div class="feld">
-        <label [for]="id(i, 'faelligAm')">Fällig am *</label>
+        <label [for]="id(i, 'faelligAm')">{{ 'vertrag.feld.faelligAm' | text }} *</label>
         <input
           [id]="id(i, 'faelligAm')"
           type="date"
@@ -65,7 +64,7 @@
           <path d="M9 7V4h6v3"></path>
           <path d="M6 7l1 13h10l1-13"></path>
         </svg>
-        Entfernen
+        {{ 'aktion.entfernen' | text }}
       </button>
       @if (zeilenFehler(i); as text) {
         <p class="feldfehler" [id]="id(i, 'bezeichnung') + '-fehler'">{{ text }}</p>
@@ -95,7 +94,7 @@
     <path d="M12 5v14"></path>
     <path d="M5 12h14"></path>
   </svg>
-  Einmalkosten hinzufügen
+  {{ 'vertrag.einmalkosten.hinzufuegen' | text }}
 </button>
 @if (fehler().get('einmalkosten'); as text) {
   <p class="feldfehler" [id]="idPrefix() + '-einmalkosten-fehler'">{{ text }}</p>

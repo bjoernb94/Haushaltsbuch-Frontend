@@ -1,4 +1,4 @@
-<h3>Einmalkosten</h3>
+<h3>{{ 'vertrag.kennzahl.einmalkosten' | text }}</h3>
 @if (zeilen().length) {
   <ul>
     @for (zeile of zeilen(); track $index) {
@@ -9,5 +9,5 @@
   </ul>
   <p class="gesamt">{{ gesamt() }}</p>
 } @else {
-  <p class="keine">Keine Einmalkosten hinterlegt.</p>
+  <p class="keine">{{ 'vertrag.einmalkosten.keine' | text }}</p>
 }

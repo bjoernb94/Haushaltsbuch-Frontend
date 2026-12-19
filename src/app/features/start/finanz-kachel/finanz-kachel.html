@@ -1,23 +1,27 @@
-<app-kachel komponente="FINANZUEBERSICHT" titel="Finanzübersicht">
+<app-kachel komponente="FINANZUEBERSICHT" [titel]="'gemeinsam.komponente.FINANZUEBERSICHT' | text">
   <div class="kennzahlen">
     <div class="kennzahl">
-      <span>Einnahmen</span><b class="plus">{{ '3850' | betrag: waehrung() }}</b>
+      <span>{{ 'start.finanzen.einnahmen' | text }}</span><b class="plus">{{
+        '3850' | betrag: waehrung()
+      }}</b>
     </div>
     <div class="kennzahl">
-      <span>Ausgaben</span><b class="minus">{{ '2614.35' | betrag: waehrung() }}</b>
+      <span>{{ 'start.finanzen.ausgaben' | text }}</span><b class="minus">{{
+        '2614.35' | betrag: waehrung()
+      }}</b>
     </div>
     <div class="kennzahl">
-      <span>Saldo</span><b>+{{ '1235.65' | betrag: waehrung() }}</b>
+      <span>{{ 'start.finanzen.saldo' | text }}</span><b>+{{ '1235.65' | betrag: waehrung() }}</b>
     </div>
   </div>
   <div class="liste">
-    <span class="ueberschrift">Letzte Buchungen</span>
+    <span class="ueberschrift">{{ 'start.finanzen.letzteBuchungen' | text }}</span>
     <div #platz class="platz" [style.min-height.px]="mindesthoehe()">
       <div class="zeilen">
         @for (buchung of buchungen(); track $index) {
           <div class="zeile">
             <span
-              ><b>{{ buchung.text }}</b> · {{ buchung.datum }}</span
+              ><b>{{ buchung.text | text }}</b> · {{ buchung.datum }}</span
             ><b [class.plus]="buchung.plus" [class.minus]="!buchung.plus">{{ buchung.betrag }}</b>
           </div>
         }

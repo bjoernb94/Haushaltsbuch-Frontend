@@ -1,18 +1,16 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { VertragAntwort } from '../../../../core/api/api';
-import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { InfoKnopf } from '../../../../shared/info-knopf/info-knopf';
 import { VertragPreisverlauf } from '../vertrag-preisverlauf/vertrag-preisverlauf';
 import { Abschnitt, gruppenText, gruppieren } from '../../automatische-preise';
-import { errechnetText, INFO_RUNDUNG_PROGNOSE, preisText, prognoseText } from '../../vertrag-texte';
+import {
+  aktuelleDarstellung,
+  errechnetText,
+  INFO_RUNDUNG_PROGNOSE,
+  preisText,
+  prognoseText,
+} from '../../vertrag-texte';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
 
 interface Zeile {
   ab: string;
@@ -31,20 +29,22 @@ interface Zeile {
  */
 @Component({
   selector: 'app-vertrag-preise',
-  imports: [InfoKnopf, VertragPreisverlauf],
+  imports: [InfoKnopf, VertragPreisverlauf, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertrag-preise.html',
   styleUrl: './vertrag-preise.scss',
 })
 export class VertragPreise {
-  private readonly format = inject(FormatZustand).aktuell;
+  private readonly darstellung = aktuelleDarstellung();
 
   readonly vertrag = input.required<VertragAntwort>();
 
   readonly hinzufuegen = output();
 
   protected readonly info = computed(() =>
-    this.vertrag().berechnet.prognose.length ? [INFO_RUNDUNG_PROGNOSE] : [],
+    this.vertrag().berechnet.prognose.length
+      ? [this.darstellung().text(INFO_RUNDUNG_PROGNOSE)]
+      : [],
   );
 
   /** Schlüssel der aufgeklappten Gruppen automatischer Preise. */
@@ -61,7 +61,7 @@ export class VertragPreise {
       text: preisText(
         betragErrechnet && preis.art === 'AKTUELL' ? { ...preis, art: 'FRUEHER' } : preis,
         waehrung,
-        this.format(),
+        this.darstellung(),
       ),
       art:
         preis.art === 'AKTUELL'
@@ -77,7 +77,7 @@ export class VertragPreise {
       const aktuell = betragErrechnet && i === errechnet.length - 1;
       return {
         ab: punkt.ab,
-        text: errechnetText(punkt, aktuell, waehrung, this.format()),
+        text: errechnetText(punkt, aktuell, waehrung, this.darstellung()),
         art: aktuell ? 'aktuell' : 'frueher',
         automatisch: false,
       };
@@ -86,7 +86,7 @@ export class VertragPreise {
       ...[...gespeichert, ...stufen].sort((a, b) => a.ab.localeCompare(b.ab)),
       ...berechnet.prognose.map<Zeile>((preis) => ({
         ab: preis.ab,
-        text: prognoseText(preis, waehrung, this.format()),
+        text: prognoseText(preis, waehrung, this.darstellung()),
         art: 'prognose',
         automatisch: false,
       })),
@@ -112,6 +112,11 @@ export class VertragPreise {
   }
 
   protected gruppenText(eintraege: { eintrag: Zeile }[]): string {
-    return gruppenText(eintraege.length, eintraege[0].eintrag.ab, eintraege.at(-1)!.eintrag.ab);
+    return gruppenText(
+      eintraege.length,
+      eintraege[0].eintrag.ab,
+      eintraege.at(-1)!.eintrag.ab,
+      this.darstellung().text,
+    );
   }
 }

@@ -7,7 +7,7 @@
 >
   <div class="raster-datum">
     <div class="feld">
-      <label for="wieder-datum">Wieder aufgenommen am *</label>
+      <label for="wieder-datum">{{ 'vertrag.feld.wiederAufgenommenAm' | text }} *</label>
       <input
         id="wieder-datum"
         type="date"
@@ -18,15 +18,17 @@
       @if (fehlerText('datum'); as text) {
         <p class="feldfehler" id="wieder-datum-fehler">{{ text }}</p>
       }
-      <span class="feldhinweis" id="wieder-datum-hinweis">Frühestens am {{ fruehestens() }}.</span>
+      <span class="feldhinweis" id="wieder-datum-hinweis">{{
+        'vertrag.wiederaufnahme.fruehestens' | text: { datum: fruehestens() }
+      }}</span>
     </div>
   </div>
 
   @if (vertrag().kuendbar) {
     <fieldset>
-      <legend>Laufzeit ab dann</legend>
+      <legend>{{ 'vertrag.wiederaufnahme.laufzeit' | text }}</legend>
       <div class="feld">
-        <label for="wieder-verlaengerung">Verlängerung *</label>
+        <label for="wieder-verlaengerung">{{ 'vertrag.feld.verlaengerung' | text }} *</label>
         <app-auswahl>
           <select
             id="wieder-verlaengerung"
@@ -34,9 +36,9 @@
             [attr.aria-invalid]="!!fehlerText('verlaengerung')"
             [attr.aria-describedby]="beschreibung('verlaengerung')"
           >
-            <option value="">Bitte wählen</option>
+            <option value="">{{ 'gemeinsam.bitteWaehlen' | text }}</option>
             @for (option of verlaengerungen; track option.wert) {
-              <option [value]="option.wert">{{ option.text }}</option>
+              <option [value]="option.wert">{{ option.text | text }}</option>
             }
           </select>
         </app-auswahl>
@@ -47,7 +49,8 @@
       <div class="raster">
         <div class="feld">
           <label for="wieder-laufzeitende"
-            >Laufzeitende <span class="optional">(optional)</span></label
+            >{{ 'vertrag.feld.laufzeitende' | text }}
+            <span class="optional">{{ 'gemeinsam.optional' | text }}</span></label
           >
           <input
             id="wieder-laufzeitende"
@@ -61,7 +64,9 @@
           }
         </div>
         <div class="feld">
-          <label for="wieder-kuendigungsfristMonate">Kündigungsfrist</label>
+          <label for="wieder-kuendigungsfristMonate">{{
+            'vertrag.feld.kuendigungsfrist' | text
+          }}</label>
           <app-auswahl>
             <select
               id="wieder-kuendigungsfristMonate"
@@ -69,9 +74,11 @@
               [attr.aria-invalid]="!!fehlerText('kuendigungsfristMonate')"
               [attr.aria-describedby]="beschreibung('kuendigungsfristMonate')"
             >
-              <option value="">Bitte wählen</option>
+              <option value="">{{ 'gemeinsam.bitteWaehlen' | text }}</option>
               @for (option of fristen(); track option.wert) {
-                <option [value]="option.wert">{{ option.text }}</option>
+                <option [value]="option.wert">
+                  {{ 'vertrag.frist.auswahl' | text: { monate: option.monate } }}
+                </option>
               }
             </select>
           </app-auswahl>
@@ -84,9 +91,12 @@
   }
 
   <fieldset>
-    <legend>Preis</legend>
+    <legend>{{ 'vertrag.wiederaufnahme.preis' | text }}</legend>
     <div class="feld betrag">
-      <label for="wieder-betrag">Neuer Betrag <span class="optional">(optional)</span></label>
+      <label for="wieder-betrag"
+        >{{ 'vertrag.feld.neuerBetrag' | text }}
+        <span class="optional">{{ 'gemeinsam.optional' | text }}</span></label
+      >
       <div class="mit-einheit">
         <input
           id="wieder-betrag"
@@ -103,15 +113,15 @@
       @if (fehlerText('betrag'); as text) {
         <p class="feldfehler" id="wieder-betrag-fehler">{{ text }}</p>
       }
-      <span class="feldhinweis" id="wieder-betrag-hinweis"
-        >Nur nötig, wenn sich der Preis bei der Wiederaufnahme ändert.</span
-      >
+      <span class="feldhinweis" id="wieder-betrag-hinweis">{{
+        'vertrag.wiederaufnahme.betragHinweis' | text
+      }}</span>
     </div>
   </fieldset>
 
   <div class="aktionen">
     <button type="button" class="knopf knopf-sekundaer" (click)="abbrechen.emit()">
-      Abbrechen
+      {{ 'aktion.abbrechen' | text }}
     </button>
     <button
       type="submit"
@@ -120,9 +130,9 @@
       [attr.aria-busy]="sendet()"
     >
       @if (sendet()) {
-        Wird gespeichert …
+        {{ 'aktion.wirdGespeichert' | text }}
       } @else {
-        Wieder aufnehmen
+        {{ 'vertrag.wiederaufnahme.knopf' | text }}
       }
     </button>
   </div>

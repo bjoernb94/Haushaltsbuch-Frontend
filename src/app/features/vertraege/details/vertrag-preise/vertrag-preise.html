@@ -7,7 +7,10 @@
     />
   }
   <div class="preise">
-    <h3>Preise<app-info-knopf beschriftung="Preise" [saetze]="info()" /></h3>
+    <h3>
+      {{ 'vertrag.preis.titel' | text
+      }}<app-info-knopf [beschriftung]="'vertrag.preis.titel' | text" [saetze]="info()" />
+    </h3>
     <ul>
       @for (abschnitt of abschnitte(); track $index) {
         @if (abschnitt.art === 'einzeln') {
@@ -48,7 +51,7 @@
   </div>
 } @else {
   <div class="keine-preise">
-    <span>Noch keine Preisänderungen hinterlegt.</span>
+    <span>{{ 'vertrag.preis.keineAenderungen' | text }}</span>
     <button
       type="button"
       class="knopf knopf-sekundaer preis-hinzufuegen"
@@ -67,7 +70,7 @@
         <path d="M12 5v14"></path>
         <path d="M5 12h14"></path>
       </svg>
-      Preis hinzufügen
+      {{ 'vertrag.preis.hinzufuegen' | text }}
     </button>
   </div>
 }

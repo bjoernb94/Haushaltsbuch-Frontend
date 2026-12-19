@@ -14,7 +14,7 @@ import {
 import { RouterOutlet } from '@angular/router';
 import { VertragAntwort } from '../../../core/api/api';
 import { dezimalVergleichen } from '../../../core/dezimal/dezimal';
-import { FormatZustand } from '../../../core/sprache/format-zustand';
+import { Schluessel } from '../../../core/sprache/schluessel';
 import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
 import { waehrungText } from '../../../core/waehrung/waehrung';
 import { geldText } from '../../../shared/format/betrag.pipe';
@@ -29,6 +29,8 @@ import { WiederaufnahmeLeiste } from './wiederaufnahme-leiste/wiederaufnahme-lei
 import { VertraegeSeite } from '../liste/vertraege-seite';
 import { VertragNavigation } from '../liste/vertrag-navigation';
 import {
+  aktuelleDarstellung,
+  Darstellung,
   endeText,
   ERRECHNET_TEXT,
   fristDauerText,
@@ -39,6 +41,7 @@ import {
   kuendigungText,
   PREISAENDERUNG_ART_TEXT,
   prozentText,
+  seitText,
   STATUS_TEXT,
   steigerungText,
   VERLAENGERUNG_TEXT,
@@ -46,8 +49,9 @@ import {
   ZAHLUNGSWEG_TEXT,
   ZAHLWEISE_TEXT,
 } from '../vertrag-texte';
+import { TextPipe } from '../../../core/sprache/text.pipe';
 
-const NICHT_HINTERLEGT = 'Nicht hinterlegt';
+const NICHT_HINTERLEGT: Schluessel = 'vertrag.details.nichtHinterlegt';
 
 /**
  * Kachel „Laufzeit“: „Seit …“ bzw. „Ab …“ (noch nicht begonnen oder unterbrochen), nach einer
@@ -55,7 +59,8 @@ const NICHT_HINTERLEGT = 'Nicht hinterlegt';
  * (ohne Verlängerung das Ende). Beendete zeigen „Beginn – Ende“, stornierte nur das; beide ohne
  * Zusatz, nicht kündbare auch.
  */
-function laufzeitKachel(v: VertragAntwort, format: string): { wert: string; zusatz: string } {
+function laufzeitKachel(v: VertragAntwort, d: Darstellung): { wert: string; zusatz: string } {
+  const { text, format } = d;
   const { status, vertragsende, aktuellerBeginn } = v.berechnet;
   switch (status) {
     case 'BEENDET':
@@ -64,33 +69,33 @@ function laufzeitKachel(v: VertragAntwort, format: string): { wert: string; zusa
         zusatz: '',
       };
     case 'STORNIERT':
-      return { wert: 'Storniert', zusatz: '' };
+      return { wert: text(STATUS_TEXT.STORNIERT), zusatz: '' };
   }
-  const praefix =
+  const wert =
     status === 'NICHT_BEGONNEN' || status === 'UNTERBROCHEN'
-      ? 'Ab'
-      : aktuellerBeginn > v.beginn
-        ? 'Wieder seit'
-        : 'Seit';
-  const wert = `${praefix} ${datumText(aktuellerBeginn, format)}`;
+      ? text('vertrag.laufzeit.ab', { datum: datumText(aktuellerBeginn, format) })
+      : seitText(v.beginn, aktuellerBeginn, d);
   if (!v.kuendbar) {
     return { wert, zusatz: '' };
   }
   if (!v.laufzeitende) {
-    return { wert, zusatz: 'Keine Mindestlaufzeit' };
+    return { wert, zusatz: text('vertrag.laufzeit.keineMindestlaufzeit') };
   }
-  const ende = datumText(v.laufzeitende, format);
+  const ende = { datum: datumText(v.laufzeitende, format) };
   return {
     wert,
-    zusatz: v.verlaengerung === 'KEINE' ? `Endet am ${ende}` : `Mindestlaufzeit bis ${ende}`,
+    zusatz:
+      v.verlaengerung === 'KEINE'
+        ? text('gemeinsam.kuendigung.endetAm', ende)
+        : text('vertrag.laufzeit.mindestlaufzeitBis', ende),
   };
 }
 
 const TABS = [
-  { key: 'allgemein', label: 'Allgemein' },
-  { key: 'kosten', label: 'Kosten' },
-  { key: 'preise', label: 'Preisverlauf' },
-  { key: 'laufzeit', label: 'Laufzeit' },
+  { key: 'allgemein', label: 'vertrag.tab.allgemein' },
+  { key: 'kosten', label: 'vertrag.tab.kosten' },
+  { key: 'preise', label: 'vertrag.tab.preise' },
+  { key: 'laufzeit', label: 'vertrag.tab.laufzeit' },
 ] as const;
 
 type Tab = (typeof TABS)[number]['key'];
@@ -130,13 +135,14 @@ interface DetailKachel {
     VertragPreise,
     VertragUnterbrechungen,
     WiederaufnahmeLeiste,
+    TextPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertrag-details.html',
   styleUrl: './vertrag-details.scss',
 })
 export class VertragDetails {
-  private readonly format = inject(FormatZustand).aktuell;
+  private readonly darstellung = aktuelleDarstellung();
   private readonly sprache = inject(SpracheZustand);
   private readonly injector = inject(Injector);
   protected readonly seite = inject(VertraegeSeite);
@@ -153,7 +159,9 @@ export class VertragDetails {
     () => this.seite.daten()?.vertraege.find(({ id }) => id === this.id()) ?? null,
   );
 
-  protected readonly tabs = TABS;
+  protected readonly tabs = computed(() =>
+    TABS.map(({ key, label }) => ({ key, label: this.darstellung().text(label) })),
+  );
   protected readonly aktiverTab = computed<Tab>(
     () => TABS.find(({ key }) => key === this.tab())?.key ?? 'allgemein',
   );
@@ -166,7 +174,7 @@ export class VertragDetails {
   /** „Gekündigt zum …“ bzw. „Beendet am …“, nur wenn das Backend die Wiederaufnahme anbietet. */
   protected readonly ende = computed(() => {
     const v = this.vertrag();
-    return v?.berechnet.wiederaufnahme ? endeText(v.berechnet, this.format()) : null;
+    return v?.berechnet.wiederaufnahme ? endeText(v.berechnet, this.darstellung()) : null;
   });
 
   protected readonly kacheln = computed<DetailKachel[]>(() => {
@@ -175,42 +183,62 @@ export class VertragDetails {
       return [];
     }
     const { kostenProMonat, kuendigung, naechstePreisaenderung, eigenerAnteil } = v.berechnet;
-    const anzeige = kuendigungAnzeige(kuendigung, this.format());
+    const d = this.darstellung();
+    const { text, format } = d;
+    const anzeige = kuendigungAnzeige(kuendigung, d);
     return [
       {
-        label: 'Kosten pro Monat',
-        wert: geldText(kostenProMonat, v.waehrung, this.format()),
+        label: text('vertrag.kennzahl.kostenProMonat'),
+        wert: geldText(kostenProMonat, v.waehrung, format),
         zusatz:
           eigenerAnteil && v.anteilProzent !== null
-            ? `Dein Anteil ${geldText(eigenerAnteil.kostenProMonat, v.waehrung, this.format())} (${prozentText(v.anteilProzent, this.format())} %)`
+            ? text('vertrag.details.deinAnteil', {
+                betrag: geldText(eigenerAnteil.kostenProMonat, v.waehrung, format),
+                prozent: prozentText(v.anteilProzent, format),
+              })
             : '',
         // Die Kachel steht in jedem Tab; der Satz gilt auch für den Tab Kosten.
-        info: [INFO_RUNDUNG_DETAILS],
+        info: [text(INFO_RUNDUNG_DETAILS)],
       },
-      { label: 'Laufzeit', ...laufzeitKachel(v, this.format()), info: [] },
+      { label: text('vertrag.kennzahl.laufzeit'), ...laufzeitKachel(v, d), info: [] },
       // Dringend wie in Liste und Startseite: Warnung, Symbol und „Jetzt kündigen“, hier als Hinweis (DS-01).
       anzeige.symbol === 'warnung'
         ? {
-            label: 'Kündigung',
-            hinweis: JETZT_KUENDIGEN,
-            wert: `bis ${datumText(kuendigung.kuendigenBis, this.format())}`,
+            label: text('vertrag.feld.kuendigung'),
+            hinweis: text(JETZT_KUENDIGEN),
+            wert: text('vertrag.details.bis', {
+              datum: datumText(kuendigung.kuendigenBis, format),
+            }),
             zusatz: anzeige.zusatz,
             info: [],
           }
-        : { label: 'Kündigung', wert: anzeige.text, zusatz: anzeige.zusatz, info: [] },
+        : {
+            label: text('vertrag.feld.kuendigung'),
+            wert: anzeige.text,
+            zusatz: anzeige.zusatz,
+            info: [],
+          },
       naechstePreisaenderung
         ? {
-            label: 'Nächste Preisänderung',
+            label: text('vertrag.kennzahl.naechstePreisaenderung'),
             // Richtung wie „Preis ↑ ab …“ in der Liste: vergleicht nur die beiden Beträge des Backends, genau (#325).
-            hinweis:
+            hinweis: text(
               dezimalVergleichen(naechstePreisaenderung.betrag, v.betrag) < 0
-                ? 'Preis sinkt'
-                : 'Preis steigt',
-            wert: `ab ${datumText(naechstePreisaenderung.ab, this.format())}`,
-            zusatz: `${geldText(naechstePreisaenderung.betrag, v.waehrung, this.format())} · ${PREISAENDERUNG_ART_TEXT[naechstePreisaenderung.art]}`,
+                ? 'vertrag.details.preisSinkt'
+                : 'vertrag.details.preisSteigt',
+            ),
+            wert: text('vertrag.details.ab', {
+              datum: datumText(naechstePreisaenderung.ab, format),
+            }),
+            zusatz: `${geldText(naechstePreisaenderung.betrag, v.waehrung, format)} · ${text(PREISAENDERUNG_ART_TEXT[naechstePreisaenderung.art])}`,
             info: [],
           }
-        : { label: 'Nächste Preisänderung', wert: 'Keine bekannt', zusatz: '', info: [] },
+        : {
+            label: text('vertrag.kennzahl.naechstePreisaenderung'),
+            wert: text('vertrag.details.keineBekannt'),
+            zusatz: '',
+            info: [],
+          },
     ];
   });
 
@@ -283,43 +311,55 @@ export class VertragDetails {
   }
 
   private allgemein(v: VertragAntwort): Eintrag[] {
+    const { text } = this.darstellung();
     return [
-      { label: 'Anbieter', wert: v.anbieter },
-      v.bezeichnung && { label: 'Bezeichnung', wert: v.bezeichnung },
-      { label: 'Kategorie', wert: kategorieText(v.kategorie) },
-      { label: 'Vertrags- oder Kundennummer', wert: v.vertragsnummer || NICHT_HINTERLEGT },
-      v.notiz && { label: 'Notiz', wert: v.notiz, breit: true },
+      { label: text('vertrag.feld.anbieter'), wert: v.anbieter },
+      v.bezeichnung && { label: text('vertrag.feld.bezeichnung'), wert: v.bezeichnung },
+      { label: text('vertrag.feld.kategorie'), wert: kategorieText(v.kategorie, text) },
+      { label: text('vertrag.feld.nummer'), wert: v.vertragsnummer || text(NICHT_HINTERLEGT) },
+      v.notiz && { label: text('vertrag.feld.notiz'), wert: v.notiz, breit: true },
     ].filter((eintrag) => !!eintrag);
   }
 
   private kosten(v: VertragAntwort): Eintrag[] {
+    const { text, format } = this.darstellung();
     const { kostenProMonat, kostenImJahr, kostenImJahrMitPrognose, jahr, eigenerAnteil } =
       v.berechnet;
     // Nur, wenn sie von der des Haushalts abweicht; sonst zeigen die Beträge sie.
     const haushalt = this.seite.daten()?.waehrung;
+    const imJahr = geldText(kostenImJahr, v.waehrung, format);
     return [
-      v.waehrung !== haushalt && { label: 'Währung', wert: waehrungText(v.waehrung, this.sprache) },
-      {
-        label: 'Aktueller Betrag',
-        wert:
-          `${geldText(v.betrag, v.waehrung, this.format())} ${ZAHLWEISE_TEXT[v.zahlweise]}` +
-          (v.betragErrechnet ? ` · ${ERRECHNET_TEXT}` : ''),
+      v.waehrung !== haushalt && {
+        label: text('vertrag.feld.waehrung'),
+        wert: waehrungText(v.waehrung, this.sprache),
       },
-      { label: 'Pro Monat', wert: geldText(kostenProMonat, v.waehrung, this.format()) },
       {
-        label: `Kosten ${jahr}`,
+        label: text('vertrag.feld.aktuellerBetrag'),
         wert:
-          geldText(kostenImJahr, v.waehrung, this.format()) +
-          (kostenImJahrMitPrognose ? ' inkl. Prognose' : ''),
+          `${geldText(v.betrag, v.waehrung, format)} ${text(ZAHLWEISE_TEXT[v.zahlweise])}` +
+          (v.betragErrechnet ? ` · ${text(ERRECHNET_TEXT)}` : ''),
+      },
+      {
+        label: text('vertrag.kennzahl.proMonat'),
+        wert: geldText(kostenProMonat, v.waehrung, format),
+      },
+      {
+        label: text('vertrag.kennzahl.kostenImJahr', { jahr }),
+        wert: kostenImJahrMitPrognose
+          ? text('vertrag.details.inklPrognose', { betrag: imJahr })
+          : imJahr,
       },
       eigenerAnteil &&
         v.anteilProzent !== null && {
-          label: 'Dein Anteil',
-          wert: `${prozentText(v.anteilProzent, this.format())} % = ${geldText(eigenerAnteil.kostenProMonat, v.waehrung, this.format())} pro Monat`,
+          label: text('vertrag.feld.deinAnteil'),
+          wert: text('vertrag.details.anteilProMonat', {
+            prozent: prozentText(v.anteilProzent, format),
+            betrag: geldText(eigenerAnteil.kostenProMonat, v.waehrung, format),
+          }),
         },
       {
-        label: 'Zahlungsweg',
-        wert: v.zahlungsweg ? ZAHLUNGSWEG_TEXT[v.zahlungsweg] : NICHT_HINTERLEGT,
+        label: text('vertrag.feld.zahlungsweg'),
+        wert: text(v.zahlungsweg ? ZAHLUNGSWEG_TEXT[v.zahlungsweg] : NICHT_HINTERLEGT),
       },
     ].filter((eintrag) => !!eintrag);
   }
@@ -329,40 +369,47 @@ export class VertragDetails {
    * angekündigtem Preis.
    */
   private preise(v: VertragAntwort): Eintrag[] {
+    const d = this.darstellung();
+    const { text, format } = d;
     const erinnerung =
       v.kuendbar && (!!v.preissteigerung || v.preise.some(({ art }) => art === 'ANGEKUENDIGT'));
     return [
-      { label: 'Preisgarantie bis', wert: datumText(v.preisgarantieBis, this.format()) || 'Keine' },
       {
-        label: 'Regelmäßige Erhöhung',
+        label: text('vertrag.feld.preisgarantieBis'),
+        wert: datumText(v.preisgarantieBis, format) || text('vertrag.details.keine'),
+      },
+      {
+        label: text('vertrag.details.regelmaessigeErhoehung'),
         wert: v.preissteigerung
-          ? steigerungText(v.preissteigerung, v.waehrung, this.format())
-          : 'Nein',
+          ? steigerungText(v.preissteigerung, v.waehrung, d)
+          : text('vertrag.details.nein'),
       },
       erinnerung && {
-        label: 'Erinnerung Sonderkündigungsrecht',
-        wert: v.erinnerungSonderkuendigung ? 'An' : 'Aus',
+        label: text('vertrag.details.erinnerung'),
+        wert: text(v.erinnerungSonderkuendigung ? 'vertrag.details.an' : 'vertrag.details.aus'),
       },
     ].filter((eintrag) => !!eintrag);
   }
 
   private laufzeit(v: VertragAntwort): Eintrag[] {
+    const d = this.darstellung();
+    const { text, format } = d;
     return [
-      { label: 'Vertragsbeginn', wert: datumText(v.beginn, this.format()) },
+      { label: text('vertrag.feld.beginn'), wert: datumText(v.beginn, format) },
       (v.kuendbar || v.laufzeitende) && {
-        label: 'Laufzeitende',
-        wert: datumText(v.laufzeitende, this.format()) || 'Keine Mindestlaufzeit',
+        label: text('vertrag.feld.laufzeitende'),
+        wert: datumText(v.laufzeitende, format) || text('vertrag.laufzeit.keineMindestlaufzeit'),
       },
       v.kuendbar && {
-        label: 'Verlängerung',
-        wert: v.verlaengerung ? VERLAENGERUNG_TEXT[v.verlaengerung] : NICHT_HINTERLEGT,
+        label: text('vertrag.feld.verlaengerung'),
+        wert: text(v.verlaengerung ? VERLAENGERUNG_TEXT[v.verlaengerung] : NICHT_HINTERLEGT),
       },
       v.kuendbar && {
-        label: 'Kündigungsfrist',
-        wert: fristDauerText(v.kuendigungsfristMonate) ?? NICHT_HINTERLEGT,
+        label: text('vertrag.feld.kuendigungsfrist'),
+        wert: fristDauerText(v.kuendigungsfristMonate, text) ?? text(NICHT_HINTERLEGT),
       },
-      { label: 'Kündigung', wert: kuendigungText(v.berechnet.kuendigung, this.format()) },
-      { label: 'Status', wert: STATUS_TEXT[v.berechnet.status] },
+      { label: text('vertrag.feld.kuendigung'), wert: kuendigungText(v.berechnet.kuendigung, d) },
+      { label: text('vertrag.feld.status'), wert: text(STATUS_TEXT[v.berechnet.status]) },
     ].filter((eintrag) => !!eintrag);
   }
 }

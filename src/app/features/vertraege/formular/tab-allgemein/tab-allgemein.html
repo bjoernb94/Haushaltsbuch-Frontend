@@ -1,12 +1,12 @@
 <fieldset>
-  <legend>Vertrag</legend>
+  <legend>{{ 'vertrag.formular.vertrag' | text }}</legend>
   <div class="raster">
     <div class="feld">
-      <label [for]="id('anbieter')">Anbieter *</label>
+      <label [for]="id('anbieter')">{{ 'vertrag.feld.anbieter' | text }} *</label>
       <input
         [id]="id('anbieter')"
         type="text"
-        placeholder="z. B. Musterversicherung AG"
+        [placeholder]="'vertrag.formular.beispielAnbieter' | text"
         formControlName="anbieter"
         [attr.aria-invalid]="!!fehlerText('anbieter')"
         [attr.aria-describedby]="beschreibung('anbieter')"
@@ -16,7 +16,10 @@
       }
     </div>
     <div class="feld">
-      <label [for]="id('bezeichnung')">Bezeichnung <span class="optional">(optional)</span></label>
+      <label [for]="id('bezeichnung')"
+        >{{ 'vertrag.feld.bezeichnung' | text }}
+        <span class="optional">{{ 'gemeinsam.optional' | text }}</span></label
+      >
       <input
         [id]="id('bezeichnung')"
         type="text"
@@ -27,12 +30,12 @@
       @if (fehlerText('bezeichnung'); as text) {
         <p class="feldfehler" [id]="id('bezeichnung') + '-fehler'">{{ text }}</p>
       }
-      <span class="feldhinweis" [id]="id('bezeichnung') + '-hinweis'"
-        >Leer lassen, dann steht der Anbieter in der Liste.</span
-      >
+      <span class="feldhinweis" [id]="id('bezeichnung') + '-hinweis'">{{
+        'vertrag.formular.bezeichnungHinweis' | text
+      }}</span>
     </div>
     <div class="feld">
-      <label [for]="id('kategorieId')">Kategorie *</label>
+      <label [for]="id('kategorieId')">{{ 'vertrag.feld.kategorie' | text }} *</label>
       <app-auswahl>
         <select
           [id]="id('kategorieId')"
@@ -40,9 +43,9 @@
           [attr.aria-invalid]="!!fehlerText('kategorieId')"
           [attr.aria-describedby]="beschreibung('kategorieId')"
         >
-          <option value="">Bitte wählen</option>
+          <option value="">{{ 'gemeinsam.bitteWaehlen' | text }}</option>
           @for (kategorie of kategorien(); track kategorie.id) {
-            <option [value]="kategorie.id">{{ kategorieText(kategorie) }}</option>
+            <option [value]="kategorie.id">{{ kategorieText(kategorie, uebersetzen) }}</option>
           }
         </select>
       </app-auswahl>
@@ -52,12 +55,13 @@
     </div>
     <div class="feld">
       <label [for]="id('vertragsnummer')"
-        >Vertrags- oder Kundennummer <span class="optional">(optional)</span></label
+        >{{ 'vertrag.feld.nummer' | text }}
+        <span class="optional">{{ 'gemeinsam.optional' | text }}</span></label
       >
       <input
         [id]="id('vertragsnummer')"
         type="text"
-        placeholder="z. B. KV-123456"
+        [placeholder]="'vertrag.formular.beispielNummer' | text"
         formControlName="vertragsnummer"
         [attr.aria-invalid]="!!fehlerText('vertragsnummer')"
         [attr.aria-describedby]="beschreibung('vertragsnummer')"
@@ -70,13 +74,13 @@
 </fieldset>
 
 <fieldset>
-  <legend>Notiz</legend>
+  <legend>{{ 'vertrag.feld.notiz' | text }}</legend>
   <div class="feld">
-    <label class="sr-only" [for]="id('notiz')">Notiz</label>
+    <label class="sr-only" [for]="id('notiz')">{{ 'vertrag.feld.notiz' | text }}</label>
     <textarea
       [id]="id('notiz')"
       rows="3"
-      placeholder="z. B. Familien-Abo, Preiserhöhung ab 01/2027"
+      [placeholder]="'vertrag.formular.beispielNotiz' | text"
       formControlName="notiz"
       [attr.aria-invalid]="!!fehlerText('notiz')"
       [attr.aria-describedby]="beschreibung('notiz')"

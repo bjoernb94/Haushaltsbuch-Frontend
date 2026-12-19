@@ -1,3 +1,5 @@
+import { TextFunktion } from '../../core/sprache/schluessel';
+
 /** Ab so vielen automatischen Preisen hintereinander werden sie zusammengeklappt. */
 export const AB_GRUPPE = 5;
 
@@ -52,15 +54,19 @@ function jahre(von: string, bis: string): string {
 }
 
 /** „12 automatische Preise, 2022–2026“ aus den ISO-Daten des ersten und letzten Eintrags. */
-export function gruppenText(anzahl: number, von: string, bis: string): string {
-  return `${anzahl} automatische Preise, ${jahre(von, bis)}`;
+export function gruppenText(anzahl: number, von: string, bis: string, text: TextFunktion): string {
+  return text('vertrag.preis.gruppe', { anzahl, jahre: jahre(von, bis) });
 }
 
 /**
  * Hinweis auf die Stufen, die erst das Speichern anlegt: „Beim Speichern werden 5 automatische Preise
  * angelegt (2022–2026)“, bei einer „Beim Speichern wird 1 automatischer Preis angelegt (2022)“.
  */
-export function neuHinweisText(anzahl: number, von: string, bis: string): string {
-  const was = anzahl === 1 ? 'wird 1 automatischer Preis' : `werden ${anzahl} automatische Preise`;
-  return `Beim Speichern ${was} angelegt (${jahre(von, bis)})`;
+export function neuHinweisText(
+  anzahl: number,
+  von: string,
+  bis: string,
+  text: TextFunktion,
+): string {
+  return text('vertrag.preis.neuHinweis', { anzahl, jahre: jahre(von, bis) });
 }

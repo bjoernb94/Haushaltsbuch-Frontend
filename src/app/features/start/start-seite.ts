@@ -14,7 +14,7 @@ import { Komponente } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
 import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { HaushaltService } from '../../core/haushalt/haushalt.service';
-import { istVerfuegbar } from '../../core/komponenten/komponente';
+import { istVerfuegbar, komponenteTitel } from '../../core/komponenten/komponente';
 import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import { TextPipe } from '../../core/sprache/text.pipe';
 import { monatText } from '../../shared/format/monat';
@@ -46,8 +46,9 @@ export class StartSeite {
 
   /** Reine Anzeige, darf daher aus dem Browser kommen; der Monatsname folgt der Sprache. */
   private readonly heute = new Date();
-  private readonly sprache = inject(SpracheZustand).aktuell;
-  protected readonly monat = computed(() => monatText(this.heute, this.sprache()));
+  private readonly sprache = inject(SpracheZustand);
+  protected readonly monat = computed(() => monatText(this.heute, this.sprache.aktuell()));
+  protected readonly komponenteTitel = komponenteTitel;
 
   /**
    * Währung des Haushalts für die Beispielbeträge der Platzhalter-Kacheln. Reine Beispielwerte ohne fachliche
@@ -72,7 +73,7 @@ export class StartSeite {
       const kacheln = this.kacheln();
       untracked(() => kacheln.forEach((kachel) => kachel.laden()));
     });
-    seitenaktionenMelden(() => ({ titel: 'Übersicht' }));
+    seitenaktionenMelden(() => ({ titel: this.sprache.text('seite.uebersicht') }));
   }
 
   /** Ohne geladene Komponenten keine Kachel: Die Shell zeigt dann einen Hinweis. */

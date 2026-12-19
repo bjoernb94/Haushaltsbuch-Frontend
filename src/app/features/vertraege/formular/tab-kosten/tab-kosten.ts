@@ -6,7 +6,6 @@ import {
   ReactiveFormsModule,
 } from '@angular/forms';
 import { VertragVorschauAntwort, Zahlungsweg, Zahlweise } from '../../../../core/api/api';
-import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { SpracheZustand } from '../../../../core/sprache/sprache-zustand';
 import { waehrungOptionen } from '../../../../core/waehrung/waehrung';
 import { geldText } from '../../../../shared/format/betrag.pipe';
@@ -14,7 +13,13 @@ import { zahlEingabeText } from '../../../../shared/format/zahl-eingabe';
 import { ZahlFeld } from '../../../../shared/formular/zahl-feld';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { InfoKnopf } from '../../../../shared/info-knopf/info-knopf';
-import { INFO_RUNDUNG, ZAHLUNGSWEG_TEXT, ZAHLWEISE_TEXT } from '../../vertrag-texte';
+import {
+  aktuelleDarstellung,
+  INFO_RUNDUNG,
+  prozentText,
+  ZAHLUNGSWEG_TEXT,
+  ZAHLWEISE_TEXT,
+} from '../../vertrag-texte';
 import {
   EinmalkostenZeile,
   VertragEinmalkostenZeilen,
@@ -22,6 +27,7 @@ import {
 import { EinmalkostenWerte, VertragWerte } from '../vertrag-werte';
 import { optionen, VertragTab } from '../vertrag-tabs';
 import { Auswahl } from '../../../../shared/formular/auswahl';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
 
 /**
  * Tab Kosten des Vertragsformulars: Währung, Betrag ab Vertragsbeginn, Zahlweise, Beginn, Zahlungsweg, Anteil
@@ -31,7 +37,7 @@ import { Auswahl } from '../../../../shared/formular/auswahl';
  */
 @Component({
   selector: 'app-vertrag-tab-kosten',
-  imports: [ReactiveFormsModule, Auswahl, InfoKnopf, VertragEinmalkostenZeilen, ZahlFeld],
+  imports: [ReactiveFormsModule, Auswahl, InfoKnopf, VertragEinmalkostenZeilen, ZahlFeld, TextPipe],
   viewProviders: [{ provide: ControlContainer, useExisting: FormGroupDirective }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tab-kosten.html',
@@ -39,7 +45,7 @@ import { Auswahl } from '../../../../shared/formular/auswahl';
 })
 export class VertragTabKosten extends VertragTab {
   private readonly sprache = inject(SpracheZustand);
-  private readonly format = inject(FormatZustand).aktuell;
+  private readonly darstellung = aktuelleDarstellung();
 
   readonly einmalkosten = input.required<FormArray<EinmalkostenZeile>>();
   /** Zeichen der gewählten Währung rechts in den Betragsfeldern, z. B. „€“. */
@@ -60,7 +66,7 @@ export class VertragTabKosten extends VertragTab {
   /** Hinweis am Anteil mit einem Beispiel im Format („33,3“ / „33.3“). */
   protected readonly anteilHinweis = computed(() =>
     this.sprache.text('vertrag.anteilHinweis', {
-      beispiel: zahlEingabeText('33.3', this.format(), 'prozent'),
+      beispiel: zahlEingabeText('33.3', this.darstellung().format, 'prozent'),
     }),
   );
 
@@ -80,11 +86,13 @@ export class VertragTabKosten extends VertragTab {
     ) {
       return null;
     }
-    const zahlweise = w.zahlweise ? ` ${ZAHLWEISE_TEXT[w.zahlweise]}` : '';
-    return (
-      `${zahlEingabeText(anteil, this.format(), 'prozent')} % von ${geldText(vorschau.betrag, w.waehrung, this.format())} = ` +
-      `${geldText(vorschau.eigenerAnteil.betrag, w.waehrung, this.format())}${zahlweise}`
-    );
+    const { text, format } = this.darstellung();
+    const zeile = text('vertrag.formular.anteilVon', {
+      prozent: prozentText(anteil, format),
+      gesamt: geldText(vorschau.betrag, w.waehrung, format),
+      betrag: geldText(vorschau.eigenerAnteil.betrag, w.waehrung, format),
+    });
+    return w.zahlweise ? `${zeile} ${text(ZAHLWEISE_TEXT[w.zahlweise])}` : zeile;
   });
 
   /**
@@ -95,19 +103,26 @@ export class VertragTabKosten extends VertragTab {
     const preise = this.vorschau()?.preise ?? [];
     const aktuell = preise.find(({ art }) => art === 'AKTUELL');
     const waehrung = this.werte().waehrung;
+    const { text, format } = this.darstellung();
     return aktuell && aktuell !== preise[0] && waehrung
-      ? `Aktuell: ${geldText(aktuell.betrag, waehrung, this.format())} seit ${datumText(aktuell.gueltigAb, this.format())}`
+      ? text('vertrag.preis.aktuellSeit', {
+          betrag: geldText(aktuell.betrag, waehrung, format),
+          datum: datumText(aktuell.gueltigAb, format),
+        })
       : null;
   });
 
-  protected readonly infoAnteil = computed(() => (this.anteilText() ? [INFO_RUNDUNG] : []));
+  protected readonly infoAnteil = computed(() =>
+    this.anteilText() ? [this.darstellung().text(INFO_RUNDUNG)] : [],
+  );
 
   /** Summe der vollständigen Zeilen aus der Vorschau; ohne Zeilen keine. */
   protected readonly summe = computed(() => {
     const summe = this.vorschau()?.einmalkosten;
     const { einmalkosten, waehrung } = this.werte();
+    const { text, format } = this.darstellung();
     return einmalkosten.length && summe != null && waehrung
-      ? `Einmalkosten gesamt: ${geldText(summe, waehrung, this.format())}`
+      ? text('vertrag.einmalkosten.summe', { betrag: geldText(summe, waehrung, format) })
       : null;
   });
 }

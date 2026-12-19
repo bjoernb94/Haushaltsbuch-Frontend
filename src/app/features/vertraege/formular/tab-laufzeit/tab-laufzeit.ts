@@ -18,8 +18,8 @@ import {
   VertragUnterbrechungAntwort,
   VertragVorschauAntwort,
 } from '../../../../core/api/api';
-import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import {
+  aktuelleDarstellung,
   kuendigungText,
   UNTERBRECHUNG_ART_TEXT,
   VERLAENGERUNG_TEXT,
@@ -27,27 +27,22 @@ import {
 } from '../../vertrag-texte';
 import { optionen, VertragTab } from '../vertrag-tabs';
 import { Auswahl } from '../../../../shared/formular/auswahl';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
 
-const FRISTEN = [
-  { wert: '0', text: 'Keine Frist' },
-  { wert: '1', text: '1 Monat' },
-  { wert: '2', text: '2 Monate' },
-  { wert: '3', text: '3 Monate' },
-  { wert: '6', text: '6 Monate' },
-];
+/** Monate; den Text dazu („Keine Frist“, „1 Monat“) gibt {@code vertrag.frist.auswahl}. */
+const FRISTEN = [0, 1, 2, 3, 6];
 
 /** Das Backend erlaubt mehr Fristen, als die Auswahl bietet; eine gespeicherte darf nicht verloren gehen. */
 export function fristenMit(gespeichert: number | null | undefined) {
-  const wert = gespeichert?.toString();
-  return wert === undefined || FRISTEN.some((frist) => frist.wert === wert)
-    ? FRISTEN
-    : [...FRISTEN, { wert, text: `${wert} Monate` }];
+  const fristen =
+    gespeichert == null || FRISTEN.includes(gespeichert) ? FRISTEN : [...FRISTEN, gespeichert];
+  return fristen.map((monate) => ({ wert: String(monate), monate }));
 }
 
 /** Auswahl „Verlängerung“, auch im Dialog „Wieder aufnehmen“. */
 export const VERLAENGERUNGEN = optionen<Verlaengerung>({
   ...VERLAENGERUNG_TEXT,
-  KEINE: 'Keine – Vertrag endet zum Laufzeitende',
+  KEINE: 'vertrag.formular.verlaengerungKeine',
 });
 
 /**
@@ -58,14 +53,14 @@ export const VERLAENGERUNGEN = optionen<Verlaengerung>({
  */
 @Component({
   selector: 'app-vertrag-tab-laufzeit',
-  imports: [ReactiveFormsModule, Auswahl],
+  imports: [ReactiveFormsModule, Auswahl, TextPipe],
   viewProviders: [{ provide: ControlContainer, useExisting: FormGroupDirective }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tab-laufzeit.html',
   styleUrls: ['../_tab.scss', './tab-laufzeit.scss'],
 })
 export class VertragTabLaufzeit extends VertragTab {
-  private readonly format = inject(FormatZustand).aktuell;
+  private readonly darstellung = aktuelleDarstellung();
   /** Die Frist des gespeicherten Vertrags, damit die Auswahl sie anbietet. */
   readonly gespeicherteFrist = input<number | null>();
   readonly nichtKuendbar = input.required<boolean>();
@@ -84,8 +79,8 @@ export class VertragTabLaufzeit extends VertragTab {
   protected readonly unterbrechungsZeilen = computed(() =>
     this.unterbrechungen().map((u) => ({
       id: u.id,
-      zeitraum: zeitraumText(u, this.format()),
-      art: UNTERBRECHUNG_ART_TEXT[u.art],
+      zeitraum: zeitraumText(u, this.darstellung().format),
+      art: this.darstellung().text(UNTERBRECHUNG_ART_TEXT[u.art]),
       entfernt: this.entfernt().includes(u.id),
     })),
   );
@@ -135,6 +130,6 @@ export class VertragTabLaufzeit extends VertragTab {
   /** „–“ ohne Termin, z. B. bei Werten, die das Backend ablehnt. */
   protected readonly vorschauText = computed(() => {
     const vorschau = this.vorschau();
-    return vorschau ? kuendigungText(vorschau.kuendigung, this.format()) : '–';
+    return vorschau ? kuendigungText(vorschau.kuendigung, this.darstellung()) : '–';
   });
 }

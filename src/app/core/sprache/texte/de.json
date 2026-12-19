@@ -12,7 +12,12 @@
     "erneutVersuchen": "Erneut versuchen",
     "zurueck": "Zurück",
     "zurueckZu": "Zurück zu {seite}",
-    "menueSchliessen": "Menü schließen"
+    "menueSchliessen": "Menü schließen",
+    "sichern": "Sichern",
+    "bearbeiten": "Bearbeiten",
+    "loeschen": "Löschen",
+    "wirdGeloescht": "Wird gelöscht …",
+    "rueckgaengig": "Rückgängig"
   },
   "gemeinsam": {
     "vergangen": {
@@ -159,6 +164,84 @@
       "VERTRAGSUEBERSICHT": "Laufende Verträge, Laufzeiten und Fristen",
       "VERSORGUNGSVERTRAEGE": "Strom, Gas und Wasser",
       "PORTFOLIO": "Geldanlagen und Depots"
+    },
+    "optional": "(optional)",
+    "bitteWaehlen": "Bitte wählen",
+    "zahlweise": {
+      "MONATLICH": "monatlich",
+      "VIERTELJAEHRLICH": "vierteljährlich",
+      "HALBJAEHRLICH": "halbjährlich",
+      "JAEHRLICH": "jährlich"
+    },
+    "zahlweiseEinheit": {
+      "MONATLICH": "Monat",
+      "VIERTELJAEHRLICH": "Quartal",
+      "HALBJAEHRLICH": "Halbjahr",
+      "JAEHRLICH": "Jahr"
+    },
+    "erhoehungsrhythmus": {
+      "VIERTELJAEHRLICH": "vierteljährlich",
+      "HALBJAEHRLICH": "halbjährlich",
+      "JAEHRLICH": "jährlich",
+      "ZWEIJAEHRLICH": "alle 2 Jahre",
+      "DREIJAEHRLICH": "alle 3 Jahre"
+    },
+    "zahlungsweg": {
+      "LASTSCHRIFT": "Lastschrift",
+      "KREDITKARTE": "Kreditkarte",
+      "PAYPAL": "PayPal",
+      "WERO": "Wero",
+      "UEBERWEISUNG": "Überweisung",
+      "DAUERAUFTRAG": "Dauerauftrag"
+    },
+    "verlaengerung": {
+      "ZAHLUNGSINTERVALL": "Jederzeit zum Ende des Zahlungsintervalls",
+      "MONATLICH": "Nach Laufzeitende monatlich",
+      "ZWOELF_MONATE": "Nach Laufzeitende um 12 Monate",
+      "KEINE": "Keine, Vertrag endet"
+    },
+    "vertragsstatus": {
+      "NICHT_BEGONNEN": "Noch nicht begonnen",
+      "AKTIV": "Aktiv",
+      "GEKUENDIGT": "Gekündigt",
+      "UNTERBROCHEN": "Unterbrochen",
+      "BEENDET": "Beendet",
+      "STORNIERT": "Storniert"
+    },
+    "vertragskategorie": {
+      "STREAMING_ABOS": "Streaming & Abos",
+      "SOFTWARE_APPS": "Software & Apps",
+      "VERSICHERUNG": "Versicherung",
+      "MOBILFUNK_INTERNET": "Mobilfunk & Internet",
+      "MITGLIEDSCHAFTEN": "Mitgliedschaften",
+      "GEBUEHREN_BEITRAEGE": "Gebühren & Beiträge",
+      "SONSTIGES": "Sonstiges"
+    },
+    "unterbrechungsart": {
+      "KUENDIGUNG": "Gekündigt, danach wieder aufgenommen"
+    },
+    "preisart": {
+      "AKTUELL": "aktuell",
+      "ANGEKUENDIGT": "angekündigt",
+      "PROGNOSE": "Prognose",
+      "ERRECHNET": "errechnet",
+      "AUTOMATISCH": "automatisch"
+    },
+    "kuendigung": {
+      "jetztKuendigen": "Jetzt kündigen",
+      "jetztKuendigenBis": "Jetzt kündigen: bis {datum}",
+      "kuendbarBis": "Kündbar bis {datum}",
+      "endetZum": "Vertrag endet zum {datum}",
+      "monatlich": "Monatlich kündbar",
+      "kuendbarZum": "Kündbar zum {datum}",
+      "endetAm": "Endet am {datum}",
+      "verlaengertNicht": "Verlängert sich nicht",
+      "keinTermin": "Kein Termin bekannt",
+      "nichtKuendbar": "Nicht kündbar",
+      "pflichtbeitrag": "Pflichtbeitrag",
+      "gekuendigtZum": "Gekündigt zum {datum}",
+      "wiederAb": "Wieder ab {datum}",
+      "wirdWiederAufgenommen": "Gekündigt, wird wieder aufgenommen"
     }
   },
   "meldungscenter": {
@@ -186,7 +269,274 @@
     }
   },
   "vertrag": {
-    "anteilHinweis": "Bei geteilten Verträgen, z. B. 50 oder {beispiel}. Übersichten zählen dann nur deinen Anteil."
+    "anteilHinweis": "Bei geteilten Verträgen, z. B. 50 oder {beispiel}. Übersichten zählen dann nur deinen Anteil.",
+    "ladefehler": {
+      "liste": "Die Verträge konnten nicht geladen werden.",
+      "vertrag": "Der Vertrag konnte nicht geladen werden.",
+      "formular": "Das Formular konnte nicht geladen werden.",
+      "kategorien": "Die Kategorien konnten nicht geladen werden."
+    },
+    "tab": {
+      "allgemein": "Allgemein",
+      "kosten": "Kosten",
+      "preise": "Preisverlauf",
+      "laufzeit": "Laufzeit",
+      "bereiche": "Bereiche des Vertrags",
+      "bereicheBearbeiten": "Bereiche des Vertrags bearbeiten",
+      "bereicheDetails": "Bereiche der Details"
+    },
+    "feld": {
+      "anbieter": "Anbieter",
+      "bezeichnung": "Bezeichnung",
+      "kategorie": "Kategorie",
+      "nummer": "Vertrags- oder Kundennummer",
+      "notiz": "Notiz",
+      "waehrung": "Währung",
+      "betrag": "Betrag",
+      "betragAbBeginn": "Betrag ab Vertragsbeginn",
+      "aktuellerBetrag": "Aktueller Betrag",
+      "neuerBetrag": "Neuer Betrag",
+      "zahlweise": "Zahlweise",
+      "beginn": "Vertragsbeginn",
+      "zahlungsweg": "Zahlungsweg",
+      "meinAnteil": "Mein Anteil",
+      "deinAnteil": "Dein Anteil",
+      "laufzeitende": "Laufzeitende",
+      "verlaengerung": "Verlängerung",
+      "kuendigungsfrist": "Kündigungsfrist",
+      "kuendigung": "Kündigung",
+      "gekuendigtZum": "Gekündigt zum",
+      "status": "Status",
+      "gueltigAb": "Gilt ab",
+      "faelligAm": "Fällig am",
+      "wofuer": "Wofür",
+      "erhoehungUm": "Erhöhung um",
+      "erhoehungEinheit": "Einheit der Erhöhung",
+      "rhythmus": "Rhythmus",
+      "ersteErhoehungAm": "Erste Erhöhung am",
+      "preisgarantieBis": "Preisgarantie bis",
+      "wiederAufgenommenAm": "Wieder aufgenommen am"
+    },
+    "kennzahl": {
+      "laufende": "Laufende Verträge",
+      "kostenProMonat": "Kosten pro Monat",
+      "kostenImJahr": "Kosten {jahr}",
+      "einmalkostenImJahr": "Einmalkosten {jahr}",
+      "proMonat": "Pro Monat",
+      "laufzeit": "Laufzeit",
+      "naechstePreisaenderung": "Nächste Preisänderung",
+      "einmalkosten": "Einmalkosten"
+    },
+    "kachel": {
+      "alle": "Alle Verträge",
+      "fristen": "Nächste Kündigungsfristen",
+      "keineFrist": "Gerade steht keine Kündigungsfrist an."
+    },
+    "liste": {
+      "titel": "Vertragsliste",
+      "leer": "Noch keine Verträge",
+      "leerText": "Hier siehst du später alle Abos, Versicherungen und Beiträge auf einen Blick.",
+      "ersten": "Ersten Vertrag anlegen",
+      "nummer": "Nr. {nummer}",
+      "detailsAnzeigenZu": "Details zu {name} anzeigen",
+      "detailsSchliessenZu": "Details zu {name} schließen",
+      "aktionenFuer": "Aktionen für {name}",
+      "weitereAktionen": "Weitere Aktionen",
+      "preisSteigt": "Preis ↑ ab {datum}",
+      "preisSinkt": "Preis ↓ ab {datum}",
+      "anteil": "Anteil {prozent}"
+    },
+    "loeschen": {
+      "frage": "„{name}“ löschen?",
+      "text": "Das lässt sich nicht rückgängig machen.",
+      "ja": "Ja, löschen",
+      "knopf": "Vertrag löschen"
+    },
+    "laufzeit": {
+      "beginntAm": "Beginnt am {datum}",
+      "gekuendigtWiederAb": "Gekündigt, wieder ab {datum}",
+      "storniertBeginn": "Storniert, Beginn wäre {datum}",
+      "seit": "Seit {datum}",
+      "wiederSeit": "Wieder seit {datum}",
+      "ab": "Ab {datum}",
+      "keineMindestlaufzeit": "Keine Mindestlaufzeit",
+      "mindestlaufzeitBis": "Mindestlaufzeit bis {datum}",
+      "beendetAm": "Beendet am {datum}.",
+      "gekuendigtZum": "Gekündigt zum {datum}."
+    },
+    "details": {
+      "titel": "Details",
+      "anzeigen": "Details anzeigen",
+      "schliessen": "Details schließen",
+      "schliessenEsc": "Schließen (Esc)",
+      "nichtHinterlegt": "Nicht hinterlegt",
+      "deinAnteil": "Dein Anteil {betrag} ({prozent})",
+      "anteilProMonat": "{prozent} = {betrag} pro Monat",
+      "inklPrognose": "{betrag} inkl. Prognose",
+      "preisSteigt": "Preis steigt",
+      "preisSinkt": "Preis sinkt",
+      "keineBekannt": "Keine bekannt",
+      "bis": "bis {datum}",
+      "ab": "ab {datum}",
+      "regelmaessigeErhoehung": "Regelmäßige Erhöhung",
+      "erhoehung": "{rhythmus} um {wert}",
+      "keine": "Keine",
+      "nein": "Nein",
+      "an": "An",
+      "aus": "Aus",
+      "erinnerung": "Erinnerung Sonderkündigungsrecht"
+    },
+    "frist": {
+      "dauer": "{monate, plural, =0 {ohne} one {{monate} Monat} other {{monate} Monate}}",
+      "auswahl": "{monate, plural, =0 {Keine Frist} one {{monate} Monat} other {{monate} Monate}}"
+    },
+    "einmalkosten": {
+      "faellig": "{bezeichnung} · fällig am {datum}",
+      "gesamt": "Gesamt {betrag}",
+      "summe": "Einmalkosten gesamt: {betrag}",
+      "keine": "Keine Einmalkosten hinterlegt.",
+      "hinweis": "Zum Beispiel Anschlussgebühr, Aufnahmegebühr oder Hardware. Sie zählen nicht zu den laufenden Kosten.",
+      "beispiel": "z. B. Anschlussgebühr",
+      "hinzufuegen": "Einmalkosten hinzufügen",
+      "entfernen": "Einmalkosten entfernen",
+      "entfernenMitName": "{name} entfernen"
+    },
+    "preis": {
+      "titel": "Preise",
+      "abBetrag": "ab {datum}: {betrag}",
+      "voraussichtlich": "ab {datum} voraussichtlich {betrag}",
+      "aktuellSeit": "Aktuell: {betrag} seit {datum}",
+      "keineAenderungen": "Noch keine Preisänderungen hinterlegt.",
+      "hinzufuegen": "Preis hinzufügen",
+      "entfernen": "Preis entfernen",
+      "entfernenAb": "Preis ab {datum} entfernen",
+      "gruppe": "{anzahl, plural, one {{anzahl} automatischer Preis, {jahre}} other {{anzahl} automatische Preise, {jahre}}}",
+      "neuHinweis": "{anzahl, plural, one {Beim Speichern wird {anzahl} automatischer Preis angelegt ({jahre})} other {Beim Speichern werden {anzahl} automatische Preise angelegt ({jahre})}}",
+      "hinweis": "Jeder Preis gilt ab seinem Datum bis zum nächsten, so auch Aktionspreise.",
+      "beginnHinweis": "Vertragsbeginn, änderbar unter „Kosten“.",
+      "beginnFehlt": "Gilt ab Vertragsbeginn. Trag ihn unter „Kosten“ ein.",
+      "spaetereBleiben": "Spätere automatische Preise bleiben unverändert."
+    },
+    "preisverlauf": {
+      "beschreibung": "Preisverlauf: {punkte}",
+      "punkt": "ab {datum} {betrag}",
+      "heute": "heute",
+      "gezahlt": "Gezahlt",
+      "kuenftig": "Angekündigt oder Prognose",
+      "unterbrochen": "Unterbrochen, nichts gezahlt",
+      "errechnet": "Errechnet, noch nicht gespeichert"
+    },
+    "steigerung": {
+      "titel": "Künftige Erhöhungen",
+      "steigt": "Preis steigt regelmäßig",
+      "steigtHinweis": "Zum Beispiel jährlich um {beispiel}. Vergangene Erhöhungen werden beim Speichern zu Preisen.",
+      "rhythmusHinweis": "Danach im gewählten Rhythmus.",
+      "garantieHinweis": "Bis dahin keine Erhöhung.",
+      "beginnGeaendert": "Der Vertragsbeginn hat sich geändert. Prüfe, ob die erste Erhöhung noch stimmt.",
+      "vorschlag": "Vorschlag übernehmen ({datum})",
+      "regelGeaendert": "Gilt für künftige Erhöhungen. Bereits angelegte Preise bleiben unverändert.",
+      "prognose": "Prognose",
+      "prognoseUnvollstaendig": "Gib Wert und Datum der ersten Erhöhung ein, dann zeigen wir hier die nächsten drei Preise.",
+      "prognoseKeine": "Bis zum Vertragsende ist keine Erhöhung zu erwarten."
+    },
+    "unterbrechung": {
+      "titel": "Unterbrechungen",
+      "hinweis": "Darin wird nichts abgebucht. Entfernst du eine, zählt der Vertrag dort als durchgehend gelaufen.",
+      "entfernen": "Unterbrechung {zeitraum} entfernen",
+      "wirdEntfernt": "Unterbrechung {zeitraum} wird beim Sichern entfernt."
+    },
+    "info": {
+      "unterbrechungAbbuchung": "In einer Unterbrechung wird nichts abgebucht.",
+      "unterbrechungPreise": "Preise und Erhöhungen gelten nach Kalender weiter.",
+      "nurAnteil": "Bei geteilten Verträgen zählt nur dein Anteil.",
+      "ohneNichtBegonnene": "Verträge, die erst später beginnen, sind noch nicht enthalten.",
+      "kalenderjahr": "Alle Abbuchungen im Kalenderjahr.",
+      "kalenderjahrMitPrognose": "Alle Abbuchungen im Kalenderjahr, inklusive Prognose.",
+      "unvollstaendig": "Nicht alle Werte konnten aufgrund technischer Probleme berücksichtigt werden.",
+      "umrechnungMonat": "Beträge in anderen Währungen sind zum Kurs vom {kurs} in {waehrung} umgerechnet.",
+      "umrechnungJahr": "Beträge in anderen Währungen sind zum Kurs des jeweiligen Abbuchungstags in {waehrung} umgerechnet, künftige zum Kurs vom {kurs}.",
+      "umrechnungEinmal": "Beträge in anderen Währungen sind zum Kurs des jeweiligen Fälligkeitstags in {waehrung} umgerechnet, künftige zum Kurs vom {kurs}.",
+      "rundung": "Gerundet, kann um wenige Cent abweichen. Verbindlich ist der Betrag je Abbuchung.",
+      "rundungDetails": "Umgerechnete Werte (pro Monat, im Jahr, dein Anteil) sind gerundet und können um wenige Cent abweichen. Verbindlich ist der Betrag je Abbuchung.",
+      "rundungPrognose": "Prognosewerte sind gerundet und können um wenige Cent abweichen.",
+      "themaAnteil": "deinem Anteil"
+    },
+    "formular": {
+      "bearbeitenVon": "{name} bearbeiten",
+      "speichern": "Vertrag speichern",
+      "pflichtHinweis": "Pflichtfelder (*) findest du unter „Allgemein“ und „Kosten“. Alles Weitere ist optional.",
+      "vertrag": "Vertrag",
+      "beispielAnbieter": "z. B. Musterversicherung AG",
+      "beispielNummer": "z. B. KV-123456",
+      "beispielNotiz": "z. B. Familien-Abo, Preiserhöhung ab 01/2027",
+      "bezeichnungHinweis": "Leer lassen, dann steht der Anbieter in der Liste.",
+      "waehrungHinweis": "Gilt für alle Beträge dieses Vertrags. Beträge werden nicht umgerechnet.",
+      "spaeterePreise": "Spätere Preise trägst du unter „Preisverlauf“ ein.",
+      "deinAnteil": "Dein Anteil:",
+      "anteilVon": "{prozent} von {gesamt} = {betrag}",
+      "laufzeitKuendigung": "Laufzeit und Kündigung",
+      "nichtKuendbarHinweis": "Für Pflichtbeiträge wie den Rundfunkbeitrag. Verlängerung und Kündigungsfrist werden dann ausgeblendet; das Laufzeitende bleibt.",
+      "verlaengerungKeine": "Keine – Vertrag endet zum Laufzeitende",
+      "naechsterTermin": "Nächster Kündigungstermin:",
+      "erinnern": "An das Sonderkündigungsrecht erinnern",
+      "erinnernHinweis": "Vor jeder Preiserhöhung. Ob es gilt, steht meist im Ankündigungsschreiben.",
+      "gekuendigtHinweis": "Bis zum Kündigungsdatum gilt der Vertrag als gekündigt, danach als beendet.",
+      "gekuendigtZumHinweis": "Ein vergangenes Datum erfasst einen bereits beendeten Vertrag."
+    },
+    "zusammenfassung": {
+      "titel": "Zusammenfassung",
+      "offen": "Noch offen",
+      "leer": "Noch keine Angaben",
+      "mitAnteil": "{betrag}, dein Anteil {anteil}"
+    },
+    "wiederaufnahme": {
+      "knopf": "Wieder aufnehmen",
+      "titel": "„{name}“ wieder aufnehmen",
+      "text": "Bis zur Wiederaufnahme gilt er als unterbrochen, ohne Abbuchungen.",
+      "fruehestens": "Frühestens am {datum}.",
+      "laufzeit": "Laufzeit ab dann",
+      "preis": "Preis",
+      "betragHinweis": "Nur nötig, wenn sich der Preis bei der Wiederaufnahme ändert."
+    },
+    "fehler": {
+      "anteil": "Bitte eine Zahl von 1 bis 100 mit höchstens einer Nachkommastelle.",
+      "erhoehung": "Bitte eine Zahl größer 0 bis 100 mit höchstens zwei Nachkommastellen.",
+      "anbieterFehlt": "Bitte gib den Anbieter ein.",
+      "kategorieFehlt": "Bitte wähle eine Kategorie.",
+      "waehrungFehlt": "Bitte wähle die Währung.",
+      "zahlweiseFehlt": "Bitte wähle die Zahlweise.",
+      "beginnFehlt": "Bitte gib an, wann der Vertrag beginnt.",
+      "gekuendigtZumFehlt": "Bitte gib an, zu wann der Vertrag gekündigt ist.",
+      "wofuerFehlt": "Bitte gib an, wofür die Kosten anfallen.",
+      "faelligFehlt": "Bitte gib an, wann die Kosten fällig sind.",
+      "erhoehungFehlt": "Bitte gib an, um wie viel der Preis steigt.",
+      "ersteErhoehungFehlt": "Bitte gib an, wann der Preis zum ersten Mal steigt.",
+      "gueltigAbFehlt": "Bitte gib an, ab wann dieser Preis gilt.",
+      "betragPositiv": "Der Betrag muss größer als 0 sein.",
+      "ersterPreis": "Der früheste Preis muss ab Vertragsbeginn gelten.",
+      "maxPreise": "{max, plural, one {Höchstens {max} Preis.} other {Höchstens {max} Preise.}}",
+      "maxEinmalkosten": "{max, plural, one {Höchstens {max} Einmalkosten.} other {Höchstens {max} Einmalkosten.}}",
+      "preisDoppelt": "Für dieses Datum gibt es schon einen Preis.",
+      "preisDoppeltWiederaufnahme": "Für dieses Datum gibt es schon einen Preis. Trag die Änderung im Tab Preisverlauf ein.",
+      "preisVorBeginn": "Ein Preis kann nicht vor dem Vertragsbeginn gelten.",
+      "kategorieUnbekannt": "Diese Kategorie gibt es nicht mehr. Bitte wähle eine andere.",
+      "laufzeitendeVorBeginn": "Das Laufzeitende liegt vor dem Vertragsbeginn.",
+      "minMonate": "{monate, plural, one {Mindestens {monate} Monat.} other {Mindestens {monate} Monate.}}",
+      "maxMonate": "{monate, plural, one {Höchstens {monate} Monat.} other {Höchstens {monate} Monate.}}",
+      "beginnVorUnterbrechung": "Der Vertragsbeginn muss vor der ersten Unterbrechung liegen.",
+      "beginnVorUnterbrechungAb": "Der Vertragsbeginn muss vor der ersten Unterbrechung (ab {datum}) liegen.",
+      "kuendigungNachUnterbrechung": "Die Kündigung muss nach der letzten Unterbrechung liegen.",
+      "kuendigungNachUnterbrechungBis": "Die Kündigung muss nach der letzten Unterbrechung (bis {datum}) liegen.",
+      "laufzeitendeNachUnterbrechung": "Das Laufzeitende muss nach der letzten Unterbrechung liegen.",
+      "laufzeitendeNachUnterbrechungBis": "Das Laufzeitende muss nach der letzten Unterbrechung (bis {datum}) liegen.",
+      "unterbrechungenUeberschneiden": "Die Unterbrechungen überschneiden sich.",
+      "unterbrechungUnbekannt": "Diese Unterbrechung gibt es nicht mehr. Lade den Vertrag neu.",
+      "wiederaufnahmeFehlt": "Bitte gib das Datum der Wiederaufnahme ein.",
+      "verlaengerungFehlt": "Bitte wähle, wie sich der Vertrag verlängert.",
+      "nachVertragsende": "Das Datum muss nach dem Vertragsende ({datum}) liegen.",
+      "laufzeitendeNoetig": "Ohne Laufzeitende kann der Vertrag nicht zum Laufzeitende enden.",
+      "laufzeitendeVorWiederaufnahme": "Das Laufzeitende liegt vor der Wiederaufnahme."
+    }
   },
   "einstellungen": {
     "spracheFormat": {
@@ -258,7 +608,9 @@
     "komponenten": "Komponenten",
     "waehrung": "Währung",
     "impressum": "Impressum",
-    "datenschutz": "Datenschutz"
+    "datenschutz": "Datenschutz",
+    "vertragBearbeiten": "Vertrag bearbeiten",
+    "vertragWiederAufnehmen": "Vertrag wieder aufnehmen"
   },
   "navigation": {
     "hauptmenue": "Hauptmenü",
@@ -409,6 +761,47 @@
       "quellcodeFrontend": "Quellcode Frontend",
       "quellcodeBackend": "Quellcode Backend",
       "urheber": "Urheber"
+    }
+  },
+  "start": {
+    "willkommen": "Willkommen, {name}!",
+    "ueberblick": "Dein Überblick für {monat}.",
+    "ladefehler": {
+      "FINANZUEBERSICHT": "Die Finanzübersicht konnte nicht geladen werden.",
+      "VERSORGUNGSVERTRAEGE": "Die Versorgungsverträge konnten nicht geladen werden.",
+      "PORTFOLIO": "Das Portfolio konnte nicht geladen werden."
+    },
+    "finanzen": {
+      "einnahmen": "Einnahmen",
+      "ausgaben": "Ausgaben",
+      "saldo": "Saldo",
+      "letzteBuchungen": "Letzte Buchungen",
+      "beispiel": {
+        "gehalt": "Gehalt",
+        "supermarkt": "Supermarkt",
+        "tanken": "Tanken",
+        "drogerie": "Drogerie",
+        "strom": "Strom",
+        "restaurant": "Restaurant",
+        "nebenjob": "Nebenjob",
+        "fitnessstudio": "Fitnessstudio",
+        "miete": "Miete"
+      }
+    },
+    "versorgung": {
+      "abschlaege": "Abschläge gesamt pro Monat",
+      "strom": "Strom",
+      "gas": "Gas",
+      "wasser": "Wasser",
+      "stadtwerke": "Stadtwerke",
+      "wasserverband": "Wasserverband"
+    },
+    "portfolio": {
+      "gesamtwert": "Gesamtwert",
+      "etfWelt": "ETF MSCI World",
+      "tagesgeld": "Tagesgeld",
+      "etfSchwellenlaender": "ETF Schwellenländer",
+      "bausparvertrag": "Bausparvertrag"
     }
   }
 }

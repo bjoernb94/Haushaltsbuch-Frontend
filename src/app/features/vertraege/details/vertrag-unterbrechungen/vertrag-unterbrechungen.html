@@ -1,4 +1,7 @@
-<h3>Unterbrechungen<app-info-knopf beschriftung="Unterbrechungen" [saetze]="info" /></h3>
+<h3>
+  {{ 'vertrag.unterbrechung.titel' | text
+  }}<app-info-knopf [beschriftung]="'vertrag.unterbrechung.titel' | text" [saetze]="info()" />
+</h3>
 <ul>
   @for (zeile of zeilen(); track zeile.id) {
     <li>

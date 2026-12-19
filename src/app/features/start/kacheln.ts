@@ -1,5 +1,6 @@
 import { Type } from '@angular/core';
 import { Komponente } from '../../core/api/api';
+import { Schluessel } from '../../core/sprache/schluessel';
 import { FinanzKachel } from './finanz-kachel/finanz-kachel';
 import { PortfolioKachel } from './portfolio-kachel/portfolio-kachel';
 import { VersorgungKachel } from './versorgung-kachel/versorgung-kachel';
@@ -7,10 +8,8 @@ import { VersorgungKachel } from './versorgung-kachel/versorgung-kachel';
 /** Kachel einer Komponente auf der Startseite. */
 export interface KachelEintrag {
   readonly komponente: Komponente;
-  /** Titel des Rahmens, solange die Kachel lädt; derselbe wie in der Kachel. */
-  readonly titel: string;
   /** Satz vor dem Grund, wenn der Code der Kachel nicht geladen werden kann. */
-  readonly ladefehler: string;
+  readonly ladefehler: Schluessel;
   /** Platzhalter mit Beispielwerten: bekommt die Währung des Haushalts als Input {@code waehrung}. */
   readonly mitWaehrung?: boolean;
   readonly laden: () => Promise<Type<unknown>>;
@@ -25,28 +24,24 @@ export interface KachelEintrag {
 export const KACHELN: readonly KachelEintrag[] = [
   {
     komponente: 'FINANZUEBERSICHT',
-    titel: 'Finanzübersicht',
-    ladefehler: 'Die Finanzübersicht konnte nicht geladen werden.',
+    ladefehler: 'start.ladefehler.FINANZUEBERSICHT',
     mitWaehrung: true,
     laden: () => Promise.resolve(FinanzKachel),
   },
   {
     komponente: 'VERTRAGSUEBERSICHT',
-    titel: 'Verträge',
-    ladefehler: 'Die Verträge konnten nicht geladen werden.',
+    ladefehler: 'vertrag.ladefehler.liste',
     laden: () => import('../vertraege/kachel/vertrag-kachel').then((m) => m.VertragKachel),
   },
   {
     komponente: 'VERSORGUNGSVERTRAEGE',
-    titel: 'Versorgungsverträge',
-    ladefehler: 'Die Versorgungsverträge konnten nicht geladen werden.',
+    ladefehler: 'start.ladefehler.VERSORGUNGSVERTRAEGE',
     mitWaehrung: true,
     laden: () => Promise.resolve(VersorgungKachel),
   },
   {
     komponente: 'PORTFOLIO',
-    titel: 'Portfolio',
-    ladefehler: 'Das Portfolio konnte nicht geladen werden.',
+    ladefehler: 'start.ladefehler.PORTFOLIO',
     mitWaehrung: true,
     laden: () => Promise.resolve(PortfolioKachel),
   },

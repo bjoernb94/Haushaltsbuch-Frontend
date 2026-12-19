@@ -20,6 +20,7 @@ import { VertraegeSeite } from '../../liste/vertraege-seite';
 import { VertragNavigation } from '../../liste/vertrag-navigation';
 import { VertragService } from '../../vertrag.service';
 import { VertragSpeichern } from '../vertrag-werte';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
 
 /**
  * Bearbeiten als Sheet (Route {@code :id/bearbeiten} unter den Details): am Desktop in der
@@ -29,7 +30,7 @@ import { VertragSpeichern } from '../vertrag-werte';
  */
 @Component({
   selector: 'app-vertrag-bearbeiten',
-  imports: [HinweisBox, VertragFormular],
+  imports: [HinweisBox, VertragFormular, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertrag-bearbeiten.html',
   styleUrl: './vertrag-bearbeiten.scss',

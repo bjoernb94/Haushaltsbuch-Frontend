@@ -6,6 +6,7 @@ import { VertragsuebersichtAntwort } from '../../../core/api/api';
 import { INFO_RUNDUNG } from '../vertrag-texte';
 import { VertragService } from '../vertrag.service';
 import { VertragKachel } from './vertrag-kachel';
+import { testText } from '../../../core/sprache/sprache-testdaten';
 
 const UEBERSICHT: VertragsuebersichtAntwort = {
   laufendeVertraege: 9,
@@ -95,20 +96,20 @@ describe('VertragKachel', () => {
   }
 
   it('erklärt „Kosten pro Monat“ im Info-Knopf, ohne Besonderheiten nur die Rundung', async () => {
-    expect(await infoSaetze({})).toEqual([INFO_RUNDUNG]);
+    expect(await infoSaetze({})).toEqual([testText(INFO_RUNDUNG)]);
   });
 
   it('nennt im Info-Knopf bei geteilten Verträgen „nur dein Anteil“', async () => {
     expect(await infoSaetze({ hatAnteile: true })).toEqual([
       'Bei geteilten Verträgen zählt nur dein Anteil.',
-      INFO_RUNDUNG,
+      testText(INFO_RUNDUNG),
     ]);
   });
 
   it('nennt im Info-Knopf, dass Verträge mit späterem Beginn fehlen', async () => {
     expect(await infoSaetze({ hatNichtBegonnene: true })).toEqual([
       'Verträge, die erst später beginnen, sind noch nicht enthalten.',
-      INFO_RUNDUNG,
+      testText(INFO_RUNDUNG),
     ]);
   });
 
@@ -116,21 +117,21 @@ describe('VertragKachel', () => {
     expect(await infoSaetze({ hatAnteile: true, hatNichtBegonnene: true })).toEqual([
       'Bei geteilten Verträgen zählt nur dein Anteil.',
       'Verträge, die erst später beginnen, sind noch nicht enthalten.',
-      INFO_RUNDUNG,
+      testText(INFO_RUNDUNG),
     ]);
   });
 
   it('nennt im Info-Knopf die Umrechnung mit dem Kurs vom Backend', async () => {
     expect(await infoSaetze({ umgerechnet: true, kursVom: '2026-11-27' })).toEqual([
       'Beträge in anderen Währungen sind zum Kurs vom 27.11.2026 in EUR umgerechnet.',
-      INFO_RUNDUNG,
+      testText(INFO_RUNDUNG),
     ]);
   });
 
   it('sagt im Info-Knopf, wenn Werte ohne Kurs fehlen', async () => {
     expect(await infoSaetze({ unvollstaendig: true })).toEqual([
       'Nicht alle Werte konnten aufgrund technischer Probleme berücksichtigt werden.',
-      INFO_RUNDUNG,
+      testText(INFO_RUNDUNG),
     ]);
   });
 

@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Preispunkt, VertragUnterbrechungAntwort } from '../../../../core/api/api';
 import { achsenGrenzen, Dezimal, dezimalLage } from '../../../../core/dezimal/dezimal';
-import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
+import { Schluessel } from '../../../../core/sprache/schluessel';
+import { aktuelleDarstellung } from '../../vertrag-texte';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
 
 type Preispunktart = Preispunkt['art'];
 
@@ -42,11 +44,11 @@ const runden = (n: number) => Math.round(n * 100) / 100;
 /** Bis heute: gezahlt oder errechnet; die Linie ist dort durchgezogen. */
 const bisHeute = (art: Preispunktart) => art === 'GEZAHLT' || art === 'ERRECHNET';
 
-const ZUSATZ: Record<Preispunktart, string> = {
-  GEZAHLT: '',
-  ERRECHNET: ' (errechnet)',
-  ANGEKUENDIGT: ' (angekündigt)',
-  PROGNOSE: ' (Prognose)',
+const ZUSATZ: Record<Preispunktart, Schluessel | null> = {
+  GEZAHLT: null,
+  ERRECHNET: 'gemeinsam.preisart.ERRECHNET',
+  ANGEKUENDIGT: 'gemeinsam.preisart.ANGEKUENDIGT',
+  PROGNOSE: 'gemeinsam.preisart.PROGNOSE',
 };
 
 interface Zeichnung {
@@ -74,12 +76,13 @@ interface Zeichnung {
  */
 @Component({
   selector: 'app-vertrag-preisverlauf',
+  imports: [TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertrag-preisverlauf.html',
   styleUrl: './vertrag-preisverlauf.scss',
 })
 export class VertragPreisverlauf {
-  private readonly format = inject(FormatZustand).aktuell;
+  private readonly darstellung = aktuelleDarstellung();
 
   /** Mindestens zwei, sortiert nach {@code ab}. */
   readonly punkte = input.required<Preispunkt[]>();
@@ -91,17 +94,18 @@ export class VertragPreisverlauf {
   protected readonly hoehe = HOEHE;
 
   /** Textalternative: alle Punkte mit Datum, Betrag und Art. */
-  protected readonly beschreibung = computed(
-    () =>
-      'Preisverlauf: ' +
-      this.punkte()
-        .map(
-          ({ ab, betrag, art }) =>
-            `ab ${datumText(ab, this.format())} ${geldText(betrag, this.waehrung(), this.format())}` +
-            ZUSATZ[art],
-        )
-        .join(', '),
-  );
+  protected readonly beschreibung = computed(() => {
+    const { text, format } = this.darstellung();
+    const punkte = this.punkte().map(({ ab, betrag, art }) => {
+      const punkt = text('vertrag.preisverlauf.punkt', {
+        datum: datumText(ab, format),
+        betrag: geldText(betrag, this.waehrung(), format),
+      });
+      const zusatz = ZUSATZ[art];
+      return zusatz ? `${punkt} (${text(zusatz)})` : punkt;
+    });
+    return text('vertrag.preisverlauf.beschreibung', { punkte: punkte.join(', ') });
+  });
 
   protected readonly zeichnung = computed<Zeichnung>(() => {
     const punkte = this.punkte().map((p) => ({ ...p, zeit: tag(p.ab) }));
@@ -173,7 +177,7 @@ export class VertragPreisverlauf {
       jahre,
       achse: [max, min].map((wert) => ({
         y: runden(RAND + y(wert)),
-        text: geldText(wert, this.waehrung(), this.format()),
+        text: geldText(wert, this.waehrung(), this.darstellung().format),
       })),
     };
   });

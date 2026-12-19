@@ -13,20 +13,23 @@ import {
 } from '@angular/core';
 import { VertragAntwort } from '../../../../core/api/api';
 import { dezimalVergleichen } from '../../../../core/dezimal/dezimal';
-import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { BetragPipe, geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { Chip } from '../../../../shared/chip/chip';
 import { VertragChip, VertragChips } from '../vertrag-chips/vertrag-chips';
 import {
+  aktuelleDarstellung,
   kategorieText,
   kuendigungAnzeige,
   laufzeitZeile,
+  PREISAENDERUNG_ART_TEXT,
   prozentText,
   vertragName,
   vorbei,
+  ZAHLWEISE_EINHEIT,
   ZAHLWEISE_TEXT,
 } from '../../vertrag-texte';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
 
 /** Ab hier gibt es „…“ und Rechtsklick; darunter öffnet ein Tippen die Details mit allen Aktionen. */
 const DESKTOP = '(min-width: 901px)';
@@ -39,13 +42,13 @@ let letzteZeile = 0;
  */
 @Component({
   selector: 'app-vertrag-zeile',
-  imports: [BetragPipe, Chip, VertragChips],
+  imports: [BetragPipe, Chip, VertragChips, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertrag-zeile.html',
   styleUrl: './vertrag-zeile.scss',
 })
 export class VertragZeile {
-  private readonly format = inject(FormatZustand).aktuell;
+  private readonly darstellung = aktuelleDarstellung();
   private readonly injector = inject(Injector);
 
   readonly vertrag = input.required<VertragAntwort>();
@@ -69,15 +72,16 @@ export class VertragZeile {
   protected readonly beendet = computed(() => vorbei(this.vertrag().berechnet));
   protected readonly wiederaufnehmbar = computed(() => !!this.vertrag().berechnet.wiederaufnahme);
   protected readonly kuendigung = computed(() =>
-    kuendigungAnzeige(this.vertrag().berechnet.kuendigung, this.format()),
+    kuendigungAnzeige(this.vertrag().berechnet.kuendigung, this.darstellung()),
   );
 
   protected readonly meta = computed(() => {
     const v = this.vertrag();
+    const { text } = this.darstellung();
     return [
       v.bezeichnung ? v.anbieter : '',
-      kategorieText(v.kategorie),
-      v.vertragsnummer ? `Nr. ${v.vertragsnummer}` : '',
+      kategorieText(v.kategorie, text),
+      v.vertragsnummer ? text('vertrag.liste.nummer', { nummer: v.vertragsnummer }) : '',
     ]
       .filter(Boolean)
       .join(' · ');
@@ -86,13 +90,14 @@ export class VertragZeile {
   /** „jährlich · 48,90 €/Monat“; bei monatlicher Zahlung ohne Umrechnung. */
   protected readonly zahlweise = computed(() => {
     const { zahlweise, berechnet, waehrung } = this.vertrag();
-    const text = ZAHLWEISE_TEXT[zahlweise];
+    const { text, format } = this.darstellung();
+    const name = text(ZAHLWEISE_TEXT[zahlweise]);
     return zahlweise === 'MONATLICH'
-      ? text
-      : `${text} · ${geldText(berechnet.kostenProMonat, waehrung, this.format())}/Monat`;
+      ? name
+      : `${name} · ${geldText(berechnet.kostenProMonat, waehrung, format)}/${text(ZAHLWEISE_EINHEIT.MONATLICH)}`;
   });
 
-  protected readonly laufzeit = computed(() => laufzeitZeile(this.vertrag(), this.format()));
+  protected readonly laufzeit = computed(() => laufzeitZeile(this.vertrag(), this.darstellung()));
 
   /**
    * „Preis ↑ ab 01.01.2027“ (der Pfeil vergleicht nur die beiden Beträge des Backends) und bei
@@ -100,18 +105,28 @@ export class VertragZeile {
    */
   protected readonly chips = computed(() => {
     const { betrag, anteilProzent, berechnet } = this.vertrag();
+    const { text, format } = this.darstellung();
     const chips: VertragChip[] = [];
     const aenderung = berechnet.naechstePreisaenderung;
     if (aenderung) {
-      const pfeil = dezimalVergleichen(aenderung.betrag, betrag) < 0 ? '↓' : '↑';
-      const prognose = aenderung.art === 'PROGNOSE' ? ' (Prognose)' : '';
+      const preis = text(
+        dezimalVergleichen(aenderung.betrag, betrag) < 0
+          ? 'vertrag.liste.preisSinkt'
+          : 'vertrag.liste.preisSteigt',
+        { datum: datumText(aenderung.ab, format) },
+      );
+      const prognose =
+        aenderung.art === 'PROGNOSE' ? ` (${text(PREISAENDERUNG_ART_TEXT.PROGNOSE)})` : '';
       chips.push({
-        text: `Preis ${pfeil} ab ${datumText(aenderung.ab, this.format())}${prognose}`,
+        text: preis + prognose,
         ton: 'warnung',
       });
     }
     if (berechnet.eigenerAnteil && anteilProzent !== null) {
-      chips.push({ text: `Anteil ${prozentText(anteilProzent, this.format())} %`, ton: 'info' });
+      chips.push({
+        text: text('vertrag.liste.anteil', { prozent: prozentText(anteilProzent, format) }),
+        ton: 'info',
+      });
     }
     return chips;
   });

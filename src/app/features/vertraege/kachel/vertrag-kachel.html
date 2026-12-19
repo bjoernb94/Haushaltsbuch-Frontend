@@ -1,44 +1,46 @@
 @if (!keinZugriff()) {
-  <app-kachel komponente="VERTRAGSUEBERSICHT" titel="Verträge">
-    <a kachelLink routerLink="/vertraege">Alle Verträge</a>
+  <app-kachel
+    komponente="VERTRAGSUEBERSICHT"
+    [titel]="'gemeinsam.komponente.VERTRAGSUEBERSICHT' | text"
+  >
+    <a kachelLink routerLink="/vertraege">{{ 'vertrag.kachel.alle' | text }}</a>
 
     @if (fehler(); as grund) {
       <app-hinweis-box
-        [text]="'Die Verträge konnten nicht geladen werden. ' + grund"
-        aktionText="Erneut versuchen"
+        [text]="('vertrag.ladefehler.liste' | text) + ' ' + grund"
+        [aktionText]="'aktion.erneutVersuchen' | text"
         (aktion)="laden()"
       />
     } @else if (uebersicht(); as daten) {
       <div class="kennzahlen">
         <div class="kennzahl">
-          <span>Laufende Verträge</span><b>{{ daten.laufendeVertraege }}</b>
+          <span>{{ 'vertrag.kennzahl.laufende' | text }}</span><b>{{ daten.laufendeVertraege }}</b>
         </div>
         <div class="kennzahl">
-          <span class="beschriftung info-anker">
-            Kosten pro
-            <span class="zusammen"
-              >Monat<app-info-knopf beschriftung="Kosten pro Monat" [saetze]="infoKosten()"
-            /></span>
-          </span>
+          <span class="beschriftung info-anker"
+            ><app-info-titel
+              [titel]="'vertrag.kennzahl.kostenProMonat' | text"
+              [saetze]="infoKosten()"
+          /></span>
           <b>{{ daten.kostenProMonat | betrag }}</b>
         </div>
       </div>
       <div class="fristen">
-        <span class="ueberschrift">Nächste Kündigungsfristen</span>
+        <span class="ueberschrift">{{ 'vertrag.kachel.fristen' | text }}</span>
         @for (frist of fristen(); track frist.id) {
           <div class="frist">
             <b class="vertrag">{{ frist.name }}</b>
-            <span class="betrag">{{ frist.betrag | betrag }}/{{ frist.einheit }}</span>
+            <span class="betrag">{{ frist.betrag | betrag }}/{{ frist.einheit | text }}</span>
             <app-chip class="termin" [ton]="frist.ton" [symbol]="frist.symbol">{{
               frist.termin
             }}</app-chip>
           </div>
         } @empty {
-          <p class="keine">Gerade steht keine Kündigungsfrist an.</p>
+          <p class="keine">{{ 'vertrag.kachel.keineFrist' | text }}</p>
         }
       </div>
     } @else {
-      <p class="laedt" role="status">Wird geladen …</p>
+      <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
     }
   </app-kachel>
 }

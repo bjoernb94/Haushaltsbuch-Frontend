@@ -1,9 +1,11 @@
 <label class="schalterzeile">
   <span class="schalterzeile-text">
-    <span class="schalterzeile-titel" [id]="id('steigt') + '-titel'">Preis steigt regelmäßig</span>
-    <span class="schalterzeile-hilfe" [id]="id('steigt') + '-hinweis'"
-      >Zum Beispiel jährlich um 2,5 %. Vergangene Erhöhungen werden beim Speichern zu Preisen.</span
-    >
+    <span class="schalterzeile-titel" [id]="id('steigt') + '-titel'">{{
+      'vertrag.steigerung.steigt' | text
+    }}</span>
+    <span class="schalterzeile-hilfe" [id]="id('steigt') + '-hinweis'">{{
+      'vertrag.steigerung.steigtHinweis' | text: { beispiel: beispielProzent() }
+    }}</span>
   </span>
   <input
     [id]="id('steigt')"
@@ -20,7 +22,7 @@
 <div class="raster">
   @if (steigt()) {
     <div class="feld">
-      <label [for]="id('steigerungswert')">Erhöhung um *</label>
+      <label [for]="id('steigerungswert')">{{ 'vertrag.feld.erhoehungUm' | text }} *</label>
       <div class="wert-und-einheit">
         <input
           [id]="id('steigerungswert')"
@@ -36,7 +38,7 @@
           <select
             [id]="id('steigerungsart')"
             formControlName="steigerungsart"
-            aria-label="Einheit der Erhöhung"
+            [attr.aria-label]="'vertrag.feld.erhoehungEinheit' | text"
             [attr.aria-invalid]="!!fehlerText('steigerungsart')"
             [attr.aria-describedby]="beschreibung('steigerungsart')"
           >
@@ -53,7 +55,7 @@
       }
     </div>
     <div class="feld">
-      <label [for]="id('rhythmus')">Rhythmus</label>
+      <label [for]="id('rhythmus')">{{ 'vertrag.feld.rhythmus' | text }}</label>
       <app-auswahl>
         <select
           [id]="id('rhythmus')"
@@ -62,7 +64,7 @@
           [attr.aria-describedby]="beschreibung('rhythmus')"
         >
           @for (option of rhythmen; track option.wert) {
-            <option [value]="option.wert">{{ option.text }}</option>
+            <option [value]="option.wert">{{ option.text | text }}</option>
           }
         </select>
       </app-auswahl>
@@ -71,7 +73,9 @@
       }
     </div>
     <div class="feld">
-      <label [for]="id('naechsteErhoehungAm')">Erste Erhöhung am *</label>
+      <label [for]="id('naechsteErhoehungAm')"
+        >{{ 'vertrag.feld.ersteErhoehungAm' | text }} *</label
+      >
       <input
         [id]="id('naechsteErhoehungAm')"
         type="date"
@@ -85,9 +89,9 @@
           )
         "
       />
-      <span class="feldhinweis" [id]="id('naechsteErhoehungAm') + '-hinweis'"
-        >Danach im gewählten Rhythmus.</span
-      >
+      <span class="feldhinweis" [id]="id('naechsteErhoehungAm') + '-hinweis'">{{
+        'vertrag.steigerung.rhythmusHinweis' | text
+      }}</span>
       @if (fehlerText('naechsteErhoehungAm'); as text) {
         <p class="feldfehler" [id]="id('naechsteErhoehungAm') + '-fehler'">{{ text }}</p>
       }
@@ -95,7 +99,8 @@
   }
   <div class="feld">
     <label [for]="id('preisgarantieBis')"
-      >Preisgarantie bis <span class="optional">(optional)</span></label
+      >{{ 'vertrag.feld.preisgarantieBis' | text }}
+      <span class="optional">{{ 'gemeinsam.optional' | text }}</span></label
     >
     <input
       [id]="id('preisgarantieBis')"
@@ -106,9 +111,9 @@
         beschreibung('preisgarantieBis', id('preisgarantieBis') + '-hinweis')
       "
     />
-    <span class="feldhinweis" [id]="id('preisgarantieBis') + '-hinweis'"
-      >Bis dahin keine Erhöhung.</span
-    >
+    <span class="feldhinweis" [id]="id('preisgarantieBis') + '-hinweis'">{{
+      'vertrag.steigerung.garantieHinweis' | text
+    }}</span>
     @if (fehlerText('preisgarantieBis'); as text) {
       <p class="feldfehler" [id]="id('preisgarantieBis') + '-fehler'">{{ text }}</p>
     }
@@ -118,22 +123,27 @@
 @if (steigt()) {
   @if (terminVorschlag(); as vorschlag) {
     <div class="termin-hinweis">
-      <span [id]="id('naechsteErhoehungAm') + '-beginn'"
-        >Der Vertragsbeginn hat sich geändert. Prüfe, ob die erste Erhöhung noch stimmt.</span
-      >
+      <span [id]="id('naechsteErhoehungAm') + '-beginn'">{{
+        'vertrag.steigerung.beginnGeaendert' | text
+      }}</span>
       <button type="button" (click)="vorschlagUebernehmen.emit(vorschlag)">
-        Vorschlag übernehmen ({{ vorschlagText() }})
+        {{ 'vertrag.steigerung.vorschlag' | text: { datum: vorschlagText() } }}
       </button>
     </div>
   }
   @if (regelGeaendert()) {
     <p class="feldhinweis regel-hinweis">
-      Gilt für künftige Erhöhungen. Bereits angelegte Preise bleiben unverändert.
+      {{ 'vertrag.steigerung.regelGeaendert' | text }}
     </p>
   }
   <!-- Der Info-Knopf steht außerhalb der Live-Region, sonst wird er bei jeder Eingabe mit vorgelesen. -->
   <div class="prognose">
-    <span><b>Prognose</b><app-info-knopf beschriftung="Prognose" [saetze]="infoPrognose()" /></span>
+    <span
+      ><b>{{ 'vertrag.steigerung.prognose' | text }}</b
+      ><app-info-knopf
+        [beschriftung]="'vertrag.steigerung.prognose' | text"
+        [saetze]="infoPrognose()"
+    /></span>
     <div role="status">
       @for (zeile of prognose().zeilen; track $index) {
         <span>{{ zeile }}</span>

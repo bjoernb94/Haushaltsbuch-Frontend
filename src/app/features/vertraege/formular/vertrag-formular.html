@@ -2,7 +2,7 @@
   #formularElement
   class="formular"
   [attr.id]="formularId()"
-  [attr.aria-label]="name() && name() + ' bearbeiten'"
+  [attr.aria-label]="name() && ('vertrag.formular.bearbeitenVon' | text: { name: name()! })"
   [formGroup]="formular"
   (ngSubmit)="absenden()"
   (focusout)="feldVerlassen($event)"
@@ -12,7 +12,7 @@
     #tabliste
     [tabs]="tabs()"
     [aktiv]="tab()"
-    [label]="vertrag() ? 'Bereiche des Vertrags bearbeiten' : 'Bereiche des Vertrags'"
+    [label]="(vertrag() ? 'vertrag.tab.bereicheBearbeiten' : 'vertrag.tab.bereiche') | text"
     [idPrefix]="id('tab')"
     [panelId]="id('tabpanel')"
     (waehlen)="tabWaehlen($event)"
@@ -84,7 +84,7 @@
   <!-- Ab 901 px am unteren Rand klebend (Seite und Sheet gleich); bis 900 px trägt die Kopfleiste „Sichern“. -->
   <div class="aktionen">
     <button class="knopf knopf-abbrechen" type="button" (click)="abbrechen.emit()">
-      Abbrechen
+      {{ 'aktion.abbrechen' | text }}
     </button>
     <button
       class="knopf knopf-primaer"
@@ -93,9 +93,9 @@
       [attr.aria-busy]="sendet()"
     >
       @if (sendet()) {
-        Wird gespeichert …
+        {{ 'aktion.wirdGespeichert' | text }}
       } @else {
-        {{ vertrag() ? 'Speichern' : 'Vertrag speichern' }}
+        {{ (vertrag() ? 'aktion.speichern' : 'vertrag.formular.speichern') | text }}
       }
     </button>
   </div>

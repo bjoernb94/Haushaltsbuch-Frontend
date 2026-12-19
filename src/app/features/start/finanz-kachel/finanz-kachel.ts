@@ -15,6 +15,8 @@ import { istNegativ, ohneVorzeichen } from '../../../core/dezimal/dezimal';
 import { FormatZustand } from '../../../core/sprache/format-zustand';
 import { BetragPipe, geldText } from '../../../shared/format/betrag.pipe';
 import { Kachel } from '../../../shared/kachel/kachel';
+import { TextPipe } from '../../../core/sprache/text.pipe';
+import { tagMonatText } from '../../../shared/format/datum.pipe';
 
 /** Feste Höhe einer Buchungszeile, wie im Design. */
 export const ZEILENHOEHE = 45;
@@ -25,17 +27,17 @@ export const ALLEIN = 5;
 
 /** Beispielwerte, bis das Backend die letzten Buchungen liefert; angezeigt in der Währung des Haushalts. */
 const BUCHUNGEN = [
-  { text: 'Gehalt', datum: '28.10.', wert: '3450' },
-  { text: 'Supermarkt', datum: '27.10.', wert: '-86.4' },
-  { text: 'Tanken', datum: '24.10.', wert: '-62.1' },
-  { text: 'Drogerie', datum: '22.10.', wert: '-23.85' },
-  { text: 'Strom', datum: '20.10.', wert: '-92' },
-  { text: 'Restaurant', datum: '18.10.', wert: '-54.3' },
-  { text: 'Nebenjob', datum: '15.10.', wert: '400' },
-  { text: 'Supermarkt', datum: '11.10.', wert: '-71.25' },
-  { text: 'Fitnessstudio', datum: '01.10.', wert: '-34.9' },
-  { text: 'Miete', datum: '01.10.', wert: '-980' },
-];
+  { text: 'start.finanzen.beispiel.gehalt', datum: '2026-10-28', wert: '3450' },
+  { text: 'start.finanzen.beispiel.supermarkt', datum: '2026-10-27', wert: '-86.4' },
+  { text: 'start.finanzen.beispiel.tanken', datum: '2026-10-24', wert: '-62.1' },
+  { text: 'start.finanzen.beispiel.drogerie', datum: '2026-10-22', wert: '-23.85' },
+  { text: 'start.finanzen.beispiel.strom', datum: '2026-10-20', wert: '-92' },
+  { text: 'start.finanzen.beispiel.restaurant', datum: '2026-10-18', wert: '-54.3' },
+  { text: 'start.finanzen.beispiel.nebenjob', datum: '2026-10-15', wert: '400' },
+  { text: 'start.finanzen.beispiel.supermarkt', datum: '2026-10-11', wert: '-71.25' },
+  { text: 'start.finanzen.beispiel.fitnessstudio', datum: '2026-10-01', wert: '-34.9' },
+  { text: 'start.finanzen.beispiel.miete', datum: '2026-10-01', wert: '-980' },
+] as const;
 
 /**
  * Kachel „Finanzübersicht“ (noch Platzhalter). Die Buchungen füllen den Platz, den die Nachbarkarte
@@ -45,7 +47,7 @@ const BUCHUNGEN = [
  */
 @Component({
   selector: 'app-finanz-kachel',
-  imports: [Kachel, BetragPipe],
+  imports: [Kachel, BetragPipe, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './finanz-kachel.html',
   styleUrl: './finanz-kachel.scss',
@@ -64,7 +66,7 @@ export class FinanzKachel {
   protected readonly buchungen = computed(() =>
     BUCHUNGEN.slice(0, this.anzahl()).map(({ text, datum, wert }) => ({
       text,
-      datum,
+      datum: tagMonatText(datum, this.format()),
       plus: !istNegativ(wert),
       betrag:
         (istNegativ(wert) ? '−' : '+') +

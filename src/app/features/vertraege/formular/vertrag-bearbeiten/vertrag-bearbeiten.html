@@ -6,8 +6,10 @@
   (close)="geschlossen()"
 >
   <div class="leiste">
-    <button type="button" class="leiste-knopf" (click)="abbrechen()">Abbrechen</button>
-    <h2 id="bearbeiten-titel">Vertrag bearbeiten</h2>
+    <button type="button" class="leiste-knopf" (click)="abbrechen()">
+      {{ 'aktion.abbrechen' | text }}
+    </button>
+    <h2 id="bearbeiten-titel">{{ 'seite.vertragBearbeiten' | text }}</h2>
     <button
       type="submit"
       class="leiste-knopf sichern"
@@ -15,15 +17,15 @@
       [disabled]="!kategorien() || !vertrag() || sendet()"
       [attr.aria-busy]="sendet()"
     >
-      Sichern
+      {{ 'aktion.sichern' | text }}
     </button>
   </div>
 
   <div class="inhalt">
     @if (ladefehler(); as grund) {
       <app-hinweis-box
-        [text]="'Die Kategorien konnten nicht geladen werden. ' + grund"
-        aktionText="Erneut versuchen"
+        [text]="('vertrag.ladefehler.kategorien' | text) + ' ' + grund"
+        [aktionText]="'aktion.erneutVersuchen' | text"
         (aktion)="laden()"
       />
     } @else if (offen() && kategorien() && vertrag(); as v) {
@@ -39,7 +41,7 @@
         (abbrechen)="abbrechen()"
       />
     } @else {
-      <p class="laedt" role="status">Wird geladen …</p>
+      <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
     }
   </div>
 </dialog>

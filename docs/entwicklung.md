@@ -212,10 +212,11 @@ mit den Begriffen aus dem
 Die Oberfläche gibt es auf Deutsch und Englisch, umschaltbar zur Laufzeit
 ([Übersetzung](architektur.md#übersetzung), ADR 0039). Deutsch ist die Quellsprache: Texte entstehen in
 `core/sprache/texte/de.json` und kommen über ihren Schlüssel in Template (`TextPipe`) oder Code
-(`SpracheZustand.text()`), nie als fester Text. Neue und geänderte Texte gehören sofort in beide Dateien; Verträge
-und Startseite ziehen mit #321 um. Texte je Code stehen in `*-texte.ts` als `Record` über den Typ, so meldet der
-Compiler einen neuen Code ohne Text: Feldregeln mit Schlüsseln (`core/fehler/feldfehler-texte.ts`), Enums der Verträge
-bis #321 noch mit fertigem Text (`features/vertraege/vertrag-texte.ts`).
+(`SpracheZustand.text()`), nie als fester Text. Neue und geänderte Texte gehören sofort in beide Dateien. Schlüssel je Code
+stehen als `Record` über den Typ in einer Datei mit Texten, so meldet der Compiler einen neuen Code ohne Text:
+Feldregeln in `core/fehler/feldfehler-texte.ts`, Enums der Verträge in `features/vertraege/vertrag-texte.ts`. Namen
+von Enums liegen unter `gemeinsam.*`, damit andere Clients sie übernehmen können. Sätze bleiben ein Schlüssel mit
+Platzhaltern, statt im Code aus Teilen zusammengesetzt zu werden: Die Wortstellung ist je Sprache anders.
 
 Gleiches heißt überall gleich, damit nichts nach zwei Dingen aussieht:
 
@@ -242,7 +243,7 @@ Ein neues Fachmodul (z.&nbsp;B. `finanzen` für die Finanzübersicht) folgt dem 
 - [ ] **Service ohne Daten** (ADR 0018): nur Aufrufe mit `HttpClient`, die Seite lädt beim Öffnen und nach
       Änderungen neu. Typen aus `core/api/api.ts`, nach einer API-Änderung `npm run api:typen`.
 - [ ] **Routen:** lazy in `app.routes.ts` mit `bereichGuard('<KOMPONENTE>')`, jede Route mit Seitentitel
-      (`'<Seite> – Haushaltsbuch'`), Formulare mit `ungespeichertGuard` und per `loadComponent` in eigenen Chunks
+      (Schlüssel unter `seite.*`), Formulare mit `ungespeichertGuard` und per `loadComponent` in eigenen Chunks
       (ohne Preloading), damit Liste und Details nicht mit jedem Formular wachsen; Liste und Details importieren
       nichts aus `formular/`. Seiten, zu denen „Zurück“ führen kann, bekommen ihren Namen in `shared/herkunft`.
 - [ ] **Zustände:** Laden, Fehler mit „Erneut versuchen“ und leer; Fehlertexte nach `code`
