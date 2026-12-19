@@ -1,7 +1,9 @@
 <!-- Bis 900 px statt Kopfzeile und Tab-Leiste; die Toasts stehen darunter. -->
 <div class="leiste" data-kopf>
-  <button type="button" class="leiste-knopf" (click)="zurueck()">Abbrechen</button>
-  <h1>Neuer Vertrag</h1>
+  <button type="button" class="leiste-knopf" (click)="zurueck()">
+    {{ 'aktion.abbrechen' | text }}
+  </button>
+  <h1>{{ 'seite.neuerVertrag' | text }}</h1>
   <button
     type="submit"
     class="leiste-knopf sichern"
@@ -9,18 +11,18 @@
     [disabled]="!daten() || sendet()"
     [attr.aria-busy]="sendet()"
   >
-    Sichern
+    {{ 'aktion.sichern' | text }}
   </button>
 </div>
 
 <div class="kopf">
-  <p>Pflichtfelder (*) findest du unter „Allgemein“ und „Kosten“. Alles Weitere ist optional.</p>
+  <p>{{ 'vertrag.formular.pflichtHinweis' | text }}</p>
 </div>
 
 @if (ladefehler(); as grund) {
   <app-hinweis-box
-    [text]="'Das Formular konnte nicht geladen werden. ' + grund"
-    aktionText="Erneut versuchen"
+    [text]="('vertrag.ladefehler.formular' | text) + ' ' + grund"
+    [aktionText]="'aktion.erneutVersuchen' | text"
     (aktion)="laden()"
   />
 } @else if (daten(); as geladen) {
@@ -35,5 +37,5 @@
     (abbrechen)="zurueck()"
   />
 } @else {
-  <p class="laedt" role="status">Wird geladen …</p>
+  <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
 }

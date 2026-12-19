@@ -1,16 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Preiszeilenart, VertragVorschauPreisAntwort, Waehrung } from '../../../../core/api/api';
-import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { Chip, ChipTon } from '../../../../shared/chip/chip';
 import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
@@ -24,8 +15,10 @@ import {
   MitIndex,
   neuHinweisText,
 } from '../../automatische-preise';
-import { AUTOMATISCH_TEXT, PREISZEILE_ETIKETT } from '../../vertrag-texte';
+import { Schluessel } from '../../../../core/sprache/schluessel';
+import { aktuelleDarstellung, AUTOMATISCH_TEXT, PREISZEILE_ETIKETT } from '../../vertrag-texte';
 import { preisFeld, PreisEingabeFeld, PreisWerte, VertragFeld } from '../vertrag-werte';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
 
 export type PreisZeile = FormGroup<{
   gueltigAb: FormControl<string>;
@@ -61,7 +54,7 @@ export function preisSchluessel({ gueltigAb, betrag }: Pick<PreisWerte, 'gueltig
  */
 @Component({
   selector: 'app-vertrag-preisliste',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, Chip, ZahlFeld],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, Chip, ZahlFeld, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertrag-preisliste.html',
   styleUrl: './vertrag-preisliste.scss',
@@ -89,11 +82,13 @@ export class VertragPreisliste {
   readonly entfernen = output<number>();
   readonly geaendert = output<{ index: number; feld: PreisEingabeFeld }>();
 
-  private readonly format = inject(FormatZustand).aktuell;
+  private readonly darstellung = aktuelleDarstellung();
 
   protected readonly automatischText = AUTOMATISCH_TEXT;
 
-  protected readonly beginnText = computed(() => datumText(this.beginn(), this.format()));
+  protected readonly beginnText = computed(() =>
+    datumText(this.beginn(), this.darstellung().format),
+  );
 
   protected readonly abschnitte = computed<Abschnitt<PreisWerte>[]>(() =>
     gruppieren(this.werte(), (zeile) => zeile.automatisch),
@@ -120,7 +115,12 @@ export class VertragPreisliste {
   protected readonly neuHinweis = computed(() => {
     const stufen = this.neueStufen();
     return stufen.length
-      ? neuHinweisText(stufen.length, stufen[0].gueltigAb, stufen.at(-1)!.gueltigAb)
+      ? neuHinweisText(
+          stufen.length,
+          stufen[0].gueltigAb,
+          stufen.at(-1)!.gueltigAb,
+          this.darstellung().text,
+        )
       : null;
   });
 
@@ -130,8 +130,13 @@ export class VertragPreisliste {
     const waehrung = this.waehrung();
     return preis && waehrung
       ? {
-          gueltigAb: datumText(preis.gueltigAb, this.format()),
-          betrag: zahlEingabeText(preis.betrag, this.format(), 'betrag', waehrungStellen(waehrung)),
+          gueltigAb: datumText(preis.gueltigAb, this.darstellung().format),
+          betrag: zahlEingabeText(
+            preis.betrag,
+            this.darstellung().format,
+            'betrag',
+            waehrungStellen(waehrung),
+          ),
         }
       : null;
   });
@@ -157,7 +162,7 @@ export class VertragPreisliste {
   });
 
   /** Etikett aus der Vorschau für den Preis ab diesem Datum, z. B. „aktuell“, mit seinem Ton. */
-  protected etikett(gueltigAb: string | undefined): { text: string; ton: ChipTon } | null {
+  protected etikett(gueltigAb: string | undefined): { text: Schluessel; ton: ChipTon } | null {
     const preis = gueltigAb ? this.vorschauNachDatum().get(gueltigAb) : undefined;
     const text = preis && PREISZEILE_ETIKETT[preis.art];
     return text ? { text, ton: ETIKETT_TON[preis.art] } : null;
@@ -189,7 +194,10 @@ export class VertragPreisliste {
   /** Text für „Entfernen“, damit Screenreader wissen, welche Zeile gemeint ist. */
   protected entfernenLabel(index: number): string {
     const ab = this.zeilen().at(index).controls.gueltigAb.value;
-    return ab ? `Preis ab ${datumText(ab, this.format())} entfernen` : 'Preis entfernen';
+    const { text, format } = this.darstellung();
+    return ab
+      ? text('vertrag.preis.entfernenAb', { datum: datumText(ab, format) })
+      : text('vertrag.preis.entfernen');
   }
 
   /** Automatisch und so wie geladen: nur dann steht das Kennzeichen. */
@@ -247,21 +255,23 @@ export class VertragPreisliste {
     eintraege: MitIndex<PreisWerte>[];
   }): string {
     const { eintraege } = abschnitt;
-    const text = gruppenText(
+    const { text, format } = this.darstellung();
+    const gruppe = gruppenText(
       eintraege.length,
       eintraege[0].eintrag.gueltigAb,
       eintraege.at(-1)!.eintrag.gueltigAb,
+      text,
     );
     if (this.offen(abschnitt)) {
-      return text;
+      return gruppe;
     }
     const zusaetze = eintraege.flatMap(({ eintrag }) => {
       const preis = this.vorschauNachDatum().get(eintrag.gueltigAb);
       const etikett = preis && PREISZEILE_ETIKETT[preis.art];
       return etikett && this.waehrung()
-        ? [`${etikett} ${geldText(preis.betrag, this.waehrung(), this.format())}`]
+        ? [`${text(etikett)} ${geldText(preis.betrag, this.waehrung(), format)}`]
         : [];
     });
-    return [text, ...zusaetze].join(' · ');
+    return [gruppe, ...zusaetze].join(' · ');
   }
 }

@@ -23,6 +23,7 @@ import {
 } from '../vertrag-texte';
 import { HaushaltService } from '../../../core/haushalt/haushalt.service';
 import { VertragService } from '../vertrag.service';
+import { testText } from '../../../core/sprache/sprache-testdaten';
 
 const LEER = {
   betragErrechnet: false,
@@ -351,15 +352,21 @@ describe('VertraegeSeite', () => {
 
     it('erklärt die Kennzahlen im Info-Knopf, nur die zutreffenden Sätze', async () => {
       const { info } = await seite();
-      expect(await info('Kosten pro Monat')).toEqual([INFO_RUNDUNG]);
-      expect(await info('Kosten 2026')).toEqual([INFO_KALENDERJAHR, INFO_RUNDUNG]);
+      expect(await info('Kosten pro Monat')).toEqual([testText(INFO_RUNDUNG)]);
+      expect(await info('Kosten 2026')).toEqual([
+        testText(INFO_KALENDERJAHR),
+        testText(INFO_RUNDUNG),
+      ]);
       expect(await info('Einmalkosten 2026')).toBeNull();
     });
 
     it('nennt die Prognose bei „Kosten <Jahr>“, wenn das Backend es meldet', async () => {
       uebersicht.mockReturnValue(of({ ...UEBERSICHT, kostenImJahrMitPrognose: true }));
       const { info } = await seite();
-      expect(await info('Kosten 2026')).toEqual([INFO_KALENDERJAHR_MIT_PROGNOSE, INFO_RUNDUNG]);
+      expect(await info('Kosten 2026')).toEqual([
+        testText(INFO_KALENDERJAHR_MIT_PROGNOSE),
+        testText(INFO_RUNDUNG),
+      ]);
     });
 
     it('zeigt die Einmalkosten im Jahr des Backends', async () => {
@@ -377,20 +384,33 @@ describe('VertraegeSeite', () => {
     it('nennt bei „Kosten pro Monat“, dass später beginnende fehlen', async () => {
       uebersicht.mockReturnValue(of({ ...UEBERSICHT, hatNichtBegonnene: true }));
       const { info } = await seite();
-      expect(await info('Kosten pro Monat')).toEqual([INFO_OHNE_NICHT_BEGONNENE, INFO_RUNDUNG]);
-      expect(await info('Kosten 2026')).toEqual([INFO_KALENDERJAHR, INFO_RUNDUNG]);
+      expect(await info('Kosten pro Monat')).toEqual([
+        testText(INFO_OHNE_NICHT_BEGONNENE),
+        testText(INFO_RUNDUNG),
+      ]);
+      expect(await info('Kosten 2026')).toEqual([
+        testText(INFO_KALENDERJAHR),
+        testText(INFO_RUNDUNG),
+      ]);
     });
 
     it('nennt bei geteilten Verträgen an allen Kosten „nur dein Anteil“', async () => {
       uebersicht.mockReturnValue(of({ ...UEBERSICHT, hatAnteile: true, hatNichtBegonnene: true }));
       const { info } = await seite();
       expect(await info('Kosten pro Monat')).toEqual([
-        INFO_NUR_ANTEIL,
-        INFO_OHNE_NICHT_BEGONNENE,
-        INFO_RUNDUNG,
+        testText(INFO_NUR_ANTEIL),
+        testText(INFO_OHNE_NICHT_BEGONNENE),
+        testText(INFO_RUNDUNG),
       ]);
-      expect(await info('Kosten 2026')).toEqual([INFO_KALENDERJAHR, INFO_NUR_ANTEIL, INFO_RUNDUNG]);
-      expect(await info('Einmalkosten 2026')).toEqual([INFO_NUR_ANTEIL, INFO_RUNDUNG]);
+      expect(await info('Kosten 2026')).toEqual([
+        testText(INFO_KALENDERJAHR),
+        testText(INFO_NUR_ANTEIL),
+        testText(INFO_RUNDUNG),
+      ]);
+      expect(await info('Einmalkosten 2026')).toEqual([
+        testText(INFO_NUR_ANTEIL),
+        testText(INFO_RUNDUNG),
+      ]);
     });
 
     it('nennt an allen Kosten die Umrechnung mit dem Kurs vom Backend', async () => {
@@ -398,17 +418,17 @@ describe('VertraegeSeite', () => {
       const { info } = await seite();
       expect(await info('Kosten pro Monat')).toEqual([
         'Beträge in anderen Währungen sind zum Kurs vom 27.11.2026 in EUR umgerechnet.',
-        INFO_RUNDUNG,
+        testText(INFO_RUNDUNG),
       ]);
       expect(await info('Kosten 2026')).toEqual([
         'Beträge in anderen Währungen sind zum Kurs des jeweiligen Abbuchungstags in EUR umgerechnet, künftige zum Kurs vom 27.11.2026.',
-        INFO_KALENDERJAHR,
-        INFO_RUNDUNG,
+        testText(INFO_KALENDERJAHR),
+        testText(INFO_RUNDUNG),
       ]);
       // Umgerechnet ist auch die Summe der Einmalkosten gerundet, ohne Anteil.
       expect(await info('Einmalkosten 2026')).toEqual([
         'Beträge in anderen Währungen sind zum Kurs des jeweiligen Fälligkeitstags in EUR umgerechnet, künftige zum Kurs vom 27.11.2026.',
-        INFO_RUNDUNG,
+        testText(INFO_RUNDUNG),
       ]);
     });
 
@@ -416,20 +436,20 @@ describe('VertraegeSeite', () => {
       uebersicht.mockReturnValue(of({ ...UEBERSICHT, unvollstaendig: true, hatAnteile: true }));
       const { info } = await seite();
       expect(await info('Kosten pro Monat')).toEqual([
-        INFO_UNVOLLSTAENDIG,
-        INFO_NUR_ANTEIL,
-        INFO_RUNDUNG,
+        testText(INFO_UNVOLLSTAENDIG),
+        testText(INFO_NUR_ANTEIL),
+        testText(INFO_RUNDUNG),
       ]);
       expect(await info('Kosten 2026')).toEqual([
-        INFO_UNVOLLSTAENDIG,
-        INFO_KALENDERJAHR,
-        INFO_NUR_ANTEIL,
-        INFO_RUNDUNG,
+        testText(INFO_UNVOLLSTAENDIG),
+        testText(INFO_KALENDERJAHR),
+        testText(INFO_NUR_ANTEIL),
+        testText(INFO_RUNDUNG),
       ]);
       expect(await info('Einmalkosten 2026')).toEqual([
-        INFO_UNVOLLSTAENDIG,
-        INFO_NUR_ANTEIL,
-        INFO_RUNDUNG,
+        testText(INFO_UNVOLLSTAENDIG),
+        testText(INFO_NUR_ANTEIL),
+        testText(INFO_RUNDUNG),
       ]);
     });
 
@@ -446,8 +466,8 @@ describe('VertraegeSeite', () => {
       const { info } = await seite();
       expect(await info('Kosten pro Monat')).toEqual([
         'Beträge in anderen Währungen sind zum Kurs vom 27.11.2026 in ISK umgerechnet.',
-        INFO_UNVOLLSTAENDIG,
-        INFO_RUNDUNG,
+        testText(INFO_UNVOLLSTAENDIG),
+        testText(INFO_RUNDUNG),
       ]);
     });
 
@@ -626,7 +646,7 @@ describe('VertraegeSeite', () => {
       expect(text(kacheln[2].querySelector('.kachel-wert'))).toBe('bis 30.11.2026');
       expect(kacheln[3].querySelector('.kachel-hinweis')).toBeNull();
       expect(element.querySelectorAll('.kachel button[aria-label^="Info zu"]')).toHaveLength(1);
-      expect(await info('Kosten pro Monat', '.panel')).toEqual([INFO_RUNDUNG_DETAILS]);
+      expect(await info('Kosten pro Monat', '.panel')).toEqual([testText(INFO_RUNDUNG_DETAILS)]);
       const tabs = [...element.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
       expect(tabs.map(text)).toEqual(['Allgemein', 'Kosten', 'Preisverlauf', 'Laufzeit']);
       expect(tabs[0].getAttribute('aria-selected')).toBe('true');
@@ -703,7 +723,7 @@ describe('VertraegeSeite', () => {
         'Preis ↑ ab 01.01.2027',
       );
       expect(zeilen(element)[1].querySelector('app-vertrag-chips app-chip')).toBeNull();
-      expect(await info('Preise')).toEqual([INFO_RUNDUNG_PROGNOSE]);
+      expect(await info('Preise')).toEqual([testText(INFO_RUNDUNG_PROGNOSE)]);
     });
 
     it('Tab Preisverlauf: Diagramm ab zwei Punkten, darunter Garantie, Regel und Erinnerung', async () => {

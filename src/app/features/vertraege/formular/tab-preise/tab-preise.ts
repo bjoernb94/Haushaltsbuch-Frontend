@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FormArray, FormControl } from '@angular/forms';
 import { VertragVorschauAntwort } from '../../../../core/api/api';
-import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { Zahleingabe } from '../../../../shared/format/zahl-eingabe';
@@ -12,11 +11,8 @@ import {
 } from '../vertrag-preissteigerung/vertrag-preissteigerung';
 import { PreisEingabeFeld, VertragWerte } from '../vertrag-werte';
 import { VertragTab } from '../vertrag-tabs';
-
-const PROGNOSE_UNVOLLSTAENDIG =
-  'Gib Wert und Datum der ersten Erhöhung ein, dann zeigen wir hier die nächsten drei Preise.';
-
-const PROGNOSE_KEINE = 'Bis zum Vertragsende ist keine Erhöhung zu erwarten.';
+import { aktuelleDarstellung } from '../../vertrag-texte';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
 
 /**
  * Tab Preisverlauf des Vertragsformulars in zwei Abschnitten: „Preise“ (Preisliste mit Etiketten und
@@ -25,13 +21,13 @@ const PROGNOSE_KEINE = 'Bis zum Vertragsende ist keine Erhöhung zu erwarten.';
  */
 @Component({
   selector: 'app-vertrag-tab-preise',
-  imports: [VertragPreisliste, VertragPreissteigerung],
+  imports: [VertragPreisliste, VertragPreissteigerung, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tab-preise.html',
   styleUrl: '../_tab.scss',
 })
 export class VertragTabPreise extends VertragTab {
-  private readonly format = inject(FormatZustand).aktuell;
+  private readonly darstellung = aktuelleDarstellung();
 
   /** Der Betrag ab Vertragsbeginn, die erste Zeile der Preisliste (dasselbe Control wie im Tab Kosten). */
   readonly betrag = input.required<FormControl<Zahleingabe>>();
@@ -58,18 +54,21 @@ export class VertragTabPreise extends VertragTab {
    */
   protected readonly prognose = computed<PrognoseAnzeige>(() => {
     const w = this.werte();
+    const { text, format } = this.darstellung();
     if (w.steigerungswert === null || !w.naechsteErhoehungAm) {
-      return { zeilen: [], hinweis: PROGNOSE_UNVOLLSTAENDIG };
+      return { zeilen: [], hinweis: text('vertrag.steigerung.prognoseUnvollstaendig') };
     }
     const vorschau = this.vorschau();
     const waehrung = w.waehrung;
     if (!vorschau || !waehrung) {
       return { zeilen: [], hinweis: '–' };
     }
-    const zeilen = vorschau.prognose.map(
-      ({ ab, betrag }) =>
-        `ab ${datumText(ab, this.format())} voraussichtlich ${geldText(betrag, waehrung, this.format())}`,
+    const zeilen = vorschau.prognose.map(({ ab, betrag }) =>
+      text('vertrag.preis.voraussichtlich', {
+        datum: datumText(ab, format),
+        betrag: geldText(betrag, waehrung, format),
+      }),
     );
-    return { zeilen, hinweis: zeilen.length ? null : PROGNOSE_KEINE };
+    return { zeilen, hinweis: zeilen.length ? null : text('vertrag.steigerung.prognoseKeine') };
   });
 }

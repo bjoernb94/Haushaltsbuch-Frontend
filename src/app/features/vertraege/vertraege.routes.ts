@@ -11,12 +11,12 @@ export const VERTRAEGE_ROUTES: Routes = [
     loadComponent: () =>
       import('./formular/neuer-vertrag/neuer-vertrag-seite').then((m) => m.NeuerVertragSeite),
     canDeactivate: [ungespeichertGuard],
-    title: 'Neuer Vertrag – Haushaltsbuch',
+    title: 'seite.neuerVertrag',
   },
   {
     path: '',
     component: VertraegeSeite,
-    title: 'Verträge – Haushaltsbuch',
+    title: 'seite.vertraege',
     children: [
       {
         path: ':id',
@@ -30,7 +30,7 @@ export const VERTRAEGE_ROUTES: Routes = [
                 (m) => m.VertragBearbeiten,
               ),
             canDeactivate: [ungespeichertGuard],
-            title: 'Vertrag bearbeiten – Haushaltsbuch',
+            title: 'seite.vertragBearbeiten',
           },
           {
             path: 'wiederaufnehmen',
@@ -39,7 +39,7 @@ export const VERTRAEGE_ROUTES: Routes = [
                 (m) => m.VertragWiederaufnehmen,
               ),
             canDeactivate: [ungespeichertGuard],
-            title: 'Vertrag wieder aufnehmen – Haushaltsbuch',
+            title: 'seite.vertragWiederAufnehmen',
           },
         ],
       },

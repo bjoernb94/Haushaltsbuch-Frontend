@@ -41,7 +41,7 @@ import {
 } from '../../../shared/formular/formularfehler';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { Tabliste } from '../../../shared/tabliste/tabliste';
-import { vertragName } from '../vertrag-texte';
+import { aktuelleDarstellung, vertragName } from '../vertrag-texte';
 import { VertragService } from '../vertrag.service';
 import { VertragTabAllgemein } from './tab-allgemein/tab-allgemein';
 import { VertragTabKosten } from './tab-kosten/tab-kosten';
@@ -68,6 +68,7 @@ import {
   uebersichtAus,
   VertragZusammenfassung,
 } from './vertrag-zusammenfassung/vertrag-zusammenfassung';
+import { TextPipe } from '../../../core/sprache/text.pipe';
 
 const FEHLER_SPEICHERN: Nachricht = { schluessel: 'gemeinsam.meldung.vertrag.speichernFehler' };
 
@@ -102,6 +103,7 @@ let letztesFormular = 0;
     VertragTabLaufzeit,
     VertragTabPreise,
     VertragZusammenfassung,
+    TextPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertrag-formular.html',
@@ -114,6 +116,7 @@ export class VertragFormular implements OnInit {
   private readonly injector = inject(Injector);
   private readonly format = inject(FormatZustand).aktuell;
   private readonly sprache = inject(SpracheZustand);
+  private readonly darstellung = aktuelleDarstellung();
   private readonly ungespeichert = inject(UngespeicherteEingaben);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
 
@@ -189,9 +192,8 @@ export class VertragFormular implements OnInit {
           this.vertrag(),
           this.werte().entfernteUnterbrechungen,
         ),
-        format: this.format(),
         stellen: betragStellen(this.werte().waehrung),
-        text: (schluessel, platzhalter) => this.sprache.text(schluessel, platzhalter),
+        ...this.darstellung(),
       }),
     format: this.format,
     uebersetzen: (schluessel, platzhalter) => this.sprache.text(schluessel, platzhalter),
@@ -205,11 +207,15 @@ export class VertragFormular implements OnInit {
     for (const feld of this.feldFehler().keys()) {
       anzahl.set(tabVon(feld), (anzahl.get(tabVon(feld)) ?? 0) + 1);
     }
-    return TABS.map((tab) => ({ ...tab, fehler: anzahl.get(tab.key) ?? 0 }));
+    return TABS.map((tab) => ({
+      key: tab.key,
+      label: this.sprache.text(tab.label),
+      fehler: anzahl.get(tab.key) ?? 0,
+    }));
   });
 
   protected readonly uebersicht = computed(() =>
-    uebersichtAus(this.werte(), this.vorschau(), this.kategorien(), this.format()),
+    uebersichtAus(this.werte(), this.vorschau(), this.kategorien(), this.darstellung()),
   );
 
   constructor() {

@@ -26,7 +26,9 @@
           [style.top.px]="punkt.y"
         ></span>
       }
-      <span class="heute-text" [style.left.%]="zeichnung().heuteX">heute</span>
+      <span class="heute-text" [style.left.%]="zeichnung().heuteX">{{
+        'vertrag.preisverlauf.heute' | text
+      }}</span>
       @for (jahr of zeichnung().jahre; track jahr.text) {
         <span class="jahr" [style.left.%]="jahr.x">{{ jahr.text }}</span>
       }
@@ -36,22 +38,23 @@
     <span
       ><svg width="26" height="8" viewBox="0 0 26 8" aria-hidden="true">
         <path d="M1 4H25"></path></svg
-      >Gezahlt</span
+      >{{ 'vertrag.preisverlauf.gezahlt' | text }}</span
     >
     <span
       ><svg width="26" height="8" viewBox="0 0 26 8" aria-hidden="true">
         <path class="zukunft" d="M1 4H25"></path></svg
-      >Angekündigt oder Prognose</span
+      >{{ 'vertrag.preisverlauf.kuenftig' | text }}</span
     >
     @if (zeichnung().pausen.length) {
       <span
-        ><span class="pause-legende" aria-hidden="true"></span>Unterbrochen, nichts gezahlt</span
+        ><span class="pause-legende" aria-hidden="true"></span
+        >{{ 'vertrag.preisverlauf.unterbrochen' | text }}</span
       >
     }
     @if (zeichnung().mitErrechneten) {
       <span
-        ><span class="punkt-legende" aria-hidden="true"></span>Errechnet, noch nicht
-        gespeichert</span
+        ><span class="punkt-legende" aria-hidden="true"></span
+        >{{ 'vertrag.preisverlauf.errechnet' | text }}</span
       >
     }
   </figcaption>

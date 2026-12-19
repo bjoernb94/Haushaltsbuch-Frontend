@@ -369,7 +369,7 @@ Haushalt (`GET /api/haushalt`, ADR 0034) und setzt sie mit ihm zurück; der Zust
   andere zur Startseite um.
 - Eine Komponente heißt überall wie im Hauptmenü (`titel` in `core/komponenten`, `komponenteTitel()`): beim
   Einrichten, auf der Startseite, in den Einstellungen und in Meldungen
-  (`gemeinsam.komponente.*`; die Kacheln der Startseite folgen mit #321). Beim Einrichten sind die verfügbaren
+  (`gemeinsam.komponente.*`). Beim Einrichten sind die verfügbaren
   vorausgewählt; noch nicht verfügbare sind wählbar und tragen den Chip „Demnächst verfügbar“.
 - Scheitert das Laden, bleibt der Nutzer angemeldet; die Shell zeigt einen Hinweis mit „Erneut versuchen“ und keine
   Bereiche in der Navigation.
@@ -428,7 +428,7 @@ Sprache in `core/sprache/texte/<sprache>.json`, Nachrichten im ICU-Format. Welch
   ebenso brauchen (Fehler nach `code`, Enums, Benachrichtigungen), steht unter `gemeinsam.*`. Kein HTML in Texten.
 - **Seitentitel:** `SeitentitelStrategy` macht aus einem Schlüssel im `title` der Route „<Text> – Haushaltsbuch“ und
   setzt ihn nach einem Sprachwechsel neu. „Haushaltsbuch“ ist der Produktname (`PRODUKTNAME`) und bleibt in jeder
-  Sprache. Ein fertiger Text im `title` bleibt, wie er ist, bis die Texte umgezogen sind (#321).
+  Sprache. Jede Route nennt einen Schlüssel; ein fertiger Text im `title` bliebe, wie er ist.
 - **Prüfung:** `npm run lint` prüft die Dateien (`scripts/texte-pruefen.mjs`): je Sprache eine Datei, überall die
   Schlüssel von `de.json`, gültiges ICU mit denselben Platzhaltern, kein HTML, keine Formate.
 
@@ -444,6 +444,7 @@ Zahlen und Beträgen; es wechselt zur Laufzeit wie die Sprache. `LOCALE_ID` kann
   `geldText()`, `datumText()`, `zeitpunktText()` und Uhrzeiten, die Sprache für `monatText()`. Wörter und
   Währungsnamen kommen aus der Übersetzung (`gemeinsam.vergangen.*`, `gemeinsam.waehrung.*`), so wie im Design und in
   jedem Browser gleich.
+- **Prozent** wie Beträge nach dem Format, samt Zeichen: „2,5 %“, „2.5%“ (`prozentText()` der Verträge).
 - **Datum nur in Ziffern** („17.12.2026“, „17/12/2026“, „12/17/2026“), auch mit Uhrzeit: Mittlere Stile von `Intl`
   enthalten im Englischen Monatsnamen („Dec 17, 2026“), die mit Sprache Deutsch falsch wären. `datumText()` liest
   und formatiert in UTC, damit kein Datum um einen Tag rutscht. Die Uhrzeit folgt dem Format (USA „3:26 PM“).

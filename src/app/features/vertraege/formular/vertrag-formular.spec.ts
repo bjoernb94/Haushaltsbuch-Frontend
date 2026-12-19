@@ -14,6 +14,7 @@ import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicher
 import { INFO_RUNDUNG, INFO_RUNDUNG_PROGNOSE } from '../vertrag-texte';
 import { VertragEingabe, VertragService } from '../vertrag.service';
 import { VertragFormular } from './vertrag-formular';
+import { testText } from '../../../core/sprache/sprache-testdaten';
 
 const KEINE: Kuendigung = {
   art: 'KEINE_LAUFZEIT',
@@ -460,7 +461,7 @@ describe('VertragFormular', () => {
         }),
       );
       expect(status()).toBe('Dein Anteil: 33,3 % von 586,80 € = 195,40 € jährlich');
-      expect(info(el, 'deinem Anteil')).toEqual([INFO_RUNDUNG]);
+      expect(info(el, 'deinem Anteil')).toEqual([testText(INFO_RUNDUNG)]);
       // Der Knopf steht neben der Live-Region, sonst würde er bei jeder Eingabe mit vorgelesen.
       expect(el.querySelector('[role="status"] app-info-knopf')).toBeNull();
 
@@ -954,7 +955,7 @@ describe('VertragFormular', () => {
         'Nächste Preisänderung': 'ab 01.06.2027: 601,47 € (Prognose)',
         Einmalkosten: '49,90 €',
       });
-      expect(info(el, 'Pro Monat')).toEqual([INFO_RUNDUNG]);
+      expect(info(el, 'Pro Monat')).toEqual([testText(INFO_RUNDUNG)]);
       expect(el.querySelectorAll('app-vertrag-zusammenfassung app-info-knopf button')).toHaveLength(
         1,
       );
@@ -1508,7 +1509,7 @@ describe('VertragFormular', () => {
         'ab 01.01.2027 voraussichtlich 20,49 €',
         'ab 01.01.2028 voraussichtlich 21,00 €',
       ]);
-      expect(rundung()).toEqual([INFO_RUNDUNG_PROGNOSE]);
+      expect(rundung()).toEqual([testText(INFO_RUNDUNG_PROGNOSE)]);
 
       antwort.next(vorschauAntwort(KEINE));
       setzen('preisgarantieBis', '2030-01-01');

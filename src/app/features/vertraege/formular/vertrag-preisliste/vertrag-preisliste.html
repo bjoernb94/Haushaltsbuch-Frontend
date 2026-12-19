@@ -1,11 +1,11 @@
-<p class="feldhinweis">Jeder Preis gilt ab seinem Datum bis zum nächsten, so auch Aktionspreise.</p>
+<p class="feldhinweis">{{ 'vertrag.preis.hinweis' | text }}</p>
 <div class="preise">
   <div class="preis erster">
     <div class="feld">
       <label [for]="erstId('gueltigAb')"
-        >Gilt ab
+        >{{ 'vertrag.feld.gueltigAb' | text }}
         @if (etikett(beginn()); as e) {
-          <app-chip class="etikett" [ton]="e.ton">{{ e.text }}</app-chip>
+          <app-chip class="etikett" [ton]="e.ton">{{ e.text | text }}</app-chip>
         }
       </label>
       <input
@@ -17,7 +17,7 @@
       />
     </div>
     <div class="feld">
-      <label [for]="erstId('betrag')">Betrag *</label>
+      <label [for]="erstId('betrag')">{{ 'vertrag.feld.betrag' | text }} *</label>
       <div class="mit-einheit">
         <input
           [id]="erstId('betrag')"
@@ -35,9 +35,9 @@
     <span aria-hidden="true"></span>
     <p class="feldhinweis" [id]="erstId('hinweis')">
       @if (beginnText()) {
-        Vertragsbeginn, änderbar unter „Kosten“.
+        {{ 'vertrag.preis.beginnHinweis' | text }}
       } @else {
-        Gilt ab Vertragsbeginn. Trag ihn unter „Kosten“ ein.
+        {{ 'vertrag.preis.beginnFehlt' | text }}
       }
     </p>
     @if (ersterFehler(); as text) {
@@ -104,7 +104,7 @@
     <path d="M12 5v14"></path>
     <path d="M5 12h14"></path>
   </svg>
-  Preis hinzufügen
+  {{ 'vertrag.preis.hinzufuegen' | text }}
 </button>
 
 <!-- Die Stufen, die erst das Speichern anlegt: Hinweis, darunter die aktuelle als feste Zeile. -->
@@ -114,9 +114,11 @@
     <div class="preis-vorschau">
       <div class="feld">
         <label [for]="idPrefix() + '-preise-neu-gueltigAb'"
-          >Gilt ab
-          <app-chip class="etikett" ton="erfolg">aktuell</app-chip>
-          <app-chip class="etikett" ton="info">{{ automatischText }}</app-chip>
+          >{{ 'vertrag.feld.gueltigAb' | text }}
+          <app-chip class="etikett" ton="erfolg">{{
+            'gemeinsam.preisart.AKTUELL' | text
+          }}</app-chip>
+          <app-chip class="etikett" ton="info">{{ automatischText | text }}</app-chip>
         </label>
         <input
           [id]="idPrefix() + '-preise-neu-gueltigAb'"
@@ -127,7 +129,7 @@
         />
       </div>
       <div class="feld">
-        <label [for]="idPrefix() + '-preise-neu-betrag'">Betrag</label>
+        <label [for]="idPrefix() + '-preise-neu-betrag'">{{ 'vertrag.feld.betrag' | text }}</label>
         <div class="mit-einheit">
           <input
             [id]="idPrefix() + '-preise-neu-betrag'"
@@ -149,12 +151,12 @@
   <div class="preis" [formGroup]="zeilen().at(i)">
     <div class="feld">
       <label [for]="id(i, 'gueltigAb')"
-        >Gilt ab *
+        >{{ 'vertrag.feld.gueltigAb' | text }} *
         @if (etikett(werte()[i]?.gueltigAb); as e) {
-          <app-chip class="etikett" [ton]="e.ton">{{ e.text }}</app-chip>
+          <app-chip class="etikett" [ton]="e.ton">{{ e.text | text }}</app-chip>
         }
         @if (unveraendertAutomatisch(i)) {
-          <app-chip class="etikett" ton="info">{{ automatischText }}</app-chip>
+          <app-chip class="etikett" ton="info">{{ automatischText | text }}</app-chip>
         }
       </label>
       <input
@@ -167,7 +169,7 @@
       />
     </div>
     <div class="feld">
-      <label [for]="id(i, 'betrag')">Betrag *</label>
+      <label [for]="id(i, 'betrag')">{{ 'vertrag.feld.betrag' | text }} *</label>
       <div class="mit-einheit">
         <input
           [id]="id(i, 'betrag')"
@@ -203,11 +205,11 @@
         <path d="M9 7V4h6v3"></path>
         <path d="M6 7l1 13h10l1-13"></path>
       </svg>
-      Entfernen
+      {{ 'aktion.entfernen' | text }}
     </button>
     @if (spaetereBleiben(i)) {
       <p class="feldhinweis" [id]="id(i, 'hinweis')">
-        Spätere automatische Preise bleiben unverändert.
+        {{ 'vertrag.preis.spaetereBleiben' | text }}
       </p>
     }
     @if (zeilenFehler(i); as text) {

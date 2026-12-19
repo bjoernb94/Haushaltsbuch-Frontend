@@ -8,8 +8,12 @@
 >
   <div class="rahmen">
     <div class="leiste">
-      <button type="button" class="leiste-knopf" (click)="abbrechen()">Abbrechen</button>
-      <span class="leiste-titel" aria-hidden="true">Wieder aufnehmen</span>
+      <button type="button" class="leiste-knopf" (click)="abbrechen()">
+        {{ 'aktion.abbrechen' | text }}
+      </button>
+      <span class="leiste-titel" aria-hidden="true">{{
+        'vertrag.wiederaufnahme.knopf' | text
+      }}</span>
       <button
         type="submit"
         [attr.form]="formularId"
@@ -17,13 +21,15 @@
         [disabled]="!vertrag() || sendet()"
         [attr.aria-busy]="sendet()"
       >
-        Sichern
+        {{ 'aktion.sichern' | text }}
       </button>
     </div>
 
     <div class="inhalt">
       <div class="kopf">
-        <h2 id="wieder-titel" class="titel">„{{ name() }}“ wieder aufnehmen</h2>
+        <h2 id="wieder-titel" class="titel">
+          {{ 'vertrag.wiederaufnahme.titel' | text: { name: name() } }}
+        </h2>
         <p class="name" aria-hidden="true">{{ name() }}</p>
         @if (vertrag(); as v) {
           <p id="wieder-text" class="text">{{ text(v) }}</p>
@@ -32,8 +38,8 @@
 
       @if (seite.fehler(); as grund) {
         <app-hinweis-box
-          [text]="'Der Vertrag konnte nicht geladen werden. ' + grund"
-          aktionText="Erneut versuchen"
+          [text]="('vertrag.ladefehler.vertrag' | text) + ' ' + grund"
+          [aktionText]="'aktion.erneutVersuchen' | text"
           (aktion)="seite.laden()"
         />
       } @else if (vertrag(); as v) {
@@ -52,7 +58,7 @@
           (abbrechen)="abbrechen()"
         />
       } @else {
-        <p class="laedt" role="status">Wird geladen …</p>
+        <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
       }
     </div>
   </div>

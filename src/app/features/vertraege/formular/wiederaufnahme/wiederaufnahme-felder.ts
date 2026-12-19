@@ -13,6 +13,7 @@ import {
 import { ZahlFeld } from '../../../../shared/formular/zahl-feld';
 import { WiederaufnahmeFeld } from './wiederaufnahme-pruefung';
 import { Auswahl } from '../../../../shared/formular/auswahl';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
 
 /** Die Felder des Dialogs, leer; {@code getRawValue()} ergibt {@code WiederaufnahmeWerte}. */
 export function wiederaufnahmeGruppe(fb: NonNullableFormBuilder) {
@@ -37,7 +38,7 @@ export const WIEDERAUFNAHME_FORMULAR_ID = 'wieder-formular';
  */
 @Component({
   selector: 'app-wiederaufnahme-felder',
-  imports: [ReactiveFormsModule, Auswahl, ZahlFeld],
+  imports: [ReactiveFormsModule, Auswahl, ZahlFeld, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './wiederaufnahme-felder.html',
   styleUrl: './wiederaufnahme-felder.scss',

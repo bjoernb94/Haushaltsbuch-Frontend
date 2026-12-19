@@ -1,8 +1,8 @@
 <fieldset>
-  <legend>Kosten</legend>
+  <legend>{{ 'vertrag.tab.kosten' | text }}</legend>
   <div class="raster">
     <div class="feld">
-      <label [for]="id('waehrung')">Währung *</label>
+      <label [for]="id('waehrung')">{{ 'vertrag.feld.waehrung' | text }} *</label>
       <app-auswahl>
         <select
           [id]="id('waehrung')"
@@ -21,13 +21,13 @@
         <p class="feldfehler" [id]="id('waehrung') + '-fehler'">{{ text }}</p>
       }
       @if (bearbeiten()) {
-        <span class="feldhinweis" [id]="id('waehrung') + '-hinweis'"
-          >Gilt für alle Beträge dieses Vertrags. Beträge werden nicht umgerechnet.</span
-        >
+        <span class="feldhinweis" [id]="id('waehrung') + '-hinweis'">{{
+          'vertrag.formular.waehrungHinweis' | text
+        }}</span>
       }
     </div>
     <div class="feld">
-      <label [for]="id('betrag')">Betrag ab Vertragsbeginn *</label>
+      <label [for]="id('betrag')">{{ 'vertrag.feld.betragAbBeginn' | text }} *</label>
       <div class="mit-einheit">
         <input
           [id]="id('betrag')"
@@ -47,11 +47,11 @@
         @if (aktuell(); as text) {
           <b>{{ text }}</b><br />
         }
-        Spätere Preise trägst du unter „Preisverlauf“ ein.
+        {{ 'vertrag.formular.spaeterePreise' | text }}
       </span>
     </div>
     <div class="feld">
-      <label [for]="id('zahlweise')">Zahlweise *</label>
+      <label [for]="id('zahlweise')">{{ 'vertrag.feld.zahlweise' | text }} *</label>
       <app-auswahl>
         <select
           [id]="id('zahlweise')"
@@ -59,9 +59,9 @@
           [attr.aria-invalid]="!!fehlerText('zahlweise')"
           [attr.aria-describedby]="beschreibung('zahlweise')"
         >
-          <option value="">Bitte wählen</option>
+          <option value="">{{ 'gemeinsam.bitteWaehlen' | text }}</option>
           @for (option of zahlweisen; track option.wert) {
-            <option [value]="option.wert">{{ option.text }}</option>
+            <option [value]="option.wert">{{ option.text | text }}</option>
           }
         </select>
       </app-auswahl>
@@ -70,7 +70,7 @@
       }
     </div>
     <div class="feld">
-      <label [for]="id('beginn')">Vertragsbeginn *</label>
+      <label [for]="id('beginn')">{{ 'vertrag.feld.beginn' | text }} *</label>
       <input
         [id]="id('beginn')"
         type="date"
@@ -83,7 +83,10 @@
       }
     </div>
     <div class="feld">
-      <label [for]="id('zahlungsweg')">Zahlungsweg <span class="optional">(optional)</span></label>
+      <label [for]="id('zahlungsweg')"
+        >{{ 'vertrag.feld.zahlungsweg' | text }}
+        <span class="optional">{{ 'gemeinsam.optional' | text }}</span></label
+      >
       <app-auswahl>
         <select
           [id]="id('zahlungsweg')"
@@ -91,9 +94,9 @@
           [attr.aria-invalid]="!!fehlerText('zahlungsweg')"
           [attr.aria-describedby]="beschreibung('zahlungsweg')"
         >
-          <option value="">Bitte wählen</option>
+          <option value="">{{ 'gemeinsam.bitteWaehlen' | text }}</option>
           @for (option of zahlungswege; track option.wert) {
-            <option [value]="option.wert">{{ option.text }}</option>
+            <option [value]="option.wert">{{ option.text | text }}</option>
           }
         </select>
       </app-auswahl>
@@ -103,7 +106,8 @@
     </div>
     <div class="feld">
       <label [for]="id('anteilProzent')"
-        >Mein Anteil <span class="optional">(optional)</span></label
+        >{{ 'vertrag.feld.meinAnteil' | text }}
+        <span class="optional">{{ 'gemeinsam.optional' | text }}</span></label
       >
       <div class="mit-einheit">
         <input
@@ -126,17 +130,23 @@
       <div class="vorschau anteil" [hidden]="!anteilText()">
         <span role="status">
           @if (anteilText(); as text) {
-            <b>Dein Anteil:</b> {{ text }}
+            <b>{{ 'vertrag.formular.deinAnteil' | text }}</b> {{ text }}
           }
         </span>
-        <app-info-knopf beschriftung="deinem Anteil" [saetze]="infoAnteil()" />
+        <app-info-knopf
+          [beschriftung]="'vertrag.info.themaAnteil' | text"
+          [saetze]="infoAnteil()"
+        />
       </div>
     </div>
   </div>
 </fieldset>
 
 <fieldset>
-  <legend>Einmalkosten <span class="optional">(optional)</span></legend>
+  <legend>
+    {{ 'vertrag.kennzahl.einmalkosten' | text }}
+    <span class="optional">{{ 'gemeinsam.optional' | text }}</span>
+  </legend>
   <app-vertrag-einmalkosten-zeilen
     [zeilen]="einmalkosten()"
     [einheit]="einheit()"

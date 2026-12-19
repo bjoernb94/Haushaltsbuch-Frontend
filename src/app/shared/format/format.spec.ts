@@ -5,7 +5,7 @@ import { FormatZustand } from '../../core/sprache/format-zustand';
 import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import { waehrungName } from '../../core/waehrung/waehrung';
 import { BetragPipe, geldText, waehrungZeichen } from './betrag.pipe';
-import { datumText, DatumPipe } from './datum.pipe';
+import { datumText, DatumPipe, tagMonatText } from './datum.pipe';
 import { monatText } from './monat';
 import { vergangenText } from './vergangen';
 import { zeitpunktText } from './zeitpunkt';
@@ -68,6 +68,12 @@ describe('Formatierung', () => {
     it('verschiebt sich um keinen Tag, auch am Monats- und Jahreswechsel', () => {
       expect(datumText('2026-01-01', 'de-DE')).toBe('01.01.2026');
       expect(datumText('2026-12-31', 'en-US')).toBe('12/31/2026');
+    });
+
+    it('zeigt Tag und Monat ohne Jahr im Format', () => {
+      expect(tagMonatText('2026-10-28', 'de-DE')).toBe('28.10.');
+      expect(tagMonatText('2026-10-28', 'en-GB')).toBe('28/10');
+      expect(tagMonatText('2026-10-28', 'en-US')).toBe('10/28');
     });
 
     it('lässt ein fehlendes Datum leer', () => {
