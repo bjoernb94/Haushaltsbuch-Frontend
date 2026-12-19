@@ -194,6 +194,7 @@ export class VertragFormular implements OnInit {
         text: (schluessel, platzhalter) => this.sprache.text(schluessel, platzhalter),
       }),
     format: this.format,
+    uebersetzen: (schluessel, platzhalter) => this.sprache.text(schluessel, platzhalter),
   });
 
   protected readonly feldFehler = this.fehler.texte;

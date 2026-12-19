@@ -220,7 +220,7 @@ Eine Seite lädt mit `rxResource` über die Services (#256), nicht mit `httpReso
 Signalpaar und `subscribe()`; mehrere Aufrufe zusammen über `forkJoin({ … })` im `stream`.
 `shared/zustaende/ladezustand.ts` macht daraus die Signale des Templates: `geladen(resource)` ist der zuletzt
 geladene Stand (vor dem ersten `null`), bleibt beim Neuladen und nach einem Fehler stehen und wirft anders als
-`value()` nie; `ladefehler(resource)` ist der Satz aus `fehlerGrund()`, während eines neuen Versuchs `null`. Das
+`value()` nie; `ladefehler(resource)` ist der Satz zu `fehlerGrund()` in der aktuellen Sprache (im Injection-Kontext aufrufen), während eines neuen Versuchs `null`. Das
 Template prüft den Fehler zuerst, dann die Daten, sonst „Wird geladen …“:
 
 ```ts
@@ -368,8 +368,8 @@ Haushalt (`GET /api/haushalt`, ADR 0034) und setzt sie mit ihm zurück; der Zust
   und zeigen ihre Platzhalter-Kachel (Startseite), auch wenn sie ausgeschaltet sind. `bereichGuard` leitet alles
   andere zur Startseite um.
 - Eine Komponente heißt überall wie im Hauptmenü (`titel` in `core/komponenten`, `komponenteTitel()`): beim
-  Einrichten, auf der Startseite, in den Einstellungen und in Meldungen (dort
-  übersetzt, `gemeinsam.komponente.*`; die übrigen Stellen folgen mit #320 und #321). Beim Einrichten sind die verfügbaren
+  Einrichten, auf der Startseite, in den Einstellungen und in Meldungen
+  (`gemeinsam.komponente.*`; die Kacheln der Startseite folgen mit #321). Beim Einrichten sind die verfügbaren
   vorausgewählt; noch nicht verfügbare sind wählbar und tragen den Chip „Demnächst verfügbar“.
 - Scheitert das Laden, bleibt der Nutzer angemeldet; die Shell zeigt einen Hinweis mit „Erneut versuchen“ und keine
   Bereiche in der Navigation.
@@ -421,12 +421,14 @@ Sprache in `core/sprache/texte/<sprache>.json`, Nachrichten im ICU-Format. Welch
 - **ICU:** `IcuTranspiler` formatiert mit `intl-messageformat` (FormatJS): benannte Platzhalter, `plural` und
   `select`, Pluralregeln aus `Intl.PluralRules`. Zahlen, Beträge und Datum stehen nicht als `{n, number}` oder
   `{d, date}` im Text, sondern kommen fertig aus `shared/format` (Format getrennt von der Sprache, [Format](#format)); `#` im
-  `plural` nur für kleine Anzahlen.
+  `plural` nur für kleine Anzahlen, sonst der Platzhalter selbst (`{max}`): `#` setzt Tausenderpunkte der Sprache.
+- **Ohne DI:** Funktionen und Klassen, die Texte bauen (`feldfehlerText()`, `Formularfehler`), bekommen eine
+  `TextFunktion`, meist `SpracheZustand.text()`.
 - **Schlüssel** nach Bedeutung, nicht nach Ort (`aktion.abmelden`, nicht `nutzermenue.knopf2`). Was andere Clients
   ebenso brauchen (Fehler nach `code`, Enums, Benachrichtigungen), steht unter `gemeinsam.*`. Kein HTML in Texten.
 - **Seitentitel:** `SeitentitelStrategy` macht aus einem Schlüssel im `title` der Route „<Text> – Haushaltsbuch“ und
   setzt ihn nach einem Sprachwechsel neu. „Haushaltsbuch“ ist der Produktname (`PRODUKTNAME`) und bleibt in jeder
-  Sprache. Ein fertiger Text im `title` bleibt, wie er ist, bis die Texte umgezogen sind (#320, #321).
+  Sprache. Ein fertiger Text im `title` bleibt, wie er ist, bis die Texte umgezogen sind (#321).
 - **Prüfung:** `npm run lint` prüft die Dateien (`scripts/texte-pruefen.mjs`): je Sprache eine Datei, überall die
   Schlüssel von `de.json`, gültiges ICU mit denselben Platzhaltern, kein HTML, keine Formate.
 

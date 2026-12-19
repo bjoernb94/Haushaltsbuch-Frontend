@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { HERKUNFT, herkunftAus } from '../herkunft/herkunft';
+import { TextPipe } from '../../core/sprache/text.pipe';
 
 export function istRechtlich(url: string): boolean {
   return /^\/(impressum|datenschutz)(?=[?#]|$)/.test(url);
@@ -15,22 +16,22 @@ export function istRechtlich(url: string): boolean {
  */
 @Component({
   selector: 'app-rechtliche-links',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [TextPipe, RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<nav aria-label="Rechtliches">
+  template: `<nav [attr.aria-label]="'navigation.rechtliches' | text">
     <a
       routerLink="/impressum"
       [state]="state()"
       routerLinkActive="aktiv"
       ariaCurrentWhenActive="page"
-      >Impressum</a
+      >{{ 'seite.impressum' | text }}</a
     >
     <a
       routerLink="/datenschutz"
       [state]="state()"
       routerLinkActive="aktiv"
       ariaCurrentWhenActive="page"
-      >Datenschutz</a
+      >{{ 'seite.datenschutz' | text }}</a
     >
   </nav>`,
   styleUrl: './rechtliche-links.scss',

@@ -6,20 +6,19 @@
   (close)="geschlossen.emit()"
 >
   <form [formGroup]="formular" (ngSubmit)="loeschen()" novalidate>
-    <h2 id="konto-loeschen-titel">Konto endgültig löschen?</h2>
+    <h2 id="konto-loeschen-titel">{{ 'einstellungen.profil.frage' | text }}</h2>
     <p id="konto-loeschen-text">
-      Dein Konto und alle deine Daten im Haushaltsbuch werden gelöscht. Das lässt sich nicht
-      rückgängig machen. Gib zur Bestätigung dein Passwort ein.
+      {{ 'einstellungen.profil.frageText' | text }}
     </p>
 
     <div class="feld">
-      <label for="konto-loeschen-passwort">Passwort</label>
+      <label for="konto-loeschen-passwort">{{ 'gemeinsam.feld.passwort' | text }}</label>
       <input
         #feld
         id="konto-loeschen-passwort"
         type="password"
         autocomplete="current-password"
-        placeholder="Dein Passwort"
+        [placeholder]="'gemeinsam.feld.deinPasswort' | text"
         formControlName="passwort"
         [attr.aria-invalid]="!!fehlerText()"
         [attr.aria-describedby]="fehlerText() ? 'konto-loeschen-passwort-fehler' : null"
@@ -37,7 +36,7 @@
         [disabled]="sendet()"
         (click)="schliessen()"
       >
-        Abbrechen
+        {{ 'aktion.abbrechen' | text }}
       </button>
       <button
         class="knopf knopf-gefahr"
@@ -45,7 +44,9 @@
         [disabled]="sendet() || systemstatus.gesperrt()"
         [attr.aria-busy]="sendet()"
       >
-        {{ sendet() ? 'Konto wird gelöscht …' : 'Konto löschen' }}
+        {{
+          (sendet() ? 'einstellungen.profil.wirdGeloescht' : 'einstellungen.profil.loeschen') | text
+        }}
       </button>
     </div>
   </form>

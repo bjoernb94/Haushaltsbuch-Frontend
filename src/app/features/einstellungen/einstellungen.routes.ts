@@ -4,11 +4,11 @@ import { EinstellungenSeite } from './einstellungen-seite';
 
 /** Einstellungen und ihre Unterseiten, aus dem Nutzermenü erreichbar. */
 export const EINSTELLUNGEN_ROUTES: Routes = [
-  { path: '', component: EinstellungenSeite, title: 'Einstellungen – Haushaltsbuch' },
+  { path: '', component: EinstellungenSeite, title: 'seite.einstellungen' },
   {
     path: 'profil',
     loadComponent: () => import('./profil/profil-seite').then((m) => m.ProfilSeite),
-    title: 'Profil – Haushaltsbuch',
+    title: 'seite.profil',
   },
   {
     path: 'sprache',
@@ -18,12 +18,12 @@ export const EINSTELLUNGEN_ROUTES: Routes = [
   {
     path: 'komponenten',
     loadComponent: () => import('./komponenten/komponenten-seite').then((m) => m.KomponentenSeite),
-    title: 'Komponenten – Haushaltsbuch',
+    title: 'seite.komponenten',
   },
   {
     path: 'waehrung',
     loadComponent: () => import('./waehrung/waehrung-seite').then((m) => m.WaehrungSeite),
     canDeactivate: [ungespeichertGuard],
-    title: 'Währung – Haushaltsbuch',
+    title: 'seite.waehrung',
   },
 ];

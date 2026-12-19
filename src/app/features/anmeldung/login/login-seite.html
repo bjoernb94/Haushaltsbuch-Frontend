@@ -1,6 +1,6 @@
 <app-anmelde-rahmen
-  ueberschrift="Einnahmen und Ausgaben im Blick."
-  text="Melde dich an, um dein Haushaltsbuch zu öffnen."
+  [ueberschrift]="'anmeldung.login.claim' | text"
+  [text]="'anmeldung.login.claimText' | text"
 >
   <form
     #formularElement
@@ -11,8 +11,8 @@
     novalidate
   >
     <div class="kopf">
-      <h1>Anmelden</h1>
-      <p>Willkommen zurück! Bitte gib deine Zugangsdaten ein.</p>
+      <h1>{{ 'seite.anmelden' | text }}</h1>
+      <p>{{ 'anmeldung.login.einleitung' | text }}</p>
     </div>
 
     @if (fehlerHinweis(); as text) {
@@ -21,19 +21,17 @@
       </div>
     } @else if (supportHinweis()) {
       <app-hinweis-box>
-        Dein Konto ist nicht vollständig. Bitte wende dich an den
-        <a routerLink="/impressum" fragment="kontakt" [state]="impressumState()">Support</a>, er
-        kann es entfernen. Danach kannst du dich neu registrieren.
+        {{ 'anmeldung.login.unvollstaendig' | text }}
+        <a routerLink="/impressum" fragment="kontakt" [state]="impressumState()">{{
+          'anmeldung.login.support' | text
+        }}</a>{{ 'anmeldung.login.unvollstaendigDanach' | text }}
       </app-hinweis-box>
     } @else if (sitzungHinweis()) {
-      <app-hinweis-box
-        art="info"
-        text="Deine Sitzung ist abgelaufen. Melde dich erneut an, um weiterzumachen."
-      />
+      <app-hinweis-box art="info" [text]="'anmeldung.login.sitzungAbgelaufen' | text" />
     }
 
     <div class="feld">
-      <label for="login-email">E-Mail-Adresse</label>
+      <label for="login-email">{{ 'gemeinsam.feld.email' | text }}</label>
       <input
         id="login-email"
         type="email"
@@ -49,7 +47,7 @@
     </div>
 
     <div class="feld">
-      <label for="login-passwort">Passwort</label>
+      <label for="login-passwort">{{ 'gemeinsam.feld.passwort' | text }}</label>
       <input
         id="login-passwort"
         type="password"
@@ -71,14 +69,18 @@
         [disabled]="sendet() || systemstatus.gesperrt()"
         [attr.aria-busy]="sendet()"
       >
-        {{ sendet() ? 'Anmeldung läuft …' : 'Anmelden' }}
+        {{ (sendet() ? 'aktion.anmeldungLaeuft' : 'aktion.anmelden') | text }}
       </button>
       @if (systemstatus.gesperrt()) {
         <p class="wechsel">
-          Noch kein Konto? <strong>Registrieren ist gerade nicht möglich.</strong>
+          {{ 'anmeldung.login.keinKonto' | text }}
+          <strong>{{ 'anmeldung.login.registrierenGesperrt' | text }}</strong>
         </p>
       } @else {
-        <p class="wechsel">Noch kein Konto? <a routerLink="/registrierung">Registrieren</a></p>
+        <p class="wechsel">
+          {{ 'anmeldung.login.keinKonto' | text }}
+          <a routerLink="/registrierung">{{ 'aktion.registrieren' | text }}</a>
+        </p>
       }
     </div>
   </form>

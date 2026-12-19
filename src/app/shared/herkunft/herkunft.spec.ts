@@ -1,3 +1,4 @@
+import { testText } from '../../core/sprache/sprache-testdaten';
 import { zurueckLabel } from './herkunft';
 
 describe('zurueckLabel', () => {
@@ -9,6 +10,6 @@ describe('zurueckLabel', () => {
     ['/impressum#kontakt', 'Zurück zu Impressum'],
     ['/unbekannt', null],
   ])('beschriftet %s mit %s', (url, erwartet) => {
-    expect(zurueckLabel(url)).toBe(erwartet);
+    expect(zurueckLabel(url, testText)).toBe(erwartet);
   });
 });

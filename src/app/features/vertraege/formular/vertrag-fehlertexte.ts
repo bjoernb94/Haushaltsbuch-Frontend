@@ -1,5 +1,6 @@
 import { Feldfehler, VertragAntwort } from '../../../core/api/api';
-import { betragFehlerText, TextFunktion, UNLESBAR } from '../../../shared/formular/zahl-fehler';
+import { TextFunktion } from '../../../core/sprache/schluessel';
+import { betragFehlerText, UNLESBAR } from '../../../shared/formular/zahl-fehler';
 import { UNTERBRECHUNG_UNBEKANNT_TEXT, unterbrechungFehlerText } from './unterbrechungen';
 import {
   EinmalkostenWerte,

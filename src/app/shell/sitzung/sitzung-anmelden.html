@@ -9,24 +9,24 @@
   <!-- Inhalt nur, solange offen: Sonst stünde sein Text auf jeder Seite im DOM. -->
   @if (offen()) {
     <form [formGroup]="formular" (ngSubmit)="anmelden()" novalidate>
-      <h2 id="sitzung-anmelden-titel">Deine Sitzung ist abgelaufen</h2>
+      <h2 id="sitzung-anmelden-titel">{{ 'sitzung.abgelaufen.titel' | text }}</h2>
       <p id="sitzung-anmelden-text">
-        Melde dich erneut an, um weiterzumachen. Deine Eingaben auf dieser Seite bleiben erhalten.
+        {{ 'sitzung.abgelaufen.text' | text }}
       </p>
 
       <div class="feld">
-        <label for="sitzung-email">E-Mail-Adresse</label>
+        <label for="sitzung-email">{{ 'gemeinsam.feld.email' | text }}</label>
         <input id="sitzung-email" type="email" autocomplete="username" readonly [value]="email()" />
       </div>
 
       <div class="feld">
-        <label for="sitzung-passwort">Passwort</label>
+        <label for="sitzung-passwort">{{ 'gemeinsam.feld.passwort' | text }}</label>
         <input
           #feld
           id="sitzung-passwort"
           type="password"
           autocomplete="current-password"
-          placeholder="Dein Passwort"
+          [placeholder]="'gemeinsam.feld.deinPasswort' | text"
           formControlName="passwort"
           [attr.aria-invalid]="!!fehlerText()"
           [attr.aria-describedby]="fehlerText() ? 'sitzung-passwort-fehler' : null"
@@ -44,7 +44,7 @@
           [disabled]="sendet()"
           (click)="abmelden()"
         >
-          Abmelden
+          {{ 'aktion.abmelden' | text }}
         </button>
         <button
           class="knopf knopf-primaer"
@@ -52,7 +52,7 @@
           [disabled]="sendet()"
           [attr.aria-busy]="sendet()"
         >
-          {{ sendet() ? 'Anmeldung läuft …' : 'Anmelden' }}
+          {{ (sendet() ? 'aktion.anmeldungLaeuft' : 'aktion.anmelden') | text }}
         </button>
       </div>
     </form>

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { Komponente } from '../../core/api/api';
 import { Chip } from '../chip/chip';
 import { istVerfuegbar, KOMPONENTE_ICON } from '../../core/komponenten/komponente';
+import { TextPipe } from '../../core/sprache/text.pipe';
 
 /**
  * Kachel einer Komponente auf der Startseite. Komponenten ohne Backend erscheinen ausgegraut; ihr
@@ -9,7 +10,7 @@ import { istVerfuegbar, KOMPONENTE_ICON } from '../../core/komponenten/komponent
  */
 @Component({
   selector: 'app-kachel',
-  imports: [Chip],
+  imports: [TextPipe, Chip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kachel.html',
   styleUrl: './kachel.scss',

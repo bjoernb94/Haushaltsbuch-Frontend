@@ -10,6 +10,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { Sitzung } from '../../core/sitzung/sitzung';
+import { SpracheZustand } from '../../core/sprache/sprache-zustand';
+import { TextPipe } from '../../core/sprache/text.pipe';
 
 /**
  * „Du wirst gleich abgemeldet“: zwei Minuten vor dem Ablauf wegen Inaktivität, mit Countdown (WCAG 2.2.1). Natives
@@ -18,19 +20,22 @@ import { Sitzung } from '../../core/sitzung/sitzung';
  */
 @Component({
   selector: 'app-sitzung-warnung',
+  imports: [TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sitzung-warnung.html',
   styleUrl: './sitzung-warnung.scss',
 })
 export class SitzungWarnung {
   protected readonly sitzung = inject(Sitzung);
+  private readonly sprache = inject(SpracheZustand);
   private readonly injector = inject(Injector);
 
   protected readonly offen = computed(() => this.sitzung.zustand() === 'warnung');
 
   protected readonly restText = computed(() => {
     const sekunden = this.sitzung.restSekunden();
-    return `${Math.floor(sekunden / 60)}:${String(sekunden % 60).padStart(2, '0')} Minuten`;
+    const zeit = `${Math.floor(sekunden / 60)}:${String(sekunden % 60).padStart(2, '0')}`;
+    return this.sprache.text('sitzung.warnung.rest', { zeit });
   });
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');

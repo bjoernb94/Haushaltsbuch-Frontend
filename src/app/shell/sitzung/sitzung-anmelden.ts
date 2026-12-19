@@ -24,6 +24,8 @@ import {
   Formularfehler,
   nachDemKlick,
 } from '../../shared/formular/formularfehler';
+import { SpracheZustand } from '../../core/sprache/sprache-zustand';
+import { TextPipe } from '../../core/sprache/text.pipe';
 
 const FEHLER_TITEL: Nachricht = { schluessel: 'gemeinsam.meldung.anmeldung.fehler' };
 
@@ -42,7 +44,7 @@ const FEHLERTEXTE: Readonly<Record<string, Nachricht>> = {
  */
 @Component({
   selector: 'app-sitzung-anmelden',
-  imports: [ReactiveFormsModule],
+  imports: [TextPipe, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sitzung-anmelden.html',
   styleUrl: './sitzung-anmelden.scss',
@@ -51,6 +53,7 @@ export class SitzungAnmelden {
   private readonly sitzung = inject(Sitzung);
   private readonly auth = inject(AuthService);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
+  private readonly sprache = inject(SpracheZustand);
   private readonly injector = inject(Injector);
 
   protected readonly email = () => this.auth.nutzer()?.email ?? '';
@@ -68,7 +71,10 @@ export class SitzungAnmelden {
       anfragePruefen('AnmeldungAnfrage', { email: this.email(), passwort: this.passwort.value }),
     feld: (pfad) => (pfad === 'passwort' ? 'passwort' : undefined),
     text: (_feld, { code }) =>
-      code === 'NotEmpty' || code === 'NotNull' ? 'Bitte gib dein Passwort ein.' : undefined,
+      code === 'NotEmpty' || code === 'NotNull'
+        ? this.sprache.text('gemeinsam.fehler.feld.passwortEingeben')
+        : undefined,
+    uebersetzen: (schluessel, platzhalter) => this.sprache.text(schluessel, platzhalter),
   });
 
   /** Falsches Passwort: am Feld, bis es sich ändert. */
@@ -102,7 +108,7 @@ export class SitzungAnmelden {
 
   protected fehlerText(): string | null {
     return this.falsch()
-      ? 'Das Passwort ist falsch. Bitte versuche es erneut.'
+      ? this.sprache.text('sitzung.abgelaufen.passwortFalsch')
       : this.fehler.text('passwort');
   }
 

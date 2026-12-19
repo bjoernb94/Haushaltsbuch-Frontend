@@ -18,19 +18,21 @@ import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { istVerfuegbar, KOMPONENTE_ICON, komponenteTitel } from '../../core/komponenten/komponente';
 import { Logo } from '../../shared/logo/logo';
 import { EINSTELLUNGEN, einstellungenStateBeobachten } from '../../shared/nutzermenue/nutzermenue';
+import { Schluessel } from '../../core/sprache/schluessel';
+import { TextPipe } from '../../core/sprache/text.pipe';
 
 interface NavEintrag {
   pfad: string;
-  label: string;
+  label: Schluessel;
   /** Für die Leiste auf dem Handy, falls {@code label} dort zu lang ist. */
-  kurz?: string;
+  kurz?: Schluessel;
   /** Pfade des Icons, wie im Design. */
   icon: readonly string[];
 }
 
 const UEBERSICHT: NavEintrag = {
   pfad: '/start',
-  label: 'Übersicht',
+  label: 'seite.uebersicht',
   icon: ['M4 11l8-7 8 7', 'M6 10v10h12V10'],
 };
 
@@ -47,7 +49,7 @@ const BEREICHE: readonly Bereich[] = [
     komponente: 'FINANZUEBERSICHT',
     pfad: '/finanzen',
     label: komponenteTitel('FINANZUEBERSICHT'),
-    kurz: 'Finanzen',
+    kurz: 'navigation.finanzenKurz',
     icon: KOMPONENTE_ICON.FINANZUEBERSICHT,
   },
   {
@@ -60,7 +62,7 @@ const BEREICHE: readonly Bereich[] = [
     komponente: 'VERSORGUNGSVERTRAEGE',
     pfad: '/versorgung',
     label: komponenteTitel('VERSORGUNGSVERTRAEGE'),
-    kurz: 'Versorgung',
+    kurz: 'navigation.versorgungKurz',
     icon: KOMPONENTE_ICON.VERSORGUNGSVERTRAEGE,
   },
   {
@@ -84,7 +86,7 @@ export const HAUPTMENUE_BEREICHE = new InjectionToken<readonly Bereich[]>('HAUPT
 const TABS = 5;
 
 /** Warum ein Bereich ohne Link dasteht. */
-type Inaktiv = 'Ausgeschaltet' | 'Demnächst verfügbar';
+type Inaktiv = Extract<Schluessel, 'navigation.ausgeschaltet' | 'gemeinsam.demnaechst'>;
 
 /**
  * Seitenleiste mit Logo und allen Bereichen, unten „Einstellungen“ und Copyright; bis 900 px als
@@ -94,7 +96,7 @@ type Inaktiv = 'Ausgeschaltet' | 'Demnächst verfügbar';
  */
 @Component({
   selector: 'app-hauptmenue',
-  imports: [Logo, NgTemplateOutlet, RouterLink, RouterLinkActive],
+  imports: [TextPipe, Logo, NgTemplateOutlet, RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hauptmenue.html',
   styleUrl: './hauptmenue.scss',
@@ -187,8 +189,8 @@ export class Hauptmenue {
   /** Noch nicht verfügbare Bereiche bleiben „Demnächst verfügbar“, auch wenn sie ausgeschaltet sind. */
   private inaktiv(komponente: Komponente): Inaktiv | null {
     if (!istVerfuegbar(komponente)) {
-      return 'Demnächst verfügbar';
+      return 'gemeinsam.demnaechst';
     }
-    return this.haushalt.komponenten().includes(komponente) ? null : 'Ausgeschaltet';
+    return this.haushalt.komponenten().includes(komponente) ? null : 'navigation.ausgeschaltet';
   }
 }

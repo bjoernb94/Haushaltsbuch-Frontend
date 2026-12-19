@@ -1,4 +1,5 @@
 import { KOMPONENTEN, komponenteTitel } from '../../core/komponenten/komponente';
+import { testText } from '../../core/sprache/sprache-testdaten';
 import { KACHELN } from './kacheln';
 
 describe('KACHELN', () => {
@@ -7,7 +8,9 @@ describe('KACHELN', () => {
   });
 
   it('nennt jede Kachel wie die Komponente im Menü', () => {
-    expect(KACHELN.map((k) => k.titel)).toEqual(KACHELN.map((k) => komponenteTitel(k.komponente)));
+    expect(KACHELN.map((k) => k.titel)).toEqual(
+      KACHELN.map((k) => testText(komponenteTitel(k.komponente))),
+    );
   });
 
   it('lädt jede Kachel', async () => {

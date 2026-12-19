@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { fehlerGrund, fehlerSchluessel } from './fehler-text';
 
-const NICHT_ERREICHBAR = 'Der Server ist gerade nicht erreichbar.';
-const UNERWARTET = 'Es ist ein unerwarteter Fehler aufgetreten.';
+const NICHT_ERREICHBAR = 'gemeinsam.fehler.grund.nichtErreichbar';
+const UNERWARTET = 'gemeinsam.fehler.grund.unerwartet';
 
 function antwort(status: number, error: unknown = null): HttpErrorResponse {
   return new HttpErrorResponse({ status, error });

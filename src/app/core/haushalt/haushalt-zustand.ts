@@ -29,7 +29,7 @@ export class HaushaltZustand {
   readonly komponenten = this.gebucht.asReadonly();
   /** Die Komponenten konnten nicht geladen werden; der Nutzer bleibt trotzdem angemeldet. */
   readonly komponentenFehler = computed(() => this.stand() === 'fehler');
-  /** Grund, warum die Komponenten fehlen ({@code fehlerGrund()}), sonst {@code null}. */
+  /** Grund, warum die Komponenten fehlen (Schlüssel aus {@code fehlerGrund()}), sonst {@code null}. */
   readonly komponentenFehlerGrund = computed(() =>
     this.komponentenFehler() ? fehlerGrund(this.ladefehler()) : null,
   );

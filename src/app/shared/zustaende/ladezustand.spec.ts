@@ -29,7 +29,7 @@ describe('Ladezustand', () => {
       resource,
       anfragen,
       daten: geladen(resource),
-      fehler: ladefehler(resource),
+      fehler: TestBed.runInInjectionContext(() => ladefehler(resource)),
       neu: () => stand.update((n) => n + 1),
       weiter,
     };

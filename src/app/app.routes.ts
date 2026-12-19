@@ -14,7 +14,7 @@ export const routes: Routes = [
     path: 'login',
     canActivate: [abgemeldetGuard],
     loadComponent: () => import('./features/anmeldung/login/login-seite').then((m) => m.LoginSeite),
-    title: 'Anmelden – Haushaltsbuch',
+    title: 'seite.anmelden',
   },
   {
     path: 'registrierung',
@@ -23,7 +23,7 @@ export const routes: Routes = [
       import('./features/anmeldung/registrierung/registrierung-seite').then(
         (m) => m.RegistrierungSeite,
       ),
-    title: 'Registrieren – Haushaltsbuch',
+    title: 'seite.registrieren',
   },
   // Schritt 2 der Registrierung: angemeldet, aber noch ohne Haushalt; im Rahmen der Anmeldung, nicht in der Shell.
   {
@@ -33,20 +33,20 @@ export const routes: Routes = [
       import('./features/anmeldung/haushalt-einrichten/haushalt-einrichten-seite').then(
         (m) => m.HaushaltEinrichtenSeite,
       ),
-    title: 'Haushalt einrichten – Haushaltsbuch',
+    title: 'seite.haushaltEinrichten',
   },
   // Mit und ohne Session erreichbar, deshalb ohne Guard und außerhalb der Shell.
   {
     path: 'impressum',
     loadComponent: () =>
       import('./features/rechtliches/impressum-seite').then((m) => m.ImpressumSeite),
-    title: 'Impressum – Haushaltsbuch',
+    title: 'seite.impressum',
   },
   {
     path: 'datenschutz',
     loadComponent: () =>
       import('./features/rechtliches/datenschutz-seite').then((m) => m.DatenschutzSeite),
-    title: 'Datenschutz – Haushaltsbuch',
+    title: 'seite.datenschutz',
   },
   {
     path: '',

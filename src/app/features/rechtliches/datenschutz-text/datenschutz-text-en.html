@@ -1,0 +1,82 @@
+<section>
+  <h2>1. Controller</h2>
+  <p>
+    {{ angaben().betreiber.name }}<br />{{ angaben().betreiber.anschrift.join(', ') }}<br />Email:
+    <a [href]="'mailto:' + angaben().betreiber.email">{{ angaben().betreiber.email }}</a>
+  </p>
+</section>
+<section>
+  <h2>2. What data we process</h2>
+  <ul>
+    <li>
+      <strong>Account data:</strong> last name, first name, email address. The password is stored
+      only as a hash.
+    </li>
+    <li>
+      <strong>Language and format:</strong> the language of the user interface and the notation of
+      dates, numbers and amounts that you choose for your account.
+    </li>
+    <li>
+      <strong>Financial data:</strong> contracts, transactions, categories and other details that
+      you enter yourself.
+    </li>
+    <li><strong>Technical data:</strong> IP address and time of access in the server logs.</li>
+  </ul>
+</section>
+<section>
+  <h2>3. Purpose and legal basis</h2>
+  <p>
+    The data is processed solely to provide the application to you. Legal basis:
+    {{ angaben().texte.en.rechtsgrundlage }}.
+  </p>
+</section>
+<section>
+  <h2>4. Storage location and disclosure</h2>
+  <p>
+    All data is stored on the operator’s server: {{ angaben().texte.en.speicherort }}. No data is
+    passed on to third parties and there is no tracking.
+  </p>
+</section>
+<section>
+  <h2>5. Cookies and browser storage</h2>
+  <p>
+    Only technically necessary cookies are set: one for your session after you sign in and one that
+    protects against forged requests (XSRF-TOKEN), the latter even before you sign in. There are no
+    analytics or advertising cookies.
+  </p>
+  <p>
+    Your browser remembers language and format permanently (localStorage), so that the application
+    looks the way you set it up on your next visit. Both remain stored after you sign out, until you
+    clear the site data in your browser.
+  </p>
+  <p>
+    Your browser keeps messages of the application (e.g. “Contract has been saved”) only in the
+    storage of this tab (sessionStorage), so that they survive reloading the page. They are not
+    transmitted to the server and are deleted when you sign out or close the tab.
+  </p>
+</section>
+<section>
+  <h2>6. External resources</h2>
+  <p>
+    Fonts and scripts are delivered from our own server. No content is loaded from external
+    services.
+  </p>
+</section>
+<section>
+  <h2>7. Retention and deletion</h2>
+  <p>
+    Your data is stored for as long as your account exists. You can delete your account at any time
+    under Settings › Profile; all your data is then deleted immediately. Exporting your data will
+    only be possible from the full version onwards; until then, please contact the operator by
+    email. Server logs are deleted after {{ tage() }}.
+  </p>
+</section>
+<section>
+  <h2>8. Your rights</h2>
+  <p>
+    You have the right of access, rectification, erasure, restriction of processing and data
+    portability, as well as the right to object. You can also lodge a complaint with a data
+    protection supervisory authority. To exercise your rights, please use the email address given
+    above.
+  </p>
+</section>

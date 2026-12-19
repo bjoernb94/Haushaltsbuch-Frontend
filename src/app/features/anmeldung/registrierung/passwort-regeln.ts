@@ -1,9 +1,10 @@
 import { Feldfehler, Passwortregel } from '../../../core/api/api';
+import { Platzhalter, Schluessel, TextFunktion } from '../../../core/sprache/schluessel';
 
 /**
  * Passwortregeln aus der Richtlinie von Keycloak ({@code GET /api/nutzer/passwortrichtlinie}, ADR 0026 im Backend),
- * im Format der Feldregeln: {@code code} und {@code parameter}. Hier stehen nur Texte und, wo es vorab geht, die
- * Prüfung; entscheidend bleibt Keycloak beim Absenden. Die Prüfungen folgen Keycloak: Länge in UTF-16-Zeichen,
+ * im Format der Feldregeln: {@code code} und {@code parameter}. Hier stehen nur Schlüssel der Texte und,
+ * wo es vorab geht, die Prüfung; entscheidend bleibt Keycloak beim Absenden. Die Prüfungen folgen Keycloak: Länge in UTF-16-Zeichen,
  * Buchstaben und Ziffern nach Unicode, Sonderzeichen ist alles andere. Nutzername und E-Mail sind gleich (das
  * Backend legt die E-Mail als Nutzernamen an).
  */
@@ -20,9 +21,11 @@ type Parameter = Passwortregel['parameter'];
 
 interface Regelart {
   /** Text in der Abhakliste. */
-  liste: (p: Parameter) => string;
+  liste: Schluessel;
   /** Text am Passwortfeld, wenn die Regel verletzt ist. */
-  fehler: (p: Parameter) => string;
+  fehler: Schluessel;
+  /** Parameter der Regel, der in beiden Texten als {@code anzahl} steht. */
+  anzahl?: string;
   /**
    * Prüft vorab; {@code null}, wenn die SPA es nicht kann (z. B. Historie, oder ein Ausdruck, den JavaScript
    * nicht versteht). Ohne Prüfung meldet nur Keycloak beim Absenden.
@@ -40,12 +43,28 @@ function zaehlen(passwort: string, muster: RegExp): number {
   return passwort.match(muster)?.length ?? 0;
 }
 
-/** „Ein Großbuchstabe“ / „Mindestens 2 Großbuchstaben“ und die Texte am Feld dazu. */
-function mindestens(einer: string, mehrere: string, akkusativ: string, muster: RegExp): Regelart {
+/** Name der Regel in den Schlüsseln {@code anmeldung.passwort.regel.*}. */
+type Regelname = Schluessel extends infer S
+  ? S extends `anmeldung.passwort.regel.${infer Name}`
+    ? Name
+    : never
+  : never;
+
+type Texte = Pick<Regelart, 'liste' | 'fehler'>;
+
+/** Die beiden Texte einer Regel; ihre Schlüssel heißen in Abhakliste und Fehler gleich. */
+function texte(name: Regelname): Texte {
   return {
-    liste: (p) => (anzahl(p, 'min') === 1 ? einer : `Mindestens ${anzahl(p, 'min')} ${mehrere}`),
-    fehler: (p) =>
-      `Das Passwort muss mindestens ${anzahl(p, 'min') === 1 ? akkusativ : `${anzahl(p, 'min')} ${mehrere}`} enthalten.`,
+    liste: `anmeldung.passwort.regel.${name}`,
+    fehler: `anmeldung.passwort.fehler.${name}`,
+  };
+}
+
+/** Mindestens so viele Zeichen einer Art, z. B. „Ein Großbuchstabe“ / „Mindestens 2 Großbuchstaben“. */
+function mindestens(beschriftung: Texte, muster: RegExp): Regelart {
+  return {
+    ...beschriftung,
+    anzahl: 'min',
     erfuellt: (passwort, _email, p) => zaehlen(passwort, muster) >= anzahl(p, 'min'),
   };
 }
@@ -71,92 +90,56 @@ const ARTEN: readonly (readonly [string, Regelart])[] = [
   [
     'Size.min',
     {
-      liste: (p) => `Mindestens ${anzahl(p, 'min')} Zeichen`,
-      fehler: (p) => `Das Passwort muss mindestens ${anzahl(p, 'min')} Zeichen lang sein.`,
+      ...texte('mindestlaenge'),
+      anzahl: 'min',
       erfuellt: (passwort, _email, p) => passwort.length >= anzahl(p, 'min'),
     },
   ],
   [
     'Size.max',
     {
-      liste: (p) => `Höchstens ${anzahl(p, 'max')} Zeichen`,
-      fehler: (p) => `Das Passwort darf höchstens ${anzahl(p, 'max')} Zeichen lang sein.`,
+      ...texte('hoechstlaenge'),
+      anzahl: 'max',
       erfuellt: (passwort, _email, p) => passwort.length <= anzahl(p, 'max'),
     },
   ],
-  [
-    'Grossbuchstaben',
-    mindestens('Ein Großbuchstabe', 'Großbuchstaben', 'einen Großbuchstaben', /\p{Lu}/gu),
-  ],
-  [
-    'Kleinbuchstaben',
-    mindestens('Ein Kleinbuchstabe', 'Kleinbuchstaben', 'einen Kleinbuchstaben', /\p{Ll}/gu),
-  ],
-  ['Ziffern', mindestens('Eine Zahl', 'Zahlen', 'eine Zahl', /\p{Nd}/gu)],
-  [
-    'Sonderzeichen',
-    mindestens('Ein Sonderzeichen', 'Sonderzeichen', 'ein Sonderzeichen', /[^\p{L}\p{Nd}]/gu),
-  ],
+  ['Grossbuchstaben', mindestens(texte('grossbuchstaben'), /\p{Lu}/gu)],
+  ['Kleinbuchstaben', mindestens(texte('kleinbuchstaben'), /\p{Ll}/gu)],
+  ['Ziffern', mindestens(texte('ziffern'), /\p{Nd}/gu)],
+  ['Sonderzeichen', mindestens(texte('sonderzeichen'), /[^\p{L}\p{Nd}]/gu)],
   [
     'Pattern',
     {
-      liste: () => 'Passt zum vorgegebenen Muster',
-      fehler: () => 'Das Passwort passt nicht zum vorgegebenen Muster.',
+      ...texte('muster'),
       erfuellt: (passwort, _email, p) => passtAuf(passwort, p['regexp']),
     },
   ],
   [
     'NichtEmail',
     {
-      liste: () => 'Nicht deine E-Mail-Adresse',
-      fehler: () => 'Das Passwort darf nicht deine E-Mail-Adresse sein.',
+      ...texte('nichtEmail'),
       erfuellt: (passwort, email) => !gleicheEmail(passwort, email),
     },
   ],
   [
     'EnthaeltNichtEmail',
     {
-      liste: () => 'Enthält nicht deine E-Mail-Adresse',
-      fehler: () => 'Das Passwort darf deine E-Mail-Adresse nicht enthalten.',
+      ...texte('enthaeltNichtEmail'),
       erfuellt: (passwort, email) =>
         !email.trim() || !passwort.toLowerCase().includes(email.trim().toLowerCase()),
     },
   ],
-  [
-    'PasswortHistorie',
-    {
-      liste: (p) =>
-        anzahl(p, 'anzahl') === 1
-          ? 'Nicht dein letztes Passwort'
-          : `Keines deiner letzten ${anzahl(p, 'anzahl')} Passwörter`,
-      fehler: (p) =>
-        anzahl(p, 'anzahl') === 1
-          ? 'Das Passwort darf nicht dein letztes sein.'
-          : `Das Passwort darf keines deiner letzten ${anzahl(p, 'anzahl')} sein.`,
-    },
-  ],
-  [
-    'PasswortHistorieTage',
-    {
-      liste: (p) => `Kein Passwort der letzten ${anzahl(p, 'tage')} Tage`,
-      fehler: (p) =>
-        `Das Passwort darf keines sein, das du in den letzten ${anzahl(p, 'tage')} Tagen verwendet hast.`,
-    },
-  ],
-  [
-    'NichtGesperrt',
-    {
-      liste: () => 'Kein häufig genutztes Passwort',
-      fehler: () => 'Das Passwort ist zu leicht zu erraten. Bitte wähle ein anderes.',
-    },
-  ],
+  ['PasswortHistorie', { ...texte('historie'), anzahl: 'anzahl' }],
+  ['PasswortHistorieTage', { ...texte('historieTage'), anzahl: 'tage' }],
+  ['NichtGesperrt', texte('nichtGesperrt')],
 ];
 
 /** Eine Regel, die das Backend mit ihrer Keycloak-ID durchreicht, weil es sie nicht kennt. */
-const UNBEKANNT: Regelart = {
-  liste: () => 'Weitere Anforderung des Servers',
-  fehler: () => 'Das Passwort erfüllt eine Anforderung des Servers nicht.',
-};
+const UNBEKANNT: Regelart = texte('unbekannt');
+
+function platzhalter({ anzahl: name }: Regelart, p: Parameter): Platzhalter | undefined {
+  return name ? { anzahl: anzahl(p, name) } : undefined;
+}
 
 function schluessel({ code, parameter }: Pick<Passwortregel, 'code' | 'parameter'>): string {
   if (code !== 'Size') {
@@ -188,11 +171,12 @@ export function passwortListe(
   regeln: readonly Passwortregel[],
   passwort: string,
   email: string,
+  text: TextFunktion,
 ): RegelAnzeige[] {
   return passwortregelnSortiert(regeln).map((regel) => {
     const ergebnis = passwort ? erfuellt(regel, passwort, email) : null;
     return {
-      text: art(regel).liste(regel.parameter),
+      text: text(art(regel).liste, platzhalter(art(regel), regel.parameter)),
       zustand: ergebnis === null ? 'offen' : ergebnis ? 'erfuellt' : 'verletzt',
     };
   });
@@ -216,12 +200,6 @@ export function passwortPruefen(
 }
 
 /**
- * Text am Passwortfeld, wenn die Abhakliste die verletzte Regel rot markiert: Einzelheiten stehen nur dort, der Fehler
- * erscheint nicht doppelt.
- */
-export const PASSWORT_REGELN_OFFEN = 'Das Passwort erfüllt noch nicht alle Regeln.';
-
-/**
  * Ob die Abhakliste die Regel eines Feldfehlers gerade als verletzt zeigt. Nein bei Regeln, die nur Keycloak prüft
  * (z. B. Historie), und bei der Höchstlänge des Felds, wenn die Richtlinie keine hat: dann steht der Text am Feld.
  */
@@ -241,7 +219,11 @@ export function passwortInListeVerletzt(
 }
 
 /** Genauer Text am Passwortfeld zu einer verletzten Regel, aus der eigenen Prüfung oder von Keycloak. */
-export function passwortFehlerText(fehler: Pick<Feldfehler, 'code' | 'parameter'>): string {
+export function passwortFehlerText(
+  fehler: Pick<Feldfehler, 'code' | 'parameter'>,
+  text: TextFunktion,
+): string {
   const parameter = fehler.parameter ?? {};
-  return art({ code: fehler.code, parameter }).fehler(parameter);
+  const regelart = art({ code: fehler.code, parameter });
+  return text(regelart.fehler, platzhalter(regelart, parameter));
 }

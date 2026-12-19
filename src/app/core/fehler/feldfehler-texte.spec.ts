@@ -1,6 +1,11 @@
+import { TestBed } from '@angular/core/testing';
+import { testText } from '../sprache/sprache-testdaten';
+import { SpracheZustand } from '../sprache/sprache-zustand';
 import { feldfehlerText } from './feldfehler-texte';
 
 describe('feldfehlerText', () => {
+  afterEach(() => localStorage.clear());
+
   it.each([
     ['NotNull', {}, 'Bitte fülle dieses Feld aus.'],
     ['NotEmpty', {}, 'Bitte fülle dieses Feld aus.'],
@@ -29,12 +34,12 @@ describe('feldfehlerText', () => {
     ['Nachkommastellen', { stellen: 0 }, 'Bitte ohne Nachkommastellen eingeben.'],
     ['Nachkommastellen', { stellen: 2 }, 'Höchstens 2 Nachkommastellen.'],
   ])('%s %o', (code, parameter, text) => {
-    expect(feldfehlerText({ code, parameter })).toBe(text);
+    expect(feldfehlerText({ code, parameter }, testText)).toBe(text);
   });
 
   it('schreibt Zahlen und Daten der Grenzen im Format', () => {
     const text = (code: string, parameter: Record<string, unknown>, format: string) =>
-      feldfehlerText({ code, parameter }, format);
+      feldfehlerText({ code, parameter }, testText, format);
     expect(text('DecimalMax', { value: '99999999.99' }, 'en-GB')).toBe('Höchstens 99,999,999.99.');
     expect(text('DecimalMax', { value: '99999999.99' }, 'de-DE')).toBe('Höchstens 99.999.999,99.');
     expect(text('DecimalMin', { value: '0.01' }, 'en-US')).toBe('Mindestens 0.01.');
@@ -43,10 +48,27 @@ describe('feldfehlerText', () => {
     );
   });
 
+  it.each([
+    ['NotNull', {}, 'Please fill in this field.'],
+    ['Size', { max: 1 }, 'At most 1 character.'],
+    ['Size', { min: 2, max: 5 }, 'Please enter 2 to 5 characters.'],
+    ['Nachkommastellen', { stellen: 2 }, 'At most 2 decimal places.'],
+    [
+      'PlausiblesDatum',
+      { von: '1900-01-01', bis: '2199-12-31' },
+      'Please enter a date between 01/01/1900 and 31/12/2199.',
+    ],
+  ])('auf Englisch: %s %o', async (code, parameter, text) => {
+    await TestBed.inject(SpracheZustand).wechseln('en');
+    expect(feldfehlerText({ code, parameter }, testText, 'en-GB')).toBe(text);
+  });
+
   it('hat für Regeln über mehrere Felder und unbekannte Codes einen allgemeinen Text', () => {
-    expect(feldfehlerText({ code: 'LaufzeitendeNachBeginn', parameter: {} })).toBe(
+    expect(feldfehlerText({ code: 'LaufzeitendeNachBeginn', parameter: {} }, testText)).toBe(
       'Bitte prüfe diese Eingabe.',
     );
-    expect(feldfehlerText({ code: 'toString', parameter: {} })).toBe('Bitte prüfe diese Eingabe.');
+    expect(feldfehlerText({ code: 'toString', parameter: {} }, testText)).toBe(
+      'Bitte prüfe diese Eingabe.',
+    );
   });
 });

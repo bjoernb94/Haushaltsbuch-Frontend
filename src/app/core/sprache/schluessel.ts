@@ -14,6 +14,12 @@ export type Schluessel = Pfade<typeof de>;
 /** Benannte Platzhalter einer Nachricht (ICU), z. B. `{ anzahl: 3 }` für `{anzahl, plural, …}`. */
 export type Platzhalter = Readonly<Record<string, string | number>>;
 
+/**
+ * Holt einen Text der Übersetzung, meist `SpracheZustand.text`: für Funktionen und Klassen ohne DI, die Texte bauen.
+ * Wer sie in einem `computed()` oder Template aufruft, rechnet nach einem Sprachwechsel neu.
+ */
+export type TextFunktion = (schluessel: Schluessel, platzhalter?: Platzhalter) => string;
+
 /** Ob ein Text zur Laufzeit ein Schlüssel ist, etwa der `title` einer Route. */
 export function istSchluessel(text: string): text is Schluessel {
   let wert: unknown = de;

@@ -1,12 +1,12 @@
 <div class="spalte">
-  <h1 class="nur-mobil">Einstellungen</h1>
+  <h1 class="nur-mobil">{{ 'seite.einstellungen' | text }}</h1>
 
   <section aria-labelledby="einstellungen-konto">
-    <h2 id="einstellungen-konto">Konto</h2>
+    <h2 id="einstellungen-konto">{{ 'einstellungen.konto' | text }}</h2>
     <ul class="liste">
       <li>
         <a class="zeile link" routerLink="profil" [state]="unterseiteState">
-          Profil
+          {{ 'seite.profil' | text }}
           <ng-container *ngTemplateOutlet="pfeil"></ng-container>
         </a>
       </li>
@@ -20,17 +20,17 @@
   </section>
 
   <section aria-labelledby="einstellungen-haushalt">
-    <h2 id="einstellungen-haushalt">Haushalt</h2>
+    <h2 id="einstellungen-haushalt">{{ 'einstellungen.haushalt' | text }}</h2>
     <ul class="liste">
       <li>
         <a class="zeile link" routerLink="waehrung" [state]="unterseiteState">
-          Währung
+          {{ 'seite.waehrung' | text }}
           <ng-container *ngTemplateOutlet="pfeil"></ng-container>
         </a>
       </li>
       <li>
         <a class="zeile link" routerLink="komponenten" [state]="unterseiteState">
-          Komponenten
+          {{ 'seite.komponenten' | text }}
           <ng-container *ngTemplateOutlet="pfeil"></ng-container>
         </a>
       </li>
@@ -38,33 +38,33 @@
   </section>
 
   <section aria-labelledby="einstellungen-status">
-    <h2 id="einstellungen-status">Systemstatus</h2>
+    <h2 id="einstellungen-status">{{ 'systemstatus.titel' | text }}</h2>
     <ul class="liste">
       @for (dienst of dienste(); track dienst.name) {
         <li class="zeile">
-          <span>{{ dienst.name }}</span>
+          <span>{{ dienst.name | text }}</span>
           @switch (dienst.ok) {
             @case (true) {
               <span class="zustand ok">
                 <ng-container *ngTemplateOutlet="symbolOk"></ng-container>
-                Verfügbar
+                {{ 'systemstatus.verfuegbar' | text }}
               </span>
             }
             @case (false) {
               <span class="zustand fehlt">
                 <ng-container *ngTemplateOutlet="symbolFehlt"></ng-container>
-                Nicht erreichbar
+                {{ 'systemstatus.nichtErreichbar' | text }}
               </span>
             }
             @default {
-              <span class="zustand">Wird geprüft …</span>
+              <span class="zustand">{{ 'systemstatus.wirdGeprueft' | text }}</span>
             }
           }
         </li>
       }
       @let k = kurse();
       <li class="zeile kurse">
-        <span>Wechselkurse (EZB)</span>
+        <span>{{ 'einstellungen.kurse.titel' | text }}</span>
         <span class="kurse-stand">
           @if (k.art === 'unbekannt') {
             <span class="wert">{{ k.text }}</span>
@@ -87,35 +87,35 @@
   </section>
 
   <section aria-labelledby="einstellungen-app">
-    <h2 id="einstellungen-app">App</h2>
+    <h2 id="einstellungen-app">{{ 'einstellungen.app' | text }}</h2>
     <ul class="liste">
       <li class="zeile">
-        <span>Version</span>
+        <span>{{ 'einstellungen.version' | text }}</span>
         <span class="wert version">v{{ version.frontend.version }}</span>
       </li>
       <li class="zeile">
-        <span>Umgebung</span>
+        <span>{{ 'systemstatus.umgebung' | text }}</span>
         @if (version.stage(); as stage) {
           <span class="stage" [class.prod]="stage === 'PROD'">{{ stage }}</span>
         } @else {
-          <span class="wert">Unbekannt</span>
+          <span class="wert">{{ 'gemeinsam.unbekannt' | text }}</span>
         }
       </li>
     </ul>
   </section>
 
   <section aria-labelledby="einstellungen-recht">
-    <h2 id="einstellungen-recht">Rechtliches</h2>
+    <h2 id="einstellungen-recht">{{ 'navigation.rechtliches' | text }}</h2>
     <ul class="liste">
       <li>
         <a class="zeile link" routerLink="/impressum" [state]="rechtlichState">
-          Impressum
+          {{ 'seite.impressum' | text }}
           <ng-container *ngTemplateOutlet="pfeil"></ng-container>
         </a>
       </li>
       <li>
         <a class="zeile link" routerLink="/datenschutz" [state]="rechtlichState">
-          Datenschutz
+          {{ 'seite.datenschutz' | text }}
           <ng-container *ngTemplateOutlet="pfeil"></ng-container>
         </a>
       </li>

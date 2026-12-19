@@ -1,19 +1,20 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
 import { Feldfehler } from '../../core/api/api';
 import { feldfehlerText } from '../../core/fehler/feldfehler-texte';
 import { anfragePruefen } from '../../core/pruefung/pruefung';
-import {
-  FEHLER_FELDER,
-  fehlerFokussieren,
-  Formularfehler,
-  klicksVerfolgen,
-  nachDemKlick,
-} from './formularfehler';
+import { testText } from '../../core/sprache/sprache-testdaten';
+import { SpracheZustand } from '../../core/sprache/sprache-zustand';
+import { fehlerFokussieren, Formularfehler, klicksVerfolgen, nachDemKlick } from './formularfehler';
+
+const FEHLER_FELDER = 'Bitte prüfe die markierten Felder.';
 
 type Feld = 'datum' | 'betrag' | 'zeile.0' | 'zeile.1';
 
 /** Formular mit Datum und Betrag der Wiederaufnahme, Pfade wie im Backend. */
 function formular(text?: (feld: Feld, fehler: Feldfehler) => string | undefined) {
+  // Vor dem computed der Texte: Der Zustand legt beim ersten Holen Signale an.
+  TestBed.inject(SpracheZustand);
   const werte = { datum: '', betrag: '' };
   const zusatz: Feldfehler[] = [];
   const fehler = new Formularfehler<Feld>({
@@ -33,6 +34,7 @@ function formular(text?: (feld: Feld, fehler: Feldfehler) => string | undefined)
       return zeile ? (`zeile.${zeile[1]}` as Feld) : undefined;
     },
     text,
+    uebersetzen: testText,
   });
   return { werte, zusatz, fehler };
 }
@@ -45,6 +47,18 @@ function antwort(...felder: Partial<Feldfehler>[]): HttpErrorResponse {
 }
 
 describe('Formularfehler', () => {
+  afterEach(() => localStorage.clear());
+
+  it('schreibt Fehler und Hinweis nach einem Sprachwechsel neu', async () => {
+    const { fehler } = formular();
+    fehler.absenden();
+    expect(fehler.hinweis()).toBe(FEHLER_FELDER);
+
+    await TestBed.inject(SpracheZustand).wechseln('en');
+    expect(fehler.hinweis()).toBe('Please check the highlighted fields.');
+    expect(fehler.text('datum')).toBe('Please fill in this field.');
+  });
+
   it('prüft ein Feld beim Verlassen nur, wenn es geändert wurde', () => {
     const { fehler } = formular();
     fehler.verlassen('datum');
@@ -248,7 +262,7 @@ describe('Formularfehler', () => {
 
       werte.betrag = '0';
       fehler.absenden();
-      expect(fehler.text('betrag')).toBe(feldfehlerText(fehlerAn('betrag', 'Unbekannt')));
+      expect(fehler.text('betrag')).toBe(feldfehlerText(fehlerAn('betrag', 'Unbekannt'), testText));
     });
 
     it('folgen umbenannten und ausgeblendeten Feldern, auch wartende', () => {

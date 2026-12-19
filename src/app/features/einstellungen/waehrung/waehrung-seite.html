@@ -1,20 +1,19 @@
 <div class="spalte">
   <div class="titel">
-    <h1 class="nur-mobil">Währung</h1>
+    <h1 class="nur-mobil">{{ 'seite.waehrung' | text }}</h1>
     <p>
-      Die Währung deines Haushalts gilt für alle neuen Einträge und für Summen und Übersichten.
-      Bestehende Einträge behalten ihre Währung.
+      {{ 'einstellungen.waehrung.einleitung' | text }}
     </p>
   </div>
 
   @switch (zustand()) {
     @case ('laedt') {
-      <p class="laedt" role="status">Wird geladen …</p>
+      <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
     }
     @case ('fehler') {
       <app-hinweis-box
-        [text]="'Die Währung konnte nicht geladen werden. ' + ladefehler()"
-        aktionText="Erneut versuchen"
+        [text]="('einstellungen.waehrung.ladefehler' | text) + ' ' + ladefehler()"
+        [aktionText]="'aktion.erneutVersuchen' | text"
         (aktion)="laden()"
       />
     }
@@ -25,7 +24,7 @@
         (submit)="speichern($event)"
         novalidate
       >
-        <h2 id="waehrung-titel">Währung des Haushalts</h2>
+        <h2 id="waehrung-titel">{{ 'einstellungen.waehrung.titel' | text }}</h2>
 
         @if (hinweis(); as text) {
           <div tabindex="-1" data-fehlerbox>
@@ -35,7 +34,7 @@
 
         <div class="karte">
           <div class="feld">
-            <label class="sr-only" for="waehrung-auswahl">Währung</label>
+            <label class="sr-only" for="waehrung-auswahl">{{ 'seite.waehrung' | text }}</label>
             <app-auswahl>
               <select
                 id="waehrung-auswahl"
@@ -61,12 +60,12 @@
             [attr.aria-busy]="sendet()"
             [attr.aria-describedby]="systemstatus.gesperrt() ? 'waehrung-gesperrt' : null"
           >
-            {{ sendet() ? 'Wird gespeichert …' : 'Speichern' }}
+            {{ (sendet() ? 'aktion.wirdGespeichert' : 'aktion.speichern') | text }}
           </button>
         </div>
 
         @if (systemstatus.gesperrt()) {
-          <p class="gesperrt" id="waehrung-gesperrt">Ändern ist gerade nicht möglich.</p>
+          <p class="gesperrt" id="waehrung-gesperrt">{{ 'gemeinsam.aendernGesperrt' | text }}</p>
         }
       </form>
     }

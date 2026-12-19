@@ -4,6 +4,7 @@ import { systemstatusBeobachten } from '../../../core/systemstatus/systemstatus.
 import { initialen } from '../../../shared/nutzermenue/initialen';
 import { zurueckZuEinstellungen } from '../unterseite';
 import { KontoLoeschenDialog } from './konto-loeschen-dialog';
+import { TextPipe } from '../../../core/sprache/text.pipe';
 
 /**
  * Profil: Name und E-Mail-Adresse aus der Registrierung, wie sie {@code AuthService} schon hält (ändern kommt mit
@@ -11,7 +12,7 @@ import { KontoLoeschenDialog } from './konto-loeschen-dialog';
  */
 @Component({
   selector: 'app-profil-seite',
-  imports: [KontoLoeschenDialog],
+  imports: [TextPipe, KontoLoeschenDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profil-seite.html',
   styleUrl: './profil-seite.scss',
@@ -29,6 +30,6 @@ export class ProfilSeite {
   });
 
   constructor() {
-    zurueckZuEinstellungen('Profil');
+    zurueckZuEinstellungen('seite.profil');
   }
 }

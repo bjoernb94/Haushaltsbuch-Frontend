@@ -31,21 +31,24 @@ import {
 } from '../../../shared/formular/formularfehler';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { SystemstatusLeiste } from '../../../shared/systemstatus-leiste/systemstatus-leiste';
+import { Schluessel } from '../../../core/sprache/schluessel';
+import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
+import { TextPipe } from '../../../core/sprache/text.pipe';
 
 const FELDER = ['email', 'passwort'] as const;
 
 type Feld = (typeof FELDER)[number];
 
-const PFLICHT_TEXT: Readonly<Record<Feld, string>> = {
-  email: 'Bitte gib deine E-Mail-Adresse ein.',
-  passwort: 'Bitte gib dein Passwort ein.',
+const PFLICHT_TEXT: Readonly<Record<Feld, Schluessel>> = {
+  email: 'gemeinsam.fehler.feld.emailEingeben',
+  passwort: 'gemeinsam.fehler.feld.passwortEingeben',
 };
 
 /** Fehler der Anmeldung ohne Feld; sie stehen in der Box über dem Formular. */
-const FEHLERTEXTE: Record<string, string> = {
-  ANMELDUNG_UNGUELTIG: 'E-Mail-Adresse oder Passwort ist falsch. Bitte versuche es erneut.',
-  ANMELDUNG_GESPERRT: 'Das Konto ist gesperrt. Bitte versuche es später erneut.',
-  ANMELDUNG_NICHT_EINGERICHTET: 'Das Konto ist noch nicht vollständig eingerichtet.',
+const FEHLERTEXTE: Readonly<Record<string, Schluessel>> = {
+  ANMELDUNG_UNGUELTIG: 'anmeldung.login.ungueltig',
+  ANMELDUNG_GESPERRT: 'gemeinsam.meldung.anmeldung.gesperrt',
+  ANMELDUNG_NICHT_EINGERICHTET: 'gemeinsam.meldung.anmeldung.nichtEingerichtet',
 };
 
 /** Titel des Fehler-Toasts bei allen anderen Fehlern, z. B. Server nicht erreichbar. */
@@ -57,11 +60,16 @@ const FEHLER_ALLGEMEIN: Nachricht = { schluessel: 'gemeinsam.meldung.anmeldung.f
  */
 const KONTO_UNVOLLSTAENDIG = 'KONTO_UNVOLLSTAENDIG';
 
-const HINWEIS_GESPERRT = 'Anmelden gerade nicht möglich.';
-
 @Component({
   selector: 'app-login-seite',
-  imports: [ReactiveFormsModule, RouterLink, AnmeldeRahmen, HinweisBox, SystemstatusLeiste],
+  imports: [
+    TextPipe,
+    ReactiveFormsModule,
+    RouterLink,
+    AnmeldeRahmen,
+    HinweisBox,
+    SystemstatusLeiste,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login-seite.html',
   styleUrl: './login-seite.scss',
@@ -69,6 +77,7 @@ const HINWEIS_GESPERRT = 'Anmelden gerade nicht möglich.';
 export class LoginSeite {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly sprache = inject(SpracheZustand);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
@@ -90,11 +99,12 @@ export class LoginSeite {
     pruefen: () => anfragePruefen('AnmeldungAnfrage', this.formular.getRawValue()),
     feld: (pfad) => FELDER.find((feld) => feld === pfad),
     text: (feld, { code }) =>
-      code === 'NotNull' || code === 'NotEmpty' ? PFLICHT_TEXT[feld] : undefined,
+      code === 'NotNull' || code === 'NotEmpty' ? this.sprache.text(PFLICHT_TEXT[feld]) : undefined,
+    uebersetzen: (schluessel, platzhalter) => this.sprache.text(schluessel, platzhalter),
   });
 
   /** Fehler der Anmeldung ohne Feld (z. B. falsche Zugangsdaten), bis zur nächsten Eingabe. */
-  private readonly anmeldeFehler = signal<string | null>(null);
+  private readonly anmeldeFehler = signal<Schluessel | null>(null);
 
   private readonly kontoUnvollstaendig = signal(false);
 
@@ -106,11 +116,13 @@ export class LoginSeite {
   /** Fehlt ein Dienst, sind Login und Registrierung gesperrt. */
   protected readonly systemstatus = systemstatusBeobachten();
 
-  protected readonly fehlerHinweis = computed(() =>
-    this.systemstatus.gesperrt()
-      ? HINWEIS_GESPERRT
-      : (this.fehler.hinweis() ?? this.anmeldeFehler()),
-  );
+  protected readonly fehlerHinweis = computed(() => {
+    if (this.systemstatus.gesperrt()) {
+      return this.sprache.text('anmeldung.login.gesperrt');
+    }
+    const anmeldeFehler = this.anmeldeFehler();
+    return this.fehler.hinweis() ?? (anmeldeFehler && this.sprache.text(anmeldeFehler));
+  });
 
   /** Hinweis auf den Support; gesperrt und Fehler an den Feldern gehen vor. */
   protected readonly supportHinweis = computed(

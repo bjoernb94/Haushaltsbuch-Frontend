@@ -2,9 +2,7 @@ import { computed, signal } from '@angular/core';
 import { Feldfehler } from '../../core/api/api';
 import { feldfehlerText } from '../../core/fehler/feldfehler-texte';
 import { problemFelder } from '../../core/fehler/problem';
-
-/** Text der Fehlerbox über dem Formular, wenn Felder Fehler haben; die Texte stehen an den Feldern. */
-export const FEHLER_FELDER = 'Bitte prüfe die markierten Felder.';
+import { TextFunktion } from '../../core/sprache/schluessel';
 
 export interface FormularfehlerOptionen<F extends string> {
   /**
@@ -21,6 +19,8 @@ export interface FormularfehlerOptionen<F extends string> {
    * Signal, damit ein Wechsel die Texte neu schreibt. Ohne {@code de-DE}.
    */
   format?: () => string;
+  /** Texte der Übersetzung, meist {@code SpracheZustand.text}; ein Wechsel der Sprache schreibt die Fehler neu. */
+  uebersetzen: TextFunktion;
 }
 
 /**
@@ -64,7 +64,8 @@ export class Formularfehler<F extends string> {
         if (!texte.has(feld)) {
           texte.set(
             feld,
-            this.optionen.text?.(feld, fehler) ?? feldfehlerText(fehler, this.optionen.format?.()),
+            this.optionen.text?.(feld, fehler) ??
+              feldfehlerText(fehler, this.optionen.uebersetzen, this.optionen.format?.()),
           );
         }
       }
@@ -72,9 +73,11 @@ export class Formularfehler<F extends string> {
     return texte;
   });
 
-  /** Text der Fehlerbox: nach dem Absenden {@link FEHLER_FELDER}, solange Felder Fehler haben, sonst {@code null}. */
+  /** Text der Fehlerbox: nach dem Absenden, solange Felder Fehler haben (die Texte stehen dort), sonst {@code null}. */
   readonly hinweis = computed(() =>
-    this.abgesendet() && this.texte().size ? FEHLER_FELDER : null,
+    this.abgesendet() && this.texte().size
+      ? this.optionen.uebersetzen('gemeinsam.fehler.markierteFelder')
+      : null,
   );
 
   text(feld: F): string | null {

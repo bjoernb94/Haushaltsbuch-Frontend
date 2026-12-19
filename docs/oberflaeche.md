@@ -58,7 +58,8 @@ wechseln offene Toasts und alte Einträge der Glocke Sprache und Format mit, auc
 ## Allgemeine Fehler
 
 Fehler, die keine Seite selbst behandelt (`default`), sehen überall gleich aus (`core/fehler/fehler-text.ts` ohne
-DI, `fehlerMelden()` in `core/fehler/allgemeiner-fehler.ts`). `fehlerGrund()` unterscheidet zwei Fälle:
+DI, `fehlerMelden()` in `core/fehler/allgemeiner-fehler.ts`). `fehlerGrund()` liefert den Schlüssel
+(`gemeinsam.fehler.grund.*`) und unterscheidet zwei Fälle:
 
 - **Nicht erreichbar** – keine Antwort (Status 0), Fehlerseite von nginx (502–504) oder
   `KEYCLOAK_NICHT_ERREICHBAR`: „Der Server ist gerade nicht erreichbar.“
@@ -243,6 +244,12 @@ Die Links (`shared/rechtliche-links`) geben die aktuelle Seite als `herkunft` im
 macht es ebenso. Die Angaben des Betreibers kommen aus `instanz.json` (`core/instanz`), nie aus dem Code; fehlt die
 Datei oder ist sie unvollständig, steht dort ein Hinweis. Lizenz (fest) und Links zum Quellcode stehen immer
 ([Angaben des Betreibers](betrieb.md#angaben-des-betreibers)).
+
+Beide Seiten gibt es auf Deutsch und Englisch, beide nach deutschem Recht; maßgeblich ist die deutsche Fassung, das
+sagt die englische unter dem Stand. Die Datenschutzerklärung hat je Sprache eine eigene Vorlage
+(`features/rechtliches/datenschutz-text`), ein langer Rechtstext lässt sich so am Stück lesen und prüfen; eine
+Änderung gehört immer in beide. Das kurze Impressum nutzt Schlüssel. Was die App im Browser speichert (Cookies,
+`localStorage`, `sessionStorage`) und am Konto, steht dort vollständig: Kommt etwas dazu, gehört es in den Text.
 
 ## Verträge
 

@@ -1,5 +1,5 @@
 <div class="spalte">
-  <h1 class="nur-mobil">Profil</h1>
+  <h1 class="nur-mobil">{{ 'seite.profil' | text }}</h1>
 
   @if (nutzer(); as profil) {
     <div class="person">
@@ -11,34 +11,33 @@
     </div>
 
     <section aria-labelledby="profil-person">
-      <h2 id="profil-person">Persönliche Angaben</h2>
+      <h2 id="profil-person">{{ 'einstellungen.profil.angaben' | text }}</h2>
       <dl class="liste">
         <div class="feld">
-          <dt>Vorname</dt>
+          <dt>{{ 'gemeinsam.feld.vorname' | text }}</dt>
           <dd>{{ profil.vorname }}</dd>
         </div>
         <div class="feld">
-          <dt>Nachname</dt>
+          <dt>{{ 'gemeinsam.feld.nachname' | text }}</dt>
           <dd>{{ profil.name }}</dd>
         </div>
         <div class="feld">
-          <dt>E-Mail-Adresse</dt>
+          <dt>{{ 'gemeinsam.feld.email' | text }}</dt>
           <dd>{{ profil.email }}</dd>
         </div>
       </dl>
     </section>
 
     <section aria-labelledby="profil-konto">
-      <h2 id="profil-konto">Konto</h2>
+      <h2 id="profil-konto">{{ 'einstellungen.konto' | text }}</h2>
       <div class="karte">
         <div class="erklaerung">
-          <span class="karte-titel">Konto löschen</span>
-          <span class="karte-text"
-            >Löscht dein Konto und alle Daten, die du im Haushaltsbuch gespeichert hast. Das lässt
-            sich nicht rückgängig machen.</span
-          >
+          <span class="karte-titel">{{ 'einstellungen.profil.loeschen' | text }}</span>
+          <span class="karte-text">{{ 'einstellungen.profil.loeschenText' | text }}</span>
           @if (systemstatus.gesperrt()) {
-            <span class="karte-text gesperrt">Löschen ist gerade nicht möglich.</span>
+            <span class="karte-text gesperrt">{{
+              'einstellungen.profil.loeschenGesperrt' | text
+            }}</span>
           }
         </div>
         <button
@@ -65,7 +64,7 @@
             <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"></path>
             <path d="M9 7V4h6v3"></path>
           </svg>
-          Konto löschen
+          {{ 'einstellungen.profil.loeschen' | text }}
         </button>
       </div>
     </section>

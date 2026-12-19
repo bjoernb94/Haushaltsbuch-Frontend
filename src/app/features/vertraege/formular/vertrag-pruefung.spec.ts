@@ -33,6 +33,7 @@ function formularfehler(
         stellen: betragStellen(w?.waehrung ?? 'EUR'),
         text: (schluessel, platzhalter) => sprache.text(schluessel, platzhalter),
       }),
+    uebersetzen: (schluessel, platzhalter) => sprache.text(schluessel, platzhalter),
   });
 }
 

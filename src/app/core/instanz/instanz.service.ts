@@ -1,15 +1,22 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { timeout } from 'rxjs';
+import { Sprache, SPRACHEN } from '../sprache/sprachen';
+
+/** Angaben, die die Datenschutzerklärung in der jeweiligen Sprache zeigt. */
+export interface Instanztexte {
+  rechtsgrundlage: string;
+  speicherort: string;
+}
 
 /** Angaben des Betreibers dieser Instanz für Impressum und Datenschutzerklärung. */
 export interface Instanzangaben {
   betreiber: { name: string; anschrift: string[]; email: string };
-  rechtsgrundlage: string;
-  speicherort: string;
   logAufbewahrungTage: number;
   /** ISO-Datum. */
   stand: string;
+  /** Je Sprache der Oberfläche, alle Pflicht. */
+  texte: Record<Sprache, Instanztexte>;
 }
 
 /** Eigene Links zum Quellcode, z. B. für einen Fork, nur http(s); ohne Angabe gilt der Standard. */
@@ -74,9 +81,25 @@ const text = (wert: unknown): wert is string => typeof wert === 'string' && wert
 
 const link = (wert: unknown) => (text(wert) && /^https?:\/\//.test(wert) ? wert : undefined);
 
+/** Texte aller Sprachen, sonst {@code null}: Jede Sprache in {@link SPRACHEN} braucht jeden Wert. */
+function texteLesen(wert: unknown): Record<Sprache, Instanztexte> | null {
+  const alle = (wert ?? {}) as Record<string, Record<string, unknown> | null | undefined>;
+  const gelesen: Partial<Record<Sprache, Instanztexte>> = {};
+  for (const sprache of SPRACHEN) {
+    const rechtsgrundlage = alle[sprache]?.['rechtsgrundlage'];
+    const speicherort = alle[sprache]?.['speicherort'];
+    if (!text(rechtsgrundlage) || !text(speicherort)) {
+      return null;
+    }
+    gelesen[sprache] = { rechtsgrundlage, speicherort };
+  }
+  return gelesen as Record<Sprache, Instanztexte>;
+}
+
 function pruefen(antwort: unknown): Instanzstand {
   const a = (antwort ?? {}) as Record<string, unknown>;
   const b = (a['betreiber'] ?? {}) as Record<string, unknown>;
+  const texte = texteLesen(a['texte']);
   const anschrift = b['anschrift'];
   const tage = a['logAufbewahrungTage'];
   const q = (a['quellcode'] ?? {}) as Record<string, unknown>;
@@ -87,14 +110,12 @@ function pruefen(antwort: unknown): Instanzstand {
     anschrift.length > 0 &&
     anschrift.every(text) &&
     text(b['email']) &&
-    text(a['rechtsgrundlage']) &&
-    text(a['speicherort']) &&
     typeof tage === 'number' &&
     Number.isInteger(tage) &&
     tage > 0 &&
     typeof a['stand'] === 'string' &&
     /^\d{4}-\d{2}-\d{2}$/.test(a['stand']);
-  if (!vollstaendig) {
+  if (!vollstaendig || !texte) {
     return { zustand: 'fehlt', quellcode };
   }
   return {
@@ -105,10 +126,9 @@ function pruefen(antwort: unknown): Instanzstand {
         anschrift: anschrift as string[],
         email: b['email'] as string,
       },
-      rechtsgrundlage: a['rechtsgrundlage'] as string,
-      speicherort: a['speicherort'] as string,
       logAufbewahrungTage: tage,
       stand: a['stand'] as string,
+      texte,
     },
     quellcode,
   };

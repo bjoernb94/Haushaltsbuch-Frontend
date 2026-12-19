@@ -16,6 +16,7 @@ import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { HaushaltService } from '../../core/haushalt/haushalt.service';
 import { istVerfuegbar } from '../../core/komponenten/komponente';
 import { SpracheZustand } from '../../core/sprache/sprache-zustand';
+import { TextPipe } from '../../core/sprache/text.pipe';
 import { monatText } from '../../shared/format/monat';
 import { HinweisBox } from '../../shared/hinweis-box/hinweis-box';
 import { Kachel } from '../../shared/kachel/kachel';
@@ -32,7 +33,7 @@ import { KACHELN } from './kacheln';
  */
 @Component({
   selector: 'app-start-seite',
-  imports: [NgComponentOutlet, Kachel, HinweisBox],
+  imports: [NgComponentOutlet, Kachel, HinweisBox, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './start-seite.html',
   styleUrl: './start-seite.scss',

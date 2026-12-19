@@ -50,11 +50,11 @@ describe('HaushaltZustand', () => {
     expect(fertig).toBe(true);
     expect(zustand.komponenten()).toEqual([]);
     expect(zustand.komponentenFehler()).toBe(true);
-    expect(zustand.komponentenFehlerGrund()).toBe('Es ist ein unerwarteter Fehler aufgetreten.');
+    expect(zustand.komponentenFehlerGrund()).toBe('gemeinsam.fehler.grund.unerwartet');
 
     zustand.laden().subscribe();
     http.expectOne(HAUSHALT_URL).flush(null, { status: 502, statusText: 'Bad Gateway' });
-    expect(zustand.komponentenFehlerGrund()).toBe('Der Server ist gerade nicht erreichbar.');
+    expect(zustand.komponentenFehlerGrund()).toBe('gemeinsam.fehler.grund.nichtErreichbar');
 
     zustand.laden().subscribe();
     http

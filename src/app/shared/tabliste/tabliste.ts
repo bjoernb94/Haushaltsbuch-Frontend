@@ -8,6 +8,7 @@ import {
   input,
   output,
 } from '@angular/core';
+import { TextPipe } from '../../core/sprache/text.pipe';
 
 export interface Tab {
   key: string;
@@ -23,6 +24,7 @@ export interface Tab {
  */
 @Component({
   selector: 'app-tabliste',
+  imports: [TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@for (tab of tabs(); track tab.key; let i = $index) {
     <button
@@ -39,7 +41,7 @@ export interface Tab {
       {{ tab.label }}
       @if (tab.fehler) {
         <span class="zaehler" aria-hidden="true">{{ tab.fehler }}</span>
-        <span class="sr-only">, {{ tab.fehler === 1 ? '1 Fehler' : tab.fehler + ' Fehler' }}</span>
+        <span class="sr-only">, {{ 'gemeinsam.fehlerAnzahl' | text: { anzahl: tab.fehler } }}</span>
       }
     </button>
   }`,

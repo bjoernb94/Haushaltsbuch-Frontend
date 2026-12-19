@@ -7,6 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { TextPipe } from '../../core/sprache/text.pipe';
 
 let naechsteNummer = 0;
 
@@ -32,6 +33,7 @@ interface Lage {
  */
 @Component({
   selector: 'app-info-knopf',
+  imports: [TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './info-knopf.html',
   styleUrl: './info-knopf.scss',

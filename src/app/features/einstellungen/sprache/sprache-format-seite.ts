@@ -104,7 +104,7 @@ export class SpracheFormatSeite {
   protected readonly speichert = signal<Feld | null>(null);
 
   constructor() {
-    zurueckZuEinstellungen(() => this.sprache.text('einstellungen.spracheFormat.titel'));
+    zurueckZuEinstellungen('einstellungen.spracheFormat.titel');
   }
 
   protected spracheAendern(): void {

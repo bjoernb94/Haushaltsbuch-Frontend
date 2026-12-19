@@ -7,13 +7,15 @@
 >
   <!-- Inhalt nur, solange offen: Sonst stünde sein Text auf jeder Seite im DOM. -->
   @if (offen()) {
-    <h2 id="sitzung-warnung-titel">Du wirst gleich abgemeldet</h2>
+    <h2 id="sitzung-warnung-titel">{{ 'sitzung.warnung.titel' | text }}</h2>
     <p id="sitzung-warnung-text">
-      Du warst eine Weile nicht aktiv. Aus Sicherheitsgründen endet deine Sitzung in
+      {{ 'sitzung.warnung.text' | text }}
       <strong>{{ restText() }}</strong>.
     </p>
     <div class="aktionen">
-      <button class="knopf knopf-abbrechen" type="button" (click)="abmelden()">Abmelden</button>
+      <button class="knopf knopf-abbrechen" type="button" (click)="abmelden()">
+        {{ 'aktion.abmelden' | text }}
+      </button>
       <button
         #bleiben
         class="knopf knopf-primaer"
@@ -22,7 +24,10 @@
         (click)="sitzung.bleiben()"
       >
         <!-- Bleibt bedienbar, damit der Fokus nicht verloren geht; ein zweiter Klick tut nichts. -->
-        {{ sitzung.verlaengert() ? 'Wird verlängert …' : 'Angemeldet bleiben' }}
+        {{
+          (sitzung.verlaengert() ? 'sitzung.warnung.wirdVerlaengert' : 'sitzung.warnung.bleiben')
+            | text
+        }}
       </button>
     </div>
   }

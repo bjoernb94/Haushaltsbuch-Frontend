@@ -45,20 +45,21 @@ import {
   registrierungPruefen,
   RegistrierungWerte,
 } from './registrierung-pruefung';
-
-const HINWEIS_GESPERRT = 'Registrierung gerade nicht möglich.';
-
-const FEHLER_ABGELEHNT =
-  'Das Konto konnte mit diesen Daten nicht angelegt werden. Bitte prüfe deine Eingaben, vor allem das Passwort.';
+import { TextPipe } from '../../../core/sprache/text.pipe';
 
 /** Titel des Fehler-Toasts bei allen anderen Fehlern, z. B. Server nicht erreichbar. */
 const FEHLER_ALLGEMEIN: Nachricht = { schluessel: 'gemeinsam.meldung.konto.anlegenFehler' };
 
-const RICHTLINIE_FEHLER = 'Die Anforderungen an das Passwort konnten nicht geladen werden.';
-
 @Component({
   selector: 'app-registrierung-seite',
-  imports: [ReactiveFormsModule, RouterLink, AnmeldeRahmen, HinweisBox, SystemstatusLeiste],
+  imports: [
+    TextPipe,
+    ReactiveFormsModule,
+    RouterLink,
+    AnmeldeRahmen,
+    HinweisBox,
+    SystemstatusLeiste,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './registrierung-seite.html',
   styleUrl: './registrierung-seite.scss',
@@ -105,7 +106,7 @@ export class RegistrierungSeite {
 
   protected readonly richtlinieFehler = computed(() => {
     const grund = this.richtlinieGrund();
-    return grund ? `${RICHTLINIE_FEHLER} ${grund}` : '';
+    return grund ? `${this.sprache.text('anmeldung.registrierung.regelnLadefehler')} ${grund}` : '';
   });
 
   private readonly passwortregeln = computed<Passwortregel[]>(() => this.geladeneRegeln() ?? []);
@@ -115,7 +116,13 @@ export class RegistrierungSeite {
       registrierungPruefen(this.aktuelleWerte(), this.passwortregeln(), this.sprache.aktuell()),
     feld: registrierungFeld,
     text: (feld, fehler) =>
-      registrierungFehlerText(feld, fehler, feld === 'passwort' && this.inListe(fehler)),
+      registrierungFehlerText(
+        feld,
+        fehler,
+        (schluessel, platzhalter) => this.sprache.text(schluessel, platzhalter),
+        feld === 'passwort' && this.inListe(fehler),
+      ),
+    uebersetzen: (schluessel, platzhalter) => this.sprache.text(schluessel, platzhalter),
   });
 
   /** Keycloak hat abgelehnt, ohne dass sich eine Regel zuordnen lässt; bis zur nächsten Änderung. */
@@ -128,9 +135,12 @@ export class RegistrierungSeite {
 
   protected readonly hinweis = computed(() => {
     if (this.systemstatus.gesperrt()) {
-      return HINWEIS_GESPERRT;
+      return this.sprache.text('anmeldung.registrierung.gesperrt');
     }
-    return this.fehler.hinweis() ?? (this.abgelehnt() ? FEHLER_ABGELEHNT : null);
+    return (
+      this.fehler.hinweis() ??
+      (this.abgelehnt() ? this.sprache.text('anmeldung.registrierung.abgelehnt') : null)
+    );
   });
 
   /** Absenden erst mit Passwortrichtlinie, sonst ließe sich das Passwort nicht vorab prüfen. */
@@ -141,7 +151,9 @@ export class RegistrierungSeite {
   /** Abhakliste unter dem Passwortfeld; vor der ersten Eingabe neutral. */
   protected readonly passwortRegeln = computed(() => {
     const { passwort, email } = this.werte();
-    return passwortListe(this.passwortregeln(), passwort, email);
+    return passwortListe(this.passwortregeln(), passwort, email, (schluessel, platzhalter) =>
+      this.sprache.text(schluessel, platzhalter),
+    );
   });
 
   constructor() {
