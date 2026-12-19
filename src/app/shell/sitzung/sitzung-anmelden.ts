@@ -14,6 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../core/benachrichtigungen/benachrichtigungen';
+import { Nachricht } from '../../core/benachrichtigungen/nachricht';
 import { fehlerMelden } from '../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../core/fehler/problem';
 import { anfragePruefen } from '../../core/pruefung/pruefung';
@@ -24,13 +25,13 @@ import {
   nachDemKlick,
 } from '../../shared/formular/formularfehler';
 
-const FEHLER_TITEL = 'Die Anmeldung ist fehlgeschlagen.';
+const FEHLER_TITEL: Nachricht = { schluessel: 'gemeinsam.meldung.anmeldung.fehler' };
 
 /** Fehler der Anmeldung ohne Feld; als Toast, der Dialog bleibt offen. */
-const FEHLERTEXTE: Record<string, string> = {
-  ANMELDUNG_GESPERRT: 'Das Konto ist gesperrt. Bitte versuche es später erneut.',
-  ANMELDUNG_NICHT_EINGERICHTET: 'Das Konto ist noch nicht vollständig eingerichtet.',
-  KONTO_UNVOLLSTAENDIG: 'Dein Konto ist nicht vollständig. Bitte wende dich an den Support.',
+const FEHLERTEXTE: Readonly<Record<string, Nachricht>> = {
+  ANMELDUNG_GESPERRT: { schluessel: 'gemeinsam.meldung.anmeldung.gesperrt' },
+  ANMELDUNG_NICHT_EINGERICHTET: { schluessel: 'gemeinsam.meldung.anmeldung.nichtEingerichtet' },
+  KONTO_UNVOLLSTAENDIG: { schluessel: 'gemeinsam.meldung.anmeldung.unvollstaendig' },
 };
 
 /**

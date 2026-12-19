@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MeldungArt } from '../../core/benachrichtigungen/benachrichtigungen';
+import { Schluessel } from '../../core/sprache/schluessel';
 
 /** Bezeichnung der Art für Screenreader, vor dem Titel. */
-export const ART_TEXT: Record<MeldungArt, string> = {
-  erfolg: 'Erfolg',
-  info: 'Info',
-  warnung: 'Warnung',
-  fehler: 'Fehler',
+export const ART_TEXT: Readonly<Record<MeldungArt, Schluessel>> = {
+  erfolg: 'gemeinsam.meldung.art.erfolg',
+  info: 'gemeinsam.meldung.art.info',
+  warnung: 'gemeinsam.meldung.art.warnung',
+  fehler: 'gemeinsam.meldung.art.fehler',
 };
 
 /** Rundes Symbol je Art einer Meldung, wie im Canvas (Baustein Benachrichtigungen). */

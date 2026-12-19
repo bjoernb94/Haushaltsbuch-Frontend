@@ -14,3 +14,8 @@ export function zeitpunktText(iso: string, format: string): string {
         minute: '2-digit',
       }).format(zeit);
 }
+
+/** Nur die Uhrzeit eines Zeitpunkts (ISO) im Format, in der Zeitzone des Browsers: „15:26“, „3:26 PM“. */
+export function uhrzeitText(iso: string, format: string): string {
+  return new Intl.DateTimeFormat(format, { timeStyle: 'short' }).format(new Date(iso));
+}

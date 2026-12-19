@@ -9,7 +9,8 @@ Werte wie Dauern, Breiten und Abstände stehen dort oder im Code, nicht hier
 ## Benachrichtigungen
 
 Rückmeldungen nach Aktionen stehen an einem festen Ort, nicht in der Seite: Seiten rufen
-`Benachrichtigungen.melden()` (`core/benachrichtigungen`) mit Art, Titel und optional Text, Link und `dauerhaft`.
+`Benachrichtigungen.melden()` (`core/benachrichtigungen`) mit Art, Titel und optional Text, Link und `dauerhaft`,
+Texte immer als Schlüssel und Parameter ([Texte der Meldungen](#texte-der-meldungen)).
 Die Seite springt dafür nicht, der Fokus bleibt, wo er ist; verschwindet sein Element (z.&nbsp;B. nach dem
 Löschen), setzt die Seite ihn sinnvoll neu. Dieselbe Regel gilt im Design System („Toast oder Box?“ in dessen
 README): Zeigt ein Artboard eine solche Rückmeldung als Box, ist das Artboard falsch, nicht der Code.
@@ -38,6 +39,22 @@ README): Zeigt ein Artboard eine solche Rückmeldung als Box, ist das Artboard f
 Meldungen und Chips kennen genau die vier Zustände des Design Systems: Fehler, Warnung, Info und Erfolg (`art` der
 Hinweis-Box), bei Chips (`shared/chip`, `ton`) statt Fehler „neutral“. „Hinweis“ ist kein Zustand.
 
+### Texte der Meldungen
+
+Eine Meldung trägt keinen fertigen Text, sondern eine `Nachricht` (`core/benachrichtigungen/nachricht.ts`): einen
+Schlüssel der Übersetzung und rohe Parameter. Erst `NachrichtPipe` (`shared/benachrichtigungen`) macht daraus Text. So
+wechseln offene Toasts und alte Einträge der Glocke Sprache und Format mit, auch nach dem Neuladen.
+
+- **Parameter nennen ihren Typ,** wenn sie nicht so angezeigt werden, wie sie sind: `datum` (ISO-Datum), `uhrzeit`
+  (ISO-Zeitpunkt), `betrag` (Dezimal-String mit `waehrung`) und `text` (wieder ein Schlüssel, z.&nbsp;B. der Name einer
+  Komponente). Namen aus den Daten und Anzahlen stehen ohne Typ. Der Client formatiert damit allein nach den Daten,
+  ohne je Schlüssel zu wissen, was ein Parameter ist.
+- **Dasselbe Modell** ist für die dauerhaften Benachrichtigungen des Backends vorgesehen (bjoernb94/Haushaltsbuch-Backend#183).
+  Die Schlüssel stehen deshalb unter `gemeinsam.meldung.*`. `betrag` nutzt bisher keine Meldung der SPA.
+- **Beim Lesen aus dem Speicher** verwirft das Center Einträge, die diese Version nicht anzeigen kann: mit fertigem
+  Text von früher, unbekanntem Schlüssel oder fehlendem Parameter. Sonst bräche ein alter Eintrag nach einem Update
+  die Glocke.
+
 ## Allgemeine Fehler
 
 Fehler, die keine Seite selbst behandelt (`default`), sehen überall gleich aus (`core/fehler/fehler-text.ts` ohne
@@ -50,7 +67,7 @@ DI, `fehlerMelden()` in `core/fehler/allgemeiner-fehler.ts`). `fehlerGrund()` un
 
 Nach einer Aktion (Speichern, Löschen, Schalter, Anmeldung, Registrierung) meldet die Seite im `default` mit
 `fehlerMelden()` einen Fehler-Toast: ihren eigenen Titel („Der Vertrag konnte nicht gelöscht werden.“), als Text
-`fehlerText()`, also den Grund mit „Bitte versuche es später erneut.“ bzw. „Bitte versuche es erneut.“ Ladefehler
+`fehlerSchluessel()`, also den Grund mit „Bitte versuche es später erneut.“ bzw. „Bitte versuche es erneut.“ Ladefehler
 bleiben in der Hinweis-Box mit „Erneut versuchen“; die Seite stellt ihren Satz vor den Grund („Die Verträge konnten
 nicht geladen werden. Der Server ist gerade nicht erreichbar.“).
 
@@ -289,8 +306,7 @@ Schmal zeigt der Kopf „‹ Einstellungen“ statt „Zurück“ (`text` der Se
 
 Die Seite Komponenten lädt den Haushalt (`GET /api/haushalt`) beim Öffnen selbst, samt `version`. Jeder Schalter
 speichert sofort per `PUT /api/haushalt/komponenten`, ohne Speichern-Knopf; die Seite ist deshalb kein Formular mit
-ungespeicherten Eingaben. Die Rückmeldung kommt als Toast mit dem Namen der Komponente (`titel` in
-`core/komponenten`): „Versorgungsverträge eingeschaltet.“ bzw. „… ausgeschaltet.“, bei einem Fehler „… konnte nicht ein-/ausgeschaltet
+ungespeicherten Eingaben. Die Rückmeldung kommt als Toast mit dem Namen der Komponente (`gemeinsam.komponente.*`): „Versorgungsverträge eingeschaltet.“ bzw. „… ausgeschaltet.“, bei einem Fehler „… konnte nicht ein-/ausgeschaltet
 werden.“, und der Schalter springt zurück.
 
 Solange ein `PUT` läuft, nimmt kein Schalter Eingaben an (`aria-disabled`, damit der Fokus bleibt; gedimmt nur der

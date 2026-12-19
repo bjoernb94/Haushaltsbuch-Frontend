@@ -233,8 +233,8 @@ describe('RegistrierungSeite', () => {
     await vi.waitFor(() =>
       expect(melden).toHaveBeenCalledWith({
         art: 'erfolg',
-        titel: 'Dein Konto wurde angelegt.',
-        text: 'Bitte melde dich an.',
+        titel: { schluessel: 'gemeinsam.meldung.konto.angelegt' },
+        text: { schluessel: 'gemeinsam.meldung.konto.angelegtText' },
       }),
     );
   });
@@ -339,8 +339,8 @@ describe('RegistrierungSeite', () => {
     expect(hinweis()).toBeUndefined();
     expect(melden).toHaveBeenCalledExactlyOnceWith({
       art: 'fehler',
-      titel: 'Das Konto konnte nicht angelegt werden.',
-      text: 'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+      titel: { schluessel: 'gemeinsam.meldung.konto.anlegenFehler' },
+      text: { schluessel: 'gemeinsam.fehler.erneut.unerwartet' },
     });
     expect(ungueltig('reg-email')).toBe(false);
   });
@@ -357,8 +357,8 @@ describe('RegistrierungSeite', () => {
     expect(hinweis()).toBeUndefined();
     expect(melden).toHaveBeenCalledExactlyOnceWith({
       art: 'fehler',
-      titel: 'Das Konto konnte nicht angelegt werden.',
-      text: 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+      titel: { schluessel: 'gemeinsam.meldung.konto.anlegenFehler' },
+      text: { schluessel: 'gemeinsam.fehler.erneut.nichtErreichbar' },
     });
     expect(ungueltig('reg-email')).toBe(false);
   });

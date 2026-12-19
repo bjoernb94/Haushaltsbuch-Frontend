@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { fehlerGrund, fehlerText } from './fehler-text';
+import { fehlerGrund, fehlerSchluessel } from './fehler-text';
 
 const NICHT_ERREICHBAR = 'Der Server ist gerade nicht erreichbar.';
 const UNERWARTET = 'Es ist ein unerwarteter Fehler aufgetreten.';
@@ -36,14 +36,14 @@ describe('fehlerGrund', () => {
   });
 });
 
-describe('fehlerText', () => {
+describe('fehlerSchluessel', () => {
   it('bittet bei nicht erreichbarem Server um einen späteren Versuch', () => {
-    expect(fehlerText(antwort(0))).toBe(`${NICHT_ERREICHBAR} Bitte versuche es später erneut.`);
+    expect(fehlerSchluessel(antwort(0))).toBe('gemeinsam.fehler.erneut.nichtErreichbar');
   });
 
   it('bittet bei einem unerwarteten Fehler um einen neuen Versuch', () => {
-    expect(fehlerText(antwort(500, { code: 'INTERNER_FEHLER' }))).toBe(
-      `${UNERWARTET} Bitte versuche es erneut.`,
+    expect(fehlerSchluessel(antwort(500, { code: 'INTERNER_FEHLER' }))).toBe(
+      'gemeinsam.fehler.erneut.unerwartet',
     );
   });
 });

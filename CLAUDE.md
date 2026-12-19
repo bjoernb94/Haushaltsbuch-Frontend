@@ -100,7 +100,8 @@ Each rule is described, with its reason, in the linked file.
   `big.js` (lint). `<` on two strings compiles but compares text.
 - **Errors** (ADR 0007, `oberflaeche.md`): texts by `code`, never show `detail`; unhandled cases go through
   `core/fehler` (`fehlerMelden()` toast after actions, `fehlerGrund()` in load-error boxes). Feedback after actions
-  is a toast via `Benachrichtigungen.melden()`, never a box in the page (an artboard showing a box is wrong).
+  is a toast via `Benachrichtigungen.melden()` with key and raw parameters, never finished text
+  (`oberflaeche.md#texte-der-meldungen`), never a box in the page (an artboard showing a box is wrong).
 - **Forms** use `Formularfehler` and `anfragePruefen()`; report changes to `core/ungespeichert`, routes with a form
   get `ungespeichertGuard`; 409 `KONFLIKT` discards input, reloads and shows an info toast (`oberflaeche.md`).
 - **Loading** with `rxResource` over the services plus `geladen()`/`ladefehler()`; every page with data has loading,

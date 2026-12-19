@@ -129,7 +129,10 @@ describe('NeuerVertragSeite', () => {
     expect(anlegen).toHaveBeenCalledOnce();
     expect(melden).toHaveBeenCalledExactlyOnceWith({
       art: 'erfolg',
-      titel: '„Anbieter“ wurde gespeichert.',
+      titel: {
+        schluessel: 'gemeinsam.meldung.vertrag.gespeichert',
+        parameter: { name: 'Anbieter' },
+      },
     });
     expect(navigieren).toHaveBeenCalledWith(['/vertraege']);
   });
@@ -145,7 +148,7 @@ describe('NeuerVertragSeite', () => {
     await absenden();
     expect(melden).toHaveBeenCalledExactlyOnceWith({
       art: 'erfolg',
-      titel: '„Kfz“ wurde gespeichert.',
+      titel: { schluessel: 'gemeinsam.meldung.vertrag.gespeichert', parameter: { name: 'Kfz' } },
     });
   });
 

@@ -157,8 +157,8 @@ describe('Sprachwahl', () => {
     await vi.waitFor(() =>
       expect(melden).toHaveBeenCalledWith({
         art: 'fehler',
-        titel: 'Die Sprache konnte nicht gewechselt werden.',
-        text: 'Bitte prüfe deine Verbindung und versuche es erneut.',
+        titel: { schluessel: 'sprachwahl.fehler.titel' },
+        text: { schluessel: 'gemeinsam.verbindungPruefen' },
       }),
     );
     expect(sprache.aktuell()).toBe('de');

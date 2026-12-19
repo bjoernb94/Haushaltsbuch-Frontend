@@ -16,6 +16,7 @@ import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-int
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Feldfehler, HaushaltAntwort, Waehrung } from '../../../core/api/api';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { Nachricht } from '../../../core/benachrichtigungen/nachricht';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
 import { HaushaltService } from '../../../core/haushalt/haushalt.service';
@@ -23,7 +24,7 @@ import { anfragePruefen } from '../../../core/pruefung/pruefung';
 import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
 import { systemstatusBeobachten } from '../../../core/systemstatus/systemstatus.service';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
-import { waehrungName, waehrungOptionen } from '../../../core/waehrung/waehrung';
+import { waehrungOptionen } from '../../../core/waehrung/waehrung';
 import { Auswahl } from '../../../shared/formular/auswahl';
 import {
   fehlerFokussieren,
@@ -35,13 +36,13 @@ import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import { zurueckZuEinstellungen } from '../unterseite';
 
 /** Titel des Fehler-Toasts; die Auswahl bleibt stehen. */
-const FEHLER_SPEICHERN = 'Die Währung konnte nicht geändert werden.';
+const FEHLER_SPEICHERN: Nachricht = { schluessel: 'gemeinsam.meldung.waehrung.fehler' };
 
 /**
  * 409: Die {@code version} gilt für den ganzen Haushalt; die eigene stammt aus der letzten Antwort, also hat anderswo
  * (anderer Tab) jemand Währung oder Komponenten geändert (ADR 0034 im Backend).
  */
-const KONFLIKT = 'Dein Haushalt wurde inzwischen geändert. Bitte prüfen und erneut speichern.';
+const KONFLIKT: Nachricht = { schluessel: 'gemeinsam.meldung.haushalt.konflikt' };
 
 /**
  * Einstellungen › Währung: die Währung des Haushalts ändern. Sie gilt für neue Einträge und für Summen, die das
@@ -154,8 +155,16 @@ export class WaehrungSeite {
         this.ladung.set(antwort);
         this.benachrichtigungen.melden({
           art: 'erfolg',
-          titel: `Währung auf ${antwort.waehrung} geändert.`,
-          text: `Neue Einträge erfasst du in ${waehrungName(antwort.waehrung, this.sprache)}. Bestehende Einträge bleiben, wie sie sind.`,
+          titel: {
+            schluessel: 'gemeinsam.meldung.waehrung.geaendert',
+            parameter: { waehrung: antwort.waehrung },
+          },
+          text: {
+            schluessel: 'gemeinsam.meldung.waehrung.geaendertText',
+            parameter: {
+              name: { typ: 'text', schluessel: `gemeinsam.waehrung.${antwort.waehrung}` },
+            },
+          },
         });
       },
       error: (error: unknown) => this.fehlerBehandeln(error),

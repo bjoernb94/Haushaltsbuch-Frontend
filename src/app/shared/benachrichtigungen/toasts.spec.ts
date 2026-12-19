@@ -4,6 +4,9 @@ import { provideRouter } from '@angular/router';
 import { ProfilAntwort } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../core/benachrichtigungen/benachrichtigungen';
+import { Nachricht } from '../../core/benachrichtigungen/nachricht';
+import { FormatZustand } from '../../core/sprache/format-zustand';
+import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import { Toasts } from './toasts';
 
 const MAX: ProfilAntwort = {
@@ -15,11 +18,18 @@ const MAX: ProfilAntwort = {
   version: 0,
 };
 
+/** Meldung mit einem Namen als Parameter, um sie im Test zu unterscheiden. */
+const n = (name: string): Nachricht => ({
+  schluessel: 'gemeinsam.meldung.vertrag.geloescht',
+  parameter: { name },
+});
+
 describe('Toasts', () => {
   const nutzer = signal<ProfilAntwort | null>(MAX);
 
   beforeEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
     nutzer.set(MAX);
     TestBed.configureTestingModule({
       imports: [Toasts],
@@ -56,38 +66,100 @@ describe('Toasts', () => {
 
   it('zeigt Titel mit der Art für Screenreader, Text und Zeitbalken; neueste zuletzt im DOM', async () => {
     const { element, melden } = await toasts();
-    await melden({ art: 'erfolg', titel: 'Gespeichert.' });
-    await melden({ art: 'info', titel: 'Hinweis', text: 'Mehr dazu' });
+    await melden({ art: 'erfolg', titel: n('Gespeichert.') });
+    await melden({ art: 'info', titel: n('Hinweis'), text: n('Mehr dazu') });
     const alle = element.querySelectorAll('.toast');
     expect(alle).toHaveLength(2);
     expect(alle[0].getAttribute('role')).toBe('status');
-    expect(alle[0].querySelector('.titel')?.textContent?.trim()).toBe('Erfolg: Gespeichert.');
-    expect(alle[1].querySelector('.text')?.textContent).toBe('Mehr dazu');
+    expect(alle[0].querySelector('.titel')?.textContent?.trim()).toBe(
+      'Erfolg: „Gespeichert.“ wurde gelöscht.',
+    );
+    expect(alle[1].querySelector('.text')?.textContent).toBe('„Mehr dazu“ wurde gelöscht.');
     expect(alle[0].querySelector<HTMLElement>('.zeit')?.style.animationDuration).toBe('5000ms');
   });
 
   it('zeigt Fehler als alert, ohne Zeitbalken', async () => {
     const { element, melden } = await toasts();
-    await melden({ art: 'fehler', titel: 'Ging nicht.' });
+    await melden({ art: 'fehler', titel: n('Ging nicht.') });
     const toast = element.querySelector('.toast')!;
     expect(toast.getAttribute('role')).toBe('alert');
     expect(toast.querySelector('.zeit')).toBeNull();
   });
 
+  it('folgt einem Wechsel von Sprache und Format, auch in offenen Toasts', async () => {
+    const { element, fixture, melden } = await toasts();
+    const sprache = TestBed.inject(SpracheZustand);
+    const format = TestBed.inject(FormatZustand);
+    await melden({
+      art: 'fehler',
+      titel: {
+        schluessel: 'gemeinsam.meldung.vertrag.wiederAufgenommen',
+        parameter: { name: 'Kfz', datum: { typ: 'datum', wert: '2026-12-17' } },
+      },
+      text: {
+        schluessel: 'gemeinsam.meldung.komponente.eingeschaltet',
+        parameter: { name: { typ: 'text', schluessel: 'gemeinsam.komponente.VERTRAGSUEBERSICHT' } },
+      },
+    });
+    await melden({
+      art: 'fehler',
+      titel: {
+        schluessel: 'gemeinsam.meldung.sitzung.ende',
+        parameter: {
+          uhrzeit: { typ: 'uhrzeit', wert: new Date(2026, 11, 17, 15, 26).toISOString() },
+        },
+      },
+      // Noch meldet niemand einen Betrag; das Modell kennt ihn für die Benachrichtigungen des Backends.
+      text: {
+        schluessel: 'gemeinsam.meldung.vertrag.geloescht',
+        parameter: { name: { typ: 'betrag', wert: '1234.50', waehrung: 'EUR' } },
+      },
+    });
+    const texte = () =>
+      [...element.querySelectorAll('.titel, .text')].map((t) =>
+        t.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+    expect(texte()).toEqual([
+      'Fehler: „Kfz“ wird ab 17.12.2026 wieder aufgenommen.',
+      'Verträge eingeschaltet.',
+      'Fehler: Deine Sitzung endet um 15:26.',
+      '„1.234,50 €“ wurde gelöscht.',
+    ]);
+
+    format.uebernehmen('en-US');
+    await fixture.whenStable();
+    expect(texte()).toEqual([
+      'Fehler: „Kfz“ wird ab 12/17/2026 wieder aufgenommen.',
+      'Verträge eingeschaltet.',
+      'Fehler: Deine Sitzung endet um 3:26 PM.',
+      '„€1,234.50“ wurde gelöscht.',
+    ]);
+
+    await sprache.wechseln('en');
+    await fixture.whenStable();
+    expect(texte()).toEqual([
+      'Error: “Kfz” will resume on 12/17/2026.',
+      'Contracts turned on.',
+      'Error: Your session ends at 3:26 PM.',
+      '“€1,234.50” has been deleted.',
+    ]);
+    expect(element.querySelector('button[aria-label="Close message"]')).not.toBeNull();
+  });
+
   it('schließt mit ×, gelesen ins Center', async () => {
     const { element, fixture, b, melden } = await toasts();
-    await melden({ art: 'fehler', titel: 'Ging nicht.' });
+    await melden({ art: 'fehler', titel: n('Ging nicht.') });
     element.querySelector<HTMLButtonElement>('button[aria-label="Meldung schließen"]')!.click();
     await fixture.whenStable();
     expect(element.querySelector('.toast')).toBeNull();
-    expect(b.eintraege()).toMatchObject([{ titel: 'Ging nicht.', gelesen: true }]);
+    expect(b.eintraege()).toMatchObject([{ titel: n('Ging nicht.'), gelesen: true }]);
   });
 
   it('hält die Zeit bei Maus und Fokus an', async () => {
     const { element, b, melden } = await toasts();
     const anhalten = vi.spyOn(b, 'anhalten');
     const fortsetzen = vi.spyOn(b, 'fortsetzen');
-    await melden({ art: 'erfolg', titel: 'x' });
+    await melden({ art: 'erfolg', titel: n('x') });
     const toast = element.querySelector('.toast')!;
     toast.dispatchEvent(new MouseEvent('mouseenter'));
     toast.dispatchEvent(new MouseEvent('mouseleave'));
@@ -122,7 +194,7 @@ describe('Toasts', () => {
       expect(element.classList.contains('mit-kopfzeile')).toBe(false);
 
       document.body.appendChild(kopf);
-      TestBed.inject(Benachrichtigungen).melden({ art: 'fehler', titel: 'x' });
+      TestBed.inject(Benachrichtigungen).melden({ art: 'fehler', titel: n('x') });
       await frame();
       expect(element.style.getPropertyValue('--toasts-kante')).toBe('84px');
       expect(element.classList.contains('mit-kopfzeile')).toBe(true);

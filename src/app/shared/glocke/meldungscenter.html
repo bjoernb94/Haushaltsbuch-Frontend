@@ -3,7 +3,7 @@
   type="button"
   class="hintergrund"
   tabindex="-1"
-  aria-label="Benachrichtigungen schließen"
+  [attr.aria-label]="'meldungscenter.schliessen' | text"
   (click)="schliessen.emit()"
 ></button>
 <div
@@ -19,7 +19,7 @@
   <div class="griff" aria-hidden="true"></div>
   <div class="kopf">
     <div class="ueberschrift">
-      <h2 id="meldungscenter-titel">Benachrichtigungen</h2>
+      <h2 id="meldungscenter-titel">{{ 'meldungscenter.titel' | text }}</h2>
       <p>{{ zusammenfassung() }}</p>
     </div>
     <div class="kopf-aktionen">
@@ -47,7 +47,12 @@
           </svg>
         </button>
       }
-      <button type="button" class="symbol-knopf" aria-label="Schließen" (click)="schliessen.emit()">
+      <button
+        type="button"
+        class="symbol-knopf"
+        [attr.aria-label]="'aktion.schliessen' | text"
+        (click)="schliessen.emit()"
+      >
         <svg
           width="20"
           height="20"
@@ -67,7 +72,7 @@
   </div>
 
   @if (benachrichtigungen.eintraege().length) {
-    <ul class="liste" aria-label="Meldungen">
+    <ul class="liste" [attr.aria-label]="'meldungscenter.liste' | text">
       @for (eintrag of benachrichtigungen.eintraege(); track eintrag.id) {
         <li [class.ungelesen]="!eintrag.gelesen">
           <app-meldung-symbol [art]="eintrag.art" />
@@ -77,11 +82,12 @@
                 <span class="punkt" aria-hidden="true"></span>
               }
               <span class="sr-only"
-                >{{ eintrag.gelesen ? '' : 'Ungelesen, ' }}{{ artText[eintrag.art] }}: </span
-              >{{ eintrag.titel }}
+                >{{ eintrag.gelesen ? '' : ('meldungscenter.ungelesen' | text) + ', '
+                }}{{ artText[eintrag.art] | text }}: </span
+              >{{ eintrag.titel | nachricht }}
             </p>
             @if (eintrag.text) {
-              <p class="text">{{ eintrag.text }}</p>
+              <p class="text">{{ eintrag.text | nachricht }}</p>
             }
             <div class="fuss">
               <span class="wann">{{ wann(eintrag) }}</span>
@@ -91,7 +97,7 @@
                   [routerLink]="link.ziel"
                   [fragment]="link.abschnitt"
                   (click)="oeffnen(eintrag)"
-                  >{{ link.text }}</a
+                  >{{ link.text | nachricht }}</a
                 >
               }
             </div>
@@ -101,8 +107,10 @@
               <button
                 type="button"
                 class="symbol-knopf gelesen"
-                title="Als gelesen markieren"
-                [attr.aria-label]="'„' + eintrag.titel + '“ als gelesen markieren'"
+                [title]="'meldungscenter.gelesen' | text"
+                [attr.aria-label]="
+                  'meldungscenter.eintragGelesen' | text: { titel: eintrag.titel | nachricht }
+                "
                 (click)="gelesen(eintrag)"
               >
                 <svg
@@ -123,8 +131,10 @@
             <button
               type="button"
               class="symbol-knopf"
-              title="Entfernen"
-              [attr.aria-label]="'„' + eintrag.titel + '“ entfernen'"
+              [title]="'aktion.entfernen' | text"
+              [attr.aria-label]="
+                'meldungscenter.eintragEntfernen' | text: { titel: eintrag.titel | nachricht }
+              "
               (click)="entfernen(eintrag)"
             >
               <svg
@@ -151,7 +161,7 @@
     </ul>
     <div class="unten">
       <button type="button" class="text-knopf gedaempft" (click)="alleEntfernen()">
-        Alle entfernen
+        {{ 'meldungscenter.alleEntfernen' | text }}
       </button>
     </div>
   } @else {
@@ -171,8 +181,8 @@
           <path d="M13.7 21a2 2 0 0 1-3.4 0"></path>
         </svg>
       </span>
-      <p class="leer-titel">Keine Benachrichtigungen</p>
-      <p class="leer-text">Hier landen Meldungen, nachdem sie eingeblendet wurden.</p>
+      <p class="leer-titel">{{ 'meldungscenter.leerTitel' | text }}</p>
+      <p class="leer-text">{{ 'meldungscenter.leerText' | text }}</p>
     </div>
   }
 </div>

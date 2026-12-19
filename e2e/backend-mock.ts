@@ -65,14 +65,16 @@ export async function abmelden(page: Page) {
     .click();
 }
 
-/** Die Toasts oben rechts (Live-Region, auch ohne Meldung im DOM). */
+/** Die Toasts oben rechts (Live-Region, auch ohne Meldung im DOM), auf Deutsch und Englisch. */
 export function toasts(page: Page) {
-  return page.getByRole('region', { name: 'Meldungen' });
+  return page.getByRole('region', { name: /^(Meldungen|Messages)$/ });
 }
 
-/** Die Glocke in der Kopfzeile; ihr Name nennt die Zahl der ungelesenen Meldungen. */
+/** Die Glocke in der Kopfzeile, auf Deutsch und Englisch; ihr Name nennt die Zahl der ungelesenen Meldungen. */
 export function glocke(page: Page) {
-  return page.getByRole('banner').getByRole('button', { name: /^Benachrichtigungen/ });
+  return page
+    .getByRole('banner')
+    .getByRole('button', { name: /^(Benachrichtigungen|Notifications)/ });
 }
 
 /** Beispielangaben des Betreibers, dieselben wie bei `npm start` und in `docs/betrieb.md`. */

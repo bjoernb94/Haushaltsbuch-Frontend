@@ -1,19 +1,21 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
+import { SpracheZustand } from '../sprache/sprache-zustand';
+import { istNachricht, Nachricht } from './nachricht';
 
 /** Die vier Zustände des Design Systems. */
 export type MeldungArt = 'erfolg' | 'info' | 'warnung' | 'fehler';
 
-/** Was eine Seite meldet. Texte stehen in der Seite (ADR 0007), nicht hier. */
+/** Was eine Seite meldet: Schlüssel und Parameter, kein fertiger Text ({@link Nachricht}). */
 export interface Meldung {
   art: MeldungArt;
-  titel: string;
-  text?: string;
+  titel: Nachricht;
+  text?: Nachricht;
   /**
    * Optionaler Link, z. B. „Vertrag ansehen“; ihm zu folgen markiert die Meldung als gelesen. {@code abschnitt} ist
    * das Fragment der Seite (z. B. {@code kontakt} im Impressum).
    */
-  link?: { ziel: string; text: string; abschnitt?: string };
+  link?: { ziel: string; text: Nachricht; abschnitt?: string };
   /** Bleibt wie ein Fehler stehen, bis man sie schließt. */
   dauerhaft?: boolean;
 }
@@ -61,11 +63,13 @@ interface Zeitgeber {
  *
  * Das Center liegt im sessionStorage des Tabs, gebunden an den Nutzer (E-Mail-Adresse): Es übersteht
  * Neuladen und Seitenwechsel, gehört aber nie einem anderen Nutzer. Abmelden leert es
- * ({@link leeren}). Ausnahme zu ADR 0018 wie AuthService und Systemstatus.
+ * ({@link leeren}). Gespeicherte Einträge, die diese Version nicht anzeigen kann (z. B. mit fertigem Text von früher
+ * oder einem entfernten Schlüssel), verwirft es beim Lesen. Ausnahme zu ADR 0018 wie AuthService und Systemstatus.
  */
 @Injectable({ providedIn: 'root' })
 export class Benachrichtigungen {
   private readonly auth = inject(AuthService);
+  private readonly sprache = inject(SpracheZustand);
 
   private readonly _toasts = signal<Toast[]>([]);
   private readonly _eintraege = signal<Eintrag[]>([]);
@@ -226,7 +230,8 @@ export class Benachrichtigungen {
     this.alleToastsEntfernen((t) => t.vorLogin);
     const gespeichert = this.gespeichert();
     if (gespeichert?.nutzer === email) {
-      this._eintraege.set(gespeichert.eintraege.slice(0, HOECHSTENS_EINTRAEGE));
+      // Auch zurückschreiben: Verworfene Einträge bleiben nicht im Speicher liegen.
+      this.eintraegeSetzen(gespeichert.eintraege.filter((e) => this.lesbar(e)));
     } else {
       this._eintraege.set([]);
       try {
@@ -234,6 +239,37 @@ export class Benachrichtigungen {
       } catch {
         // Ohne sessionStorage gibt es nichts zu verwerfen.
       }
+    }
+  }
+
+  private lesbar(eintrag: unknown): eintrag is Eintrag {
+    if (typeof eintrag !== 'object' || eintrag === null) {
+      return false;
+    }
+    const { id, art, zeit, gelesen, titel, text, link } = eintrag as Partial<Eintrag>;
+    return (
+      typeof id === 'string' &&
+      typeof art === 'string' &&
+      Object.hasOwn(DAUER, art) &&
+      typeof zeit === 'number' &&
+      typeof gelesen === 'boolean' &&
+      this.anzeigbar(titel) &&
+      (text === undefined || this.anzeigbar(text)) &&
+      (link === undefined || (typeof link?.ziel === 'string' && this.anzeigbar(link.text)))
+    );
+  }
+
+  /** Ohne einen Platzhalter, den der Text inzwischen verlangt, scheitert die Übersetzung: lieber hier als im Template. */
+  private anzeigbar(nachricht: unknown): boolean {
+    if (!istNachricht(nachricht)) {
+      return false;
+    }
+    try {
+      const namen = Object.keys(nachricht.parameter ?? {});
+      this.sprache.text(nachricht.schluessel, Object.fromEntries(namen.map((name) => [name, 0])));
+      return true;
+    } catch {
+      return false;
     }
   }
 

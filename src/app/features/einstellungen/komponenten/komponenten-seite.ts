@@ -12,6 +12,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Komponente } from '../../../core/api/api';
 import { HaushaltZustand } from '../../../core/haushalt/haushalt-zustand';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { NachrichtParameter } from '../../../core/benachrichtigungen/nachricht';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
 import { HaushaltService } from '../../../core/haushalt/haushalt.service';
@@ -21,6 +22,11 @@ import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import { zurueckZuEinstellungen } from '../unterseite';
 
 type Eintrag = (typeof KOMPONENTEN)[number];
+
+/** Name der Komponente in einer Meldung; folgt der Sprache. */
+function komponentenName({ wert }: Eintrag): NachrichtParameter {
+  return { typ: 'text', schluessel: `gemeinsam.komponente.${wert}` };
+}
 
 /**
  * Komponenten ein- und ausschalten; jeder Schalter speichert sofort. Lädt den Haushalt beim Öffnen selbst
@@ -113,13 +119,19 @@ export class KomponentenSeite {
           an
             ? {
                 art: 'erfolg',
-                titel: `${eintrag.titel} eingeschaltet.`,
-                text: 'Der Bereich steht jetzt im Hauptmenü und auf der Startseite.',
+                titel: {
+                  schluessel: 'gemeinsam.meldung.komponente.eingeschaltet',
+                  parameter: { name: komponentenName(eintrag) },
+                },
+                text: { schluessel: 'gemeinsam.meldung.komponente.eingeschaltetText' },
               }
             : {
                 art: 'erfolg',
-                titel: `${eintrag.titel} ausgeschaltet.`,
-                text: 'Deine Daten bleiben erhalten.',
+                titel: {
+                  schluessel: 'gemeinsam.meldung.komponente.ausgeschaltet',
+                  parameter: { name: komponentenName(eintrag) },
+                },
+                text: { schluessel: 'gemeinsam.meldung.komponente.ausgeschaltetText' },
               },
         );
       },
@@ -140,7 +152,12 @@ export class KomponentenSeite {
     }
     fehlerMelden(
       this.benachrichtigungen,
-      `${eintrag.titel} konnte nicht ${an ? 'eingeschaltet' : 'ausgeschaltet'} werden.`,
+      {
+        schluessel: an
+          ? 'gemeinsam.meldung.komponente.einschaltenFehler'
+          : 'gemeinsam.meldung.komponente.ausschaltenFehler',
+        parameter: { name: komponentenName(eintrag) },
+      },
       error,
     );
   }

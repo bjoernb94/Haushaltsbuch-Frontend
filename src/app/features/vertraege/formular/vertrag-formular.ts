@@ -26,6 +26,7 @@ import {
   Waehrung,
 } from '../../../core/api/api';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { Nachricht } from '../../../core/benachrichtigungen/nachricht';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode, problemFelder } from '../../../core/fehler/problem';
 import { FormatZustand } from '../../../core/sprache/format-zustand';
@@ -68,7 +69,7 @@ import {
   VertragZusammenfassung,
 } from './vertrag-zusammenfassung/vertrag-zusammenfassung';
 
-const FEHLER_SPEICHERN = 'Der Vertrag konnte nicht gespeichert werden.';
+const FEHLER_SPEICHERN: Nachricht = { schluessel: 'gemeinsam.meldung.vertrag.speichernFehler' };
 
 /** Ausgeblendete Felder dürfen keinen Fehler behalten, den niemand mehr sieht. */
 const BLENDET_AUS: Partial<Record<EinzelFeld, VertragFeld[]>> = {

@@ -141,8 +141,8 @@ export class SpracheFormatSeite {
       console.error(fehler);
       this.benachrichtigungen.melden({
         art: 'fehler',
-        titel: this.sprache.text('einstellungen.spracheFormat.spracheFehler'),
-        text: this.sprache.text('gemeinsam.verbindungPruefen'),
+        titel: { schluessel: 'einstellungen.spracheFormat.spracheFehler' },
+        text: { schluessel: 'gemeinsam.verbindungPruefen' },
       });
       this.fertig();
       return;
@@ -150,12 +150,12 @@ export class SpracheFormatSeite {
     try {
       const profil = await firstValueFrom(this.service.spracheAendern({ sprache, version }));
       await this.auth.kontoAktualisieren(profil);
-      // Nach dem Wechsel gelesen: in der neuen Sprache.
       this.benachrichtigungen.melden({
         art: 'erfolg',
-        titel: this.sprache.text('einstellungen.spracheFormat.spracheGeaendert', {
-          sprache: SPRACHNAMEN[profil.sprache],
-        }),
+        titel: {
+          schluessel: 'einstellungen.spracheFormat.spracheGeaendert',
+          parameter: { sprache: SPRACHNAMEN[profil.sprache] },
+        },
       });
       this.fertig();
     } catch (fehler) {
@@ -169,9 +169,10 @@ export class SpracheFormatSeite {
       await this.auth.kontoAktualisieren(profil);
       this.benachrichtigungen.melden({
         art: 'erfolg',
-        titel: this.sprache.text('einstellungen.spracheFormat.formatGeaendert', {
-          format: this.sprache.text(FORMATNAMEN[profil.format]),
-        }),
+        titel: {
+          schluessel: 'einstellungen.spracheFormat.formatGeaendert',
+          parameter: { format: { typ: 'text', schluessel: FORMATNAMEN[profil.format] } },
+        },
       });
       this.fertig();
     } catch (fehler) {
@@ -184,15 +185,15 @@ export class SpracheFormatSeite {
       // Regel für 409 (docs/oberflaeche.md): Wahl verwerfen, Stand des Kontos laden, Info-Toast.
       this.benachrichtigungen.melden({
         art: 'info',
-        titel: this.sprache.text('einstellungen.spracheFormat.konflikt'),
+        titel: { schluessel: 'einstellungen.spracheFormat.konflikt' },
       });
       try {
         await firstValueFrom(this.auth.kontoNeuLaden());
       } catch (ladefehler) {
-        fehlerMelden(this.benachrichtigungen, this.sprache.text(titel), ladefehler);
+        fehlerMelden(this.benachrichtigungen, { schluessel: titel }, ladefehler);
       }
     } else {
-      fehlerMelden(this.benachrichtigungen, this.sprache.text(titel), fehler);
+      fehlerMelden(this.benachrichtigungen, { schluessel: titel }, fehler);
     }
     this.fertig();
   }

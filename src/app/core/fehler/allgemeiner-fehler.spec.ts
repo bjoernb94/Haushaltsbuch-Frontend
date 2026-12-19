@@ -10,13 +10,13 @@ describe('fehlerMelden', () => {
     const b = benachrichtigungen();
     fehlerMelden(
       b,
-      'Der Vertrag konnte nicht gelöscht werden.',
+      { schluessel: 'gemeinsam.meldung.vertrag.loeschenFehler' },
       new HttpErrorResponse({ status: 0 }),
     );
     expect(b.melden).toHaveBeenCalledWith({
       art: 'fehler',
-      titel: 'Der Vertrag konnte nicht gelöscht werden.',
-      text: 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+      titel: { schluessel: 'gemeinsam.meldung.vertrag.loeschenFehler' },
+      text: { schluessel: 'gemeinsam.fehler.erneut.nichtErreichbar' },
     });
   });
 
@@ -24,7 +24,7 @@ describe('fehlerMelden', () => {
     const b = benachrichtigungen();
     fehlerMelden(
       b,
-      'Titel',
+      { schluessel: 'gemeinsam.meldung.vertrag.loeschenFehler' },
       new HttpErrorResponse({ status: 401, error: { code: 'NICHT_ANGEMELDET' } }),
     );
     expect(b.melden).not.toHaveBeenCalled();

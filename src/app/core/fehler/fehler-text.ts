@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { Schluessel } from '../sprache/schluessel';
 import { problemCode } from './problem';
 
 // Rein, ohne DI: AuthService braucht fehlerGrund(), ohne über Benachrichtigungen einen Import-Zyklus zu bilden.
@@ -18,11 +19,11 @@ export function fehlerGrund(error: unknown): string {
     : 'Es ist ein unerwarteter Fehler aufgetreten.';
 }
 
-/** {@link fehlerGrund} mit der Bitte, es erneut zu versuchen; Text eines Fehler-Toasts nach einer Aktion. */
-export function fehlerText(error: unknown): string {
+/** {@link fehlerGrund} mit der Bitte, es erneut zu versuchen, als Schlüssel: Text eines Fehler-Toasts nach einer Aktion. */
+export function fehlerSchluessel(error: unknown): Schluessel {
   return nichtErreichbar(error)
-    ? `${fehlerGrund(error)} Bitte versuche es später erneut.`
-    : `${fehlerGrund(error)} Bitte versuche es erneut.`;
+    ? 'gemeinsam.fehler.erneut.nichtErreichbar'
+    : 'gemeinsam.fehler.erneut.unerwartet';
 }
 
 function nichtErreichbar(error: unknown): boolean {

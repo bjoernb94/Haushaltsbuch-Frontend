@@ -492,7 +492,10 @@ describe('Vertrag wieder aufnehmen', () => {
       expect(auflisten).toHaveBeenCalledTimes(2);
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'erfolg',
-        titel: '„Streamingdienst“ wird ab 24.11.2026 wieder aufgenommen.',
+        titel: {
+          schluessel: 'gemeinsam.meldung.vertrag.wiederAufgenommen',
+          parameter: { name: 'Streamingdienst', datum: { typ: 'datum', wert: '2026-11-24' } },
+        },
       });
     });
 
@@ -524,8 +527,8 @@ describe('Vertrag wieder aufnehmen', () => {
       expect(url()).toBe('/vertraege/stream/wiederaufnehmen');
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'fehler',
-        titel: 'Der Vertrag konnte nicht wieder aufgenommen werden.',
-        text: 'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+        titel: { schluessel: 'gemeinsam.meldung.vertrag.wiederAufnehmenFehler' },
+        text: { schluessel: 'gemeinsam.fehler.erneut.unerwartet' },
       });
       expect(dialog()!.querySelector('app-hinweis-box')).toBeNull();
     });
@@ -538,7 +541,7 @@ describe('Vertrag wieder aufnehmen', () => {
       expect(auflisten).toHaveBeenCalledTimes(2);
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'info',
-        titel: 'Der Vertrag wurde inzwischen geändert. Bitte prüfen und erneut bearbeiten.',
+        titel: { schluessel: 'gemeinsam.meldung.vertrag.konfliktBearbeiten' },
       });
     });
 
@@ -550,7 +553,7 @@ describe('Vertrag wieder aufnehmen', () => {
       expect(auflisten).toHaveBeenCalledTimes(2);
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'fehler',
-        titel: 'Der Vertrag kann nicht mehr wieder aufgenommen werden.',
+        titel: { schluessel: 'gemeinsam.meldung.vertrag.nichtWiederAufnehmbar' },
       });
     });
 
@@ -559,7 +562,7 @@ describe('Vertrag wieder aufnehmen', () => {
       expect(url()).toBe('/vertraege/musik');
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'fehler',
-        titel: 'Der Vertrag kann nicht mehr wieder aufgenommen werden.',
+        titel: { schluessel: 'gemeinsam.meldung.vertrag.nichtWiederAufnehmbar' },
       });
     });
 
@@ -697,7 +700,7 @@ describe('Vertrag wieder aufnehmen', () => {
       expect(auflisten).toHaveBeenCalledTimes(2);
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'info',
-        titel: 'Diesen Vertrag gibt es nicht mehr.',
+        titel: { schluessel: 'gemeinsam.meldung.vertrag.nichtGefunden' },
       });
       expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(false);
     });

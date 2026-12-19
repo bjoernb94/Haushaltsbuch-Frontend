@@ -685,17 +685,17 @@ describe('VertragFormular', () => {
     [
       'Serverfehler',
       new HttpErrorResponse({ status: 500, error: { code: 'INTERNER_FEHLER' } }),
-      'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+      'gemeinsam.fehler.erneut.unerwartet',
     ],
     [
       'keine Verbindung',
       new HttpErrorResponse({ status: 0 }),
-      'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+      'gemeinsam.fehler.erneut.nichtErreichbar',
     ],
     [
       'Fehler ohne passendes Feld',
       validierung(['unbekannt', 'Regel']),
-      'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+      'gemeinsam.fehler.erneut.unerwartet',
     ],
   ])('%s: Fehler-Toast statt Box, der Fokus bleibt', async (_, fehler, text) => {
     const { host, fixture, el, box } = await erstellen();
@@ -704,8 +704,8 @@ describe('VertragFormular', () => {
     await fixture.whenStable();
     expect(melden).toHaveBeenCalledExactlyOnceWith({
       art: 'fehler',
-      titel: 'Der Vertrag konnte nicht gespeichert werden.',
-      text,
+      titel: { schluessel: 'gemeinsam.meldung.vertrag.speichernFehler' },
+      text: { schluessel: text },
     });
     expect(box()).toBeUndefined();
     expect(el.querySelector('[aria-invalid="true"]')).toBeNull();

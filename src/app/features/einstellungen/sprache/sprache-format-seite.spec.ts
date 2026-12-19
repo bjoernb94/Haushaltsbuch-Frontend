@@ -125,7 +125,13 @@ describe('SpracheFormatSeite', () => {
     await vi.waitFor(() => expect(melden).toHaveBeenCalled());
     await harness.fixture.whenStable();
 
-    expect(melden).toHaveBeenCalledWith({ art: 'erfolg', titel: 'The language is now English.' });
+    expect(melden).toHaveBeenCalledWith({
+      art: 'erfolg',
+      titel: {
+        schluessel: 'einstellungen.spracheFormat.spracheGeaendert',
+        parameter: { sprache: 'English' },
+      },
+    });
     expect(TestBed.inject(SpracheZustand).aktuell()).toBe('en');
     // Dasselbe Element, auf Englisch neu beschriftet; das Format bleibt.
     expect(element.querySelector('#einst-sprache')).toBe(sprache);
@@ -147,8 +153,8 @@ describe('SpracheFormatSeite', () => {
     http.expectNone('/api/nutzer/ich/sprache');
     expect(melden).toHaveBeenCalledWith({
       art: 'fehler',
-      titel: 'Die Sprache konnte nicht geändert werden.',
-      text: 'Bitte prüfe deine Verbindung und versuche es erneut.',
+      titel: { schluessel: 'einstellungen.spracheFormat.spracheFehler' },
+      text: { schluessel: 'gemeinsam.verbindungPruefen' },
     });
     expect(sprache.value).toBe('de');
     expect(TestBed.inject(SpracheZustand).aktuell()).toBe('de');
@@ -163,7 +169,15 @@ describe('SpracheFormatSeite', () => {
     put.flush({ ...MAX, format: 'en-US', version: 4 });
     await vi.waitFor(() => expect(melden).toHaveBeenCalled());
 
-    expect(melden).toHaveBeenCalledWith({ art: 'erfolg', titel: 'Format auf USA geändert.' });
+    expect(melden).toHaveBeenCalledWith({
+      art: 'erfolg',
+      titel: {
+        schluessel: 'einstellungen.spracheFormat.formatGeaendert',
+        parameter: {
+          format: { typ: 'text', schluessel: 'einstellungen.spracheFormat.formate.enUS' },
+        },
+      },
+    });
     expect(TestBed.inject(FormatZustand).aktuell()).toBe('en-US');
     expect(TestBed.inject(SpracheZustand).aktuell()).toBe('de');
     expect(format.value).toBe('en-US');
@@ -180,8 +194,8 @@ describe('SpracheFormatSeite', () => {
 
     expect(melden).toHaveBeenCalledWith({
       art: 'fehler',
-      titel: 'Das Format konnte nicht geändert werden.',
-      text: 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+      titel: { schluessel: 'einstellungen.spracheFormat.formatFehler' },
+      text: { schluessel: 'gemeinsam.fehler.erneut.nichtErreichbar' },
     });
     expect(format.value).toBe('de-DE');
     expect(TestBed.inject(FormatZustand).aktuell()).toBe('de-DE');
@@ -200,7 +214,7 @@ describe('SpracheFormatSeite', () => {
 
     expect(melden).toHaveBeenCalledWith({
       art: 'info',
-      titel: 'Dein Konto wurde inzwischen geändert. Bitte prüfen und erneut wählen.',
+      titel: { schluessel: 'einstellungen.spracheFormat.konflikt' },
     });
   });
 

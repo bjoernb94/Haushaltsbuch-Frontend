@@ -131,7 +131,7 @@ describe('Sitzung', () => {
     expect(benachrichtigungen.melden).toHaveBeenCalledWith(
       expect.objectContaining({
         art: 'fehler',
-        titel: 'Deine Sitzung konnte nicht verlängert werden.',
+        titel: { schluessel: 'gemeinsam.meldung.sitzung.verlaengernFehler' },
       }),
     );
     expect(sitzung.zustand()).toBe('warnung');
@@ -205,8 +205,11 @@ describe('Sitzung', () => {
     expect(sitzung.zustand()).toBe('aktiv');
     expect(benachrichtigungen.melden).toHaveBeenCalledExactlyOnceWith({
       art: 'warnung',
-      titel: 'Deine Sitzung endet um 18:11.',
-      text: 'Speichere deine Eingaben. Danach meldest du dich einmal neu an.',
+      titel: {
+        schluessel: 'gemeinsam.meldung.sitzung.ende',
+        parameter: { uhrzeit: { typ: 'uhrzeit', wert: '2026-12-06T17:11:00.000Z' } },
+      },
+      text: { schluessel: 'gemeinsam.meldung.sitzung.endeText' },
       dauerhaft: false,
     });
 
@@ -335,7 +338,7 @@ describe('Sitzung', () => {
     expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/login');
     expect(benachrichtigungen.melden).toHaveBeenCalledWith({
       art: 'erfolg',
-      titel: 'Du wurdest abgemeldet.',
+      titel: { schluessel: 'gemeinsam.meldung.anmeldung.abgemeldet' },
     });
   });
 

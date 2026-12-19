@@ -148,8 +148,11 @@ describe('KomponentenSeite', () => {
 
     expect(melden).toHaveBeenCalledExactlyOnceWith({
       art: 'erfolg',
-      titel: 'Finanzübersicht eingeschaltet.',
-      text: 'Der Bereich steht jetzt im Hauptmenü und auf der Startseite.',
+      titel: {
+        schluessel: 'gemeinsam.meldung.komponente.eingeschaltet',
+        parameter: { name: { typ: 'text', schluessel: 'gemeinsam.komponente.FINANZUEBERSICHT' } },
+      },
+      text: { schluessel: 'gemeinsam.meldung.komponente.eingeschaltetText' },
     });
     expect(komponentenUebernehmen).toHaveBeenCalledExactlyOnceWith([
       'FINANZUEBERSICHT',
@@ -176,8 +179,13 @@ describe('KomponentenSeite', () => {
 
     expect(melden).toHaveBeenCalledExactlyOnceWith({
       art: 'erfolg',
-      titel: 'Versorgungsverträge ausgeschaltet.',
-      text: 'Deine Daten bleiben erhalten.',
+      titel: {
+        schluessel: 'gemeinsam.meldung.komponente.ausgeschaltet',
+        parameter: {
+          name: { typ: 'text', schluessel: 'gemeinsam.komponente.VERSORGUNGSVERTRAEGE' },
+        },
+      },
+      text: { schluessel: 'gemeinsam.meldung.komponente.ausgeschaltetText' },
     });
   });
 
@@ -276,17 +284,11 @@ describe('KomponentenSeite', () => {
   });
 
   it.each([
-    [
-      problem(400, 'VALIDIERUNG'),
-      'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
-    ],
-    [
-      problem(500, 'INTERNER_FEHLER'),
-      'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
-    ],
+    [problem(400, 'VALIDIERUNG'), 'gemeinsam.fehler.erneut.unerwartet'],
+    [problem(500, 'INTERNER_FEHLER'), 'gemeinsam.fehler.erneut.unerwartet'],
     [
       { body: null, optionen: { status: 0, statusText: 'Netzwerk' } },
-      'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+      'gemeinsam.fehler.erneut.nichtErreichbar',
     ],
   ])(
     'legt den Schalter bei einem Fehler zurück und meldet ihn als Toast (%#)',
@@ -302,8 +304,11 @@ describe('KomponentenSeite', () => {
       expect(s.gesperrt()).toEqual([false, false, false, false]);
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'fehler',
-        titel: 'Portfolio konnte nicht ausgeschaltet werden.',
-        text,
+        titel: {
+          schluessel: 'gemeinsam.meldung.komponente.ausschaltenFehler',
+          parameter: { name: { typ: 'text', schluessel: 'gemeinsam.komponente.PORTFOLIO' } },
+        },
+        text: { schluessel: text },
       });
       expect(s.meldung()).toBeNull();
       expect(komponentenUebernehmen).not.toHaveBeenCalled();
@@ -317,7 +322,14 @@ describe('KomponentenSeite', () => {
     http.expectOne({ url: KOMPONENTEN_URL, method: 'PUT' }).flush(body, optionen);
     await s.stabil();
     expect(melden).toHaveBeenCalledWith(
-      expect.objectContaining({ titel: 'Versorgungsverträge konnte nicht eingeschaltet werden.' }),
+      expect.objectContaining({
+        titel: {
+          schluessel: 'gemeinsam.meldung.komponente.einschaltenFehler',
+          parameter: {
+            name: { typ: 'text', schluessel: 'gemeinsam.komponente.VERSORGUNGSVERTRAEGE' },
+          },
+        },
+      }),
     );
   });
 
@@ -331,7 +343,12 @@ describe('KomponentenSeite', () => {
     expect(anfrage.cancelled).toBe(false);
     anfrage.flush(haushalt(anfrage.request.body.komponenten, 4));
     expect(melden).toHaveBeenCalledWith(
-      expect.objectContaining({ titel: 'Finanzübersicht eingeschaltet.' }),
+      expect.objectContaining({
+        titel: {
+          schluessel: 'gemeinsam.meldung.komponente.eingeschaltet',
+          parameter: { name: { typ: 'text', schluessel: 'gemeinsam.komponente.FINANZUEBERSICHT' } },
+        },
+      }),
     );
     expect(komponentenUebernehmen).toHaveBeenCalledOnce();
   });

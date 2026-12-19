@@ -19,6 +19,7 @@ import { STARTSEITE } from '../../../core/auth/auth.guards';
 import { AuthService } from '../../../core/auth/auth.service';
 import { HaushaltZustand } from '../../../core/haushalt/haushalt-zustand';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { Nachricht } from '../../../core/benachrichtigungen/nachricht';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { KOMPONENTEN } from '../../../core/komponenten/komponente';
 import { Sitzung } from '../../../core/sitzung/sitzung';
@@ -47,7 +48,7 @@ import {
 const HINWEIS_GESPERRT = 'Einrichten gerade nicht möglich.';
 
 /** Titel des Fehler-Toasts, z. B. Server nicht erreichbar; die Auswahl bleibt stehen. */
-const FEHLER_ALLGEMEIN = 'Dein Haushalt konnte nicht eingerichtet werden.';
+const FEHLER_ALLGEMEIN: Nachricht = { schluessel: 'gemeinsam.meldung.haushalt.einrichtenFehler' };
 
 /**
  * Schritt 2 der Registrierung (ADR 0032 im Backend): Der Nutzer ist angemeldet, hat aber noch keinen Haushalt. Er

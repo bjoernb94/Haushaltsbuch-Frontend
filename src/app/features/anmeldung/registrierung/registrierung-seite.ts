@@ -19,6 +19,7 @@ import { map } from 'rxjs';
 import { HAUSHALT_EINRICHTEN } from '../../../core/auth/auth.guards';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { Nachricht } from '../../../core/benachrichtigungen/nachricht';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
 import { Feldfehler, Passwortregel } from '../../../core/api/api';
@@ -51,7 +52,7 @@ const FEHLER_ABGELEHNT =
   'Das Konto konnte mit diesen Daten nicht angelegt werden. Bitte prüfe deine Eingaben, vor allem das Passwort.';
 
 /** Titel des Fehler-Toasts bei allen anderen Fehlern, z. B. Server nicht erreichbar. */
-const FEHLER_ALLGEMEIN = 'Das Konto konnte nicht angelegt werden.';
+const FEHLER_ALLGEMEIN: Nachricht = { schluessel: 'gemeinsam.meldung.konto.anlegenFehler' };
 
 const RICHTLINIE_FEHLER = 'Die Anforderungen an das Passwort konnten nicht geladen werden.';
 
@@ -215,8 +216,8 @@ export class RegistrierungSeite {
           void this.router.navigateByUrl('/login').then(() =>
             this.benachrichtigungen.melden({
               art: 'erfolg',
-              titel: 'Dein Konto wurde angelegt.',
-              text: 'Bitte melde dich an.',
+              titel: { schluessel: 'gemeinsam.meldung.konto.angelegt' },
+              text: { schluessel: 'gemeinsam.meldung.konto.angelegtText' },
             }),
           );
         },

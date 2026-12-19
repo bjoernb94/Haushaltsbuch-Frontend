@@ -368,7 +368,8 @@ Haushalt (`GET /api/haushalt`, ADR 0034) und setzt sie mit ihm zurück; der Zust
   und zeigen ihre Platzhalter-Kachel (Startseite), auch wenn sie ausgeschaltet sind. `bereichGuard` leitet alles
   andere zur Startseite um.
 - Eine Komponente heißt überall wie im Hauptmenü (`titel` in `core/komponenten`, `komponenteTitel()`): beim
-  Einrichten, auf der Startseite, in den Einstellungen und in Meldungen. Beim Einrichten sind die verfügbaren
+  Einrichten, auf der Startseite, in den Einstellungen und in Meldungen (dort
+  übersetzt, `gemeinsam.komponente.*`; die übrigen Stellen folgen mit #320 und #321). Beim Einrichten sind die verfügbaren
   vorausgewählt; noch nicht verfügbare sind wählbar und tragen den Chip „Demnächst verfügbar“.
 - Scheitert das Laden, bleibt der Nutzer angemeldet; die Shell zeigt einen Hinweis mit „Erneut versuchen“ und keine
   Bereiche in der Navigation.

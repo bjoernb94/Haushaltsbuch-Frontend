@@ -180,8 +180,8 @@ describe('HaushaltEinrichtenSeite', () => {
 
     expect(melden).toHaveBeenCalledWith({
       art: 'fehler',
-      titel: 'Dein Haushalt konnte nicht eingerichtet werden.',
-      text: 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+      titel: { schluessel: 'gemeinsam.meldung.haushalt.einrichtenFehler' },
+      text: { schluessel: 'gemeinsam.fehler.erneut.nichtErreichbar' },
     });
     expect(hinweis()).toBeUndefined();
     expect(karten()[3].checked).toBe(true);
