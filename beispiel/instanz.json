@@ -4,12 +4,16 @@
     "anschrift": ["Beispielstraße 1", "12345 Beispielstadt"],
     "email": "betrieb@example.org"
   },
-  "rechtsgrundlage": "Art. 6 Abs. 1 lit. b DSGVO",
-  "speicherort": "Beispiel-Rechenzentrum (Platzhalter)",
   "logAufbewahrungTage": 14,
   "stand": "2026-11-08",
-  "en": {
-    "rechtsgrundlage": "Art. 6(1)(b) GDPR",
-    "speicherort": "Example data centre (placeholder)"
+  "texte": {
+    "de": {
+      "rechtsgrundlage": "Art. 6 Abs. 1 lit. b DSGVO",
+      "speicherort": "Beispiel-Rechenzentrum (Platzhalter)"
+    },
+    "en": {
+      "rechtsgrundlage": "Art. 6(1)(b) GDPR",
+      "speicherort": "Example data centre (placeholder)"
+    }
   }
 }

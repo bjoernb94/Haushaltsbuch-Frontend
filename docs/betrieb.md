@@ -57,20 +57,25 @@ unvollständig, zeigen beide Seiten einen Hinweis statt der Angaben:
     "anschrift": ["Beispielstraße 1", "12345 Beispielstadt"],
     "email": "betrieb@example.org"
   },
-  "rechtsgrundlage": "Art. 6 Abs. 1 lit. b DSGVO",
-  "speicherort": "Beispiel-Rechenzentrum (Platzhalter)",
   "logAufbewahrungTage": 14,
   "stand": "2026-11-08",
-  "en": {
-    "rechtsgrundlage": "Art. 6(1)(b) GDPR",
-    "speicherort": "Example data centre (placeholder)"
+  "texte": {
+    "de": {
+      "rechtsgrundlage": "Art. 6 Abs. 1 lit. b DSGVO",
+      "speicherort": "Beispiel-Rechenzentrum (Platzhalter)"
+    },
+    "en": {
+      "rechtsgrundlage": "Art. 6(1)(b) GDPR",
+      "speicherort": "Example data centre (placeholder)"
+    }
   }
 }
 ```
 
-`en` enthält Rechtsgrundlage und Speicherort für die englische Datenschutzerklärung und ist Pflicht: Fehlt ein Wert,
-gilt die Datei als unvollständig, auch auf Deutsch. Wer von einer Version vor v0.3.1 aktualisiert, ergänzt `en` vor
-dem Update. Alle übrigen Angaben gelten für beide Sprachen.
+`texte` enthält je Sprache der Oberfläche, was die Datenschutzerklärung in dieser Sprache zeigt. Alle Sprachen sind
+Pflicht: Fehlt ein Wert, gilt die Datei als unvollständig, auch in den übrigen Sprachen. Die anderen Angaben gelten
+für alle Sprachen. Bis v0.3.0 standen `rechtsgrundlage` und `speicherort` ohne `texte` direkt in der Datei; wer von
+dort aktualisiert, stellt sie vor dem Update um.
 
 Das sind Platzhalter aus `beispiel/instanz.json`. Der Dev-Server (`npm start`) liefert sie als
 `/instanz.json` aus, E2E-Tests und Image-Prüfung nutzen sie ebenfalls; im Produktions-Build und im

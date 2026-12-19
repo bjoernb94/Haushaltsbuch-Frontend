@@ -19,11 +19,12 @@ const ANGABEN: Instanzangaben = {
     anschrift: ['Musterweg 1', '12345 Musterstadt'],
     email: 'betrieb@beispiel.de',
   },
-  rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO',
-  speicherort: 'Server in Deutschland',
   logAufbewahrungTage: 14,
   stand: '2026-11-08',
-  en: { rechtsgrundlage: 'Art. 6(1)(b) GDPR', speicherort: 'Server in Germany' },
+  texte: {
+    de: { rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO', speicherort: 'Server in Deutschland' },
+    en: { rechtsgrundlage: 'Art. 6(1)(b) GDPR', speicherort: 'Server in Germany' },
+  },
 };
 
 describe('Impressum und Datenschutz', () => {

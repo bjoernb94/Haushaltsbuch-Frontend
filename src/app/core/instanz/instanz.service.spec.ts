@@ -9,11 +9,12 @@ const ANGABEN: Instanzangaben = {
     anschrift: ['Musterweg 1', '12345 Musterstadt'],
     email: 'betrieb@beispiel.de',
   },
-  rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO',
-  speicherort: 'Server in Deutschland',
   logAufbewahrungTage: 14,
   stand: '2026-11-08',
-  en: { rechtsgrundlage: 'Art. 6(1)(b) GDPR', speicherort: 'Server in Germany' },
+  texte: {
+    de: { rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO', speicherort: 'Server in Deutschland' },
+    en: { rechtsgrundlage: 'Art. 6(1)(b) GDPR', speicherort: 'Server in Germany' },
+  },
 };
 
 describe('InstanzService', () => {
@@ -78,11 +79,14 @@ describe('InstanzService', () => {
     ['mit leerer Anschrift', { ...ANGABEN, betreiber: { ...ANGABEN.betreiber, anschrift: [] } }],
     ['mit Tagen als Text', { ...ANGABEN, logAufbewahrungTage: '14' }],
     ['mit Stand ohne ISO-Datum', { ...ANGABEN, stand: '08.11.2026' }],
-    ['ohne englische Angaben', { ...ANGABEN, en: undefined }],
+    ['ohne Texte', { ...ANGABEN, texte: undefined }],
+    ['ohne deutsche Texte', { ...ANGABEN, texte: { en: ANGABEN.texte.en } }],
+    ['ohne englische Texte', { ...ANGABEN, texte: { de: ANGABEN.texte.de } }],
     [
-      'mit leerer englischer Angabe',
-      { ...ANGABEN, en: { rechtsgrundlage: 'Art. 6(1)(b) GDPR', speicherort: ' ' } },
+      'mit leerem Text in einer Sprache',
+      { ...ANGABEN, texte: { ...ANGABEN.texte, en: { ...ANGABEN.texte.en, speicherort: ' ' } } },
     ],
+    ['im Aufbau bis v0.3.0', { ...ANGABEN, texte: undefined, ...ANGABEN.texte.de }],
     ['als Liste', []],
   ])('gilt %s als nicht hinterlegt', (_fall, antwort) => {
     expect(laden((a) => a.flush(antwort))).toMatchObject({ zustand: 'fehlt' });
