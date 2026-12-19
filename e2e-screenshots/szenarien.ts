@@ -359,6 +359,39 @@ export const SZENARIEN: Record<string, Szenario> = {
       await glocke(page).click();
     },
   },
+  'glocke-ungelesen': {
+    beschreibung: 'Benachrichtigungszentrale mit ungelesener und gelesener Meldung',
+    pfad: '/start',
+    schritte: async (page) => {
+      await page.evaluate(() =>
+        sessionStorage.setItem(
+          'haushaltsbuch.benachrichtigungen',
+          JSON.stringify({
+            nutzer: 'max@beispiel.de',
+            eintraege: [
+              {
+                id: 'a',
+                art: 'erfolg',
+                titel: '„Internet“ wurde gelöscht.',
+                zeit: Date.now(),
+                gelesen: false,
+              },
+              {
+                id: 'b',
+                art: 'info',
+                titel: '„Rundfunkbeitrag“ wurde gelöscht.',
+                zeit: Date.now(),
+                gelesen: true,
+              },
+            ],
+          }),
+        ),
+      );
+      await page.reload();
+      await glocke(page).click();
+      await page.getByRole('button', { name: 'Alle als gelesen markieren' }).waitFor();
+    },
+  },
   'vertraege-leer': {
     beschreibung: 'Vertragsliste ohne Verträge',
     pfad: '/vertraege',
