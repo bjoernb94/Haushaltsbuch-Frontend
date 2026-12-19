@@ -189,6 +189,24 @@ test.describe('Benachrichtigungen', () => {
     await expect(center(page)).toContainText('Keine Benachrichtigungen');
   });
 
+  test('Einträge mit fertigem Text von früher verwirft die App', async ({ page }) => {
+    await page.evaluate((nutzer) => {
+      sessionStorage.setItem(
+        'haushaltsbuch.benachrichtigungen',
+        JSON.stringify({
+          nutzer,
+          eintraege: [
+            { id: 'x', art: 'erfolg', titel: 'Früher', zeit: Date.now(), gelesen: false },
+          ],
+        }),
+      );
+    }, MAX.email);
+    await page.reload();
+    await expect(glocke(page)).toHaveAccessibleName('Benachrichtigungen');
+    await glocke(page).click();
+    await expect(center(page)).toContainText('Keine Benachrichtigungen');
+  });
+
   test('abgelaufene Sitzung: Hinweis auf dem Login statt Toast, das Center kommt zurück', async ({
     page,
   }) => {
@@ -215,6 +233,40 @@ test.describe('Benachrichtigungen', () => {
     await expect(center(page).getByRole('listitem')).toHaveCount(1);
     await expect(center(page)).not.toContainText('Sitzung');
   });
+});
+
+test('Sprache und Format wechseln auch in offenen Toasts und alten Einträgen', async ({ page }) => {
+  await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
+  await page.route('/api/vertraege/kurs?version=0', (route) =>
+    problem(route, 500, 'INTERNER_FEHLER'),
+  );
+  await page.goto('/vertraege');
+  await loeschen(page, 'Rundfunkbeitrag');
+  await toasts(page).getByRole('button', { name: 'Meldung schließen' }).click();
+  // Ein Fehler bleibt stehen, auch beim Seitenwechsel.
+  await page.getByRole('button', { name: 'Aktionen für Sprachschule' }).click();
+  await page.getByRole('menuitem', { name: 'Löschen' }).click();
+  await page.getByRole('button', { name: 'Ja, löschen' }).click();
+  const fehler = toasts(page).getByRole('alert');
+  await expect(fehler).toContainText('Fehler: Der Vertrag konnte nicht gelöscht werden.');
+
+  await page
+    .getByRole('navigation', { name: 'Hauptmenü' })
+    .getByRole('link', { name: 'Einstellungen' })
+    .click();
+  await page.getByRole('link', { name: 'Sprache und Format' }).click();
+  await page.getByRole('combobox', { name: 'Sprache', exact: true }).selectOption('en');
+  await expect(fehler).toContainText('Error: The contract could not be deleted.');
+  await expect(fehler).toContainText('An unexpected error occurred. Please try again.');
+
+  await glocke(page).click();
+  const dialog = page.getByRole('dialog', { name: 'Notifications' });
+  await expect(dialog).toContainText('“Rundfunkbeitrag” has been deleted.');
+
+  // Auch nach dem Neuladen in der Sprache des Kontos: Gespeichert ist nur der Schlüssel.
+  await page.reload();
+  await glocke(page).click();
+  await expect(dialog).toContainText('“Rundfunkbeitrag” has been deleted.');
 });
 
 for (const [breite, abstand] of [

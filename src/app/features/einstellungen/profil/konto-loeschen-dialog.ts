@@ -14,6 +14,7 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { Nachricht } from '../../../core/benachrichtigungen/nachricht';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
 import { anfragePruefen } from '../../../core/pruefung/pruefung';
@@ -27,9 +28,9 @@ import {
 import { KontoService } from './konto.service';
 
 /** Titel des Fehler-Toasts, wenn nichts gelöscht wurde. */
-const FEHLER_TITEL = 'Dein Konto konnte nicht gelöscht werden.';
+const FEHLER_TITEL: Nachricht = { schluessel: 'gemeinsam.meldung.konto.loeschenFehler' };
 
-const GESPERRT_TEXT = 'Das Konto ist gesperrt. Bitte versuche es später erneut.';
+const GESPERRT_TEXT: Nachricht = { schluessel: 'gemeinsam.meldung.anmeldung.gesperrt' };
 
 /**
  * Rückfrage „Konto endgültig löschen?“ mit dem Passwort (Design System: Dialog mit Feld). Natives {@code dialog},
@@ -148,12 +149,16 @@ export class KontoLoeschenDialog {
     void this.router.navigateByUrl('/login').then(() =>
       this.benachrichtigungen.melden(
         kontoGeloescht
-          ? { art: 'erfolg', titel: 'Dein Konto wurde gelöscht.' }
+          ? { art: 'erfolg', titel: { schluessel: 'gemeinsam.meldung.konto.geloescht' } }
           : {
               art: 'warnung',
-              titel: 'Deine Daten wurden gelöscht.',
-              text: 'Dein Zugang konnte nicht entfernt werden. Bitte wende dich an den Support, er kann ihn entfernen.',
-              link: { ziel: '/impressum', abschnitt: 'kontakt', text: 'Zum Kontakt' },
+              titel: { schluessel: 'gemeinsam.meldung.konto.datenGeloescht' },
+              text: { schluessel: 'gemeinsam.meldung.konto.datenGeloeschtText' },
+              link: {
+                ziel: '/impressum',
+                abschnitt: 'kontakt',
+                text: { schluessel: 'gemeinsam.meldung.konto.zumKontakt' },
+              },
               dauerhaft: true,
             },
       ),

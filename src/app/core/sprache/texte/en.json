@@ -1,6 +1,8 @@
 {
   "aktion": {
-    "abmelden": "Sign out"
+    "abmelden": "Sign out",
+    "schliessen": "Close",
+    "entfernen": "Remove"
   },
   "gemeinsam": {
     "vergangen": {
@@ -31,10 +33,96 @@
       "ohneNachkommastellen": "Please enter the amount without decimals, e.g. {beispiel}."
     },
     "verbindungPruefen": "Please check your connection and try again.",
-    "aendernGesperrt": "Changing this is not possible right now."
+    "aendernGesperrt": "Changing this is not possible right now.",
+    "komponente": {
+      "FINANZUEBERSICHT": "Financial overview",
+      "VERTRAGSUEBERSICHT": "Contracts",
+      "VERSORGUNGSVERTRAEGE": "Utility contracts",
+      "PORTFOLIO": "Portfolio"
+    },
+    "fehler": {
+      "erneut": {
+        "nichtErreichbar": "The server cannot be reached right now. Please try again later.",
+        "unerwartet": "An unexpected error occurred. Please try again."
+      }
+    },
+    "meldung": {
+      "art": {
+        "erfolg": "Success",
+        "info": "Info",
+        "warnung": "Warning",
+        "fehler": "Error"
+      },
+      "vertrag": {
+        "gespeichert": "“{name}” has been saved.",
+        "geloescht": "“{name}” has been deleted.",
+        "wiederAufgenommen": "“{name}” will resume on {datum}.",
+        "nichtGefunden": "This contract no longer exists.",
+        "konfliktBearbeiten": "The contract has been changed in the meantime. Please check and edit it again.",
+        "konfliktLoeschen": "The contract has been changed in the meantime. Please check and delete it again.",
+        "nichtWiederAufnehmbar": "The contract can no longer be resumed.",
+        "speichernFehler": "The contract could not be saved.",
+        "loeschenFehler": "The contract could not be deleted.",
+        "wiederAufnehmenFehler": "The contract could not be resumed."
+      },
+      "anmeldung": {
+        "abgemeldet": "You have been signed out.",
+        "fehler": "Sign-in failed.",
+        "gesperrt": "The account is locked. Please try again later.",
+        "nichtEingerichtet": "The account is not fully set up yet.",
+        "unvollstaendig": "Your account is incomplete. Please contact support."
+      },
+      "sitzung": {
+        "ende": "Your session ends at {uhrzeit}.",
+        "endeText": "Save your changes. You will then need to sign in again.",
+        "verlaengernFehler": "Your session could not be extended."
+      },
+      "konto": {
+        "angelegt": "Your account has been created.",
+        "angelegtText": "Please sign in.",
+        "anlegenFehler": "The account could not be created.",
+        "geloescht": "Your account has been deleted.",
+        "loeschenFehler": "Your account could not be deleted.",
+        "datenGeloescht": "Your data has been deleted.",
+        "datenGeloeschtText": "Your sign-in could not be removed. Please contact support, who can remove it.",
+        "zumKontakt": "Go to contact details"
+      },
+      "haushalt": {
+        "einrichtenFehler": "Your household could not be set up.",
+        "konflikt": "Your household has been changed in the meantime. Please check and save again."
+      },
+      "waehrung": {
+        "geaendert": "Currency changed to {waehrung}.",
+        "geaendertText": "New entries now use this currency: {name}. Existing entries stay as they are.",
+        "fehler": "The currency could not be changed."
+      },
+      "komponente": {
+        "eingeschaltet": "{name} turned on.",
+        "eingeschaltetText": "You can now find it in the main menu and on the home page.",
+        "ausgeschaltet": "{name} turned off.",
+        "ausgeschaltetText": "Your data is kept.",
+        "einschaltenFehler": "{name} could not be turned on.",
+        "ausschaltenFehler": "{name} could not be turned off."
+      }
+    }
   },
   "meldungscenter": {
-    "alleGelesen": "Mark all as read"
+    "alleGelesen": "Mark all as read",
+    "titel": "Notifications",
+    "titelUngelesen": "Notifications, {anzahl} unread",
+    "schliessen": "Close notifications",
+    "liste": "Messages",
+    "keineMeldungen": "No messages",
+    "anzahlUngelesen": "{anzahl} unread",
+    "allesGelesen": "All read",
+    "ungelesen": "Unread",
+    "gelesen": "Mark as read",
+    "eintragGelesen": "Mark “{titel}” as read",
+    "eintragEntfernen": "Remove “{titel}”",
+    "alleEntfernen": "Remove all",
+    "meldungSchliessen": "Close message",
+    "leerTitel": "No notifications",
+    "leerText": "Messages appear here after they have been shown."
   },
   "sprachwahl": {
     "name": "Language",

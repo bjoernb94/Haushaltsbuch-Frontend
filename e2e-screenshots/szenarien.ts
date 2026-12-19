@@ -30,6 +30,38 @@ async function sprachwahlOeffnen(page: Page) {
   await page.getByRole('list', { name: 'Sprache' }).waitFor();
 }
 
+/** Zwei Einträge im Meldungscenter, wie die App sie speichert: Schlüssel und Parameter. */
+async function meldungenSpeichern(page: Page) {
+  await page.evaluate(() =>
+    sessionStorage.setItem(
+      'haushaltsbuch.benachrichtigungen',
+      JSON.stringify({
+        nutzer: 'max@beispiel.de',
+        eintraege: [
+          {
+            id: 'a',
+            art: 'erfolg',
+            titel: {
+              schluessel: 'gemeinsam.meldung.vertrag.wiederAufgenommen',
+              parameter: { name: 'Internet', datum: { typ: 'datum', wert: '2026-12-17' } },
+            },
+            zeit: Date.now(),
+            gelesen: false,
+          },
+          {
+            id: 'b',
+            art: 'info',
+            titel: { schluessel: 'gemeinsam.meldung.vertrag.konfliktBearbeiten' },
+            zeit: Date.now(),
+            gelesen: true,
+          },
+        ],
+      }),
+    ),
+  );
+  await page.reload();
+}
+
 /** Angemeldet, alle Komponenten, Beispielverträge: Grundlage für Pfade ohne eigenes Szenario. */
 export const STANDARD_BACKEND: Backend = { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE };
 
@@ -363,33 +395,29 @@ export const SZENARIEN: Record<string, Szenario> = {
     beschreibung: 'Benachrichtigungszentrale mit ungelesener und gelesener Meldung',
     pfad: '/start',
     schritte: async (page) => {
-      await page.evaluate(() =>
-        sessionStorage.setItem(
-          'haushaltsbuch.benachrichtigungen',
-          JSON.stringify({
-            nutzer: 'max@beispiel.de',
-            eintraege: [
-              {
-                id: 'a',
-                art: 'erfolg',
-                titel: '„Internet“ wurde gelöscht.',
-                zeit: Date.now(),
-                gelesen: false,
-              },
-              {
-                id: 'b',
-                art: 'info',
-                titel: '„Rundfunkbeitrag“ wurde gelöscht.',
-                zeit: Date.now(),
-                gelesen: true,
-              },
-            ],
-          }),
-        ),
-      );
-      await page.reload();
+      await meldungenSpeichern(page);
       await glocke(page).click();
       await page.getByRole('button', { name: 'Alle als gelesen markieren' }).waitFor();
+    },
+  },
+  'glocke-englisch': {
+    beschreibung: 'Benachrichtigungszentrale auf Englisch mit Format USA',
+    pfad: '/start',
+    backend: { ...STANDARD_BACKEND, konto: { sprache: 'en', format: 'en-US' } },
+    schritte: async (page) => {
+      await meldungenSpeichern(page);
+      await glocke(page).click();
+      await page.getByRole('button', { name: 'Mark all as read' }).waitFor();
+    },
+  },
+  'toast-englisch': {
+    beschreibung: 'Fehler-Toast auf Englisch',
+    pfad: '/einstellungen/sprache',
+    backend: { ...STANDARD_BACKEND, konto: { sprache: 'en', format: 'en-US' } },
+    schritte: async (page) => {
+      await page.route('/api/nutzer/ich/format', (route) => problem(route, 500, 'INTERNER_FEHLER'));
+      await page.getByRole('combobox', { name: 'Format', exact: true }).selectOption('en-GB');
+      await toasts(page).getByRole('alert').waitFor();
     },
   },
   'vertraege-leer': {

@@ -9,7 +9,9 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Benachrichtigungen } from '../../core/benachrichtigungen/benachrichtigungen';
+import { TextPipe } from '../../core/sprache/text.pipe';
 import { ART_TEXT, MeldungSymbol } from './meldung-symbol';
+import { NachrichtPipe } from './nachricht.pipe';
 
 /**
  * Was oben steht und nicht überdeckt werden darf: die Kopfzeile bzw. die eigene Leiste einer Seite.
@@ -28,7 +30,7 @@ const STREIFEN = 'app-root > .streifen';
  */
 @Component({
   selector: 'app-toasts',
-  imports: [MeldungSymbol, RouterLink],
+  imports: [MeldungSymbol, NachrichtPipe, RouterLink, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './toasts.html',
   styleUrl: './toasts.scss',

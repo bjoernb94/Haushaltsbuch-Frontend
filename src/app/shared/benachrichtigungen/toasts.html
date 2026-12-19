@@ -1,4 +1,4 @@
-<section aria-label="Meldungen">
+<section [attr.aria-label]="'meldungscenter.liste' | text">
   <div class="stapel" aria-live="polite">
     @for (toast of benachrichtigungen.toasts(); track toast.id) {
       <div
@@ -13,10 +13,11 @@
         <app-meldung-symbol [art]="toast.art" />
         <div class="inhalt">
           <p class="titel">
-            <span class="sr-only">{{ artText[toast.art] }}: </span>{{ toast.titel }}
+            <span class="sr-only">{{ artText[toast.art] | text }}: </span
+            >{{ toast.titel | nachricht }}
           </p>
           @if (toast.text) {
-            <p class="text">{{ toast.text }}</p>
+            <p class="text">{{ toast.text | nachricht }}</p>
           }
           @if (toast.link; as link) {
             <a
@@ -24,14 +25,14 @@
               [routerLink]="link.ziel"
               [fragment]="link.abschnitt"
               (click)="benachrichtigungen.schliessen(toast.id)"
-              >{{ link.text }}</a
+              >{{ link.text | nachricht }}</a
             >
           }
         </div>
         <button
           type="button"
           class="schliessen"
-          aria-label="Meldung schließen"
+          [attr.aria-label]="'meldungscenter.meldungSchliessen' | text"
           (click)="benachrichtigungen.schliessen(toast.id)"
         >
           <svg

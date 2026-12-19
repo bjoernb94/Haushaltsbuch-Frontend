@@ -17,6 +17,7 @@ import { Router, RouterLink } from '@angular/router';
 import { sichereRuecksprungUrl } from '../../../core/auth/auth.guards';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { Nachricht } from '../../../core/benachrichtigungen/nachricht';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
 import { anfragePruefen } from '../../../core/pruefung/pruefung';
@@ -48,7 +49,7 @@ const FEHLERTEXTE: Record<string, string> = {
 };
 
 /** Titel des Fehler-Toasts bei allen anderen Fehlern, z. B. Server nicht erreichbar. */
-const FEHLER_ALLGEMEIN = 'Die Anmeldung ist fehlgeschlagen.';
+const FEHLER_ALLGEMEIN: Nachricht = { schluessel: 'gemeinsam.meldung.anmeldung.fehler' };
 
 /**
  * Konto nur in Keycloak, ohne Haushalt (nach einem Abbruch bei der Registrierung oder wenn beim Löschen des Kontos

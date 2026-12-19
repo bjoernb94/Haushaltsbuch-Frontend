@@ -69,7 +69,10 @@ export class NeuerVertragSeite {
           this.ungespeichert.vergessen();
           this.benachrichtigungen.melden({
             art: 'erfolg',
-            titel: `„${vertragName(vertrag)}“ wurde gespeichert.`,
+            titel: {
+              schluessel: 'gemeinsam.meldung.vertrag.gespeichert',
+              parameter: { name: vertragName(vertrag) },
+            },
           });
           void this.router.navigate(['/vertraege']);
         },

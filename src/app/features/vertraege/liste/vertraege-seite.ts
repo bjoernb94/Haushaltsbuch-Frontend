@@ -208,20 +208,29 @@ export class VertraegeSeite {
   }
 
   gespeichert(vertrag: VertragAntwort): void {
-    this.nachAenderung({ art: 'erfolg', titel: `„${vertragName(vertrag)}“ wurde gespeichert.` });
+    this.nachAenderung({
+      art: 'erfolg',
+      titel: {
+        schluessel: 'gemeinsam.meldung.vertrag.gespeichert',
+        parameter: { name: vertragName(vertrag) },
+      },
+    });
   }
 
   konflikt(): void {
     this.nachAenderung({
       art: 'info',
-      titel: 'Der Vertrag wurde inzwischen geändert. Bitte prüfen und erneut bearbeiten.',
+      titel: { schluessel: 'gemeinsam.meldung.vertrag.konfliktBearbeiten' },
     });
   }
 
   /** Auch für einen Link auf einen Vertrag, den es nicht (mehr) gibt. */
   nichtGefunden(): void {
     this.navigation.schliessen(['/vertraege']);
-    this.nachAenderung({ art: 'info', titel: 'Diesen Vertrag gibt es nicht mehr.' });
+    this.nachAenderung({
+      art: 'info',
+      titel: { schluessel: 'gemeinsam.meldung.vertrag.nichtGefunden' },
+    });
   }
 
   /** Melden und neu laden, z. B. nach dem Wiederaufnehmen. */
@@ -301,7 +310,10 @@ export class VertraegeSeite {
     const nachbar = this.nachbarZeile(vertrag.id);
     this.benachrichtigungen.melden({
       art: 'erfolg',
-      titel: `„${vertragName(vertrag)}“ wurde gelöscht.`,
+      titel: {
+        schluessel: 'gemeinsam.meldung.vertrag.geloescht',
+        parameter: { name: vertragName(vertrag) },
+      },
     });
     // Die Zeile ist fort: Der Fokus geht zur nächsten, sonst zur vorherigen, ohne Verträge zu
     // „Ersten Vertrag anlegen“. Die Ansage übernimmt der Toast.
@@ -317,11 +329,15 @@ export class VertraegeSeite {
       case 'KONFLIKT':
         this.nachAenderung({
           art: 'info',
-          titel: 'Der Vertrag wurde inzwischen geändert. Bitte prüfen und erneut löschen.',
+          titel: { schluessel: 'gemeinsam.meldung.vertrag.konfliktLoeschen' },
         });
         break;
       default:
-        fehlerMelden(this.benachrichtigungen, 'Der Vertrag konnte nicht gelöscht werden.', error);
+        fehlerMelden(
+          this.benachrichtigungen,
+          { schluessel: 'gemeinsam.meldung.vertrag.loeschenFehler' },
+          error,
+        );
     }
   }
 

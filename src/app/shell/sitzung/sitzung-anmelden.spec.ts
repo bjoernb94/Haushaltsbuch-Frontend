@@ -190,8 +190,8 @@ describe('SitzungAnmelden', () => {
 
     expect(melden).toHaveBeenCalledExactlyOnceWith({
       art: 'fehler',
-      titel: 'Die Anmeldung ist fehlgeschlagen.',
-      text: 'Das Konto ist gesperrt. Bitte versuche es später erneut.',
+      titel: { schluessel: 'gemeinsam.meldung.anmeldung.fehler' },
+      text: { schluessel: 'gemeinsam.meldung.anmeldung.gesperrt' },
     });
     expect(feldfehler()).toBeNull();
     expect(dialog().open).toBe(true);
@@ -227,7 +227,10 @@ describe('SitzungAnmelden', () => {
       anmelden.mockReturnValue(antwort);
       await absenden();
       expect(melden).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ art: 'fehler', titel: 'Die Anmeldung ist fehlgeschlagen.' }),
+        expect.objectContaining({
+          art: 'fehler',
+          titel: { schluessel: 'gemeinsam.meldung.anmeldung.fehler' },
+        }),
       );
       expect(feldfehler()).toBeNull();
     }

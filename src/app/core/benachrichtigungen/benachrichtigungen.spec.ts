@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ProfilAntwort } from '../api/api';
 import { AuthService } from '../auth/auth.service';
 import { Benachrichtigungen } from './benachrichtigungen';
+import { Nachricht } from './nachricht';
 
 const MAX: ProfilAntwort = {
   vorname: 'Max',
@@ -21,6 +22,12 @@ const ERIKA: ProfilAntwort = {
   version: 0,
 };
 const SPEICHER = 'haushaltsbuch.benachrichtigungen';
+
+/** Meldung mit einem Namen als Parameter, um sie im Test zu unterscheiden. */
+const n = (name: string): Nachricht => ({
+  schluessel: 'gemeinsam.meldung.vertrag.geloescht',
+  parameter: { name },
+});
 
 describe('Benachrichtigungen', () => {
   const nutzer = signal<ProfilAntwort | null>(MAX);
@@ -51,7 +58,7 @@ describe('Benachrichtigungen', () => {
 
   it('blendet einen Toast ein und legt ihn nach Ablauf ungelesen ins Center', () => {
     const b = dienst();
-    b.melden({ art: 'erfolg', titel: '„Kfz“ wurde gespeichert.' });
+    b.melden({ art: 'erfolg', titel: n('„Kfz“ wurde gespeichert.') });
     expect(b.toasts()).toHaveLength(1);
     expect(b.toasts()[0].dauer).toBe(5000);
 
@@ -59,7 +66,7 @@ describe('Benachrichtigungen', () => {
     expect(b.toasts()).toHaveLength(1);
     vi.advanceTimersByTime(1);
     expect(b.toasts()).toEqual([]);
-    expect(b.eintraege()).toMatchObject([{ titel: '„Kfz“ wurde gespeichert.', gelesen: false }]);
+    expect(b.eintraege()).toMatchObject([{ titel: n('„Kfz“ wurde gespeichert.'), gelesen: false }]);
     expect(b.ungelesen()).toBe(1);
   });
 
@@ -69,26 +76,26 @@ describe('Benachrichtigungen', () => {
     ['fehler', 0],
   ] as const)('zeigt %s %i ms', (art, dauer) => {
     const b = dienst();
-    b.melden({ art, titel: 'x' });
+    b.melden({ art, titel: n('x') });
     expect(b.toasts()[0].dauer).toBe(dauer);
   });
 
   it('lässt dauerhafte Meldungen und Fehler stehen, bis man sie schließt; Schließen legt gelesen ab', () => {
     const b = dienst();
-    b.melden({ art: 'info', titel: 'Bleibt', dauerhaft: true });
-    b.melden({ art: 'fehler', titel: 'Fehler' });
+    b.melden({ art: 'info', titel: n('Bleibt'), dauerhaft: true });
+    b.melden({ art: 'fehler', titel: n('Fehler') });
     vi.advanceTimersByTime(60_000);
-    expect(b.toasts().map((t) => t.titel)).toEqual(['Bleibt', 'Fehler']);
+    expect(b.toasts().map((t) => t.titel.parameter?.['name'])).toEqual(['Bleibt', 'Fehler']);
 
     b.schliessen(b.toasts()[1].id);
-    expect(b.toasts().map((t) => t.titel)).toEqual(['Bleibt']);
-    expect(b.eintraege()).toMatchObject([{ titel: 'Fehler', gelesen: true }]);
+    expect(b.toasts().map((t) => t.titel.parameter?.['name'])).toEqual(['Bleibt']);
+    expect(b.eintraege()).toMatchObject([{ titel: n('Fehler'), gelesen: true }]);
     expect(b.ungelesen()).toBe(0);
   });
 
   it('hält die Zeit an, solange Maus oder Fokus auf dem Toast liegen', () => {
     const b = dienst();
-    b.melden({ art: 'erfolg', titel: 'x' });
+    b.melden({ art: 'erfolg', titel: n('x') });
     const id = b.toasts()[0].id;
     vi.advanceTimersByTime(3000);
     b.anhalten(id);
@@ -104,16 +111,16 @@ describe('Benachrichtigungen', () => {
 
   it('zeigt höchstens drei Toasts; ein vierter schiebt den ältesten zeitgesteuerten ins Center', () => {
     const b = dienst();
-    b.melden({ art: 'fehler', titel: 'Fehler' });
-    b.melden({ art: 'erfolg', titel: 'Eins' });
-    b.melden({ art: 'erfolg', titel: 'Zwei' });
-    b.melden({ art: 'erfolg', titel: 'Drei' });
-    expect(b.toasts().map((t) => t.titel)).toEqual(['Fehler', 'Zwei', 'Drei']);
-    expect(b.eintraege()).toMatchObject([{ titel: 'Eins', gelesen: false }]);
+    b.melden({ art: 'fehler', titel: n('Fehler') });
+    b.melden({ art: 'erfolg', titel: n('Eins') });
+    b.melden({ art: 'erfolg', titel: n('Zwei') });
+    b.melden({ art: 'erfolg', titel: n('Drei') });
+    expect(b.toasts().map((t) => t.titel.parameter?.['name'])).toEqual(['Fehler', 'Zwei', 'Drei']);
+    expect(b.eintraege()).toMatchObject([{ titel: n('Eins'), gelesen: false }]);
 
     // Die Zeit des verdrängten läuft ab, ohne ihn ein zweites Mal abzulegen.
     vi.advanceTimersByTime(5000);
-    expect(b.eintraege().map((e) => e.titel)).toEqual(['Drei', 'Zwei', 'Eins']);
+    expect(b.eintraege().map((e) => e.titel.parameter?.['name'])).toEqual(['Drei', 'Zwei', 'Eins']);
   });
 
   it('übergeht Schließen, Anhalten und Fortsetzen unbekannter Toasts; Fortsetzen startet nur einmal', () => {
@@ -123,7 +130,7 @@ describe('Benachrichtigungen', () => {
     b.fortsetzen('weg');
     expect(b.eintraege()).toEqual([]);
 
-    b.melden({ art: 'erfolg', titel: 'x' });
+    b.melden({ art: 'erfolg', titel: n('x') });
     const id = b.toasts()[0].id;
     vi.advanceTimersByTime(3000);
     b.fortsetzen(id);
@@ -134,31 +141,31 @@ describe('Benachrichtigungen', () => {
   it('ohne zeitgesteuerten Toast weicht der älteste', () => {
     const b = dienst();
     for (const titel of ['A', 'B', 'C', 'D']) {
-      b.melden({ art: 'fehler', titel });
+      b.melden({ art: 'fehler', titel: n(titel) });
     }
-    expect(b.toasts().map((t) => t.titel)).toEqual(['B', 'C', 'D']);
-    expect(b.eintraege().map((e) => e.titel)).toEqual(['A']);
+    expect(b.toasts().map((t) => t.titel.parameter?.['name'])).toEqual(['B', 'C', 'D']);
+    expect(b.eintraege().map((e) => e.titel.parameter?.['name'])).toEqual(['A']);
   });
 
   it('hält höchstens 50 Einträge, neueste zuerst', () => {
     const b = dienst();
     for (let i = 0; i < 55; i++) {
-      b.melden({ art: 'fehler', titel: `M${i}` });
+      b.melden({ art: 'fehler', titel: n(`M${i}`) });
       b.schliessen(b.toasts()[0].id);
     }
     expect(b.eintraege()).toHaveLength(50);
-    expect(b.eintraege()[0].titel).toBe('M54');
+    expect(b.eintraege()[0].titel).toEqual(n('M54'));
   });
 
   it('markiert gelesen und entfernt, einzeln und alle', () => {
     const b = dienst();
     for (const titel of ['A', 'B', 'C']) {
-      b.melden({ art: 'fehler', titel });
+      b.melden({ art: 'fehler', titel: n(titel) });
       b.schliessen(b.toasts()[0].id);
     }
     b.alleEntfernen();
-    b.melden({ art: 'erfolg', titel: 'A' });
-    b.melden({ art: 'erfolg', titel: 'B' });
+    b.melden({ art: 'erfolg', titel: n('A') });
+    b.melden({ art: 'erfolg', titel: n('B') });
     vi.advanceTimersByTime(5000);
     expect(b.ungelesen()).toBe(2);
 
@@ -176,14 +183,14 @@ describe('Benachrichtigungen', () => {
     const b = dienst();
     b.melden({
       art: 'warnung',
-      titel: 'Frist',
-      text: 'Bald',
-      link: { ziel: '/vertraege/kfz', text: 'Vertrag ansehen' },
+      titel: n('Frist'),
+      text: n('Bald'),
+      link: { ziel: '/vertraege/kfz', text: n('Vertrag ansehen') },
     });
     vi.advanceTimersByTime(8000);
     expect(b.eintraege()[0]).toMatchObject({
-      text: 'Bald',
-      link: { ziel: '/vertraege/kfz', text: 'Vertrag ansehen' },
+      text: n('Bald'),
+      link: { ziel: '/vertraege/kfz', text: n('Vertrag ansehen') },
     });
   });
 
@@ -191,15 +198,15 @@ describe('Benachrichtigungen', () => {
     function gespeichert() {
       return JSON.parse(sessionStorage.getItem(SPEICHER) ?? 'null') as {
         nutzer: string;
-        eintraege: { titel: string }[];
+        eintraege: { titel: Nachricht }[];
       } | null;
     }
 
     it('speichert das Center mit dem Nutzer und lädt es nach dem Neuladen', () => {
       const b = dienst();
-      b.melden({ art: 'erfolg', titel: 'A' });
+      b.melden({ art: 'erfolg', titel: n('A') });
       vi.advanceTimersByTime(5000);
-      expect(gespeichert()).toMatchObject({ nutzer: MAX.email, eintraege: [{ titel: 'A' }] });
+      expect(gespeichert()).toMatchObject({ nutzer: MAX.email, eintraege: [{ titel: n('A') }] });
 
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
@@ -210,37 +217,97 @@ describe('Benachrichtigungen', () => {
       expect(
         dienst()
           .eintraege()
-          .map((e) => e.titel),
+          .map((e) => e.titel.parameter?.['name']),
       ).toEqual(['A']);
     });
 
     it('verwirft das Center eines anderen Nutzers', () => {
       sessionStorage.setItem(
         SPEICHER,
-        JSON.stringify({ nutzer: ERIKA.email, eintraege: [{ id: 'x', titel: 'Fremd' }] }),
+        JSON.stringify({ nutzer: ERIKA.email, eintraege: [{ id: 'x', titel: n('Fremd') }] }),
       );
       const b = dienst();
       expect(b.eintraege()).toEqual([]);
       expect(gespeichert()).toBeNull();
     });
 
+    it('speichert Schlüssel und Rohwerte, keinen fertigen Text', () => {
+      const b = dienst();
+      const titel: Nachricht = {
+        schluessel: 'gemeinsam.meldung.vertrag.wiederAufgenommen',
+        parameter: { name: 'Kfz', datum: { typ: 'datum', wert: '2026-12-17' } },
+      };
+      b.melden({ art: 'erfolg', titel });
+      vi.advanceTimersByTime(5000);
+      expect(gespeichert()?.eintraege[0].titel).toEqual(titel);
+      expect(sessionStorage.getItem(SPEICHER)).not.toContain('aufgenommen');
+    });
+
+    it('verwirft beim Lesen, was sich nicht anzeigen lässt, auch im Speicher', () => {
+      const eintrag = { id: 'x', art: 'erfolg', zeit: 1, gelesen: false, titel: n('Gut') };
+      const mitParameter = (parameter: unknown) => ({
+        ...eintrag,
+        titel: { schluessel: 'gemeinsam.meldung.vertrag.geloescht', parameter },
+      });
+      const gut = [
+        eintrag,
+        { ...eintrag, text: { schluessel: 'gemeinsam.meldung.konto.angelegtText' } },
+        { ...eintrag, link: { ziel: '/start', text: n('Link') } },
+        mitParameter({ name: 3 }),
+        mitParameter({ name: { typ: 'datum', wert: '2026-12-17' } }),
+        mitParameter({ name: { typ: 'uhrzeit', wert: '2026-12-17T10:00:00.000Z' } }),
+        mitParameter({ name: { typ: 'betrag', wert: '-1234.50', waehrung: 'EUR' } }),
+        mitParameter({ name: { typ: 'text', schluessel: 'gemeinsam.komponente.PORTFOLIO' } }),
+      ];
+      const schlecht = [
+        null,
+        'Text',
+        // Fertiger Text von früher.
+        { ...eintrag, titel: '„Kfz“ wurde gelöscht.' },
+        { ...eintrag, text: 'Fertig' },
+        { ...eintrag, link: { ziel: '/start', text: 'Ansehen' } },
+        { ...eintrag, link: null },
+        { ...eintrag, art: 'neu' },
+        { ...eintrag, zeit: 'gestern' },
+        { ...eintrag, titel: { schluessel: 'gibt.es.nicht' } },
+        // Platzhalter, den der Text verlangt, fehlt.
+        mitParameter(undefined),
+        mitParameter({ titel: 'Kfz' }),
+        mitParameter(null),
+        mitParameter({ name: null }),
+        mitParameter({ name: { typ: 'neu', wert: 'x' } }),
+        mitParameter({ name: { typ: 'datum', wert: '17.12.2026' } }),
+        mitParameter({ name: { typ: 'datum', wert: '2026-13-45' } }),
+        mitParameter({ name: { typ: 'uhrzeit', wert: 5 } }),
+        mitParameter({ name: { typ: 'betrag', wert: '1,5', waehrung: 'EUR' } }),
+        mitParameter({ name: { typ: 'betrag', wert: '1.5' } }),
+        mitParameter({ name: { typ: 'text', schluessel: 'gibt.es.nicht' } }),
+      ];
+      sessionStorage.setItem(
+        SPEICHER,
+        JSON.stringify({ nutzer: MAX.email, eintraege: [...schlecht, ...gut] }),
+      );
+      expect(dienst().eintraege()).toEqual(gut);
+      expect(gespeichert()?.eintraege).toEqual(gut);
+    });
+
     it('vergisst bei abgelaufener Sitzung alles Sichtbare, behält es aber für denselben Nutzer', () => {
       const b = dienst();
-      b.melden({ art: 'erfolg', titel: 'A' });
+      b.melden({ art: 'erfolg', titel: n('A') });
       vi.advanceTimersByTime(5000);
-      b.melden({ art: 'erfolg', titel: 'B' });
+      b.melden({ art: 'erfolg', titel: n('B') });
 
       anmelden(null);
       expect(b.toasts()).toEqual([]);
       expect(b.eintraege()).toEqual([]);
 
       anmelden(MAX);
-      expect(b.eintraege().map((e) => e.titel)).toEqual(['A']);
+      expect(b.eintraege().map((e) => e.titel.parameter?.['name'])).toEqual(['A']);
     });
 
     it('leert beim Abmelden auch den Speicher', () => {
       const b = dienst();
-      b.melden({ art: 'fehler', titel: 'A' });
+      b.melden({ art: 'fehler', titel: n('A') });
       b.schliessen(b.toasts()[0].id);
       b.leeren();
       expect(b.eintraege()).toEqual([]);
@@ -259,7 +326,7 @@ describe('Benachrichtigungen', () => {
 
     it('zeigt nur Toasts, 8 s lang, ohne Center', () => {
       const b = dienst();
-      b.melden({ art: 'erfolg', titel: 'Du wurdest abgemeldet.' });
+      b.melden({ art: 'erfolg', titel: n('Du wurdest abgemeldet.') });
       expect(b.toasts()[0]).toMatchObject({ dauer: 8000, vorLogin: true });
       vi.advanceTimersByTime(8000);
       expect(b.toasts()).toEqual([]);
@@ -268,7 +335,7 @@ describe('Benachrichtigungen', () => {
 
     it('lässt einen dauerhaften Toast stehen, bis die Anmeldung gelingt', () => {
       const b = dienst();
-      b.melden({ art: 'info', titel: 'Deine Sitzung ist abgelaufen.', dauerhaft: true });
+      b.melden({ art: 'info', titel: n('Deine Sitzung ist abgelaufen.'), dauerhaft: true });
       vi.advanceTimersByTime(60_000);
       expect(b.toasts()).toHaveLength(1);
 

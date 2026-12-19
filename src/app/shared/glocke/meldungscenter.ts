@@ -16,6 +16,7 @@ import { FormatZustand } from '../../core/sprache/format-zustand';
 import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import { TextPipe } from '../../core/sprache/text.pipe';
 import { ART_TEXT, MeldungSymbol } from '../benachrichtigungen/meldung-symbol';
+import { NachrichtPipe } from '../benachrichtigungen/nachricht.pipe';
 import { vergangenText } from '../format/vergangen';
 
 /** Die Zeitangaben laufen mit, solange das Center offen ist. */
@@ -29,7 +30,7 @@ const TAKT = 60_000;
  */
 @Component({
   selector: 'app-meldungscenter',
-  imports: [MeldungSymbol, RouterLink, TextPipe],
+  imports: [MeldungSymbol, NachrichtPipe, RouterLink, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './meldungscenter.html',
   styleUrl: './meldungscenter.scss',
@@ -53,9 +54,11 @@ export class Meldungscenter {
   protected readonly ungelesen = this.benachrichtigungen.ungelesen;
   protected readonly zusammenfassung = computed(() => {
     if (!this.benachrichtigungen.eintraege().length) {
-      return 'Keine Meldungen';
+      return this.sprache.text('meldungscenter.keineMeldungen');
     }
-    return this.ungelesen() ? `${this.ungelesen()} ungelesen` : 'Alles gelesen';
+    return this.ungelesen()
+      ? this.sprache.text('meldungscenter.anzahlUngelesen', { anzahl: this.ungelesen() })
+      : this.sprache.text('meldungscenter.allesGelesen');
   });
 
   constructor() {

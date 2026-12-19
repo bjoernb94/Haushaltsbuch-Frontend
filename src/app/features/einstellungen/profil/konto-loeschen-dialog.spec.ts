@@ -117,8 +117,8 @@ describe('KontoLoeschenDialog', () => {
     await absenden();
     expect(melden).toHaveBeenCalledWith({
       art: 'fehler',
-      titel: 'Dein Konto konnte nicht gelöscht werden.',
-      text: 'Das Konto ist gesperrt. Bitte versuche es später erneut.',
+      titel: { schluessel: 'gemeinsam.meldung.konto.loeschenFehler' },
+      text: { schluessel: 'gemeinsam.meldung.anmeldung.gesperrt' },
     });
     expect(dialog().open).toBe(true);
     expect(loeschenKnopf().disabled).toBe(false);
@@ -130,8 +130,8 @@ describe('KontoLoeschenDialog', () => {
     await absenden();
     expect(melden).toHaveBeenCalledWith({
       art: 'fehler',
-      titel: 'Dein Konto konnte nicht gelöscht werden.',
-      text: 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+      titel: { schluessel: 'gemeinsam.meldung.konto.loeschenFehler' },
+      text: { schluessel: 'gemeinsam.fehler.erneut.nichtErreichbar' },
     });
     expect(navigiert).not.toHaveBeenCalled();
   });
@@ -171,7 +171,10 @@ describe('KontoLoeschenDialog', () => {
     expect(vergessen).toHaveBeenCalled();
     expect(navigiert).toHaveBeenCalledWith('/login');
     await fixture.whenStable();
-    expect(melden).toHaveBeenCalledWith({ art: 'erfolg', titel: 'Dein Konto wurde gelöscht.' });
+    expect(melden).toHaveBeenCalledWith({
+      art: 'erfolg',
+      titel: { schluessel: 'gemeinsam.meldung.konto.geloescht' },
+    });
   });
 
   it('nur die Daten gelöscht: dauerhafte Warnung mit Link zum Kontakt', async () => {
@@ -181,9 +184,13 @@ describe('KontoLoeschenDialog', () => {
     await fixture.whenStable();
     expect(melden).toHaveBeenCalledWith({
       art: 'warnung',
-      titel: 'Deine Daten wurden gelöscht.',
-      text: 'Dein Zugang konnte nicht entfernt werden. Bitte wende dich an den Support, er kann ihn entfernen.',
-      link: { ziel: '/impressum', abschnitt: 'kontakt', text: 'Zum Kontakt' },
+      titel: { schluessel: 'gemeinsam.meldung.konto.datenGeloescht' },
+      text: { schluessel: 'gemeinsam.meldung.konto.datenGeloeschtText' },
+      link: {
+        ziel: '/impressum',
+        abschnitt: 'kontakt',
+        text: { schluessel: 'gemeinsam.meldung.konto.zumKontakt' },
+      },
       dauerhaft: true,
     });
   });
@@ -229,7 +236,10 @@ describe('KontoLoeschenDialog', () => {
     await eingeben('geheim');
     await absenden();
     expect(melden).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ art: 'fehler', titel: 'Dein Konto konnte nicht gelöscht werden.' }),
+      expect.objectContaining({
+        art: 'fehler',
+        titel: { schluessel: 'gemeinsam.meldung.konto.loeschenFehler' },
+      }),
     );
     expect(feldfehler()).toBeNull();
   });

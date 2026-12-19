@@ -1049,7 +1049,7 @@ describe('VertraegeSeite', () => {
       expect(url()).toBe('/vertraege');
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'info',
-        titel: 'Diesen Vertrag gibt es nicht mehr.',
+        titel: { schluessel: 'gemeinsam.meldung.vertrag.nichtGefunden' },
       });
     });
 
@@ -1059,7 +1059,10 @@ describe('VertraegeSeite', () => {
       await stabil();
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'erfolg',
-        titel: '„Kfz-Versicherung“ wurde gespeichert.',
+        titel: {
+          schluessel: 'gemeinsam.meldung.vertrag.gespeichert',
+          parameter: { name: 'Kfz-Versicherung' },
+        },
       });
       expect(auflisten).toHaveBeenCalledTimes(2);
       expect(element.querySelector('app-hinweis-box')).toBeNull();
@@ -1466,7 +1469,10 @@ describe('VertraegeSeite', () => {
       expect(uebersicht).toHaveBeenCalledTimes(2);
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'erfolg',
-        titel: '„Kfz-Versicherung“ wurde gespeichert.',
+        titel: {
+          schluessel: 'gemeinsam.meldung.vertrag.gespeichert',
+          parameter: { name: 'Kfz-Versicherung' },
+        },
       });
     });
 
@@ -1512,7 +1518,7 @@ describe('VertraegeSeite', () => {
       expect(auflisten).toHaveBeenCalledTimes(2);
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'info',
-        titel: 'Der Vertrag wurde inzwischen geändert. Bitte prüfen und erneut bearbeiten.',
+        titel: { schluessel: 'gemeinsam.meldung.vertrag.konfliktBearbeiten' },
       });
     });
 
@@ -1527,7 +1533,7 @@ describe('VertraegeSeite', () => {
       expect(zeilen(element)).toHaveLength(2);
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'info',
-        titel: 'Diesen Vertrag gibt es nicht mehr.',
+        titel: { schluessel: 'gemeinsam.meldung.vertrag.nichtGefunden' },
       });
     });
   });
@@ -1577,7 +1583,10 @@ describe('VertraegeSeite', () => {
       expect(uebersicht).toHaveBeenCalledTimes(2);
     });
 
-    const geloescht = (name: string) => ({ art: 'erfolg', titel: `„${name}“ wurde gelöscht.` });
+    const geloescht = (name: string) => ({
+      art: 'erfolg',
+      titel: { schluessel: 'gemeinsam.meldung.vertrag.geloescht', parameter: { name: name } },
+    });
 
     it('aus den Details: fragt, löscht und schließt sie', async () => {
       loeschen.mockReturnValue(of(undefined));
@@ -1669,40 +1678,24 @@ describe('VertraegeSeite', () => {
       const { element } = await bestaetigt();
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'info',
-        titel: 'Der Vertrag wurde inzwischen geändert. Bitte prüfen und erneut löschen.',
+        titel: { schluessel: 'gemeinsam.meldung.vertrag.konfliktLoeschen' },
       });
       expect(zeilen(element)).toHaveLength(3);
       expect(auflisten).toHaveBeenCalledTimes(2);
     });
 
     it.each([
-      [
-        '400',
-        fehlerAntwort(400, 'ANFRAGE_UNGUELTIG'),
-        'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
-      ],
-      [
-        '500',
-        fehlerAntwort(500, 'INTERNER_FEHLER'),
-        'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
-      ],
-      [
-        'keine Verbindung',
-        fehlerAntwort(0),
-        'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
-      ],
-      [
-        '502 von nginx',
-        fehlerAntwort(502),
-        'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
-      ],
+      ['400', fehlerAntwort(400, 'ANFRAGE_UNGUELTIG'), 'gemeinsam.fehler.erneut.unerwartet'],
+      ['500', fehlerAntwort(500, 'INTERNER_FEHLER'), 'gemeinsam.fehler.erneut.unerwartet'],
+      ['keine Verbindung', fehlerAntwort(0), 'gemeinsam.fehler.erneut.nichtErreichbar'],
+      ['502 von nginx', fehlerAntwort(502), 'gemeinsam.fehler.erneut.nichtErreichbar'],
     ])('%s: Fehler-Toast mit allgemeinem Text, ohne Neuladen', async (_, antwort, text) => {
       loeschen.mockReturnValue(antwort);
       const { element } = await bestaetigt();
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'fehler',
-        titel: 'Der Vertrag konnte nicht gelöscht werden.',
-        text,
+        titel: { schluessel: 'gemeinsam.meldung.vertrag.loeschenFehler' },
+        text: { schluessel: text },
       });
       expect(auflisten).toHaveBeenCalledOnce();
       expect(knopf(element, 'Aktionen für Kfz-Versicherung').disabled).toBe(false);

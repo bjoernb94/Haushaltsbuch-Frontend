@@ -135,8 +135,11 @@ describe('WaehrungSeite', () => {
 
     expect(melden).toHaveBeenCalledExactlyOnceWith({
       art: 'erfolg',
-      titel: 'Währung auf USD geändert.',
-      text: 'Neue Einträge erfasst du in US-Dollar. Bestehende Einträge bleiben, wie sie sind.',
+      titel: { schluessel: 'gemeinsam.meldung.waehrung.geaendert', parameter: { waehrung: 'USD' } },
+      text: {
+        schluessel: 'gemeinsam.meldung.waehrung.geaendertText',
+        parameter: { name: { typ: 'text', schluessel: 'gemeinsam.waehrung.USD' } },
+      },
     });
     expect(s.auswahl()?.value).toBe('USD');
     expect(s.knopf().disabled).toBe(true);
@@ -182,7 +185,7 @@ describe('WaehrungSeite', () => {
     s.anstossen();
     expect(melden).toHaveBeenCalledExactlyOnceWith({
       art: 'info',
-      titel: 'Dein Haushalt wurde inzwischen geändert. Bitte prüfen und erneut speichern.',
+      titel: { schluessel: 'gemeinsam.meldung.haushalt.konflikt' },
     });
     expect(s.element.querySelector('[role="status"].laedt')?.textContent).toBe('Wird geladen …');
 
@@ -231,7 +234,7 @@ describe('WaehrungSeite', () => {
     expect(melden).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         art: 'fehler',
-        titel: 'Die Währung konnte nicht geändert werden.',
+        titel: { schluessel: 'gemeinsam.meldung.waehrung.fehler' },
       }),
     );
     expect(s.element.querySelector('#waehrung-fehler')).toBeNull();
@@ -258,13 +261,10 @@ describe('WaehrungSeite', () => {
   });
 
   it.each([
-    [
-      problem(500, 'INTERNER_FEHLER'),
-      'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
-    ],
+    [problem(500, 'INTERNER_FEHLER'), 'gemeinsam.fehler.erneut.unerwartet'],
     [
       { body: null, optionen: { status: 0, statusText: 'Netzwerk' } },
-      'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+      'gemeinsam.fehler.erneut.nichtErreichbar',
     ],
   ])(
     'meldet andere Fehler als Toast, die Auswahl bleibt (%#)',
@@ -277,8 +277,8 @@ describe('WaehrungSeite', () => {
 
       expect(melden).toHaveBeenCalledExactlyOnceWith({
         art: 'fehler',
-        titel: 'Die Währung konnte nicht geändert werden.',
-        text,
+        titel: { schluessel: 'gemeinsam.meldung.waehrung.fehler' },
+        text: { schluessel: text },
       });
       expect(s.auswahl()?.value).toBe('USD');
       expect(s.knopf().disabled).toBe(false);

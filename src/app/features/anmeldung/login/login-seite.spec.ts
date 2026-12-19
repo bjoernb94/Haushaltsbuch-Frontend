@@ -209,8 +209,8 @@ describe('LoginSeite', () => {
     expect(fehlertext()).toBeUndefined();
     expect(melden).toHaveBeenCalledExactlyOnceWith({
       art: 'fehler',
-      titel: 'Die Anmeldung ist fehlgeschlagen.',
-      text: 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+      titel: { schluessel: 'gemeinsam.meldung.anmeldung.fehler' },
+      text: { schluessel: 'gemeinsam.fehler.erneut.nichtErreichbar' },
     });
     expect(felderMarkiert()).toEqual([false, false]);
   });
@@ -226,7 +226,10 @@ describe('LoginSeite', () => {
 
     await ablehnen(400, { code: 'VALIDIERUNG', felder: [] });
     expect(melden).toHaveBeenCalledWith(
-      expect.objectContaining({ art: 'fehler', titel: 'Die Anmeldung ist fehlgeschlagen.' }),
+      expect.objectContaining({
+        art: 'fehler',
+        titel: { schluessel: 'gemeinsam.meldung.anmeldung.fehler' },
+      }),
     );
   });
 
@@ -252,22 +255,18 @@ describe('LoginSeite', () => {
     [
       500,
       { code: 'INTERNER_FEHLER', detail: 'Unexpected error.' },
-      'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
+      'gemeinsam.fehler.erneut.unerwartet',
     ],
-    [
-      401,
-      { detail: 'Invalid credentials.' },
-      'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
-    ],
-    [502, '<html>', 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.'],
-    [0, null, 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.'],
+    [401, { detail: 'Invalid credentials.' }, 'gemeinsam.fehler.erneut.unerwartet'],
+    [502, '<html>', 'gemeinsam.fehler.erneut.nichtErreichbar'],
+    [0, null, 'gemeinsam.fehler.erneut.nichtErreichbar'],
   ])('meldet %s ohne bekannten Code als Fehler-Toast, nie detail', async (status, error, text) => {
     await ablehnen(status, error);
     expect(fehlertext()).toBeUndefined();
     expect(melden).toHaveBeenCalledExactlyOnceWith({
       art: 'fehler',
-      titel: 'Die Anmeldung ist fehlgeschlagen.',
-      text,
+      titel: { schluessel: 'gemeinsam.meldung.anmeldung.fehler' },
+      text: { schluessel: text },
     });
   });
 

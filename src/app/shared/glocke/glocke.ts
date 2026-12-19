@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { Benachrichtigungen } from '../../core/benachrichtigungen/benachrichtigungen';
+import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import { Meldungscenter } from './meldungscenter';
 
 /**
@@ -27,6 +28,7 @@ import { Meldungscenter } from './meldungscenter';
 })
 export class Glocke {
   private readonly benachrichtigungen = inject(Benachrichtigungen);
+  private readonly sprache = inject(SpracheZustand);
 
   /** Offen oder zu; die Kopfzeile hebt sich bis 900 px, solange es offen ist. */
   readonly offen = model(false);
@@ -38,7 +40,9 @@ export class Glocke {
     this.ungelesen() > 9 ? '9+' : String(this.ungelesen()),
   );
   protected readonly label = computed(() =>
-    this.ungelesen() ? `Benachrichtigungen, ${this.ungelesen()} ungelesen` : 'Benachrichtigungen',
+    this.ungelesen()
+      ? this.sprache.text('meldungscenter.titelUngelesen', { anzahl: this.ungelesen() })
+      : this.sprache.text('meldungscenter.titel'),
   );
 
   constructor() {

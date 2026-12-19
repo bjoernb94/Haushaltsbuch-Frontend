@@ -17,11 +17,11 @@ import { AbstractControl, NonNullableFormBuilder } from '@angular/forms';
 import { distinctUntilChanged, map } from 'rxjs';
 import { VertragAntwort } from '../../../../core/api/api';
 import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
+import { Nachricht } from '../../../../core/benachrichtigungen/nachricht';
 import { fehlerMelden } from '../../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../../core/fehler/problem';
 import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
-import { datumText } from '../../../../shared/format/datum.pipe';
 import { betragStellen } from '../../../../shared/format/zahl-eingabe';
 import { SpracheZustand } from '../../../../core/sprache/sprache-zustand';
 import {
@@ -50,8 +50,8 @@ import {
   wiederaufnahmeWerte,
 } from './wiederaufnahme-pruefung';
 
-const NICHT_MOEGLICH = 'Der Vertrag kann nicht mehr wieder aufgenommen werden.';
-const FEHLER_SENDEN = 'Der Vertrag konnte nicht wieder aufgenommen werden.';
+const NICHT_MOEGLICH: Nachricht = { schluessel: 'gemeinsam.meldung.vertrag.nichtWiederAufnehmbar' };
+const FEHLER_SENDEN: Nachricht = { schluessel: 'gemeinsam.meldung.vertrag.wiederAufnehmenFehler' };
 
 /**
  * Dialog „Wieder aufnehmen“ (Route {@code :id/wiederaufnehmen} unter den Details) für einen
@@ -227,7 +227,10 @@ export class VertragWiederaufnehmen {
     this.ungespeichert.vergessen();
     this.seite.nachAenderung({
       art: 'erfolg',
-      titel: `„${vertragName(vertrag)}“ wird ab ${datumText(datum, this.format())} wieder aufgenommen.`,
+      titel: {
+        schluessel: 'gemeinsam.meldung.vertrag.wiederAufgenommen',
+        parameter: { name: vertragName(vertrag), datum: { typ: 'datum', wert: datum } },
+      },
     });
     this.abbrechen();
   }

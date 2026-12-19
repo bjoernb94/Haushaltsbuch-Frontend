@@ -85,6 +85,14 @@ describe('Formatierung', () => {
       expect(text(zeitpunktText(iso, 'en-US'))).toMatch(/^11\/08\/2026, \d{1,2}:26 (AM|PM)$/);
     });
 
+    it('schreibt einstellige Stunden wie im Format üblich', () => {
+      // Ortszeit, damit es in jeder Zeitzone des Rechners früher Morgen ist.
+      const morgens = new Date(2026, 10, 8, 4, 26).toISOString();
+      expect(text(zeitpunktText(morgens, 'de-DE'))).toBe('08.11.2026, 04:26');
+      expect(text(zeitpunktText(morgens, 'en-GB'))).toBe('08/11/2026, 04:26');
+      expect(text(zeitpunktText(morgens, 'en-US'))).toBe('11/08/2026, 4:26 AM');
+    });
+
     it('gibt einen ungültigen Wert unverändert zurück', () => {
       expect(zeitpunktText('kein Datum', 'de-DE')).toBe('kein Datum');
     });

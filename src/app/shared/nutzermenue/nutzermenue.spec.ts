@@ -191,7 +191,7 @@ describe('Nutzermenue', () => {
     await vi.waitFor(() =>
       expect(benachrichtigungen.melden).toHaveBeenCalledExactlyOnceWith({
         art: 'erfolg',
-        titel: 'Du wurdest abgemeldet.',
+        titel: { schluessel: 'gemeinsam.meldung.anmeldung.abgemeldet' },
       }),
     );
     expect(abmelden).toHaveBeenCalledOnce();

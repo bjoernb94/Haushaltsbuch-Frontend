@@ -1,6 +1,8 @@
 {
   "aktion": {
-    "abmelden": "Abmelden"
+    "abmelden": "Abmelden",
+    "schliessen": "Schließen",
+    "entfernen": "Entfernen"
   },
   "gemeinsam": {
     "vergangen": {
@@ -31,10 +33,96 @@
       "ohneNachkommastellen": "Bitte ohne Nachkommastellen eingeben, z. B. {beispiel}."
     },
     "verbindungPruefen": "Bitte prüfe deine Verbindung und versuche es erneut.",
-    "aendernGesperrt": "Ändern ist gerade nicht möglich."
+    "aendernGesperrt": "Ändern ist gerade nicht möglich.",
+    "komponente": {
+      "FINANZUEBERSICHT": "Finanzübersicht",
+      "VERTRAGSUEBERSICHT": "Verträge",
+      "VERSORGUNGSVERTRAEGE": "Versorgungsverträge",
+      "PORTFOLIO": "Portfolio"
+    },
+    "fehler": {
+      "erneut": {
+        "nichtErreichbar": "Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.",
+        "unerwartet": "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut."
+      }
+    },
+    "meldung": {
+      "art": {
+        "erfolg": "Erfolg",
+        "info": "Info",
+        "warnung": "Warnung",
+        "fehler": "Fehler"
+      },
+      "vertrag": {
+        "gespeichert": "„{name}“ wurde gespeichert.",
+        "geloescht": "„{name}“ wurde gelöscht.",
+        "wiederAufgenommen": "„{name}“ wird ab {datum} wieder aufgenommen.",
+        "nichtGefunden": "Diesen Vertrag gibt es nicht mehr.",
+        "konfliktBearbeiten": "Der Vertrag wurde inzwischen geändert. Bitte prüfen und erneut bearbeiten.",
+        "konfliktLoeschen": "Der Vertrag wurde inzwischen geändert. Bitte prüfen und erneut löschen.",
+        "nichtWiederAufnehmbar": "Der Vertrag kann nicht mehr wieder aufgenommen werden.",
+        "speichernFehler": "Der Vertrag konnte nicht gespeichert werden.",
+        "loeschenFehler": "Der Vertrag konnte nicht gelöscht werden.",
+        "wiederAufnehmenFehler": "Der Vertrag konnte nicht wieder aufgenommen werden."
+      },
+      "anmeldung": {
+        "abgemeldet": "Du wurdest abgemeldet.",
+        "fehler": "Die Anmeldung ist fehlgeschlagen.",
+        "gesperrt": "Das Konto ist gesperrt. Bitte versuche es später erneut.",
+        "nichtEingerichtet": "Das Konto ist noch nicht vollständig eingerichtet.",
+        "unvollstaendig": "Dein Konto ist nicht vollständig. Bitte wende dich an den Support."
+      },
+      "sitzung": {
+        "ende": "Deine Sitzung endet um {uhrzeit}.",
+        "endeText": "Speichere deine Eingaben. Danach meldest du dich einmal neu an.",
+        "verlaengernFehler": "Deine Sitzung konnte nicht verlängert werden."
+      },
+      "konto": {
+        "angelegt": "Dein Konto wurde angelegt.",
+        "angelegtText": "Bitte melde dich an.",
+        "anlegenFehler": "Das Konto konnte nicht angelegt werden.",
+        "geloescht": "Dein Konto wurde gelöscht.",
+        "loeschenFehler": "Dein Konto konnte nicht gelöscht werden.",
+        "datenGeloescht": "Deine Daten wurden gelöscht.",
+        "datenGeloeschtText": "Dein Zugang konnte nicht entfernt werden. Bitte wende dich an den Support, er kann ihn entfernen.",
+        "zumKontakt": "Zum Kontakt"
+      },
+      "haushalt": {
+        "einrichtenFehler": "Dein Haushalt konnte nicht eingerichtet werden.",
+        "konflikt": "Dein Haushalt wurde inzwischen geändert. Bitte prüfen und erneut speichern."
+      },
+      "waehrung": {
+        "geaendert": "Währung auf {waehrung} geändert.",
+        "geaendertText": "Neue Einträge erfasst du in {name}. Bestehende Einträge bleiben, wie sie sind.",
+        "fehler": "Die Währung konnte nicht geändert werden."
+      },
+      "komponente": {
+        "eingeschaltet": "{name} eingeschaltet.",
+        "eingeschaltetText": "Der Bereich steht jetzt im Hauptmenü und auf der Startseite.",
+        "ausgeschaltet": "{name} ausgeschaltet.",
+        "ausgeschaltetText": "Deine Daten bleiben erhalten.",
+        "einschaltenFehler": "{name} konnte nicht eingeschaltet werden.",
+        "ausschaltenFehler": "{name} konnte nicht ausgeschaltet werden."
+      }
+    }
   },
   "meldungscenter": {
-    "alleGelesen": "Alle als gelesen markieren"
+    "alleGelesen": "Alle als gelesen markieren",
+    "titel": "Benachrichtigungen",
+    "titelUngelesen": "Benachrichtigungen, {anzahl} ungelesen",
+    "schliessen": "Benachrichtigungen schließen",
+    "liste": "Meldungen",
+    "keineMeldungen": "Keine Meldungen",
+    "anzahlUngelesen": "{anzahl} ungelesen",
+    "allesGelesen": "Alles gelesen",
+    "ungelesen": "Ungelesen",
+    "gelesen": "Als gelesen markieren",
+    "eintragGelesen": "„{titel}“ als gelesen markieren",
+    "eintragEntfernen": "„{titel}“ entfernen",
+    "alleEntfernen": "Alle entfernen",
+    "meldungSchliessen": "Meldung schließen",
+    "leerTitel": "Keine Benachrichtigungen",
+    "leerText": "Hier landen Meldungen, nachdem sie eingeblendet wurden."
   },
   "sprachwahl": {
     "name": "Sprache",
