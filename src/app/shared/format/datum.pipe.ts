@@ -16,6 +16,15 @@ export function datumText(iso: string | null, format: string): string {
     : '';
 }
 
+/** Tag und Monat ohne Jahr: „28.10.“, „28/10“, „10/28“; sonst wie {@link datumText}. */
+export function tagMonatText(iso: string, format: string): string {
+  return new Intl.DateTimeFormat(format, {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: 'UTC',
+  }).format(new Date(`${iso}T00:00:00Z`));
+}
+
 /** Nicht rein: Die Pipe liest das Signal des Formats, so zeichnet ein Wechsel auch `OnPush`-Komponenten neu. */
 @Pipe({ name: 'datum', pure: false })
 export class DatumPipe implements PipeTransform {

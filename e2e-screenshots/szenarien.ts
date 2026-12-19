@@ -492,7 +492,7 @@ async function englischWaehlen(page: Page) {
   await page.locator('html[lang="en"]').waitFor({ state: 'attached' });
 }
 
-// Englisch (#320): Texte sind anders lang, deshalb jede übersetzte Seite einmal.
+// Englisch (#320, #321): Texte sind anders lang, deshalb jede übersetzte Seite einmal.
 Object.assign(SZENARIEN, {
   'login-englisch': {
     beschreibung: 'Login nach der Wahl von English',
@@ -610,6 +610,86 @@ Object.assign(SZENARIEN, {
     ganzeSeite: true,
     schritte: englischWaehlen,
   },
+  'start-englisch': {
+    beschreibung: 'Startseite mit Kacheln auf Englisch',
+    pfad: '/start',
+    backend: ENGLISCH,
+    ganzeSeite: true,
+  },
+  'vertraege-englisch': {
+    beschreibung: 'Vertragsliste auf Englisch',
+    pfad: '/vertraege',
+    backend: ENGLISCH,
+    ganzeSeite: true,
+  },
+  'vertraege-menue-englisch': {
+    beschreibung: 'Kontextmenü einer Zeile auf Englisch (nur Desktop; bis 900 px die Liste)',
+    pfad: '/vertraege',
+    backend: ENGLISCH,
+    schritte: async (page) => {
+      if ((page.viewportSize()?.width ?? 0) > 900) {
+        await page.getByRole('button', { name: 'Actions for Kfz-Versicherung' }).click();
+        await page.getByRole('menuitem', { name: 'Show details' }).waitFor();
+      }
+    },
+  },
+  'vertraege-leer-englisch': {
+    beschreibung: 'Vertragsliste ohne Verträge auf Englisch',
+    pfad: '/vertraege',
+    backend: { ...ENGLISCH, vertraege: [] },
+  },
+  'vertrag-details-englisch': {
+    beschreibung: 'Details eines Vertrags auf Englisch',
+    pfad: '/vertraege/kfz',
+    backend: ENGLISCH,
+  },
+  'vertrag-neu-englisch': {
+    beschreibung: 'Formular „Neuer Vertrag“ auf Englisch',
+    pfad: '/vertraege/neu',
+    backend: ENGLISCH,
+  },
+  'vertrag-neu-fehler-englisch': {
+    beschreibung: 'Formular „Neuer Vertrag“ auf Englisch leer abgesendet',
+    pfad: '/vertraege/neu',
+    backend: ENGLISCH,
+    schritte: async (page) => {
+      await page
+        .getByRole('button', { name: /^(Save contract|Save)$/ })
+        .filter({ visible: true })
+        .first()
+        .click();
+      await page.getByText('Please check the highlighted fields.').waitFor();
+    },
+  },
+  'vertrag-erhoehung-englisch': {
+    beschreibung: 'Vertrag bearbeiten auf Englisch: Felder der regelmäßigen Erhöhung',
+    pfad: '/vertraege/kfz/bearbeiten',
+    backend: ENGLISCH,
+    schritte: async (page) => {
+      await page
+        .getByRole('dialog')
+        .getByRole('tab', { name: /^Price history/ })
+        .click();
+      await page.getByRole('switch', { name: 'Price goes up regularly' }).click();
+      await page.getByLabel('Frequency', { exact: true }).waitFor();
+    },
+  },
+  'vertrag-loeschen-frage-englisch': {
+    beschreibung: 'Rückfrage „Vertrag löschen?“ auf Englisch',
+    pfad: '/vertraege/kfz',
+    backend: ENGLISCH,
+    schritte: async (page) => {
+      await page.getByRole('button', { name: 'Delete contract' }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.waitFor();
+      await dialog.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+    },
+  },
+  'vertrag-wiederaufnehmen-englisch': {
+    beschreibung: 'Dialog „Wieder aufnehmen“ auf Englisch',
+    pfad: '/vertraege/alt/wiederaufnehmen',
+    backend: ENGLISCH,
+  },
 } satisfies Record<string, Szenario>);
 
 /** Die Tabs von Details und Formular; „Allgemein“ zeigen schon `vertrag-details`, `vertrag-neu` usw. */
@@ -637,6 +717,30 @@ for (const [schluessel, tab] of Object.entries(TABS)) {
     schritte: waehlen,
   };
 }
+
+/** Dieselben Tabs auf Englisch. */
+const TABS_ENGLISCH = { kosten: 'Costs', preise: 'Price history', laufzeit: 'Term' };
+
+for (const [schluessel, tab] of Object.entries(TABS_ENGLISCH)) {
+  const waehlen = async (page: Page) => {
+    await page
+      .getByRole('tablist', { name: /^(Edit contract|Contract) sections$/ })
+      .getByRole('tab', { name: new RegExp(`^${tab}`) })
+      .click();
+  };
+  SZENARIEN[`vertrag-details-${schluessel}-englisch`] = {
+    beschreibung: `Details eines Vertrags auf Englisch, Tab ${tab}`,
+    pfad: `/vertraege/kfz?tab=${schluessel}`,
+    backend: ENGLISCH,
+  };
+  SZENARIEN[`vertrag-bearbeiten-${schluessel}-englisch`] = {
+    beschreibung: `Vertrag im Sheet auf Englisch bearbeiten, Tab ${tab}`,
+    pfad: '/vertraege/kfz/bearbeiten',
+    backend: ENGLISCH,
+    schritte: waehlen,
+  };
+}
+
 SZENARIEN['vertrag-bearbeiten'] = {
   beschreibung: 'Vertrag im Sheet bearbeiten (bis 900 px Vollbild)',
   pfad: '/vertraege/kfz/bearbeiten',

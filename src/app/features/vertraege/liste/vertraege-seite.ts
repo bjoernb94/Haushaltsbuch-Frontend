@@ -19,16 +19,17 @@ import { Benachrichtigungen, Meldung } from '../../../core/benachrichtigungen/be
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { HaushaltService } from '../../../core/haushalt/haushalt.service';
 import { problemCode } from '../../../core/fehler/problem';
-import { FormatZustand } from '../../../core/sprache/format-zustand';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import { BestaetigenDialog } from '../../../shared/bestaetigen-dialog/bestaetigen-dialog';
 import { BetragPipe } from '../../../shared/format/betrag.pipe';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
-import { InfoKnopf } from '../../../shared/info-knopf/info-knopf';
+import { TextFunktion } from '../../../core/sprache/schluessel';
+import { InfoTitel } from '../../../shared/info-knopf/info-titel';
 import { inDenBlick } from '../../../shared/in-den-blick/in-den-blick';
 import { seitenaktionenMelden } from '../../../shared/seitenaktionen/seitenaktionen';
 import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import {
+  aktuelleDarstellung,
   INFO_KALENDERJAHR,
   INFO_KALENDERJAHR_MIT_PROGNOSE,
   INFO_NUR_ANTEIL,
@@ -40,6 +41,7 @@ import {
 import { VertragNavigation } from './vertrag-navigation';
 import { VertragZeile } from './vertrag-zeile/vertrag-zeile';
 import { VertragService } from '../vertrag.service';
+import { TextPipe } from '../../../core/sprache/text.pipe';
 
 interface Daten {
   vertraege: VertragAntwort[];
@@ -66,7 +68,8 @@ const NEU = '/vertraege/neu';
     BetragPipe,
     VertragZeile,
     BestaetigenDialog,
-    InfoKnopf,
+    InfoTitel,
+    TextPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertraege-seite.html',
@@ -75,7 +78,9 @@ const NEU = '/vertraege/neu';
   host: { '(document:keydown)': 'taste($event)' },
 })
 export class VertraegeSeite {
-  private readonly format = inject(FormatZustand).aktuell;
+  private readonly darstellung = aktuelleDarstellung();
+  private readonly text: TextFunktion = (schluessel, platzhalter) =>
+    this.darstellung().text(schluessel, platzhalter);
   private readonly vertraege = inject(VertragService);
   private readonly haushalt = inject(HaushaltService);
   private readonly router = inject(Router);
@@ -115,7 +120,7 @@ export class VertraegeSeite {
   protected readonly loeschFrage = signal<VertragAntwort | null>(null);
   protected readonly loeschTitel = computed(() => {
     const vertrag = this.loeschFrage();
-    return vertrag ? `„${vertragName(vertrag)}“ löschen?` : '';
+    return vertrag ? this.text('vertrag.loeschen.frage', { name: vertragName(vertrag) }) : '';
   });
   /** Dessen Anfrage gerade läuft. */
   readonly loeschendId = signal<string | null>(null);
@@ -125,31 +130,35 @@ export class VertraegeSeite {
   // Hinweise zu den Kennzahlen, nur die zutreffenden; gerundet sind die Summen immer.
   private readonly uebersicht = computed(() => this.daten()?.uebersicht);
   private readonly anteil = computed(() =>
-    this.uebersicht()?.hatAnteile ? [INFO_NUR_ANTEIL] : [],
+    this.uebersicht()?.hatAnteile ? [this.text(INFO_NUR_ANTEIL)] : [],
   );
   protected readonly infoMonat = computed(() => [
-    ...infoUmrechnung(this.uebersicht(), 'monat', this.format()),
+    ...infoUmrechnung(this.uebersicht(), 'monat', this.darstellung()),
     ...this.anteil(),
-    ...(this.uebersicht()?.hatNichtBegonnene ? [INFO_OHNE_NICHT_BEGONNENE] : []),
-    INFO_RUNDUNG,
+    ...(this.uebersicht()?.hatNichtBegonnene ? [this.text(INFO_OHNE_NICHT_BEGONNENE)] : []),
+    this.text(INFO_RUNDUNG),
   ]);
   protected readonly infoJahr = computed(() => [
-    ...infoUmrechnung(this.uebersicht(), 'jahr', this.format()),
-    this.uebersicht()?.kostenImJahrMitPrognose ? INFO_KALENDERJAHR_MIT_PROGNOSE : INFO_KALENDERJAHR,
+    ...infoUmrechnung(this.uebersicht(), 'jahr', this.darstellung()),
+    this.text(
+      this.uebersicht()?.kostenImJahrMitPrognose
+        ? INFO_KALENDERJAHR_MIT_PROGNOSE
+        : INFO_KALENDERJAHR,
+    ),
     ...this.anteil(),
-    INFO_RUNDUNG,
+    this.text(INFO_RUNDUNG),
   ]);
   /** Einmalkosten stehen fest; gerundet ist die Summe nur durch den Anteil oder die Umrechnung. */
   protected readonly infoEinmal = computed(() => {
-    const umrechnung = infoUmrechnung(this.uebersicht(), 'einmal', this.format());
+    const umrechnung = infoUmrechnung(this.uebersicht(), 'einmal', this.darstellung());
     const gerundet = this.anteil().length > 0 || !!this.uebersicht()?.umgerechnet;
-    return [...umrechnung, ...this.anteil(), ...(gerundet ? [INFO_RUNDUNG] : [])];
+    return [...umrechnung, ...this.anteil(), ...(gerundet ? [this.text(INFO_RUNDUNG)] : [])];
   });
 
   constructor() {
     seitenaktionenMelden(() => ({
-      titel: 'Verträge',
-      neu: { ziel: NEU, text: 'Neuer Vertrag', taste: 'n' },
+      titel: this.text('seite.vertraege'),
+      neu: { ziel: NEU, text: this.text('seite.neuerVertrag'), taste: 'n' },
     }));
 
     // Hängt am Stand selbst, nicht nur am Status: Eine schnelle Antwort kann zwischen zwei Läufen kommen.

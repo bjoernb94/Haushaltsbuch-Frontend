@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { Waehrung } from '../../../core/api/api';
 import { BetragPipe } from '../../../shared/format/betrag.pipe';
 import { Kachel } from '../../../shared/kachel/kachel';
+import { TextPipe } from '../../../core/sprache/text.pipe';
 
 /**
  * Kachel „Versorgungsverträge“ (noch Platzhalter mit Beispielwerten). Zieht in ihr Fachmodul, sobald es das
@@ -9,7 +10,7 @@ import { Kachel } from '../../../shared/kachel/kachel';
  */
 @Component({
   selector: 'app-versorgung-kachel',
-  imports: [Kachel, BetragPipe],
+  imports: [Kachel, BetragPipe, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './versorgung-kachel.html',
   styleUrl: './versorgung-kachel.scss',

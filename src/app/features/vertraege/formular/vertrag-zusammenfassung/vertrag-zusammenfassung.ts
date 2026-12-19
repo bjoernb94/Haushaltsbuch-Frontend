@@ -5,6 +5,7 @@ import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { InfoKnopf } from '../../../../shared/info-knopf/info-knopf';
 import {
+  Darstellung,
   INFO_RUNDUNG,
   kategorieText,
   kuendigungText,
@@ -12,6 +13,7 @@ import {
   ZAHLWEISE_TEXT,
 } from '../../vertrag-texte';
 import { VertragWerte } from '../vertrag-werte';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
 
 export interface Uebersicht {
   name: string;
@@ -20,8 +22,6 @@ export interface Uebersicht {
   /** {@code info}: Sätze für den Info-Knopf an der Zeile, ohne keiner. */
   zeilen: { label: string; wert: string; info?: string[] }[];
 }
-
-const NOCH_OFFEN = 'Noch offen';
 
 /**
  * Berechnete Werte aus der Vorschau des Backends in der gewählten Währung, die SPA formatiert nur (ADR 0010). Scheitert die
@@ -32,49 +32,64 @@ export function uebersichtAus(
   w: VertragWerte,
   v: VertragVorschauAntwort | null,
   kategorien: VertragKategorieAntwort[],
-  format: string,
+  d: Darstellung,
 ): Uebersicht {
   const anbieter = w.anbieter.trim();
   const bezeichnung = w.bezeichnung.trim();
   const kategorie = kategorien.find(({ id }) => id === w.kategorieId);
   // Ohne Währung (nur, solange das Formular nicht vorbelegt ist) gibt es auch keine Vorschau.
-  const text = (wert: Dezimal) => (w.waehrung ? geldText(wert, w.waehrung, format) : NOCH_OFFEN);
-  const zahlweise = w.zahlweise ? ` ${ZAHLWEISE_TEXT[w.zahlweise]}` : '';
+  const { text, format } = d;
+  const offen = text('vertrag.zusammenfassung.offen');
+  const geld = (wert: Dezimal) => (w.waehrung ? geldText(wert, w.waehrung, format) : offen);
+  const zahlweise = w.zahlweise ? ` ${text(ZAHLWEISE_TEXT[w.zahlweise])}` : '';
 
   const proMonat =
-    v?.kostenProMonat != null
-      ? text(v.kostenProMonat) +
-        (v.eigenerAnteil?.kostenProMonat != null
-          ? `, dein Anteil ${text(v.eigenerAnteil.kostenProMonat)}`
-          : '')
-      : NOCH_OFFEN;
+    v?.kostenProMonat == null
+      ? offen
+      : v.eigenerAnteil?.kostenProMonat == null
+        ? geld(v.kostenProMonat)
+        : text('vertrag.zusammenfassung.mitAnteil', {
+            betrag: geld(v.kostenProMonat),
+            anteil: geld(v.eigenerAnteil.kostenProMonat),
+          });
   const kuendigung = w.nichtKuendbar
-    ? 'Nicht kündbar'
+    ? text('gemeinsam.kuendigung.nichtKuendbar')
     : v
-      ? kuendigungText(v.kuendigung, format)
-      : NOCH_OFFEN;
+      ? kuendigungText(v.kuendigung, d)
+      : offen;
   const aenderung = v?.naechstePreisaenderung;
   const preis = !v
-    ? NOCH_OFFEN
+    ? offen
     : aenderung
-      ? `ab ${datumText(aenderung.ab, format)}: ${text(aenderung.betrag)} (${PREISAENDERUNG_ART_TEXT[aenderung.art]})`
-      : 'Keine bekannt';
+      ? `${text('vertrag.preis.abBetrag', { datum: datumText(aenderung.ab, format), betrag: geld(aenderung.betrag) })} (${text(PREISAENDERUNG_ART_TEXT[aenderung.art])})`
+      : text('vertrag.details.keineBekannt');
   const einmalkosten =
-    v?.einmalkosten != null ? text(v.einmalkosten) : w.einmalkosten.length ? NOCH_OFFEN : 'Keine';
+    v?.einmalkosten != null
+      ? geld(v.einmalkosten)
+      : w.einmalkosten.length
+        ? offen
+        : text('vertrag.details.keine');
   return {
-    name: bezeichnung || anbieter || 'Neuer Vertrag',
+    name: bezeichnung || anbieter || text('seite.neuerVertrag'),
     unter:
-      [bezeichnung ? anbieter : '', kategorie ? kategorieText(kategorie) : '']
+      [bezeichnung ? anbieter : '', kategorie ? kategorieText(kategorie, text) : '']
         .filter(Boolean)
-        .join(' · ') || 'Noch keine Angaben',
+        .join(' · ') || text('vertrag.zusammenfassung.leer'),
     zeilen: [
-      { label: 'Betrag', wert: v?.betrag != null ? text(v.betrag) + zahlweise : NOCH_OFFEN },
+      {
+        label: text('vertrag.feld.betrag'),
+        wert: v?.betrag != null ? geld(v.betrag) + zahlweise : offen,
+      },
       // Umgerechnet und damit gerundet, sobald ein Wert dasteht.
-      { label: 'Pro Monat', wert: proMonat, info: v?.kostenProMonat != null ? [INFO_RUNDUNG] : [] },
-      { label: 'Vertragsbeginn', wert: datumText(w.beginn, format) || NOCH_OFFEN },
-      { label: 'Kündigung', wert: kuendigung },
-      { label: 'Nächste Preisänderung', wert: preis },
-      { label: 'Einmalkosten', wert: einmalkosten },
+      {
+        label: text('vertrag.kennzahl.proMonat'),
+        wert: proMonat,
+        info: v?.kostenProMonat != null ? [text(INFO_RUNDUNG)] : [],
+      },
+      { label: text('vertrag.feld.beginn'), wert: datumText(w.beginn, format) || offen },
+      { label: text('vertrag.feld.kuendigung'), wert: kuendigung },
+      { label: text('vertrag.kennzahl.naechstePreisaenderung'), wert: preis },
+      { label: text('vertrag.kennzahl.einmalkosten'), wert: einmalkosten },
     ],
   };
 }
@@ -88,9 +103,9 @@ let letzte = 0;
  */
 @Component({
   selector: 'app-vertrag-zusammenfassung',
-  imports: [InfoKnopf],
+  imports: [InfoKnopf, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<h2 [id]="titelId">Zusammenfassung</h2>
+  template: `<h2 [id]="titelId">{{ 'vertrag.zusammenfassung.titel' | text }}</h2>
     <div class="titel">
       <span class="name">{{ uebersicht().name }}</span>
       <span class="unter">{{ uebersicht().unter }}</span>

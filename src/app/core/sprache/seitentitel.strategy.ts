@@ -9,8 +9,7 @@ export const PRODUKTNAME = 'Haushaltsbuch';
 
 /**
  * Seitentitel aus dem `title` der Route: Ist er ein Schlüssel, wird daraus „<Text> – Haushaltsbuch“ in der aktuellen
- * Sprache, und ein Sprachwechsel setzt ihn neu. Ein fertiger Text bleibt, wie er ist (Routen, deren Titel noch nicht
- * übersetzt sind, #321).
+ * Sprache, und ein Sprachwechsel setzt ihn neu. Ein fertiger Text bliebe, wie er ist.
  */
 @Injectable({ providedIn: 'root' })
 export class SeitentitelStrategy extends TitleStrategy {

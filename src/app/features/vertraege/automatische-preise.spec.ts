@@ -1,4 +1,5 @@
 import { gruppenText, gruppieren, neuHinweisText } from './automatische-preise';
+import { testText } from '../../core/sprache/sprache-testdaten';
 
 describe('gruppieren', () => {
   const auto = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i, automatisch: true }));
@@ -35,17 +36,21 @@ describe('gruppieren', () => {
 
 describe('gruppenText', () => {
   it('nennt Anzahl und Jahre', () => {
-    expect(gruppenText(12, '2022-03-01', '2026-03-01')).toBe('12 automatische Preise, 2022–2026');
-    expect(gruppenText(5, '2026-01-01', '2026-12-01')).toBe('5 automatische Preise, 2026');
+    expect(gruppenText(12, '2022-03-01', '2026-03-01', testText)).toBe(
+      '12 automatische Preise, 2022–2026',
+    );
+    expect(gruppenText(5, '2026-01-01', '2026-12-01', testText)).toBe(
+      '5 automatische Preise, 2026',
+    );
   });
 });
 
 describe('neuHinweisText', () => {
   it('nennt Anzahl und Jahre, eine Stufe in der Einzahl', () => {
-    expect(neuHinweisText(5, '2022-03-01', '2026-03-01')).toBe(
+    expect(neuHinweisText(5, '2022-03-01', '2026-03-01', testText)).toBe(
       'Beim Speichern werden 5 automatische Preise angelegt (2022–2026)',
     );
-    expect(neuHinweisText(1, '2022-03-01', '2022-03-01')).toBe(
+    expect(neuHinweisText(1, '2022-03-01', '2022-03-01', testText)).toBe(
       'Beim Speichern wird 1 automatischer Preis angelegt (2022)',
     );
   });

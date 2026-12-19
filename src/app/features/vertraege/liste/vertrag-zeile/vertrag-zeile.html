@@ -8,7 +8,10 @@
     type="button"
     class="tippen"
     [attr.aria-expanded]="offen()"
-    [attr.aria-label]="'Details zu ' + name() + (offen() ? ' schließen' : ' anzeigen')"
+    [attr.aria-label]="
+      (offen() ? 'vertrag.liste.detailsSchliessenZu' : 'vertrag.liste.detailsAnzeigenZu')
+        | text: { name: name() }
+    "
     (click)="details.emit()"
   ></button>
   <div class="angaben">
@@ -22,7 +25,7 @@
     }
   </div>
   <div class="kuendigung">
-    <span class="sr-only">Kündigung</span>
+    <span class="sr-only">{{ 'vertrag.feld.kuendigung' | text }}</span>
     <app-chip [ton]="kuendigung().ton" [symbol]="kuendigung().symbol">{{
       kuendigung().text
     }}</app-chip>
@@ -58,8 +61,8 @@
     aria-haspopup="menu"
     [attr.aria-expanded]="menueOffen()"
     [attr.aria-controls]="menueOffen() ? menueId : null"
-    [attr.aria-label]="'Aktionen für ' + name()"
-    title="Weitere Aktionen"
+    [attr.aria-label]="'vertrag.liste.aktionenFuer' | text: { name: name() }"
+    [title]="'vertrag.liste.weitereAktionen' | text"
     [disabled]="loescht()"
     [attr.aria-busy]="loescht()"
     (click)="menueUmschalten()"
@@ -75,7 +78,7 @@
       type="button"
       class="hintergrund"
       tabindex="-1"
-      aria-label="Menü schließen"
+      [attr.aria-label]="'aktion.menueSchliessen' | text"
       (click)="menueSchliessen()"
       (contextmenu)="$event.preventDefault(); $event.stopPropagation(); menueSchliessen()"
     ></button>
@@ -85,23 +88,23 @@
       class="menue"
       role="menu"
       tabindex="-1"
-      [attr.aria-label]="'Aktionen für ' + name()"
+      [attr.aria-label]="'vertrag.liste.aktionenFuer' | text: { name: name() }"
       (keydown)="menueTaste($event)"
     >
       <button type="button" class="eintrag" role="menuitem" (click)="waehlen('details')">
-        {{ offen() ? 'Details schließen' : 'Details anzeigen' }}
+        {{ (offen() ? 'vertrag.details.schliessen' : 'vertrag.details.anzeigen') | text }}
       </button>
       <button type="button" class="eintrag" role="menuitem" (click)="waehlen('bearbeiten')">
-        Bearbeiten
+        {{ 'aktion.bearbeiten' | text }}
       </button>
       @if (wiederaufnehmbar()) {
         <button type="button" class="eintrag" role="menuitem" (click)="waehlen('wiederaufnehmen')">
-          Wieder aufnehmen
+          {{ 'vertrag.wiederaufnahme.knopf' | text }}
         </button>
       }
       <div class="trenner" role="separator"></div>
       <button type="button" class="eintrag gefahr" role="menuitem" (click)="waehlen('loeschen')">
-        Löschen
+        {{ 'aktion.loeschen' | text }}
       </button>
     </div>
   }

@@ -1,4 +1,4 @@
-import { TextFunktion } from '../../../../core/sprache/schluessel';
+import { Schluessel, TextFunktion } from '../../../../core/sprache/schluessel';
 import {
   Feldfehler,
   Verlaengerung,
@@ -24,10 +24,10 @@ export interface WiederaufnahmeWerte {
 
 export type WiederaufnahmeFeld = keyof WiederaufnahmeWerte;
 
-const PFLICHT_TEXT = {
-  datum: 'Bitte gib das Datum der Wiederaufnahme ein.',
-  verlaengerung: 'Bitte wähle, wie sich der Vertrag verlängert.',
-} as const;
+const PFLICHT_TEXT: Readonly<Partial<Record<WiederaufnahmeFeld, Schluessel>>> = {
+  datum: 'vertrag.fehler.wiederaufnahmeFehlt',
+  verlaengerung: 'vertrag.fehler.verlaengerungFehlt',
+};
 
 /**
  * Vorbelegung: Datum aus {@code berechnet.wiederaufnahme.vorschlag}, Verlängerung und Frist wie
@@ -110,22 +110,26 @@ export function wiederaufnahmeFehlerText(
     return zuBetrag;
   }
   switch (code) {
-    case 'NotNull':
-      return feld in PFLICHT_TEXT ? PFLICHT_TEXT[feld as keyof typeof PFLICHT_TEXT] : undefined;
+    case 'NotNull': {
+      const pflicht = PFLICHT_TEXT[feld];
+      return pflicht && text(pflicht);
+    }
     case 'Positive':
-      return BETRAG_POSITIV_TEXT;
+      return text(BETRAG_POSITIV_TEXT);
     case 'NachVertragsende':
-      return `Das Datum muss nach dem Vertragsende (${datumText(String(parameter['vertragsende']), format)}) liegen.`;
+      return text('vertrag.fehler.nachVertragsende', {
+        datum: datumText(String(parameter['vertragsende']), format),
+      });
     case 'LaufzeitendeBeiEnde':
-      return 'Ohne Laufzeitende kann der Vertrag nicht zum Laufzeitende enden.';
+      return text('vertrag.fehler.laufzeitendeNoetig');
     case 'LaufzeitendeNachBeginn':
-      return 'Das Laufzeitende liegt vor der Wiederaufnahme.';
+      return text('vertrag.fehler.laufzeitendeVorWiederaufnahme');
     case 'Min':
-      return `Mindestens ${parameter['value']} Monate.`;
+      return text('vertrag.fehler.minMonate', { monate: Number(parameter['value']) });
     case 'Max':
-      return `Höchstens ${parameter['value']} Monate.`;
+      return text('vertrag.fehler.maxMonate', { monate: Number(parameter['value']) });
     case 'GueltigAbEindeutig':
-      return 'Für dieses Datum gibt es schon einen Preis. Trag die Änderung im Tab Preisverlauf ein.';
+      return text('vertrag.fehler.preisDoppeltWiederaufnahme');
     default:
       return undefined;
   }

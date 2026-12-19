@@ -106,8 +106,8 @@ test.describe('Beträge nach Format', () => {
     await gemerkt(page, 'en-US', 'en');
     await backendSimulieren(page, { angemeldet: true, konto: { format: 'en-US', sprache: 'en' } });
     await page.goto('/vertraege/neu');
-    await pflichtfelderOhneBetrag(page);
-    const betrag = page.getByLabel('Betrag ab Vertragsbeginn *');
+    await page.getByRole('tab', { name: /^Costs/ }).click();
+    const betrag = page.getByLabel('Amount from contract start *');
     await betrag.fill('1.500');
     await betrag.blur();
     await expect(page.getByText('Ambiguous. Did you mean 1,500.00?').first()).toBeVisible();

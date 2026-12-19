@@ -33,7 +33,7 @@ import { HinweisBox } from '../../../../shared/hinweis-box/hinweis-box';
 import { VertragDetails } from '../../details/vertrag-details';
 import { VertraegeSeite } from '../../liste/vertraege-seite';
 import { VertragNavigation } from '../../liste/vertrag-navigation';
-import { endeText, vertragName } from '../../vertrag-texte';
+import { aktuelleDarstellung, endeText, vertragName } from '../../vertrag-texte';
 import { VertragService } from '../../vertrag.service';
 import {
   WIEDERAUFNAHME_FORMULAR_ID,
@@ -49,6 +49,7 @@ import {
   WiederaufnahmeWerte,
   wiederaufnahmeWerte,
 } from './wiederaufnahme-pruefung';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
 
 const NICHT_MOEGLICH: Nachricht = { schluessel: 'gemeinsam.meldung.vertrag.nichtWiederAufnehmbar' };
 const FEHLER_SENDEN: Nachricht = { schluessel: 'gemeinsam.meldung.vertrag.wiederAufnehmenFehler' };
@@ -62,7 +63,7 @@ const FEHLER_SENDEN: Nachricht = { schluessel: 'gemeinsam.meldung.vertrag.wieder
  */
 @Component({
   selector: 'app-vertrag-wiederaufnehmen',
-  imports: [HinweisBox, WiederaufnahmeFelder],
+  imports: [HinweisBox, WiederaufnahmeFelder, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertrag-wiederaufnehmen.html',
   styleUrl: './vertrag-wiederaufnehmen.scss',
@@ -71,6 +72,7 @@ const FEHLER_SENDEN: Nachricht = { schluessel: 'gemeinsam.meldung.vertrag.wieder
 export class VertragWiederaufnehmen {
   private readonly format = inject(FormatZustand).aktuell;
   private readonly sprache = inject(SpracheZustand);
+  private readonly darstellung = aktuelleDarstellung();
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly vertraege = inject(VertragService);
   private readonly destroyRef = inject(DestroyRef);
@@ -87,7 +89,8 @@ export class VertragWiederaufnehmen {
     return vertrag ? vertragName(vertrag) : '';
   });
   protected text(vertrag: VertragAntwort): string {
-    return `${endeText(vertrag.berechnet, this.format())} Bis zur Wiederaufnahme gilt er als unterbrochen, ohne Abbuchungen.`;
+    const d = this.darstellung();
+    return `${endeText(vertrag.berechnet, d)} ${d.text('vertrag.wiederaufnahme.text')}`;
   }
   protected readonly formularId = WIEDERAUFNAHME_FORMULAR_ID;
   protected readonly formular = wiederaufnahmeGruppe(this.fb);

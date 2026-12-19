@@ -32,11 +32,6 @@ a[kachelLink] {
   position: relative;
 }
 
-// Fließtext: Bricht die Beschriftung um, bleibt das ⓘ beim letzten Wort.
-.zusammen {
-  white-space: nowrap;
-}
-
 .fristen {
   display: flex;
   flex-direction: column;

@@ -3,7 +3,7 @@
   class="panel"
   tabindex="-1"
   [attr.aria-labelledby]="vertrag() ? 'details-titel' : null"
-  [attr.aria-label]="vertrag() ? null : 'Details'"
+  [attr.aria-label]="vertrag() ? null : ('vertrag.details.titel' | text)"
 >
   <div class="kopf">
     <button type="button" class="zur-liste" (click)="schliessen()">
@@ -20,17 +20,19 @@
       >
         <path d="M15 18l-6-6 6-6"></path>
       </svg>
-      Verträge
+      {{ 'seite.vertraege' | text }}
     </button>
     <h2 id="details-titel">{{ name() }}</h2>
     @if (vertrag()) {
-      <button type="button" class="kopf-knopf bearbeiten" (click)="bearbeiten()">Bearbeiten</button>
+      <button type="button" class="kopf-knopf bearbeiten" (click)="bearbeiten()">
+        {{ 'aktion.bearbeiten' | text }}
+      </button>
     }
     <button
       type="button"
       class="schliessen"
-      aria-label="Details schließen"
-      title="Schließen (Esc)"
+      [attr.aria-label]="'vertrag.details.schliessen' | text"
+      [title]="'vertrag.details.schliessenEsc' | text"
       (click)="schliessen()"
     >
       <svg
@@ -52,8 +54,8 @@
   <div class="inhalt">
     @if (seite.fehler(); as grund) {
       <app-hinweis-box
-        [text]="'Der Vertrag konnte nicht geladen werden. ' + grund"
-        aktionText="Erneut versuchen"
+        [text]="('vertrag.ladefehler.vertrag' | text) + ' ' + grund"
+        [aktionText]="'aktion.erneutVersuchen' | text"
         (aktion)="seite.laden()"
       />
     } @else if (vertrag(); as v) {
@@ -99,9 +101,9 @@
 
       <app-tabliste
         #tabliste
-        [tabs]="tabs"
+        [tabs]="tabs()"
         [aktiv]="aktiverTab()"
-        label="Bereiche der Details"
+        [label]="'vertrag.tab.bereicheDetails' | text"
         idPrefix="details-tab"
         panelId="details-tabpanel"
         (waehlen)="tabWaehlen($event)"
@@ -156,10 +158,12 @@
           <path d="M9 7V4h6v3"></path>
           <path d="M6 7l1 13h10l1-13"></path>
         </svg>
-        {{ seite.loeschendId() === id() ? 'Wird gelöscht …' : 'Vertrag löschen' }}
+        {{
+          (seite.loeschendId() === id() ? 'aktion.wirdGeloescht' : 'vertrag.loeschen.knopf') | text
+        }}
       </button>
     } @else {
-      <p class="laedt" role="status">Wird geladen …</p>
+      <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
     }
   </div>
 </aside>

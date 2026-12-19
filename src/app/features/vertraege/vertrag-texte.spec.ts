@@ -1,5 +1,10 @@
+import { computed } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { Kuendigung, VertragAntwort } from '../../core/api/api';
+import { FormatZustand } from '../../core/sprache/format-zustand';
+import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import {
+  aktuelleDarstellung,
   endeText,
   errechnetText,
   fristDauerText,
@@ -11,6 +16,9 @@ import {
   vertragName,
   vorbei,
 } from './vertrag-texte';
+import { testText } from '../../core/sprache/sprache-testdaten';
+
+const DE = { format: 'de-DE', text: testText };
 
 const LEER: Kuendigung = {
   art: 'BEENDET',
@@ -21,6 +29,9 @@ const LEER: Kuendigung = {
 };
 
 describe('Vertragstexte', () => {
+  // Sprache und Format merkt sich der Browser; die nächsten Tests beginnen wieder deutsch.
+  afterEach(() => localStorage.clear());
+
   describe('kuendigungAnzeige', () => {
     const TERMIN = { kuendigenBis: '2026-11-30', zum: '2026-12-31' };
 
@@ -34,7 +45,7 @@ describe('Vertragstexte', () => {
             fristMonate: 1,
             dringend: true,
           },
-          'de-DE',
+          DE,
         ),
       ).toEqual({
         text: 'Jetzt kündigen: bis 30.11.2026',
@@ -46,7 +57,7 @@ describe('Vertragstexte', () => {
 
     it('zeigt nicht dringende Kündigungstermine neutral, nie grün', () => {
       expect(
-        kuendigungAnzeige({ ...LEER, ...TERMIN, art: 'KUENDIGEN_BIS', fristMonate: 3 }, 'de-DE'),
+        kuendigungAnzeige({ ...LEER, ...TERMIN, art: 'KUENDIGEN_BIS', fristMonate: 3 }, DE),
       ).toEqual({
         text: 'Kündbar bis 30.11.2026',
         zusatz: 'Vertrag endet zum 31.12.2026',
@@ -57,10 +68,7 @@ describe('Vertragstexte', () => {
 
     it('zeigt monatlich kündbare Verträge', () => {
       expect(
-        kuendigungAnzeige(
-          { ...LEER, ...TERMIN, art: 'MONATLICH_KUENDBAR', fristMonate: 1 },
-          'de-DE',
-        ),
+        kuendigungAnzeige({ ...LEER, ...TERMIN, art: 'MONATLICH_KUENDBAR', fristMonate: 1 }, DE),
       ).toEqual({
         text: 'Monatlich kündbar',
         zusatz: 'Kündbar zum 31.12.2026',
@@ -70,7 +78,7 @@ describe('Vertragstexte', () => {
     });
 
     it('zeigt endende Verträge', () => {
-      expect(kuendigungAnzeige({ ...LEER, art: 'ENDET', zum: '2027-03-31' }, 'de-DE')).toEqual({
+      expect(kuendigungAnzeige({ ...LEER, art: 'ENDET', zum: '2027-03-31' }, DE)).toEqual({
         text: 'Endet am 31.03.2027',
         zusatz: 'Verlängert sich nicht',
         ton: 'neutral',
@@ -79,7 +87,7 @@ describe('Vertragstexte', () => {
     });
 
     it('nennt KEINE_LAUFZEIT nicht „keine Laufzeit“', () => {
-      expect(kuendigungAnzeige({ ...LEER, art: 'KEINE_LAUFZEIT' }, 'de-DE')).toEqual({
+      expect(kuendigungAnzeige({ ...LEER, art: 'KEINE_LAUFZEIT' }, DE)).toEqual({
         text: 'Kein Termin bekannt',
         zusatz: '',
         ton: 'neutral',
@@ -88,7 +96,7 @@ describe('Vertragstexte', () => {
     });
 
     it('zeigt nicht kündbare Verträge', () => {
-      expect(kuendigungAnzeige({ ...LEER, art: 'NICHT_KUENDBAR' }, 'de-DE')).toEqual({
+      expect(kuendigungAnzeige({ ...LEER, art: 'NICHT_KUENDBAR' }, DE)).toEqual({
         text: 'Nicht kündbar',
         zusatz: 'Pflichtbeitrag',
         ton: 'neutral',
@@ -97,18 +105,16 @@ describe('Vertragstexte', () => {
     });
 
     it('zeigt gekündigte Verträge', () => {
-      expect(kuendigungAnzeige({ ...LEER, art: 'GEKUENDIGT', zum: '2026-12-31' }, 'de-DE')).toEqual(
-        {
-          text: 'Gekündigt zum 31.12.2026',
-          zusatz: '',
-          ton: 'neutral',
-          symbol: null,
-        },
-      );
+      expect(kuendigungAnzeige({ ...LEER, art: 'GEKUENDIGT', zum: '2026-12-31' }, DE)).toEqual({
+        text: 'Gekündigt zum 31.12.2026',
+        zusatz: '',
+        ton: 'neutral',
+        symbol: null,
+      });
     });
 
     it('zeigt beendete Verträge', () => {
-      expect(kuendigungAnzeige(LEER, 'de-DE')).toEqual({
+      expect(kuendigungAnzeige(LEER, DE)).toEqual({
         text: 'Beendet',
         zusatz: '',
         ton: 'neutral',
@@ -119,36 +125,38 @@ describe('Vertragstexte', () => {
 
   describe('fristDauerText', () => {
     it('nennt die Dauer und unterscheidet keine Frist von fehlender Angabe', () => {
-      expect(fristDauerText(null)).toBeNull();
-      expect(fristDauerText(0)).toBe('ohne');
-      expect(fristDauerText(1)).toBe('1 Monat');
-      expect(fristDauerText(3)).toBe('3 Monate');
+      expect(fristDauerText(null, testText)).toBeNull();
+      expect(fristDauerText(0, testText)).toBe('ohne');
+      expect(fristDauerText(1, testText)).toBe('1 Monat');
+      expect(fristDauerText(3, testText)).toBe('3 Monate');
     });
   });
 
   describe('kategorieText', () => {
     it('übersetzt den Schlüssel', () => {
-      expect(kategorieText({ id: 'k', schluessel: 'STREAMING_ABOS', name: null })).toBe(
+      expect(kategorieText({ id: 'k', schluessel: 'STREAMING_ABOS', name: null }, testText)).toBe(
         'Streaming & Abos',
       );
     });
 
     it('nimmt sonst den Namen', () => {
-      expect(kategorieText({ id: 'k', schluessel: null, name: 'Haustiere' })).toBe('Haustiere');
+      expect(kategorieText({ id: 'k', schluessel: null, name: 'Haustiere' }, testText)).toBe(
+        'Haustiere',
+      );
     });
 
     it('ohne Schlüssel und Namen leer', () => {
-      expect(kategorieText({ id: 'k', schluessel: null, name: null })).toBe('');
+      expect(kategorieText({ id: 'k', schluessel: null, name: null }, testText)).toBe('');
     });
   });
 
   describe('Preise', () => {
     it('errechneter Preis, „aktuell“ nur beim aktuellen', () => {
       const preis = { ab: '2027-01-01', betrag: '110.4' };
-      expect(errechnetText(preis, true, 'EUR', 'de-DE')).toBe(
+      expect(errechnetText(preis, true, 'EUR', DE)).toBe(
         'ab 01.01.2027: 110,40\u00a0€ · aktuell · errechnet',
       );
-      expect(errechnetText(preis, false, 'EUR', 'de-DE')).toBe(
+      expect(errechnetText(preis, false, 'EUR', DE)).toBe(
         'ab 01.01.2027: 110,40\u00a0€ · errechnet',
       );
     });
@@ -160,24 +168,20 @@ describe('Vertragstexte', () => {
         betrag: null,
         prozent: '2.75',
       } as const;
-      expect(steigerungText({ ...steigerung, art: 'PROZENT' }, 'EUR', 'de-DE')).toBe(
-        'Jährlich um 2,75 %',
+      expect(steigerungText({ ...steigerung, art: 'PROZENT' }, 'EUR', DE)).toBe(
+        'Jährlich um 2,75\u00a0%',
       );
-      expect(steigerungText({ ...steigerung, art: 'PROZENT', prozent: null }, 'EUR', 'de-DE')).toBe(
-        'Jährlich um 0 %',
+      expect(steigerungText({ ...steigerung, art: 'PROZENT', prozent: null }, 'EUR', DE)).toBe(
+        'Jährlich um 0\u00a0%',
       );
       expect(
-        steigerungText(
-          { ...steigerung, art: 'BETRAG', prozent: null, betrag: '2' },
-          'EUR',
-          'de-DE',
-        ),
+        steigerungText({ ...steigerung, art: 'BETRAG', prozent: null, betrag: '2' }, 'EUR', DE),
       ).toBe('Jährlich um 2,00\u00a0€');
     });
 
     it('ohne Übersicht keine Sätze zur Umrechnung', () => {
-      expect(infoUmrechnung(null, 'monat', 'de-DE')).toEqual([]);
-      expect(infoUmrechnung(undefined, 'jahr', 'de-DE')).toEqual([]);
+      expect(infoUmrechnung(null, 'monat', DE)).toEqual([]);
+      expect(infoUmrechnung(undefined, 'jahr', DE)).toEqual([]);
     });
   });
 
@@ -210,10 +214,7 @@ describe('Vertragstexte', () => {
         ...mehr,
       }) as VertragAntwort['berechnet'];
     const zeile = (mehr: Partial<VertragAntwort['berechnet']>) =>
-      laufzeitZeile(
-        { beginn: '2023-04-01', berechnet: berechnet(mehr) } as VertragAntwort,
-        'de-DE',
-      );
+      laufzeitZeile({ beginn: '2023-04-01', berechnet: berechnet(mehr) } as VertragAntwort, DE);
 
     it('Badge bei WIEDER_AB neutral', () => {
       expect(
@@ -225,7 +226,7 @@ describe('Vertragstexte', () => {
             kuendigenBis: null,
             zum: '2027-01-01',
           },
-          'de-DE',
+          DE,
         ),
       ).toEqual({
         text: 'Wieder ab 01.01.2027',
@@ -268,12 +269,36 @@ describe('Vertragstexte', () => {
     });
 
     it('endeText nach dem Status', () => {
-      expect(endeText(berechnet({ status: 'BEENDET', vertragsende: '2026-05-31' }), 'de-DE')).toBe(
+      expect(endeText(berechnet({ status: 'BEENDET', vertragsende: '2026-05-31' }), DE)).toBe(
         'Beendet am 31.05.2026.',
       );
-      expect(
-        endeText(berechnet({ status: 'GEKUENDIGT', vertragsende: '2027-01-31' }), 'de-DE'),
-      ).toBe('Gekündigt zum 31.01.2027.');
+      expect(endeText(berechnet({ status: 'GEKUENDIGT', vertragsende: '2027-01-31' }), DE)).toBe(
+        'Gekündigt zum 31.01.2027.',
+      );
     });
+  });
+
+  it('folgt Sprache und Format getrennt, ohne Neuladen', async () => {
+    const d = TestBed.runInInjectionContext(aktuelleDarstellung);
+    const termin: Kuendigung = { ...LEER, art: 'KUENDIGEN_BIS', kuendigenBis: '2026-11-30' };
+    const steigerung = {
+      art: 'PROZENT',
+      prozent: '2.5',
+      betrag: null,
+      rhythmus: 'JAEHRLICH',
+      naechsteAm: '2027-01-01',
+    } as const;
+    const texte = computed(() => [
+      kuendigungAnzeige(termin, d()).text,
+      steigerungText(steigerung, 'EUR', d()),
+      fristDauerText(1, d().text),
+    ]);
+    expect(texte()).toEqual(['Kündbar bis 30.11.2026', 'Jährlich um 2,5\u00a0%', '1 Monat']);
+
+    TestBed.inject(FormatZustand).uebernehmen('en-US');
+    expect(texte()[0]).toBe('Kündbar bis 11/30/2026');
+
+    await TestBed.inject(SpracheZustand).wechseln('en');
+    expect(texte()).toEqual(['Cancel by 11/30/2026', 'Yearly by 2.5%', '1 month']);
   });
 });

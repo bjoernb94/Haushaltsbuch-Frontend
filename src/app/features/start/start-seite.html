@@ -1,7 +1,7 @@
-<h1 class="nur-mobil sr-only">Übersicht</h1>
+<h1 class="nur-mobil sr-only">{{ 'seite.uebersicht' | text }}</h1>
 <div class="kopf">
-  <h2>Willkommen, {{ vorname() }}!</h2>
-  <p>Dein Überblick für {{ monat() }}.</p>
+  <h2>{{ 'start.willkommen' | text: { name: vorname() ?? '' } }}</h2>
+  <p>{{ 'start.ueberblick' | text: { monat: monat() } }}</p>
 </div>
 
 <div class="raster">
@@ -14,15 +14,18 @@
         "
       />
     } @else {
-      <app-kachel [komponente]="kachel.eintrag.komponente" [titel]="kachel.eintrag.titel">
+      <app-kachel
+        [komponente]="kachel.eintrag.komponente"
+        [titel]="komponenteTitel(kachel.eintrag.komponente) | text"
+      >
         @if (kachel.fehler(); as grund) {
           <app-hinweis-box
-            [text]="kachel.eintrag.ladefehler + ' ' + (grund | text)"
-            aktionText="Erneut versuchen"
+            [text]="(kachel.eintrag.ladefehler | text) + ' ' + (grund | text)"
+            [aktionText]="'aktion.erneutVersuchen' | text"
             (aktion)="kachel.laden()"
           />
         } @else {
-          <p class="laedt" role="status">Wird geladen …</p>
+          <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
         }
       </app-kachel>
     }

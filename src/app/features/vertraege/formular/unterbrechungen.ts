@@ -1,5 +1,6 @@
 import { VertragAntwort, VertragUnterbrechungAntwort } from '../../../core/api/api';
 import { datumText } from '../../../shared/format/datum.pipe';
+import { Darstellung } from '../vertrag-texte';
 
 /**
  * Unterbrechungen lassen sich im Formular nur entfernen (ADR 0023), angelegt werden sie beim Wieder
@@ -22,30 +23,30 @@ export function verbleibendeUnterbrechungen(
 export function unterbrechungFehlerText(
   code: string,
   verbleibende: readonly VertragUnterbrechungAntwort[],
-  format: string,
+  { text, format }: Darstellung,
 ): string | null {
   const erste = verbleibende.at(0);
   const letzte = verbleibende.at(-1);
   switch (code) {
     case 'BeginnVorUnterbrechung':
       return erste
-        ? `Der Vertragsbeginn muss vor der ersten Unterbrechung (ab ${datumText(erste.von, format)}) liegen.`
-        : 'Der Vertragsbeginn muss vor der ersten Unterbrechung liegen.';
+        ? text('vertrag.fehler.beginnVorUnterbrechungAb', { datum: datumText(erste.von, format) })
+        : text('vertrag.fehler.beginnVorUnterbrechung');
     case 'KuendigungNachUnterbrechung':
       return letzte
-        ? `Die Kündigung muss nach der letzten Unterbrechung (bis ${datumText(letzte.bis, format)}) liegen.`
-        : 'Die Kündigung muss nach der letzten Unterbrechung liegen.';
+        ? text('vertrag.fehler.kuendigungNachUnterbrechungBis', {
+            datum: datumText(letzte.bis, format),
+          })
+        : text('vertrag.fehler.kuendigungNachUnterbrechung');
     case 'LaufzeitendeNachAktuellemBeginn':
       return letzte
-        ? `Das Laufzeitende muss nach der letzten Unterbrechung (bis ${datumText(letzte.bis, format)}) liegen.`
-        : 'Das Laufzeitende muss nach der letzten Unterbrechung liegen.';
+        ? text('vertrag.fehler.laufzeitendeNachUnterbrechungBis', {
+            datum: datumText(letzte.bis, format),
+          })
+        : text('vertrag.fehler.laufzeitendeNachUnterbrechung');
     case 'UnterbrechungenGetrennt':
-      return 'Die Unterbrechungen überschneiden sich.';
+      return text('vertrag.fehler.unterbrechungenUeberschneiden');
     default:
       return null;
   }
 }
-
-/** An der Liste der Unterbrechungen, z. B. weil eine inzwischen entfernt wurde. */
-export const UNTERBRECHUNG_UNBEKANNT_TEXT =
-  'Diese Unterbrechung gibt es nicht mehr. Lade den Vertrag neu.';

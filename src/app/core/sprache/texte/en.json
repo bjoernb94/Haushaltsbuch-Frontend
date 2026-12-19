@@ -12,7 +12,12 @@
     "erneutVersuchen": "Try again",
     "zurueck": "Back",
     "zurueckZu": "Back to {seite}",
-    "menueSchliessen": "Close menu"
+    "menueSchliessen": "Close menu",
+    "sichern": "Save",
+    "bearbeiten": "Edit",
+    "loeschen": "Delete",
+    "wirdGeloescht": "Deleting …",
+    "rueckgaengig": "Undo"
   },
   "gemeinsam": {
     "vergangen": {
@@ -159,6 +164,84 @@
       "VERTRAGSUEBERSICHT": "Current contracts, terms and deadlines",
       "VERSORGUNGSVERTRAEGE": "Electricity, gas and water",
       "PORTFOLIO": "Investments and securities accounts"
+    },
+    "optional": "(optional)",
+    "bitteWaehlen": "Please select",
+    "zahlweise": {
+      "MONATLICH": "monthly",
+      "VIERTELJAEHRLICH": "quarterly",
+      "HALBJAEHRLICH": "half-yearly",
+      "JAEHRLICH": "yearly"
+    },
+    "zahlweiseEinheit": {
+      "MONATLICH": "month",
+      "VIERTELJAEHRLICH": "quarter",
+      "HALBJAEHRLICH": "6 months",
+      "JAEHRLICH": "year"
+    },
+    "erhoehungsrhythmus": {
+      "VIERTELJAEHRLICH": "quarterly",
+      "HALBJAEHRLICH": "half-yearly",
+      "JAEHRLICH": "yearly",
+      "ZWEIJAEHRLICH": "every 2 years",
+      "DREIJAEHRLICH": "every 3 years"
+    },
+    "zahlungsweg": {
+      "LASTSCHRIFT": "Direct debit",
+      "KREDITKARTE": "Credit card",
+      "PAYPAL": "PayPal",
+      "WERO": "Wero",
+      "UEBERWEISUNG": "Bank transfer",
+      "DAUERAUFTRAG": "Standing order"
+    },
+    "verlaengerung": {
+      "ZAHLUNGSINTERVALL": "Can end after any payment period",
+      "MONATLICH": "Monthly after the end of the term",
+      "ZWOELF_MONATE": "By 12 months after the end of the term",
+      "KEINE": "None, contract ends"
+    },
+    "vertragsstatus": {
+      "NICHT_BEGONNEN": "Not started yet",
+      "AKTIV": "Active",
+      "GEKUENDIGT": "Cancelled",
+      "UNTERBROCHEN": "Paused",
+      "BEENDET": "Ended",
+      "STORNIERT": "Cancelled before start"
+    },
+    "vertragskategorie": {
+      "STREAMING_ABOS": "Streaming & subscriptions",
+      "SOFTWARE_APPS": "Software & apps",
+      "VERSICHERUNG": "Insurance",
+      "MOBILFUNK_INTERNET": "Mobile & internet",
+      "MITGLIEDSCHAFTEN": "Memberships",
+      "GEBUEHREN_BEITRAEGE": "Fees & contributions",
+      "SONSTIGES": "Other"
+    },
+    "unterbrechungsart": {
+      "KUENDIGUNG": "Cancelled, then resumed"
+    },
+    "preisart": {
+      "AKTUELL": "current",
+      "ANGEKUENDIGT": "announced",
+      "PROGNOSE": "forecast",
+      "ERRECHNET": "calculated",
+      "AUTOMATISCH": "automatic"
+    },
+    "kuendigung": {
+      "jetztKuendigen": "Cancel now",
+      "jetztKuendigenBis": "Cancel now: by {datum}",
+      "kuendbarBis": "Cancel by {datum}",
+      "endetZum": "Contract ends on {datum}",
+      "monatlich": "Can be cancelled monthly",
+      "kuendbarZum": "Can end on {datum}",
+      "endetAm": "Ends on {datum}",
+      "verlaengertNicht": "Does not renew",
+      "keinTermin": "No date known",
+      "nichtKuendbar": "Cannot be cancelled",
+      "pflichtbeitrag": "Mandatory fee",
+      "gekuendigtZum": "Cancelled, ends on {datum}",
+      "wiederAb": "Resumes on {datum}",
+      "wirdWiederAufgenommen": "Cancelled, will resume"
     }
   },
   "meldungscenter": {
@@ -186,7 +269,274 @@
     }
   },
   "vertrag": {
-    "anteilHinweis": "For shared contracts, e.g. 50 or {beispiel}. Overviews then only count your share."
+    "anteilHinweis": "For shared contracts, e.g. 50 or {beispiel}. Overviews then only count your share.",
+    "ladefehler": {
+      "liste": "The contracts could not be loaded.",
+      "vertrag": "The contract could not be loaded.",
+      "formular": "The form could not be loaded.",
+      "kategorien": "The categories could not be loaded."
+    },
+    "tab": {
+      "allgemein": "General",
+      "kosten": "Costs",
+      "preise": "Price history",
+      "laufzeit": "Term",
+      "bereiche": "Contract sections",
+      "bereicheBearbeiten": "Edit contract sections",
+      "bereicheDetails": "Detail sections"
+    },
+    "feld": {
+      "anbieter": "Provider",
+      "bezeichnung": "Name",
+      "kategorie": "Category",
+      "nummer": "Contract or customer number",
+      "notiz": "Note",
+      "waehrung": "Currency",
+      "betrag": "Amount",
+      "betragAbBeginn": "Amount from contract start",
+      "aktuellerBetrag": "Current amount",
+      "neuerBetrag": "New amount",
+      "zahlweise": "Payment frequency",
+      "beginn": "Contract start",
+      "zahlungsweg": "Payment method",
+      "meinAnteil": "My share",
+      "deinAnteil": "Your share",
+      "laufzeitende": "End of term",
+      "verlaengerung": "Renewal",
+      "kuendigungsfrist": "Notice period",
+      "kuendigung": "Cancellation",
+      "gekuendigtZum": "Cancelled, ends on",
+      "status": "Status",
+      "gueltigAb": "Valid from",
+      "faelligAm": "Due on",
+      "wofuer": "What for",
+      "erhoehungUm": "Increase by",
+      "erhoehungEinheit": "Unit of the increase",
+      "rhythmus": "Frequency",
+      "ersteErhoehungAm": "First increase on",
+      "preisgarantieBis": "Price guaranteed until",
+      "wiederAufgenommenAm": "Resumes on"
+    },
+    "kennzahl": {
+      "laufende": "Current contracts",
+      "kostenProMonat": "Cost per month",
+      "kostenImJahr": "Costs {jahr}",
+      "einmalkostenImJahr": "One-off costs {jahr}",
+      "proMonat": "Per month",
+      "laufzeit": "Term",
+      "naechstePreisaenderung": "Next price change",
+      "einmalkosten": "One-off costs"
+    },
+    "kachel": {
+      "alle": "All contracts",
+      "fristen": "Upcoming cancellation deadlines",
+      "keineFrist": "There are no cancellation deadlines right now."
+    },
+    "liste": {
+      "titel": "Contract list",
+      "leer": "No contracts yet",
+      "leerText": "You will see all your subscriptions, insurance policies and fees here at a glance.",
+      "ersten": "Add your first contract",
+      "nummer": "No. {nummer}",
+      "detailsAnzeigenZu": "Show details of {name}",
+      "detailsSchliessenZu": "Close details of {name}",
+      "aktionenFuer": "Actions for {name}",
+      "weitereAktionen": "More actions",
+      "preisSteigt": "Price ↑ from {datum}",
+      "preisSinkt": "Price ↓ from {datum}",
+      "anteil": "Share {prozent}"
+    },
+    "loeschen": {
+      "frage": "Delete “{name}”?",
+      "text": "This cannot be undone.",
+      "ja": "Yes, delete",
+      "knopf": "Delete contract"
+    },
+    "laufzeit": {
+      "beginntAm": "Starts on {datum}",
+      "gekuendigtWiederAb": "Cancelled, resumes on {datum}",
+      "storniertBeginn": "Cancelled before start on {datum}",
+      "seit": "Since {datum}",
+      "wiederSeit": "Resumed on {datum}",
+      "ab": "From {datum}",
+      "keineMindestlaufzeit": "No minimum term",
+      "mindestlaufzeitBis": "Minimum term until {datum}",
+      "beendetAm": "Ended on {datum}.",
+      "gekuendigtZum": "Cancelled, ends on {datum}."
+    },
+    "details": {
+      "titel": "Details",
+      "anzeigen": "Show details",
+      "schliessen": "Close details",
+      "schliessenEsc": "Close (Esc)",
+      "nichtHinterlegt": "Not specified",
+      "deinAnteil": "Your share {betrag} ({prozent})",
+      "anteilProMonat": "{prozent} = {betrag} per month",
+      "inklPrognose": "{betrag} incl. forecast",
+      "preisSteigt": "Price goes up",
+      "preisSinkt": "Price goes down",
+      "keineBekannt": "None known",
+      "bis": "by {datum}",
+      "ab": "from {datum}",
+      "regelmaessigeErhoehung": "Regular increase",
+      "erhoehung": "{rhythmus} by {wert}",
+      "keine": "None",
+      "nein": "No",
+      "an": "On",
+      "aus": "Off",
+      "erinnerung": "Reminder: special right of termination"
+    },
+    "frist": {
+      "dauer": "{monate, plural, =0 {none} one {{monate} month} other {{monate} months}}",
+      "auswahl": "{monate, plural, =0 {No notice period} one {{monate} month} other {{monate} months}}"
+    },
+    "einmalkosten": {
+      "faellig": "{bezeichnung} · due on {datum}",
+      "gesamt": "Total {betrag}",
+      "summe": "Total one-off costs: {betrag}",
+      "keine": "No one-off costs added.",
+      "hinweis": "For example a connection fee, joining fee or hardware. They do not count towards your running costs.",
+      "beispiel": "e.g. connection fee",
+      "hinzufuegen": "Add one-off costs",
+      "entfernen": "Remove one-off costs",
+      "entfernenMitName": "Remove {name}"
+    },
+    "preis": {
+      "titel": "Prices",
+      "abBetrag": "from {datum}: {betrag}",
+      "voraussichtlich": "from {datum} expected {betrag}",
+      "aktuellSeit": "Current: {betrag} since {datum}",
+      "keineAenderungen": "No price changes added yet.",
+      "hinzufuegen": "Add price",
+      "entfernen": "Remove price",
+      "entfernenAb": "Remove price from {datum}",
+      "gruppe": "{anzahl, plural, one {{anzahl} automatic price, {jahre}} other {{anzahl} automatic prices, {jahre}}}",
+      "neuHinweis": "{anzahl, plural, one {Saving will add {anzahl} automatic price ({jahre})} other {Saving will add {anzahl} automatic prices ({jahre})}}",
+      "hinweis": "Each price applies from its date until the next one, including promotional prices.",
+      "beginnHinweis": "Contract start, can be changed under “Costs”.",
+      "beginnFehlt": "Applies from the contract start. Enter it under “Costs”.",
+      "spaetereBleiben": "Later automatic prices stay unchanged."
+    },
+    "preisverlauf": {
+      "beschreibung": "Price history: {punkte}",
+      "punkt": "from {datum} {betrag}",
+      "heute": "today",
+      "gezahlt": "Paid",
+      "kuenftig": "Announced or forecast",
+      "unterbrochen": "Paused, nothing paid",
+      "errechnet": "Calculated, not saved yet"
+    },
+    "steigerung": {
+      "titel": "Future increases",
+      "steigt": "Price goes up regularly",
+      "steigtHinweis": "For example yearly by {beispiel}. Past increases become prices when you save.",
+      "rhythmusHinweis": "After that at the selected frequency.",
+      "garantieHinweis": "No increase until then.",
+      "beginnGeaendert": "The contract start has changed. Check whether the first increase is still correct.",
+      "vorschlag": "Use suggestion ({datum})",
+      "regelGeaendert": "Applies to future increases. Prices already added stay unchanged.",
+      "prognose": "Forecast",
+      "prognoseUnvollstaendig": "Enter the value and date of the first increase to see the next three prices here.",
+      "prognoseKeine": "No increase is expected before the contract ends."
+    },
+    "unterbrechung": {
+      "titel": "Pauses",
+      "hinweis": "Nothing is charged during a pause. If you remove one, the contract counts as having run without a break.",
+      "entfernen": "Remove pause {zeitraum}",
+      "wirdEntfernt": "The pause {zeitraum} will be removed when you save."
+    },
+    "info": {
+      "unterbrechungAbbuchung": "Nothing is charged during a pause.",
+      "unterbrechungPreise": "Prices and increases continue to follow the calendar.",
+      "nurAnteil": "For shared contracts, only your share counts.",
+      "ohneNichtBegonnene": "Contracts that start later are not included yet.",
+      "kalenderjahr": "All payments in the calendar year.",
+      "kalenderjahrMitPrognose": "All payments in the calendar year, including the forecast.",
+      "unvollstaendig": "Some values could not be included because of technical problems.",
+      "umrechnungMonat": "Amounts in other currencies are converted to {waehrung} at the exchange rate of {kurs}.",
+      "umrechnungJahr": "Amounts in other currencies are converted to {waehrung} at the exchange rate of each payment date, future ones at the rate of {kurs}.",
+      "umrechnungEinmal": "Amounts in other currencies are converted to {waehrung} at the exchange rate of each due date, future ones at the rate of {kurs}.",
+      "rundung": "Rounded, may differ by a few cents. The amount of each payment is what counts.",
+      "rundungDetails": "Converted values (per month, per year, your share) are rounded and may differ by a few cents. The amount of each payment is what counts.",
+      "rundungPrognose": "Forecast values are rounded and may differ by a few cents.",
+      "themaAnteil": "your share"
+    },
+    "formular": {
+      "bearbeitenVon": "Edit {name}",
+      "speichern": "Save contract",
+      "pflichtHinweis": "Required fields (*) are under “General” and “Costs”. Everything else is optional.",
+      "vertrag": "Contract",
+      "beispielAnbieter": "e.g. Example Insurance Ltd",
+      "beispielNummer": "e.g. KV-123456",
+      "beispielNotiz": "e.g. family plan, price increase from 01/2027",
+      "bezeichnungHinweis": "Leave empty to show the provider in the list.",
+      "waehrungHinweis": "Applies to all amounts of this contract. Amounts are not converted.",
+      "spaeterePreise": "Enter later prices under “Price history”.",
+      "deinAnteil": "Your share:",
+      "anteilVon": "{prozent} of {gesamt} = {betrag}",
+      "laufzeitKuendigung": "Term and cancellation",
+      "nichtKuendbarHinweis": "For mandatory fees such as the German broadcasting fee (Rundfunkbeitrag). Renewal and notice period are then hidden; the end of term stays.",
+      "verlaengerungKeine": "None – contract ends at the end of the term",
+      "naechsterTermin": "Next cancellation date:",
+      "erinnern": "Remind me of the special right of termination",
+      "erinnernHinweis": "Before every price increase. The announcement letter usually says whether it applies.",
+      "gekuendigtHinweis": "Until the cancellation date, the contract counts as cancelled, after that as ended.",
+      "gekuendigtZumHinweis": "Use a past date for a contract that has already ended."
+    },
+    "zusammenfassung": {
+      "titel": "Summary",
+      "offen": "Not entered yet",
+      "leer": "No details yet",
+      "mitAnteil": "{betrag}, your share {anteil}"
+    },
+    "wiederaufnahme": {
+      "knopf": "Resume",
+      "titel": "Resume “{name}”",
+      "text": "Until it resumes, it counts as paused, with no payments.",
+      "fruehestens": "{datum} at the earliest.",
+      "laufzeit": "Term from then on",
+      "preis": "Price",
+      "betragHinweis": "Only needed if the price changes when the contract resumes."
+    },
+    "fehler": {
+      "anteil": "Please enter a number from 1 to 100 with at most one decimal place.",
+      "erhoehung": "Please enter a number above 0 and up to 100 with at most two decimal places.",
+      "anbieterFehlt": "Please enter the provider.",
+      "kategorieFehlt": "Please select a category.",
+      "waehrungFehlt": "Please select the currency.",
+      "zahlweiseFehlt": "Please select the payment frequency.",
+      "beginnFehlt": "Please enter when the contract starts.",
+      "gekuendigtZumFehlt": "Please enter the date the cancelled contract ends.",
+      "wofuerFehlt": "Please enter what the costs are for.",
+      "faelligFehlt": "Please enter when the costs are due.",
+      "erhoehungFehlt": "Please enter how much the price goes up by.",
+      "ersteErhoehungFehlt": "Please enter when the price goes up for the first time.",
+      "gueltigAbFehlt": "Please enter when this price starts.",
+      "betragPositiv": "The amount must be greater than 0.",
+      "ersterPreis": "The earliest price must apply from the contract start.",
+      "maxPreise": "{max, plural, one {At most {max} price.} other {At most {max} prices.}}",
+      "maxEinmalkosten": "{max, plural, one {At most {max} one-off cost.} other {At most {max} one-off costs.}}",
+      "preisDoppelt": "There is already a price for this date.",
+      "preisDoppeltWiederaufnahme": "There is already a price for this date. Enter the change in the Price history tab.",
+      "preisVorBeginn": "A price cannot apply before the contract start.",
+      "kategorieUnbekannt": "This category no longer exists. Please select another one.",
+      "laufzeitendeVorBeginn": "The end of term is before the contract start.",
+      "minMonate": "{monate, plural, one {At least {monate} month.} other {At least {monate} months.}}",
+      "maxMonate": "{monate, plural, one {At most {monate} month.} other {At most {monate} months.}}",
+      "beginnVorUnterbrechung": "The contract start must be before the first pause.",
+      "beginnVorUnterbrechungAb": "The contract start must be before the first pause (from {datum}).",
+      "kuendigungNachUnterbrechung": "The cancellation must be after the last pause.",
+      "kuendigungNachUnterbrechungBis": "The cancellation must be after the last pause (until {datum}).",
+      "laufzeitendeNachUnterbrechung": "The end of term must be after the last pause.",
+      "laufzeitendeNachUnterbrechungBis": "The end of term must be after the last pause (until {datum}).",
+      "unterbrechungenUeberschneiden": "The pauses overlap.",
+      "unterbrechungUnbekannt": "This pause no longer exists. Please reload the contract.",
+      "wiederaufnahmeFehlt": "Please enter the date the contract resumes.",
+      "verlaengerungFehlt": "Please select how the contract renews.",
+      "nachVertragsende": "The date must be after the end of the contract ({datum}).",
+      "laufzeitendeNoetig": "Without an end of term, the contract cannot end at the end of the term.",
+      "laufzeitendeVorWiederaufnahme": "The end of term is before the contract resumes."
+    }
   },
   "einstellungen": {
     "spracheFormat": {
@@ -258,7 +608,9 @@
     "komponenten": "Components",
     "waehrung": "Currency",
     "impressum": "Legal notice",
-    "datenschutz": "Privacy"
+    "datenschutz": "Privacy",
+    "vertragBearbeiten": "Edit contract",
+    "vertragWiederAufnehmen": "Resume contract"
   },
   "navigation": {
     "hauptmenue": "Main menu",
@@ -409,6 +761,47 @@
       "quellcodeFrontend": "Frontend source code",
       "quellcodeBackend": "Backend source code",
       "urheber": "Copyright"
+    }
+  },
+  "start": {
+    "willkommen": "Welcome, {name}!",
+    "ueberblick": "Your overview for {monat}.",
+    "ladefehler": {
+      "FINANZUEBERSICHT": "The financial overview could not be loaded.",
+      "VERSORGUNGSVERTRAEGE": "The utility contracts could not be loaded.",
+      "PORTFOLIO": "The portfolio could not be loaded."
+    },
+    "finanzen": {
+      "einnahmen": "Income",
+      "ausgaben": "Spending",
+      "saldo": "Balance",
+      "letzteBuchungen": "Recent transactions",
+      "beispiel": {
+        "gehalt": "Salary",
+        "supermarkt": "Supermarket",
+        "tanken": "Fuel",
+        "drogerie": "Drugstore",
+        "strom": "Electricity",
+        "restaurant": "Restaurant",
+        "nebenjob": "Side job",
+        "fitnessstudio": "Gym",
+        "miete": "Rent"
+      }
+    },
+    "versorgung": {
+      "abschlaege": "Total instalments per month",
+      "strom": "Electricity",
+      "gas": "Gas",
+      "wasser": "Water",
+      "stadtwerke": "Municipal utility",
+      "wasserverband": "Water company"
+    },
+    "portfolio": {
+      "gesamtwert": "Total value",
+      "etfWelt": "ETF MSCI World",
+      "tagesgeld": "Instant access savings",
+      "etfSchwellenlaender": "ETF emerging markets",
+      "bausparvertrag": "Building savings plan"
     }
   }
 }

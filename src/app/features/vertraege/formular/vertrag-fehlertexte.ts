@@ -1,7 +1,8 @@
 import { Feldfehler, VertragAntwort } from '../../../core/api/api';
-import { TextFunktion } from '../../../core/sprache/schluessel';
+import { Schluessel } from '../../../core/sprache/schluessel';
 import { betragFehlerText, UNLESBAR } from '../../../shared/formular/zahl-fehler';
-import { UNTERBRECHUNG_UNBEKANNT_TEXT, unterbrechungFehlerText } from './unterbrechungen';
+import { Darstellung } from '../vertrag-texte';
+import { unterbrechungFehlerText } from './unterbrechungen';
 import {
   EinmalkostenWerte,
   einmalkostenFeld,
@@ -12,36 +13,25 @@ import {
 
 // Feldfehler des Backends an den Feldern des Formulars und die eigenen Texte des Formulars dazu.
 
-const ANTEIL_TEXT = 'Bitte eine Zahl von 1 bis 100 mit höchstens einer Nachkommastelle.';
-
-const ERHOEHUNG_TEXT = 'Bitte eine Zahl größer 0 bis 100 mit höchstens zwei Nachkommastellen.';
-
-const PFLICHT_TEXT = {
-  anbieter: 'Bitte gib den Anbieter ein.',
-  kategorieId: 'Bitte wähle eine Kategorie.',
-  waehrung: 'Bitte wähle die Währung.',
-  zahlweise: 'Bitte wähle die Zahlweise.',
-  beginn: 'Bitte gib an, wann der Vertrag beginnt.',
-  gekuendigtZum: 'Bitte gib an, zu wann der Vertrag gekündigt ist.',
-} as const;
-
-/** Ohne Betrag: Den Text dazu gibt {@code betragFehlerText}, im Format. */
-const EINMALKOSTEN_PFLICHT_TEXT: Readonly<Record<'bezeichnung' | 'faelligAm', string>> = {
-  bezeichnung: 'Bitte gib an, wofür die Kosten anfallen.',
-  faelligAm: 'Bitte gib an, wann die Kosten fällig sind.',
+/** Felder mit eigenem Text, wenn der Wert fehlt; zum Betrag gibt ihn {@code betragFehlerText}, im Format. */
+const PFLICHT_TEXT: Readonly<Record<string, Schluessel>> = {
+  anbieter: 'vertrag.fehler.anbieterFehlt',
+  kategorieId: 'vertrag.fehler.kategorieFehlt',
+  waehrung: 'vertrag.fehler.waehrungFehlt',
+  zahlweise: 'vertrag.fehler.zahlweiseFehlt',
+  beginn: 'vertrag.fehler.beginnFehlt',
+  gekuendigtZum: 'vertrag.fehler.gekuendigtZumFehlt',
+  steigerungswert: 'vertrag.fehler.erhoehungFehlt',
+  naechsteErhoehungAm: 'vertrag.fehler.ersteErhoehungFehlt',
 };
 
-const STEIGERUNG_PFLICHT_TEXT = {
-  steigerungswert: 'Bitte gib an, um wie viel der Preis steigt.',
-  naechsteErhoehungAm: 'Bitte gib an, wann der Preis zum ersten Mal steigt.',
-} as const;
-
-const GUELTIG_AB_TEXT = 'Bitte gib an, ab wann dieser Preis gilt.';
+const EINMALKOSTEN_PFLICHT_TEXT: Readonly<Record<'bezeichnung' | 'faelligAm', Schluessel>> = {
+  bezeichnung: 'vertrag.fehler.wofuerFehlt',
+  faelligAm: 'vertrag.fehler.faelligFehlt',
+};
 
 /** Für {@code Positive} an einem Betrag, wie im Design; allgemein heißt es „Der Wert …“. */
-export const BETRAG_POSITIV_TEXT = 'Der Betrag muss größer als 0 sein.';
-
-const ERSTER_PREIS_TEXT = 'Der früheste Preis muss ab Vertragsbeginn gelten.';
+export const BETRAG_POSITIV_TEXT: Schluessel = 'vertrag.fehler.betragPositiv';
 
 const FELD_ZUM_API_FELD: Readonly<Record<string, VertragFeld>> = {
   anbieter: 'anbieter',
@@ -108,13 +98,11 @@ function einmalkostenTeil(feld: VertragFeld): keyof EinmalkostenWerte | null {
   return feld.startsWith('einmalkosten.') ? (feld.split('.')[2] as keyof EinmalkostenWerte) : null;
 }
 
-/** Was die Texte außer dem Fehler brauchen: Format, Nachkommastellen der gewählten Währung und Übersetzung. */
-export interface FehlertextKontext {
+/** Was die Texte außer dem Fehler brauchen, dazu die Nachkommastellen der gewählten Währung. */
+export interface FehlertextKontext extends Darstellung {
   /** Die übrigen Unterbrechungen, die die Texte zu ihnen nennen. */
   unterbrechungen: VertragAntwort['unterbrechungen'];
-  format: string;
   stellen: number;
-  text: TextFunktion;
 }
 
 /**
@@ -129,9 +117,9 @@ export function vertragFehlerText(
   const { feld: apiFeld, code, parameter } = fehler;
   const einmal = einmalkostenTeil(feld);
   if (feld === 'entfernteUnterbrechungen') {
-    return UNTERBRECHUNG_UNBEKANNT_TEXT;
+    return text('vertrag.fehler.unterbrechungUnbekannt');
   }
-  const zuUnterbrechungen = unterbrechungFehlerText(code, unterbrechungen, format);
+  const zuUnterbrechungen = unterbrechungFehlerText(code, unterbrechungen, { text, format });
   if (zuUnterbrechungen) {
     return zuUnterbrechungen;
   }
@@ -143,50 +131,49 @@ export function vertragFehlerText(
   }
   const zahl = ['DecimalMin', 'DecimalMax', 'Digits', UNLESBAR].includes(code);
   if (feld === 'anteilProzent' && zahl) {
-    return ANTEIL_TEXT;
+    return text('vertrag.fehler.anteil');
   }
   if (apiFeld === 'preissteigerung.prozent' && zahl) {
-    return ERHOEHUNG_TEXT;
+    return text('vertrag.fehler.erhoehung');
   }
   switch (code) {
     case 'NotNull':
     case 'NotEmpty':
     case UNLESBAR:
       if (einmal && einmal !== 'betrag') {
-        return EINMALKOSTEN_PFLICHT_TEXT[einmal];
-      }
-      if (feld in STEIGERUNG_PFLICHT_TEXT) {
-        return STEIGERUNG_PFLICHT_TEXT[feld as keyof typeof STEIGERUNG_PFLICHT_TEXT];
+        return text(EINMALKOSTEN_PFLICHT_TEXT[einmal]);
       }
       if (feld.endsWith('.gueltigAb')) {
-        return GUELTIG_AB_TEXT;
+        return text('vertrag.fehler.gueltigAbFehlt');
       }
-      return feld in PFLICHT_TEXT ? PFLICHT_TEXT[feld as keyof typeof PFLICHT_TEXT] : undefined;
+      return Object.hasOwn(PFLICHT_TEXT, feld) ? text(PFLICHT_TEXT[feld]) : undefined;
     case 'Size':
       if (apiFeld === 'preise') {
-        return `Höchstens ${parameter['max']} Preise.`;
+        return text('vertrag.fehler.maxPreise', { max: Number(parameter['max']) });
       }
-      return apiFeld === 'einmalkosten' ? `Höchstens ${parameter['max']} Einmalkosten.` : undefined;
+      return apiFeld === 'einmalkosten'
+        ? text('vertrag.fehler.maxEinmalkosten', { max: Number(parameter['max']) })
+        : undefined;
     case 'Positive':
       return istBetrag(feld) || apiFeld === 'preissteigerung.betrag'
-        ? BETRAG_POSITIV_TEXT
+        ? text(BETRAG_POSITIV_TEXT)
         : undefined;
     case 'ErsterPreisAbBeginn':
-      return ERSTER_PREIS_TEXT;
+      return text('vertrag.fehler.ersterPreis');
     case 'GueltigAbEindeutig':
-      return 'Für dieses Datum gibt es schon einen Preis.';
+      return text('vertrag.fehler.preisDoppelt');
     case 'PreisNichtVorBeginn':
-      return 'Ein Preis kann nicht vor dem Vertragsbeginn gelten.';
+      return text('vertrag.fehler.preisVorBeginn');
     case 'PassenderWert':
-      return STEIGERUNG_PFLICHT_TEXT.steigerungswert;
+      return text('vertrag.fehler.erhoehungFehlt');
     case 'Unbekannt':
-      return 'Diese Kategorie gibt es nicht mehr. Bitte wähle eine andere.';
+      return text('vertrag.fehler.kategorieUnbekannt');
     case 'LaufzeitendeNachBeginn':
-      return 'Das Laufzeitende liegt vor dem Vertragsbeginn.';
+      return text('vertrag.fehler.laufzeitendeVorBeginn');
     case 'Min':
-      return `Mindestens ${parameter['value']} Monate.`;
+      return text('vertrag.fehler.minMonate', { monate: Number(parameter['value']) });
     case 'Max':
-      return `Höchstens ${parameter['value']} Monate.`;
+      return text('vertrag.fehler.maxMonate', { monate: Number(parameter['value']) });
     default:
       return undefined;
   }

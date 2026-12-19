@@ -85,7 +85,7 @@ test.describe('Vertrag bearbeiten', () => {
     await tab(page, 'Kosten');
     await expect(formular.getByLabel('Mein Anteil')).toHaveValue('50');
     await expect(formular.getByRole('status').filter({ hasText: 'Dein Anteil' })).toHaveText(
-      /50 % von 5,00\s€ = 2,50\s€ monatlich/,
+      /50\s% von 5,00\s€ = 2,50\s€ monatlich/,
     );
     await formular.getByLabel('Mein Anteil').fill('');
     expect((await speichernUndAnfrageLesen(page)).anteilProzent).toBeNull();

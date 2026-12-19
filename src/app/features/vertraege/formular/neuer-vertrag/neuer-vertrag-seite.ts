@@ -11,6 +11,8 @@ import { geladen, ladefehler } from '../../../../shared/zustaende/ladezustand';
 import { VertragFormular } from '../vertrag-formular';
 import { vertragName } from '../../vertrag-texte';
 import { VertragEingabe, VertragService } from '../../vertrag.service';
+import { SpracheZustand } from '../../../../core/sprache/sprache-zustand';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
 
 /**
  * Legt einen Vertrag an, meldet es und kehrt zur Liste zurück, die beim Öffnen neu lädt. Lädt dafür die Kategorien
@@ -19,7 +21,7 @@ import { VertragEingabe, VertragService } from '../../vertrag.service';
  */
 @Component({
   selector: 'app-neuer-vertrag-seite',
-  imports: [HinweisBox, VertragFormular],
+  imports: [HinweisBox, VertragFormular, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './neuer-vertrag-seite.html',
   styleUrl: './neuer-vertrag-seite.scss',
@@ -28,6 +30,7 @@ export class NeuerVertragSeite {
   private readonly vertraege = inject(VertragService);
   private readonly haushalt = inject(HaushaltService);
   private readonly router = inject(Router);
+  private readonly sprache = inject(SpracheZustand);
   private readonly destroyRef = inject(DestroyRef);
   private readonly ungespeichert = inject(UngespeicherteEingaben);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
@@ -48,8 +51,8 @@ export class NeuerVertragSeite {
 
   constructor() {
     seitenaktionenMelden(() => ({
-      titel: 'Neuer Vertrag',
-      pfad: { ziel: '/vertraege', label: null, text: 'Verträge' },
+      titel: this.sprache.text('seite.neuerVertrag'),
+      pfad: { ziel: '/vertraege', label: null, text: this.sprache.text('seite.vertraege') },
       eigeneLeiste: true,
     }));
   }

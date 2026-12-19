@@ -156,10 +156,10 @@ test.describe('Seite Verträge', () => {
     await page.goto('/vertraege/app?tab=kosten');
     const panel = page.getByRole('complementary', { name: 'Software GmbH' });
     await expect(panel.locator('.kachel').first()).toHaveText(
-      /Kosten pro Monat\s*5,00\s€\s*Dein Anteil 2,50\s€ \(50 %\)/,
+      /Kosten pro Monat\s*5,00\s€\s*Dein Anteil 2,50\s€ \(50\s%\)/,
     );
     await expect(panel.getByRole('tabpanel')).toContainText(
-      /Dein Anteil\s*50 % = 2,50\s€ pro Monat/,
+      /Dein Anteil\s*50\s% = 2,50\s€ pro Monat/,
     );
     // Sortiert vom Backend, „Gesamt“ mit vollem Betrag.
     const einmalkosten = panel.locator('app-vertrag-einmalkosten');

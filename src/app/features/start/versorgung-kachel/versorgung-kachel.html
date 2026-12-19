@@ -1,16 +1,31 @@
-<app-kachel komponente="VERSORGUNGSVERTRAEGE" titel="Versorgungsverträge">
+<app-kachel
+  komponente="VERSORGUNGSVERTRAEGE"
+  [titel]="'gemeinsam.komponente.VERSORGUNGSVERTRAEGE' | text"
+>
   <div class="kennzahl">
-    <span>Abschläge gesamt pro Monat</span><b>{{ '240' | betrag: waehrung() }}</b>
+    <span>{{ 'start.versorgung.abschlaege' | text }}</span><b>{{ '240' | betrag: waehrung() }}</b>
   </div>
   <div class="karten">
     <div class="karte">
-      <b>Strom</b><span>Stadtwerke · {{ '92' | betrag: waehrung() }}/Monat</span>
+      <b>{{ 'start.versorgung.strom' | text }}</b><span
+        >{{ 'start.versorgung.stadtwerke' | text }} · {{ '92' | betrag: waehrung() }}/{{
+          'gemeinsam.zahlweiseEinheit.MONATLICH' | text
+        }}</span
+      >
     </div>
     <div class="karte">
-      <b>Gas</b><span>Stadtwerke · {{ '110' | betrag: waehrung() }}/Monat</span>
+      <b>{{ 'start.versorgung.gas' | text }}</b><span
+        >{{ 'start.versorgung.stadtwerke' | text }} · {{ '110' | betrag: waehrung() }}/{{
+          'gemeinsam.zahlweiseEinheit.MONATLICH' | text
+        }}</span
+      >
     </div>
     <div class="karte">
-      <b>Wasser</b><span>Wasserverband · {{ '38' | betrag: waehrung() }}/Monat</span>
+      <b>{{ 'start.versorgung.wasser' | text }}</b><span
+        >{{ 'start.versorgung.wasserverband' | text }} · {{ '38' | betrag: waehrung() }}/{{
+          'gemeinsam.zahlweiseEinheit.MONATLICH' | text
+        }}</span
+      >
     </div>
   </div>
 </app-kachel>

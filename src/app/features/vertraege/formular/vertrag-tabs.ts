@@ -1,11 +1,12 @@
 import { Directive, input } from '@angular/core';
+import { Schluessel } from '../../../core/sprache/schluessel';
 import { EinzelFeld, VertragFeld } from './vertrag-werte';
 
 export const TABS = [
-  { key: 'allgemein', label: 'Allgemein' },
-  { key: 'kosten', label: 'Kosten' },
-  { key: 'preise', label: 'Preisverlauf' },
-  { key: 'laufzeit', label: 'Laufzeit' },
+  { key: 'allgemein', label: 'vertrag.tab.allgemein' },
+  { key: 'kosten', label: 'vertrag.tab.kosten' },
+  { key: 'preise', label: 'vertrag.tab.preise' },
+  { key: 'laufzeit', label: 'vertrag.tab.laufzeit' },
 ] as const;
 
 export type TabKey = (typeof TABS)[number]['key'];
@@ -66,8 +67,10 @@ export function feldAnId(id: string, idPrefix: string): VertragFeld | undefined 
   return Object.hasOwn(TAB_VON, feld) || ZEILE.test(feld) ? (feld as VertragFeld) : undefined;
 }
 
-/** Auswahl aus den Texten einer Aufzählung, in deren Reihenfolge. */
-export function optionen<T extends string>(texte: Record<T, string>): { wert: T; text: string }[] {
+/** Auswahl aus den Schlüsseln einer Aufzählung, in deren Reihenfolge; übersetzt wird im Template. */
+export function optionen<T extends string>(
+  texte: Record<T, Schluessel>,
+): { wert: T; text: Schluessel }[] {
   return (Object.keys(texte) as T[]).map((wert) => ({ wert, text: texte[wert] }));
 }
 

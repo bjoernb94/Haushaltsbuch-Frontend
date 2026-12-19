@@ -8,19 +8,16 @@ import { ZahlFeld } from '../../../../shared/formular/zahl-feld';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { InfoKnopf } from '../../../../shared/info-knopf/info-knopf';
 import { VertragFeld } from '../vertrag-werte';
-import { INFO_RUNDUNG_PROGNOSE, RHYTHMUS_TEXT } from '../../vertrag-texte';
+import { optionen } from '../vertrag-tabs';
+import { INFO_RUNDUNG_PROGNOSE, prozentText, RHYTHMUS_TEXT } from '../../vertrag-texte';
 import { Auswahl } from '../../../../shared/formular/auswahl';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
 
 /** Die Prognose in der Box: drei Zeilen oder ein Hinweis, warum es keine gibt. */
 export interface PrognoseAnzeige {
   zeilen: string[];
   hinweis: string | null;
 }
-
-const RHYTHMEN = (Object.keys(RHYTHMUS_TEXT) as Erhoehungsrhythmus[]).map((wert) => ({
-  wert,
-  text: RHYTHMUS_TEXT[wert],
-}));
 
 /**
  * Abschnitt „Künftige Erhöhungen“ im Tab Preisverlauf des Vertragsformulars: regelmäßige Erhöhung mit
@@ -29,7 +26,7 @@ const RHYTHMEN = (Object.keys(RHYTHMUS_TEXT) as Erhoehungsrhythmus[]).map((wert)
  */
 @Component({
   selector: 'app-vertrag-preissteigerung',
-  imports: [ReactiveFormsModule, Auswahl, InfoKnopf, ZahlFeld],
+  imports: [ReactiveFormsModule, Auswahl, InfoKnopf, ZahlFeld, TextPipe],
   viewProviders: [{ provide: ControlContainer, useExisting: FormGroupDirective }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertrag-preissteigerung.html',
@@ -62,10 +59,12 @@ export class VertragPreissteigerung {
     return vorschlag ? datumText(vorschlag, this.format()) : '';
   });
 
-  protected readonly rhythmen = RHYTHMEN;
+  protected readonly rhythmen = optionen<Erhoehungsrhythmus>(RHYTHMUS_TEXT);
+
+  protected readonly beispielProzent = computed(() => prozentText('2.5', this.format()));
 
   protected readonly infoPrognose = computed(() =>
-    this.prognose().zeilen.length ? [INFO_RUNDUNG_PROGNOSE] : [],
+    this.prognose().zeilen.length ? [this.sprache.text(INFO_RUNDUNG_PROGNOSE)] : [],
   );
 
   /** „z. B. 2,5“ bzw. „z. B. 100“, im Format. */

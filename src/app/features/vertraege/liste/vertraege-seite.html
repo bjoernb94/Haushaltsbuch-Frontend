@@ -1,9 +1,9 @@
-<h1 class="nur-mobil">Verträge</h1>
+<h1 class="nur-mobil">{{ 'seite.vertraege' | text }}</h1>
 
 @if (fehler(); as grund) {
   <app-hinweis-box
-    [text]="'Die Verträge konnten nicht geladen werden. ' + grund"
-    aktionText="Erneut versuchen"
+    [text]="('vertrag.ladefehler.liste' | text) + ' ' + grund"
+    [aktionText]="'aktion.erneutVersuchen' | text"
     (aktion)="laden()"
   />
 } @else if (daten(); as stand) {
@@ -11,47 +11,43 @@
   @if (stand.vertraege.length) {
     <div class="kennzahlen">
       <div class="kennzahl">
-        <span>Laufende Verträge</span><b>{{ stand.uebersicht.laufendeVertraege }}</b>
+        <span>{{ 'vertrag.kennzahl.laufende' | text }}</span><b>{{
+          stand.uebersicht.laufendeVertraege
+        }}</b>
       </div>
       <div class="kennzahl info-anker">
         <span
-          >Kosten pro
-          <span class="info-ende"
-            >Monat<app-info-knopf beschriftung="Kosten pro Monat" [saetze]="infoMonat()" /></span
-        ></span>
+          ><app-info-titel
+            [titel]="'vertrag.kennzahl.kostenProMonat' | text"
+            [saetze]="infoMonat()"
+        /></span>
         <b>{{ stand.uebersicht.kostenProMonat | betrag }}</b>
       </div>
       <div class="kennzahl info-anker">
         <span
-          >Kosten
-          <span class="info-ende"
-            >{{ stand.uebersicht.jahr
-            }}<app-info-knopf
-              [beschriftung]="'Kosten ' + stand.uebersicht.jahr"
-              [saetze]="infoJahr()" /></span
-        ></span>
+          ><app-info-titel
+            [titel]="'vertrag.kennzahl.kostenImJahr' | text: { jahr: stand.uebersicht.jahr }"
+            [saetze]="infoJahr()"
+        /></span>
         <b>{{ stand.uebersicht.kostenImJahr | betrag }}</b>
       </div>
       <div class="kennzahl info-anker">
         <span
-          >Einmalkosten
-          <span class="info-ende"
-            >{{ stand.uebersicht.jahr
-            }}<app-info-knopf
-              [beschriftung]="'Einmalkosten ' + stand.uebersicht.jahr"
-              [saetze]="infoEinmal()" /></span
-        ></span>
+          ><app-info-titel
+            [titel]="'vertrag.kennzahl.einmalkostenImJahr' | text: { jahr: stand.uebersicht.jahr }"
+            [saetze]="infoEinmal()"
+        /></span>
         <b>{{ stand.uebersicht.einmalkostenImJahr | betrag }}</b>
       </div>
     </div>
   }
 } @else {
-  <p class="laedt" role="status">Wird geladen …</p>
+  <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
 }
 
 <div class="liste-und-details">
   @if (!fehler() && daten(); as stand) {
-    <section class="liste" aria-label="Vertragsliste">
+    <section class="liste" [attr.aria-label]="'vertrag.liste.titel' | text">
       @for (vertrag of stand.vertraege; track vertrag.id) {
         <app-vertrag-zeile
           [attr.data-vertrag]="vertrag.id"
@@ -65,8 +61,8 @@
         />
       } @empty {
         <div class="leer">
-          <b>Noch keine Verträge</b>
-          <span>Hier siehst du später alle Abos, Versicherungen und Beiträge auf einen Blick.</span>
+          <b>{{ 'vertrag.liste.leer' | text }}</b>
+          <span>{{ 'vertrag.liste.leerText' | text }}</span>
           <a class="knopf knopf-primaer" [routerLink]="neu">
             <svg
               width="18"
@@ -81,7 +77,7 @@
               <path d="M12 5v14"></path>
               <path d="M5 12h14"></path>
             </svg>
-            Ersten Vertrag anlegen
+            {{ 'vertrag.liste.ersten' | text }}
           </a>
         </div>
       }
@@ -93,8 +89,8 @@
 <app-bestaetigen-dialog
   [offen]="!!loeschFrage()"
   [titel]="loeschTitel()"
-  text="Das lässt sich nicht rückgängig machen."
-  neinText="Abbrechen"
-  jaText="Ja, löschen"
+  [text]="'vertrag.loeschen.text' | text"
+  [neinText]="'aktion.abbrechen' | text"
+  [jaText]="'vertrag.loeschen.ja' | text"
   (antwort)="loeschAntwort($event)"
 />

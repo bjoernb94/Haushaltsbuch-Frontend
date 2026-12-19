@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { VertragAntwort } from '../../../../core/api/api';
-import { FormatZustand } from '../../../../core/sprache/format-zustand';
 import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
+import { aktuelleDarstellung } from '../../vertrag-texte';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
 
 /**
  * Einmalkosten im Tab Kosten der Details, sortiert vom Backend; „Gesamt“ ist der volle Betrag, ohne
@@ -10,24 +11,31 @@ import { datumText } from '../../../../shared/format/datum.pipe';
  */
 @Component({
   selector: 'app-vertrag-einmalkosten',
+  imports: [TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertrag-einmalkosten.html',
   styleUrl: './vertrag-einmalkosten.scss',
 })
 export class VertragEinmalkosten {
-  private readonly format = inject(FormatZustand).aktuell;
+  private readonly darstellung = aktuelleDarstellung();
 
   readonly vertrag = input.required<VertragAntwort>();
 
   protected readonly zeilen = computed(() =>
     this.vertrag().einmalkosten.map(({ bezeichnung, betrag, faelligAm }) => ({
-      text: `${bezeichnung} · fällig am ${datumText(faelligAm, this.format())}`,
-      betrag: geldText(betrag, this.vertrag().waehrung, this.format()),
+      text: this.darstellung().text('vertrag.einmalkosten.faellig', {
+        bezeichnung,
+        datum: datumText(faelligAm, this.darstellung().format),
+      }),
+      betrag: geldText(betrag, this.vertrag().waehrung, this.darstellung().format),
     })),
   );
 
-  protected readonly gesamt = computed(
-    () =>
-      `Gesamt ${geldText(this.vertrag().berechnet.einmalkosten, this.vertrag().waehrung, this.format())}`,
-  );
+  protected readonly gesamt = computed(() => {
+    const { text, format } = this.darstellung();
+    const { berechnet, waehrung } = this.vertrag();
+    return text('vertrag.einmalkosten.gesamt', {
+      betrag: geldText(berechnet.einmalkosten, waehrung, format),
+    });
+  });
 }

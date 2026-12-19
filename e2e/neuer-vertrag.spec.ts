@@ -785,7 +785,7 @@ test.describe('Neuer Vertrag', () => {
     const anteil = page.getByLabel('Mein Anteil');
     await anteil.fill('50');
     await expect(page.getByRole('status').filter({ hasText: 'Dein Anteil' })).toHaveText(
-      /Dein Anteil:\s*50 % von 19,99\s€ = 10,00\s€ monatlich/,
+      /Dein Anteil:\s*50\s% von 19,99\s€ = 10,00\s€ monatlich/,
     );
     await anteil.fill('abc');
     await page.getByRole('button', { name: 'Vertrag speichern' }).click();

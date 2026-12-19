@@ -1,5 +1,5 @@
 <fieldset>
-  <legend>Preise</legend>
+  <legend>{{ 'vertrag.preis.titel' | text }}</legend>
   <app-vertrag-preisliste
     [betrag]="betrag()"
     [beginn]="werte().beginn"
@@ -17,7 +17,7 @@
   />
 </fieldset>
 <fieldset>
-  <legend>Künftige Erhöhungen</legend>
+  <legend>{{ 'vertrag.steigerung.titel' | text }}</legend>
   <app-vertrag-preissteigerung
     [idPrefix]="idPrefix()"
     [fehler]="fehler()"

@@ -1,12 +1,13 @@
 <fieldset>
-  <legend>Laufzeit und Kündigung</legend>
+  <legend>{{ 'vertrag.formular.laufzeitKuendigung' | text }}</legend>
   <label class="schalterzeile">
     <span class="schalterzeile-text">
-      <span class="schalterzeile-titel" [id]="id('nichtKuendbar') + '-titel'">Nicht kündbar</span>
-      <span class="schalterzeile-hilfe" [id]="id('nichtKuendbar') + '-hinweis'"
-        >Für Pflichtbeiträge wie den Rundfunkbeitrag. Verlängerung und Kündigungsfrist werden dann
-        ausgeblendet; das Laufzeitende bleibt.</span
-      >
+      <span class="schalterzeile-titel" [id]="id('nichtKuendbar') + '-titel'">{{
+        'gemeinsam.kuendigung.nichtKuendbar' | text
+      }}</span>
+      <span class="schalterzeile-hilfe" [id]="id('nichtKuendbar') + '-hinweis'">{{
+        'vertrag.formular.nichtKuendbarHinweis' | text
+      }}</span>
     </span>
     <input
       [id]="id('nichtKuendbar')"
@@ -21,7 +22,8 @@
   <div class="raster">
     <div class="feld">
       <label [for]="id('laufzeitende')"
-        >Laufzeitende <span class="optional">(optional)</span></label
+        >{{ 'vertrag.feld.laufzeitende' | text }}
+        <span class="optional">{{ 'gemeinsam.optional' | text }}</span></label
       >
       <input
         [id]="id('laufzeitende')"
@@ -38,7 +40,7 @@
   @if (!nichtKuendbar()) {
     <div class="raster">
       <div class="feld">
-        <label [for]="id('verlaengerung')">Verlängerung</label>
+        <label [for]="id('verlaengerung')">{{ 'vertrag.feld.verlaengerung' | text }}</label>
         <app-auswahl>
           <select
             [id]="id('verlaengerung')"
@@ -46,9 +48,9 @@
             [attr.aria-invalid]="!!fehlerText('verlaengerung')"
             [attr.aria-describedby]="beschreibung('verlaengerung')"
           >
-            <option value="">Bitte wählen</option>
+            <option value="">{{ 'gemeinsam.bitteWaehlen' | text }}</option>
             @for (option of verlaengerungen; track option.wert) {
-              <option [value]="option.wert">{{ option.text }}</option>
+              <option [value]="option.wert">{{ option.text | text }}</option>
             }
           </select>
         </app-auswahl>
@@ -57,7 +59,9 @@
         }
       </div>
       <div class="feld">
-        <label [for]="id('kuendigungsfristMonate')">Kündigungsfrist</label>
+        <label [for]="id('kuendigungsfristMonate')">{{
+          'vertrag.feld.kuendigungsfrist' | text
+        }}</label>
         <app-auswahl>
           <select
             [id]="id('kuendigungsfristMonate')"
@@ -65,9 +69,11 @@
             [attr.aria-invalid]="!!fehlerText('kuendigungsfristMonate')"
             [attr.aria-describedby]="beschreibung('kuendigungsfristMonate')"
           >
-            <option value="">Bitte wählen</option>
+            <option value="">{{ 'gemeinsam.bitteWaehlen' | text }}</option>
             @for (option of fristen(); track option.wert) {
-              <option [value]="option.wert">{{ option.text }}</option>
+              <option [value]="option.wert">
+                {{ 'vertrag.frist.auswahl' | text: { monate: option.monate } }}
+              </option>
             }
           </select>
         </app-auswahl>
@@ -79,18 +85,18 @@
       </div>
     </div>
     <div class="vorschau" role="status">
-      <b>Nächster Kündigungstermin:</b>
+      <b>{{ 'vertrag.formular.naechsterTermin' | text }}</b>
       <span>{{ vorschauText() }}</span>
     </div>
     @if (erinnerung()) {
       <label class="schalterzeile">
         <span class="schalterzeile-text">
-          <span class="schalterzeile-titel" [id]="id('erinnerungSonderkuendigung') + '-titel'"
-            >An das Sonderkündigungsrecht erinnern</span
-          >
-          <span class="schalterzeile-hilfe" [id]="id('erinnerungSonderkuendigung') + '-hinweis'"
-            >Vor jeder Preiserhöhung. Ob es gilt, steht meist im Ankündigungsschreiben.</span
-          >
+          <span class="schalterzeile-titel" [id]="id('erinnerungSonderkuendigung') + '-titel'">{{
+            'vertrag.formular.erinnern' | text
+          }}</span>
+          <span class="schalterzeile-hilfe" [id]="id('erinnerungSonderkuendigung') + '-hinweis'">{{
+            'vertrag.formular.erinnernHinweis' | text
+          }}</span>
         </span>
         <input
           [id]="id('erinnerungSonderkuendigung')"
@@ -107,14 +113,16 @@
 </fieldset>
 
 <fieldset>
-  <legend>Status</legend>
+  <legend>{{ 'vertrag.feld.status' | text }}</legend>
   <div class="raster">
     <label class="schalterzeile">
       <span class="schalterzeile-text">
-        <span class="schalterzeile-titel" [id]="id('gekuendigt') + '-titel'">Gekündigt</span>
-        <span class="schalterzeile-hilfe" [id]="id('gekuendigt') + '-hinweis'"
-          >Bis zum Kündigungsdatum gilt der Vertrag als gekündigt, danach als beendet.</span
-        >
+        <span class="schalterzeile-titel" [id]="id('gekuendigt') + '-titel'">{{
+          'gemeinsam.vertragsstatus.GEKUENDIGT' | text
+        }}</span>
+        <span class="schalterzeile-hilfe" [id]="id('gekuendigt') + '-hinweis'">{{
+          'vertrag.formular.gekuendigtHinweis' | text
+        }}</span>
       </span>
       <input
         [id]="id('gekuendigt')"
@@ -128,7 +136,7 @@
     </label>
     @if (gekuendigt()) {
       <div class="feld">
-        <label [for]="id('gekuendigtZum')">Gekündigt zum *</label>
+        <label [for]="id('gekuendigtZum')">{{ 'vertrag.feld.gekuendigtZum' | text }} *</label>
         <input
           [id]="id('gekuendigtZum')"
           type="date"
@@ -136,9 +144,9 @@
           [attr.aria-invalid]="!!fehlerText('gekuendigtZum')"
           [attr.aria-describedby]="beschreibung('gekuendigtZum', id('gekuendigtZum') + '-hinweis')"
         />
-        <span class="feldhinweis" [id]="id('gekuendigtZum') + '-hinweis'"
-          >Ein vergangenes Datum erfasst einen bereits beendeten Vertrag.</span
-        >
+        <span class="feldhinweis" [id]="id('gekuendigtZum') + '-hinweis'">{{
+          'vertrag.formular.gekuendigtZumHinweis' | text
+        }}</span>
         @if (fehlerText('gekuendigtZum'); as text) {
           <p class="feldfehler" [id]="id('gekuendigtZum') + '-fehler'">{{ text }}</p>
         }
@@ -149,10 +157,9 @@
 
 @if (unterbrechungen().length) {
   <fieldset class="unterbrechungen">
-    <legend>Unterbrechungen</legend>
+    <legend>{{ 'vertrag.unterbrechung.titel' | text }}</legend>
     <p class="feldhinweis">
-      Darin wird nichts abgebucht. Entfernst du eine, zählt der Vertrag dort als durchgehend
-      gelaufen.
+      {{ 'vertrag.unterbrechung.hinweis' | text }}
     </p>
     @if (bleibende().length) {
       <ul>
@@ -166,7 +173,9 @@
               type="button"
               class="entfernen"
               [id]="idPrefix() + '-unterbrechung-' + zeile.id + '-entfernen'"
-              [attr.aria-label]="'Unterbrechung ' + zeile.zeitraum + ' entfernen'"
+              [attr.aria-label]="
+                'vertrag.unterbrechung.entfernen' | text: { zeitraum: zeile.zeitraum }
+              "
               (click)="entfernen(zeile.id)"
             >
               <svg
@@ -184,7 +193,7 @@
                 <path d="M9 7V4h6v3"></path>
                 <path d="M6 7l1 13h10l1-13"></path>
               </svg>
-              Entfernen
+              {{ 'aktion.entfernen' | text }}
             </button>
           </li>
         }
@@ -192,14 +201,14 @@
     }
     @for (zeile of entfernte(); track zeile.id) {
       <div class="entfernt" role="status">
-        <span>Unterbrechung {{ zeile.zeitraum }} wird beim Sichern entfernt.</span>
+        <span>{{ 'vertrag.unterbrechung.wirdEntfernt' | text: { zeitraum: zeile.zeitraum } }}</span>
         <button
           type="button"
           class="rueckgaengig"
           [id]="idPrefix() + '-unterbrechung-' + zeile.id + '-zurueck'"
           (click)="rueckgaengig(zeile.id)"
         >
-          Rückgängig
+          {{ 'aktion.rueckgaengig' | text }}
         </button>
       </div>
     }
