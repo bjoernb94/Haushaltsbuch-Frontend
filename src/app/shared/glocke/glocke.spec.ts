@@ -138,11 +138,11 @@ describe('Glocke', () => {
     await stabil();
     expect(b.eintraege()).toHaveLength(2);
 
-    schaltflaeche('Alle als gelesen').click();
+    schaltflaeche('Alle als gelesen markieren').click();
     await stabil();
     expect(b.ungelesen()).toBe(0);
     expect(panel()!.textContent).toContain('Alles gelesen');
-    expect(schaltflaeche('Alle als gelesen')).toBeUndefined();
+    expect(schaltflaeche('Alle als gelesen markieren')).toBeUndefined();
 
     schaltflaeche('Alle entfernen').click();
     await stabil();

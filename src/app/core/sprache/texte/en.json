@@ -33,6 +33,9 @@
     "verbindungPruefen": "Please check your connection and try again.",
     "aendernGesperrt": "Changing this is not possible right now."
   },
+  "meldungscenter": {
+    "alleGelesen": "Mark all as read"
+  },
   "sprachwahl": {
     "name": "Language",
     "fehler": {

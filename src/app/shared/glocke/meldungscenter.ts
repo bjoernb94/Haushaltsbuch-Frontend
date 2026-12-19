@@ -14,6 +14,7 @@ import { RouterLink } from '@angular/router';
 import { Benachrichtigungen, Eintrag } from '../../core/benachrichtigungen/benachrichtigungen';
 import { FormatZustand } from '../../core/sprache/format-zustand';
 import { SpracheZustand } from '../../core/sprache/sprache-zustand';
+import { TextPipe } from '../../core/sprache/text.pipe';
 import { ART_TEXT, MeldungSymbol } from '../benachrichtigungen/meldung-symbol';
 import { vergangenText } from '../format/vergangen';
 
@@ -22,12 +23,13 @@ const TAKT = 60_000;
 
 /**
  * Meldungscenter hinter der Glocke, solange es offen ist: neueste zuerst, ungelesene hervorgehoben,
- * je Eintrag „als gelesen markieren“ und „entfernen“, dazu „Alle als gelesen“ und „Alle entfernen“.
+ * je Eintrag „als gelesen markieren“ und „entfernen“, dazu „Alle als gelesen markieren“ (Doppelhaken) und
+ * „Alle entfernen“.
  * Bis 640 px ein Blatt von unten. Bekommt beim Öffnen den Fokus und behält ihn nach jeder Aktion.
  */
 @Component({
   selector: 'app-meldungscenter',
-  imports: [MeldungSymbol, RouterLink],
+  imports: [MeldungSymbol, RouterLink, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './meldungscenter.html',
   styleUrl: './meldungscenter.scss',
