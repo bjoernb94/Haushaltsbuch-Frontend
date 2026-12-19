@@ -1,18 +1,19 @@
 /**
  * Zeitpunkt (ISO mit Uhrzeit) als Datum in Ziffern und Uhrzeit im Format, in der Zeitzone des Browsers, z. B.
- * „08.11.2026, 15:26“ oder „11/08/2026, 3:26 PM“.
+ * „08.11.2026, 04:26“ oder „11/08/2026, 4:26 AM“. Die Uhrzeit aus {@link uhrzeitText}: Mit {@code hour: 'numeric'}
+ * neben dem Datum fehlte in Deutsch und UK die führende Null.
  */
 export function zeitpunktText(iso: string, format: string): string {
   const zeit = new Date(iso);
-  return Number.isNaN(zeit.getTime())
-    ? iso
-    : new Intl.DateTimeFormat(format, {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      }).format(zeit);
+  if (Number.isNaN(zeit.getTime())) {
+    return iso;
+  }
+  const datum = new Intl.DateTimeFormat(format, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(zeit);
+  return `${datum}, ${uhrzeitText(iso, format)}`;
 }
 
 /** Nur die Uhrzeit eines Zeitpunkts (ISO) im Format, in der Zeitzone des Browsers: „15:26“, „3:26 PM“. */
