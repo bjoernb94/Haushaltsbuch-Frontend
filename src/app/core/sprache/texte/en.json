@@ -236,7 +236,7 @@
       "kuendbarZum": "Can end on {datum}",
       "endetAm": "Ends on {datum}",
       "verlaengertNicht": "Does not renew",
-      "keinTermin": "No date known",
+      "keinTermin": "unknown date",
       "nichtKuendbar": "Cannot be cancelled",
       "pflichtbeitrag": "Mandatory fee",
       "gekuendigtZum": "Cancelled, ends on {datum}",
