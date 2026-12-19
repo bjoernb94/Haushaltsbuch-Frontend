@@ -1,0 +1,61 @@
+@use 'masse' as *;
+@use '../../../shared/formular/formular';
+@use '../seite';
+
+@include formular.felder;
+@include formular.auswahl;
+
+.titel {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-2;
+
+  p {
+    margin: 0;
+    font-size: $schrift-text;
+    line-height: 1.5;
+    color: var(--app-text-gedaempft);
+  }
+}
+
+// Beschriftung links, Auswahl rechts in derselben Zeile; bis 640 px die Auswahl unter der Beschriftung.
+.liste .zeile.feld {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $abstand-2 $abstand-4;
+  min-height: 48px; // Layoutmaß wie die Zeilen der Einstellungen
+  box-sizing: border-box;
+  padding: $abstand-3 $abstand-4;
+
+  > label {
+    font-size: $schrift-eingabe;
+    font-weight: 400;
+  }
+}
+
+.steuer {
+  flex: 0 1 360px; // Layoutmaß wie im Design: Platz für Land und Schreibweise
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .liste .zeile.feld {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .steuer {
+    flex: none;
+  }
+}
+
+.gesperrt {
+  margin: 0;
+  padding: 0 $abstand-4;
+  font-size: $schrift-beschriftung;
+  line-height: 1.45; // Zeilenhöhe
+  font-weight: 700;
+  color: var(--app-text-gedaempft);
+}

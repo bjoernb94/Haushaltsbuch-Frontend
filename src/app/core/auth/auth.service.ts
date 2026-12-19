@@ -1,6 +1,17 @@
 import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { catchError, finalize, from, map, Observable, of, shareReplay, switchMap, tap } from 'rxjs';
+import {
+  catchError,
+  finalize,
+  firstValueFrom,
+  from,
+  map,
+  Observable,
+  of,
+  shareReplay,
+  switchMap,
+  tap,
+} from 'rxjs';
 import {
   Passwortregel,
   PasswortrichtlinieAntwort,
@@ -106,6 +117,25 @@ export class AuthService {
    */
   sitzungVerlaengern(): Observable<void> {
     return this.http.post<void>('/api/sitzung/verlaengern', null);
+  }
+
+  /**
+   * Übernimmt das Konto aus der Antwort einer Änderung (Sprache, Format): samt neuer `version`, Sprache und Format gelten
+   * sofort. Das Promise endet, wenn die Sprache umgeschaltet ist; Laden ihre Texte nicht, bleibt die bisherige.
+   */
+  async kontoAktualisieren(profil: ProfilAntwort): Promise<void> {
+    this.aktuellerNutzer.set(profil);
+    await firstValueFrom(this.kontoUebernehmen(profil));
+  }
+
+  /**
+   * Lädt das Konto neu (`GET /api/nutzer/ich`), etwa nach 409, und übernimmt es wie {@link kontoAktualisieren}. Den
+   * Haushalt lädt er dabei nicht. Fehler: {@link HttpErrorResponse}; 401 behandelt der {@code authInterceptor}.
+   */
+  kontoNeuLaden(): Observable<void> {
+    return this.http
+      .get<ProfilAntwort>('/api/nutzer/ich')
+      .pipe(switchMap((profil) => from(this.kontoAktualisieren(profil))));
   }
 
   /** Vergisst den Nutzer, z. B. wenn das Backend die Session beendet hat (401). */

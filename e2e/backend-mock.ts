@@ -9,6 +9,8 @@ import type {
   Komponente,
   KontoLoeschungAnfrage,
   KontoLoeschungAntwort,
+  NutzerFormatAenderung,
+  NutzerSpracheAenderung,
   Passwortregel,
   PasswortrichtlinieAntwort,
   ProfilAntwort,
@@ -251,6 +253,22 @@ export async function backendSimulieren(
       ? antwort<ProfilAntwort>(route, profil)
       : problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.'),
   );
+  // Sprache und Format am Konto: wie im Backend steigt die Version, eine veraltete gibt 409.
+  for (const feld of ['sprache', 'format'] as const) {
+    await api.route(`/api/nutzer/ich/${feld}`, (route) => {
+      if (!session) {
+        return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');
+      }
+      const anfrage: NutzerSpracheAenderung & NutzerFormatAenderung = route
+        .request()
+        .postDataJSON();
+      if (anfrage.version !== profil.version) {
+        return problem(route, 409, 'KONFLIKT', 'Version is outdated.');
+      }
+      profil = { ...profil, [feld]: anfrage[feld], version: profil.version + 1 };
+      return antwort<ProfilAntwort>(route, profil);
+    });
+  }
   await api.route('/api/anmeldung', async (route) => {
     const { email, passwort }: AnmeldungAnfrage = route.request().postDataJSON();
     if (email === MAX.email && passwort === 'geheim123') {

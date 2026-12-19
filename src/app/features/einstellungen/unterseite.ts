@@ -14,10 +14,11 @@ export const UNTERSEITE_STATE = { [INTERN]: true };
 
 /**
  * Meldet Titel, Pfad „Einstellungen ›“ (ab 901 px), „Zurück“ (bis 900 px) und die schmale Spalte einer
- * Unterseite der Kopfzeile (Injection-Kontext). Beide führen immer zu den Einstellungen, von dort geöffnet im Verlauf
+ * Unterseite der Kopfzeile (Injection-Kontext). Ein Titel als Funktion (z. B. aus `SpracheZustand.text()`) folgt einem
+ * Sprachwechsel. Beide führen immer zu den Einstellungen, von dort geöffnet im Verlauf
  * zurück, damit deren „Zurück“ weiter zur ursprünglichen Herkunft führt.
  */
-export function zurueckZuEinstellungen(titel: string): Seitenaktion {
+export function zurueckZuEinstellungen(titel: string | (() => string)): Seitenaktion {
   const intern = !!(inject(Location).getState() as Record<string, unknown> | null)?.[INTERN];
   const zurueck: Seitenaktion = {
     ziel: EINSTELLUNGEN,
@@ -26,7 +27,7 @@ export function zurueckZuEinstellungen(titel: string): Seitenaktion {
     verlauf: intern,
   };
   seitenaktionenMelden(() => ({
-    titel,
+    titel: typeof titel === 'function' ? titel() : titel,
     pfad: { ...zurueck, label: null, text: 'Einstellungen' },
     zurueck,
     schmal: true,

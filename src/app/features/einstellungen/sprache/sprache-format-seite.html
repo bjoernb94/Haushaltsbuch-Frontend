@@ -1,0 +1,63 @@
+<div class="spalte">
+  <div class="titel">
+    <h1 class="nur-mobil">{{ 'einstellungen.spracheFormat.titel' | text }}</h1>
+    <p>{{ 'einstellungen.spracheFormat.einleitung' | text }}</p>
+  </div>
+
+  <section [attr.aria-label]="'einstellungen.spracheFormat.titel' | text">
+    <div class="liste">
+      <div class="zeile feld">
+        <label for="einst-sprache">{{ 'einstellungen.spracheFormat.sprache' | text }}</label>
+        <div class="steuer">
+          <app-auswahl>
+            <!-- Jede Sprache in ihrer eigenen Sprache (lang), damit man die eigene findet. -->
+            <select
+              #spracheAuswahl
+              id="einst-sprache"
+              [disabled]="systemstatus.gesperrt()"
+              [attr.aria-disabled]="speichert() !== null || null"
+              [attr.aria-busy]="speichert() === 'sprache' || null"
+              [attr.aria-describedby]="systemstatus.gesperrt() ? 'einst-gesperrt' : null"
+              (change)="spracheAendern()"
+            >
+              @for (option of sprachen; track option.code) {
+                <option
+                  [value]="option.code"
+                  [attr.lang]="option.code"
+                  [selected]="option.code === gespeicherteSprache()"
+                >
+                  {{ option.name }}
+                </option>
+              }
+            </select>
+          </app-auswahl>
+        </div>
+      </div>
+      <div class="zeile feld">
+        <label for="einst-format">{{ 'einstellungen.spracheFormat.format' | text }}</label>
+        <div class="steuer">
+          <app-auswahl>
+            <select
+              #formatAuswahl
+              id="einst-format"
+              [disabled]="systemstatus.gesperrt()"
+              [attr.aria-disabled]="speichert() !== null || null"
+              [attr.aria-busy]="speichert() === 'format' || null"
+              [attr.aria-describedby]="systemstatus.gesperrt() ? 'einst-gesperrt' : null"
+              (change)="formatAendern()"
+            >
+              @for (option of formate(); track option.code) {
+                <option [value]="option.code" [selected]="option.code === gespeichertesFormat()">
+                  {{ option.name }}
+                </option>
+              }
+            </select>
+          </app-auswahl>
+        </div>
+      </div>
+    </div>
+    @if (systemstatus.gesperrt()) {
+      <p class="gesperrt" id="einst-gesperrt">{{ 'gemeinsam.aendernGesperrt' | text }}</p>
+    }
+  </section>
+</div>

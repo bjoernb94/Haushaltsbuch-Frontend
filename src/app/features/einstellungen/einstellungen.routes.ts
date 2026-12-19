@@ -11,6 +11,11 @@ export const EINSTELLUNGEN_ROUTES: Routes = [
     title: 'Profil – Haushaltsbuch',
   },
   {
+    path: 'sprache',
+    loadComponent: () => import('./sprache/sprache-format-seite').then((m) => m.SpracheFormatSeite),
+    title: 'einstellungen.spracheFormat.titel',
+  },
+  {
     path: 'komponenten',
     loadComponent: () => import('./komponenten/komponenten-seite').then((m) => m.KomponentenSeite),
     title: 'Komponenten – Haushaltsbuch',

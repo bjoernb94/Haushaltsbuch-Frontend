@@ -272,7 +272,7 @@ als „alles gut“, eine Frist ist aber eine Aufgabe. Was dringend ist, entsche
 ## Einstellungen
 
 Die Einstellungen (`/einstellungen`, über Seitenleiste und Nutzermenü) führen schmal mit „Zurück“ zur Herkunft,
-ohne sie zur Startseite; breit gibt es dort kein „Zurück“. Ihre Unterseiten (`/einstellungen/profil`,
+ohne sie zur Startseite; breit gibt es dort kein „Zurück“. Ihre Unterseiten (`/einstellungen/profil`, `/einstellungen/sprache`,
 `/einstellungen/waehrung`, `/einstellungen/komponenten`, eigene Routen in `einstellungen.routes.ts`) zählen nicht
 dazu und führen mit „Zurück“ bzw. breit mit dem Pfad „Einstellungen ›“ immer zu den Einstellungen
 (`zurueckZuEinstellungen()`):
@@ -316,6 +316,33 @@ Pfeiltasten eine Änderung aus. „Speichern“ ist gesperrt ohne Änderung, wä
 sind.“; `VALIDIERUNG` am Feld (`Formularfehler`), alles andere als Fehler-Toast „Die Währung konnte nicht geändert
 werden.“, die Auswahl bleibt. Jede Änderung am Haushalt antwortet mit dem ganzen Haushalt, die Seiten übernehmen die
 neue `version`; ein 409 heißt, dass anderswo (etwa in einem anderen Tab) Währung oder Komponenten geändert wurden.
+
+### Sprache und Format
+
+Die Einstellungen zeigen „Sprache und Format“ im Abschnitt „Konto“ neben „Profil“, als Link ohne Wert. Beides gehört
+zum Konto, nicht zum Haushalt: Die Web-App übernimmt es auf jedem Gerät nach der Anmeldung
+([Übersetzung](architektur.md#übersetzung)); eine spätere native App darf dem System folgen. Die Seite liest Werte und
+`version` aus `AuthService` und lädt nichts.
+
+Anders als die Währung speichert jede Auswahl **sofort** (`PUT /api/nutzer/ich/sprache` bzw. `/format`), ohne
+„Speichern“ und ohne ungespeicherte Eingaben: Eine Wahl ist hier eine einzelne Änderung wie ein Schalter bei den
+Komponenten, und die App soll sie gleich zeigen. Dass Chrome unter Windows schon beim Blättern mit den Pfeiltasten in
+der geschlossenen Auswahl ändert, ist bekannt und hingenommen.
+
+- **Sprache:** Namen in der eigenen Sprache („Deutsch“, „English“, mit `lang`), keine Flaggen. Erst laden die Texte
+  (`SpracheZustand.vorladen()`), dann speichert die Seite, dann wechselt die App: So steht im Konto nie eine Sprache,
+  die sie nicht zeigen kann. Die Auswahl bleibt dasselbe Element, der Fokus also darauf. Toast in der neuen Sprache
+  („The language is now English.“). Laden die Texte nicht, Fehler-Toast, nichts gespeichert.
+- **Format:** Jede Option nennt das Land und dahinter seine Schreibweise („USA (12/17/2026 · 1,234.50)“, festes
+  Datum, Zahl ohne Währung, denn die Seite kennt die des Haushalts nicht): Man sieht vor dem Wählen, was man bekommt,
+  und muss nicht ausprobieren, zumal jede Wahl sofort speichert. Toast nur mit dem Land („Format auf USA geändert.“).
+  Ein Sprachwechsel ändert das Format nicht; ein „Wie die Sprache“ gibt es nicht.
+- Fehler: Die Auswahl springt zurück, Fehler-Toast (`fehlerMelden()`). 409 `KONFLIKT` (anderswo geändert): Info-Toast,
+  `AuthService.kontoNeuLaden()`, Sprache und Format daraus gelten ([Konflikte](#konflikte-409)).
+- Solange ein `PUT` läuft, nimmt keine Auswahl eine Änderung an (`aria-disabled`, damit der Fokus bleibt; die Auswahl
+  springt zurück), sonst gäbe die alte `version` einen 409. Fehlt ein Dienst, sind beide gesperrt mit „Ändern ist
+  gerade nicht möglich.“
+- Bis 640 px steht die Auswahl unter der Beschriftung, breiter rechts daneben.
 
 ### Profil
 

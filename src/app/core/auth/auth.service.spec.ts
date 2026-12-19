@@ -79,6 +79,27 @@ describe('AuthService', () => {
     expect(console.error).toHaveBeenCalled();
   });
 
+  it('übernimmt ein geändertes Konto samt Version, Sprache und Format', async () => {
+    await auth.kontoAktualisieren({ ...MAX, sprache: 'en', format: 'en-US', version: 4 });
+    expect(auth.nutzer()?.version).toBe(4);
+    expect(TestBed.inject(SpracheZustand).aktuell()).toBe('en');
+    expect(TestBed.inject(FormatZustand).aktuell()).toBe('en-US');
+    expect(localStorage.getItem(SPRACHE_SPEICHER)).toBe('en');
+  });
+
+  it('lädt das Konto neu, ohne den Haushalt', async () => {
+    let fertig = false;
+    auth.kontoNeuLaden().subscribe(() => (fertig = true));
+    const anfrage = http.expectOne('/api/nutzer/ich');
+    // Mit Umleitung zum Login: Die Seite ist angemeldet, 401 heißt Ablauf der Sitzung.
+    expect(anfrage.request.context.get(OHNE_ANMELDE_UMLEITUNG)).toBe(false);
+    anfrage.flush({ ...MAX, format: 'en-GB', version: 7 });
+    await vi.waitFor(() => expect(fertig).toBe(true));
+    expect(auth.nutzer()?.version).toBe(7);
+    expect(TestBed.inject(FormatZustand).aktuell()).toBe('en-GB');
+    http.expectNone(HAUSHALT_URL);
+  });
+
   it('fragt den Status nur beim ersten Mal ab', () => {
     const ergebnisse: boolean[] = [];
     auth.sitzungPruefen().subscribe((a) => ergebnisse.push(a));

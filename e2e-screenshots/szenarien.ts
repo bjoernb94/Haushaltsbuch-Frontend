@@ -334,6 +334,15 @@ export const SZENARIEN: Record<string, Szenario> = {
     backend: {},
     ganzeSeite: true,
   },
+  'sprache-format': {
+    beschreibung: 'Sprache und Format ändern',
+    pfad: '/einstellungen/sprache',
+  },
+  'sprache-format-gesperrt': {
+    beschreibung: 'Sprache und Format gesperrt, weil ein Dienst fehlt',
+    pfad: '/einstellungen/sprache',
+    backend: { angemeldet: true, keycloak: false },
+  },
   waehrung: { beschreibung: 'Haushaltswährung ändern', pfad: '/einstellungen/waehrung' },
   nutzermenue: {
     beschreibung: 'Nutzermenü offen (bis 900 px als Blatt)',

@@ -414,7 +414,9 @@ Sprache in `core/sprache/texte/<sprache>.json`, Nachrichten im ICU-Format. Welch
   `format` (`FORMAT_ZUR_SPRACHE`), nie ein gemerktes. Nach `GET /api/nutzer/ich` übernimmt `AuthService` Sprache und
   Format des Kontos und merkt sie, bevor der Nutzer gilt: Die erste Seite danach zeichnet schon in ihr, bis dahin
   gilt die gemerkte. Lädt die Sprache nicht, bleibt die bisherige, die Anmeldung geht weiter. Nach dem Abmelden
-  bleiben beide gemerkt, der Login steht also in der Sprache des letzten Kontos.
+  bleiben beide gemerkt, der Login steht also in der Sprache des letzten Kontos. Geändert werden beide in den
+  Einstellungen ([Sprache und Format](oberflaeche.md#sprache-und-format)); die Antwort übernimmt
+  `AuthService.kontoAktualisieren()`. Geladene Texte merkt sich `SpracheZustand`, `vorladen()` lädt ohne umzuschalten.
 - **ICU:** `IcuTranspiler` formatiert mit `intl-messageformat` (FormatJS): benannte Platzhalter, `plural` und
   `select`, Pluralregeln aus `Intl.PluralRules`. Zahlen, Beträge und Datum stehen nicht als `{n, number}` oder
   `{d, date}` im Text, sondern kommen fertig aus `shared/format` (Format getrennt von der Sprache, [Format](#format)); `#` im

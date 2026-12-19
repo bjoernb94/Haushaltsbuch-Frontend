@@ -36,6 +36,28 @@ describe('SpracheZustand', () => {
     expect(document.documentElement.lang).toBe('de');
   });
 
+  it('lädt vor, ohne umzuschalten; der Wechsel danach lädt nicht noch einmal', async () => {
+    const laden = vi.fn(texteLaden);
+    const sprache = zustand(laden);
+    await sprache.vorladen('en');
+    expect(sprache.aktuell()).toBe('de');
+    expect(localStorage.getItem(SPRACHE_SPEICHER)).toBeNull();
+
+    laden.mockRejectedValue(new Error('offline'));
+    await sprache.wechseln('en');
+    expect(sprache.aktuell()).toBe('en');
+    expect(laden).toHaveBeenCalledTimes(1);
+  });
+
+  it('vorladen schlägt fehl, wenn die Texte nicht laden, und versucht es beim nächsten Mal erneut', async () => {
+    const laden = vi.fn<(s: Sprache) => Promise<Texte>>().mockRejectedValue(new Error('offline'));
+    const sprache = zustand(laden);
+    await expect(sprache.vorladen('en')).rejects.toThrow('offline');
+    laden.mockImplementation(texteLaden);
+    await sprache.vorladen('en');
+    expect(laden).toHaveBeenCalledTimes(2);
+  });
+
   it('startet mit der gemerkten Sprache', async () => {
     localStorage.setItem(SPRACHE_SPEICHER, 'en');
     const sprache = zustand();
