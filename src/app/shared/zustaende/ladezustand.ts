@@ -1,5 +1,6 @@
-import { computed, linkedSignal, Resource, Signal } from '@angular/core';
+import { computed, inject, linkedSignal, Resource, Signal } from '@angular/core';
 import { fehlerGrund } from '../../core/fehler/fehler-text';
+import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 
 // Seiten laden ihre Daten mit rxResource über die Services (docs/architektur.md „Daten laden“); diese
 // zwei Signale machen daraus Lade-, Fehler- und Datenzustand des Templates.
@@ -18,12 +19,14 @@ export function geladen<T>(resource: Resource<T | undefined>): Signal<T | null> 
 }
 
 /**
- * Grund des Ladefehlers ({@code fehlerGrund()}), sonst {@code null}. Während eines neuen Versuchs {@code null},
- * obwohl {@code error()} der Resource bis zur Antwort stehen bleibt: Die Seite zeigt dann „Wird geladen …“.
+ * Grund des Ladefehlers ({@code fehlerGrund()}) in der aktuellen Sprache, sonst {@code null} (Injection-Kontext).
+ * Während eines neuen Versuchs {@code null}, obwohl {@code error()} der Resource bis zur Antwort stehen bleibt: Die
+ * Seite zeigt dann „Wird geladen …“.
  */
 export function ladefehler(resource: Resource<unknown>): Signal<string | null> {
+  const sprache = inject(SpracheZustand);
   return computed(() => {
     const error = resource.isLoading() ? undefined : resource.error();
-    return error ? fehlerGrund(error) : null;
+    return error ? sprache.text(fehlerGrund(error)) : null;
   });
 }

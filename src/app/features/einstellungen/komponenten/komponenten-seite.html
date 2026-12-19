@@ -1,32 +1,33 @@
 <div class="spalte">
   <div class="titel">
-    <h1 class="nur-mobil">Komponenten</h1>
+    <h1 class="nur-mobil">{{ 'seite.komponenten' | text }}</h1>
     <p>
-      Wähle, welche Bereiche im Haushaltsbuch angezeigt werden. Jede Änderung gilt sofort. Deine
-      Daten bleiben erhalten, wenn du eine Komponente ausschaltest.
+      {{ 'einstellungen.komponenten.einleitung' | text }}
     </p>
   </div>
 
   @switch (zustand()) {
     @case ('laedt') {
-      <p class="laedt" role="status">Wird geladen …</p>
+      <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
     }
     @case ('fehler') {
       <app-hinweis-box
-        [text]="'Deine Komponenten konnten nicht geladen werden. ' + ladefehler()"
-        aktionText="Erneut versuchen"
+        [text]="('einstellungen.komponenten.ladefehler' | text) + ' ' + ladefehler()"
+        [aktionText]="'aktion.erneutVersuchen' | text"
         (aktion)="laden()"
       />
     }
     @case ('da') {
       <section aria-labelledby="komponenten-zaehler">
-        <h2 id="komponenten-zaehler">{{ anzahl() }} von {{ komponenten.length }} aktiv</h2>
+        <h2 id="komponenten-zaehler">
+          {{
+            'einstellungen.komponenten.aktiv'
+              | text: { anzahl: anzahl(), gesamt: komponenten.length }
+          }}
+        </h2>
 
         @if (konflikt()) {
-          <app-hinweis-box
-            text="Dein Haushalt wurde inzwischen an anderer Stelle geändert. Wir haben den aktuellen Stand geladen."
-            art="info"
-          />
+          <app-hinweis-box [text]="'einstellungen.komponenten.konflikt' | text" art="info" />
         }
 
         <ul class="liste">
@@ -37,10 +38,10 @@
               <label class="schalterzeile" [class.gesperrt]="gesperrt">
                 <span class="schalterzeile-text">
                   <span class="schalterzeile-titel" [id]="id + '-titel'">{{
-                    komponente.titel
+                    komponente.titel | text
                   }}</span>
                   <span class="schalterzeile-hilfe" [id]="id + '-hilfe'">{{
-                    komponente.text
+                    komponente.text | text
                   }}</span>
                 </span>
                 <input
@@ -61,7 +62,7 @@
 
         @if (anzahl() === 1) {
           <p id="komponenten-letzte" class="hinweis">
-            Mindestens eine Komponente bleibt eingeschaltet.
+            {{ 'einstellungen.komponenten.letzte' | text }}
           </p>
         }
       </section>

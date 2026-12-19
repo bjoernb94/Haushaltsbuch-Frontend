@@ -1,18 +1,19 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { UngespeicherteEingaben } from '../../core/ungespeichert/ungespeicherte-eingaben';
 import { BestaetigenDialog } from '../bestaetigen-dialog/bestaetigen-dialog';
+import { TextPipe } from '../../core/sprache/text.pipe';
 
 /** Fragt, ob ungespeicherte Eingaben verloren gehen dürfen. */
 @Component({
   selector: 'app-verwerfen-dialog',
-  imports: [BestaetigenDialog],
+  imports: [TextPipe, BestaetigenDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<app-bestaetigen-dialog
     [offen]="eingaben.frageOffen()"
-    titel="Änderungen verwerfen?"
-    text="Deine Eingaben wurden noch nicht gespeichert."
-    neinText="Weiter bearbeiten"
-    jaText="Verwerfen"
+    [titel]="'verwerfen.titel' | text"
+    [text]="'verwerfen.text' | text"
+    [neinText]="'verwerfen.nein' | text"
+    [jaText]="'verwerfen.ja' | text"
     (antwort)="eingaben.antworten($event)"
   />`,
 })

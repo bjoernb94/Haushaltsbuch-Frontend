@@ -326,16 +326,6 @@ export const SZENARIEN: Record<string, Szenario> = {
     backend: {},
     schritte: sprachwahlOeffnen,
   },
-  'login-englisch': {
-    beschreibung: 'Login nach der Wahl von English',
-    pfad: '/login',
-    backend: {},
-    schritte: async (page) => {
-      await sprachwahlOeffnen(page);
-      await page.getByRole('button', { name: 'English' }).click();
-      await page.locator('html[lang="en"]').waitFor({ state: 'attached' });
-    },
-  },
   'registrierung-sprachwahl': {
     beschreibung: 'Registrierung mit offener Sprachwahl',
     pfad: '/registrierung',
@@ -488,6 +478,139 @@ export const SZENARIEN: Record<string, Szenario> = {
     },
   },
 };
+
+/** Angemeldet mit einem englischen Konto. */
+const ENGLISCH: Szenario['backend'] = {
+  ...STANDARD_BACKEND,
+  konto: { sprache: 'en', format: 'en-GB' },
+};
+
+/** Wählt vor der Anmeldung English; die Seite bleibt dieselbe. */
+async function englischWaehlen(page: Page) {
+  await sprachwahlOeffnen(page);
+  await page.getByRole('button', { name: 'English' }).click();
+  await page.locator('html[lang="en"]').waitFor({ state: 'attached' });
+}
+
+// Englisch (#320): Texte sind anders lang, deshalb jede übersetzte Seite einmal.
+Object.assign(SZENARIEN, {
+  'login-englisch': {
+    beschreibung: 'Login nach der Wahl von English',
+    pfad: '/login',
+    backend: {},
+    schritte: englischWaehlen,
+  },
+  'login-englisch-fehler': {
+    beschreibung: 'Login auf Englisch, leer abgesendet',
+    pfad: '/login',
+    backend: {},
+    schritte: async (page) => {
+      await englischWaehlen(page);
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+      await page.getByText('Please check the highlighted fields.').waitFor();
+    },
+  },
+  'registrierung-englisch': {
+    beschreibung: 'Registrierung auf Englisch mit Anforderungen an das Passwort',
+    pfad: '/registrierung',
+    backend: {},
+    ganzeSeite: true,
+    schritte: async (page) => {
+      await englischWaehlen(page);
+      await page.getByLabel('Password', { exact: true }).fill('secret');
+      await page.getByRole('button', { name: 'Create account' }).click();
+      await page.getByText('Please check the highlighted fields.').waitFor();
+    },
+  },
+  'haushalt-einrichten-englisch': {
+    beschreibung: 'Haushalt einrichten auf Englisch',
+    pfad: '/haushalt-einrichten',
+    backend: { ...ENGLISCH, haushalt: false },
+    ganzeSeite: true,
+  },
+  'einstellungen-englisch': {
+    beschreibung: 'Einstellungen auf Englisch, letzter Abruf der Wechselkurse gescheitert',
+    pfad: '/einstellungen',
+    backend: {
+      ...ENGLISCH,
+      wechselkurse: {
+        status: 'DOWN',
+        details: { letzterErfolg: '2026-12-11T15:05:12Z', letzterFehler: '2026-12-12T09:00:00Z' },
+      },
+    },
+    ganzeSeite: true,
+  },
+  'profil-englisch': {
+    beschreibung: 'Profil auf Englisch',
+    pfad: '/einstellungen/profil',
+    backend: ENGLISCH,
+  },
+  'konto-loeschen-englisch': {
+    beschreibung: 'Rückfrage „Konto endgültig löschen?“ auf Englisch',
+    pfad: '/einstellungen/profil',
+    backend: ENGLISCH,
+    schritte: async (page) => {
+      await page.getByRole('button', { name: 'Delete account' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Delete account permanently?' });
+      await dialog.waitFor();
+      await dialog.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+    },
+  },
+  'komponenten-englisch': {
+    beschreibung: 'Komponenten auf Englisch, nur eine eingeschaltet',
+    pfad: '/einstellungen/komponenten',
+    backend: { ...ENGLISCH, komponenten: ['VERTRAGSUEBERSICHT'] },
+  },
+  'waehrung-englisch': {
+    beschreibung: 'Haushaltswährung ändern auf Englisch',
+    pfad: '/einstellungen/waehrung',
+    backend: ENGLISCH,
+  },
+  'nutzermenue-englisch': {
+    beschreibung: 'Nutzermenü auf Englisch',
+    pfad: '/einstellungen',
+    backend: ENGLISCH,
+    schritte: async (page) => {
+      await nutzerKnopf(page, 'en').click();
+      await page.getByRole('dialog', { name: 'Your account' }).waitFor();
+    },
+  },
+  'sitzung-warnung-englisch': {
+    beschreibung: 'Warnung vor dem Abmelden auf Englisch',
+    pfad: '/einstellungen',
+    backend: { ...ENGLISCH, sitzung: { rest: 122, maxRest: 36_000 } },
+    schritte: async (page) => {
+      const dialog = page.getByRole('alertdialog', { name: 'You are about to be signed out' });
+      await dialog.waitFor({ timeout: 10_000 });
+      await dialog.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+    },
+  },
+  'sitzung-abgelaufen-englisch': {
+    beschreibung: 'Sitzung bei ungespeicherter Währung abgelaufen, auf Englisch',
+    pfad: '/einstellungen/waehrung',
+    backend: { ...ENGLISCH, sitzung: { rest: 6, maxRest: 36_000 } },
+    schritte: async (page) => {
+      await page.getByRole('combobox', { name: 'Currency' }).selectOption('CHF');
+      const dialog = page.getByRole('alertdialog', { name: 'Your session has expired' });
+      await dialog.waitFor({ timeout: 15_000 });
+      await dialog.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+    },
+  },
+  'impressum-englisch': {
+    beschreibung: 'Impressum auf Englisch',
+    pfad: '/impressum',
+    backend: {},
+    ganzeSeite: true,
+    schritte: englischWaehlen,
+  },
+  'datenschutz-englisch': {
+    beschreibung: 'Datenschutzerklärung auf Englisch',
+    pfad: '/datenschutz',
+    backend: {},
+    ganzeSeite: true,
+    schritte: englischWaehlen,
+  },
+} satisfies Record<string, Szenario>);
 
 /** Die Tabs von Details und Formular; „Allgemein“ zeigen schon `vertrag-details`, `vertrag-neu` usw. */
 const TABS = { kosten: 'Kosten', preise: 'Preisverlauf', laufzeit: 'Laufzeit' };

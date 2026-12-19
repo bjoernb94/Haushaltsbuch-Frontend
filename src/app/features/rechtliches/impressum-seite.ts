@@ -10,6 +10,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { InstanzService } from '../../core/instanz/instanz.service';
 import { FormatZustand } from '../../core/sprache/format-zustand';
+import { TextFunktion } from '../../core/sprache/schluessel';
+import { SpracheZustand } from '../../core/sprache/sprache-zustand';
+import { TextPipe } from '../../core/sprache/text.pipe';
 import { Stand, VersionService } from '../../core/version/version.service';
 import { DatumPipe } from '../../shared/format/datum.pipe';
 import { zeitpunktText } from '../../shared/format/zeitpunkt';
@@ -37,9 +40,13 @@ function quellcodeLink(standard: string, commit: string | undefined, eigener: st
 }
 
 /** Version, Commit und Build-Zeit, soweit bekannt, z. B. „v0.1.0 · Commit 48eaea5 · Build …“. */
-function standText({ version, commit, buildZeit }: Stand, locale: string): string {
+function standText(
+  { version, commit, buildZeit }: Stand,
+  locale: string,
+  text: TextFunktion,
+): string {
   return [
-    version ? `v${version}` : 'Version nicht bekannt',
+    version ? `v${version}` : text('rechtliches.impressum.versionUnbekannt'),
     commit && `Commit ${commit}`,
     buildZeit && `Build ${zeitpunktText(buildZeit, locale)}`,
   ]
@@ -49,23 +56,32 @@ function standText({ version, commit, buildZeit }: Stand, locale: string): strin
 
 @Component({
   selector: 'app-impressum-seite',
-  imports: [DatumPipe, HinweisBox, RechtlicherRahmen],
+  imports: [DatumPipe, HinweisBox, RechtlicherRahmen, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './impressum-seite.html',
   styleUrl: './impressum-seite.scss',
 })
 export class ImpressumSeite {
   private readonly format = inject(FormatZustand).aktuell;
+  private readonly spracheZustand = inject(SpracheZustand);
   private readonly version = inject(VersionService);
 
   protected readonly instanz = inject(InstanzService);
+  protected readonly sprache = this.spracheZustand.aktuell;
+
+  private readonly text: TextFunktion = (schluessel, platzhalter) =>
+    this.spracheZustand.text(schluessel, platzhalter);
 
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment);
 
-  protected readonly frontend = computed(() => standText(this.version.frontend, this.format()));
+  protected readonly frontend = computed(() =>
+    standText(this.version.frontend, this.format(), this.text),
+  );
   protected readonly backend = computed(() => {
     const backend = this.version.backend();
-    return backend ? standText(backend, this.format()) : 'nicht bekannt';
+    return backend
+      ? standText(backend, this.format(), this.text)
+      : this.text('rechtliches.impressum.nichtBekannt');
   });
 
   protected readonly lizenzUrl = LIZENZ_URL;

@@ -88,7 +88,7 @@ Each rule is described, with its reason, in the linked file.
   comment); every `<select>` inside `app-auswahl`; icons as inline SVG.
 - **Texts only as keys** (ADR 0039, `architektur.md#übersetzung`): new or changed UI text goes into
   `core/sprache/texte/de.json` and `en.json` and is used via `| text` or `SpracheZustand.text()`, never written into
-  template or code (existing texts move in #320/#321); keys by meaning, shared ones under `gemeinsam.*`, named ICU
+  template or code (contracts and start page still move in #321); privacy policy as one template per language; keys by meaning, shared ones under `gemeinsam.*`, named ICU
   placeholders only, no HTML, numbers and dates pre-formatted via `shared/format`. Transloco only inside
   `core/sprache`.
 - **No business calculations in the SPA** (ADR 0010): status, costs, dates, sorting and "today" come from the

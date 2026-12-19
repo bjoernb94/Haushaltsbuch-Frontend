@@ -2,7 +2,17 @@
   "aktion": {
     "abmelden": "Sign out",
     "schliessen": "Close",
-    "entfernen": "Remove"
+    "entfernen": "Remove",
+    "anmelden": "Sign in",
+    "anmeldungLaeuft": "Signing in …",
+    "registrieren": "Register",
+    "abbrechen": "Cancel",
+    "speichern": "Save",
+    "wirdGespeichert": "Saving …",
+    "erneutVersuchen": "Try again",
+    "zurueck": "Back",
+    "zurueckZu": "Back to {seite}",
+    "menueSchliessen": "Close menu"
   },
   "gemeinsam": {
     "vergangen": {
@@ -44,6 +54,32 @@
       "erneut": {
         "nichtErreichbar": "The server cannot be reached right now. Please try again later.",
         "unerwartet": "An unexpected error occurred. Please try again."
+      },
+      "grund": {
+        "nichtErreichbar": "The server cannot be reached right now.",
+        "unerwartet": "An unexpected error occurred."
+      },
+      "markierteFelder": "Please check the highlighted fields.",
+      "feld": {
+        "allgemein": "Please check this entry.",
+        "pflicht": "Please fill in this field.",
+        "zeichenVonBis": "Please enter {min} to {max} characters.",
+        "zeichenMin": "{min, plural, one {At least {min} character.} other {At least {min} characters.}}",
+        "zeichenMax": "{max, plural, one {At most {max} character.} other {At most {max} characters.}}",
+        "email": "Please enter a valid email address.",
+        "min": "At least {wert}.",
+        "max": "At most {wert}.",
+        "groesserAls": "Please enter a number greater than {wert}.",
+        "kleinerAls": "Please enter a number less than {wert}.",
+        "ohneNachkommastellen": "Please enter a whole number.",
+        "betragOhneNachkommastellen": "Please enter the amount without decimals.",
+        "nachkommastellen": "{stellen, plural, one {At most {stellen} decimal place.} other {At most {stellen} decimal places.}}",
+        "datumVonBis": "Please enter a date between {von} and {bis}.",
+        "positiv": "The value must be greater than 0.",
+        "waehrungNichtMoeglich": "This currency is not available.",
+        "waehrungWaehlen": "Please select a currency.",
+        "passwortEingeben": "Please enter your password.",
+        "emailEingeben": "Please enter your email address."
       }
     },
     "meldung": {
@@ -104,6 +140,25 @@
         "einschaltenFehler": "{name} could not be turned on.",
         "ausschaltenFehler": "{name} could not be turned off."
       }
+    },
+    "laedt": "Loading …",
+    "demnaechst": "Coming soon",
+    "beispielwerte": "Sample values, not your data",
+    "infoZu": "Info about {thema}",
+    "fehlerAnzahl": "{anzahl, plural, one {{anzahl} error} other {{anzahl} errors}}",
+    "unbekannt": "Unknown",
+    "feld": {
+      "email": "Email address",
+      "passwort": "Password",
+      "deinPasswort": "Your password",
+      "vorname": "First name",
+      "nachname": "Last name"
+    },
+    "komponenteText": {
+      "FINANZUEBERSICHT": "Income, spending and account balances",
+      "VERTRAGSUEBERSICHT": "Current contracts, terms and deadlines",
+      "VERSORGUNGSVERTRAEGE": "Electricity, gas and water",
+      "PORTFOLIO": "Investments and securities accounts"
     }
   },
   "meldungscenter": {
@@ -150,6 +205,210 @@
       "formatGeaendert": "Format changed to {format}.",
       "formatFehler": "The format could not be changed.",
       "konflikt": "Your account has been changed in the meantime. Please check and choose again."
+    },
+    "konto": "Account",
+    "haushalt": "Household",
+    "app": "App",
+    "version": "Version",
+    "kurse": {
+      "titel": "Exchange rates (ECB)",
+      "vom": "Rates from {datum}",
+      "aktuell": "Up to date",
+      "fehlgeschlagen": "Update failed",
+      "zuletzt": "Last loaded on {zeitpunkt}",
+      "nochKeine": "No rates loaded yet",
+      "nichtAbgerufen": "Not requested yet"
+    },
+    "profil": {
+      "angaben": "Personal details",
+      "loeschen": "Delete account",
+      "loeschenText": "Deletes your account and all data you have saved in Haushaltsbuch. This cannot be undone.",
+      "loeschenGesperrt": "Deleting is currently unavailable.",
+      "frage": "Delete account permanently?",
+      "frageText": "Your account and all your data in Haushaltsbuch will be deleted. This cannot be undone. Enter your password to confirm.",
+      "wirdGeloescht": "Deleting account …",
+      "passwortFehlt": "Enter your password.",
+      "passwortFalsch": "The password is incorrect. Try again."
+    },
+    "komponenten": {
+      "einleitung": "Choose which areas Haushaltsbuch shows. Every change applies immediately. Your data is kept when you turn a component off.",
+      "ladefehler": "Your components could not be loaded.",
+      "aktiv": "{anzahl} of {gesamt} active",
+      "konflikt": "Your household has been changed elsewhere in the meantime. We have loaded the current state.",
+      "letzte": "At least one component stays turned on."
+    },
+    "waehrung": {
+      "titel": "Household currency",
+      "einleitung": "Your household currency applies to all new entries and to totals and overviews. Existing entries keep their currency.",
+      "ladefehler": "The currency could not be loaded."
+    }
+  },
+  "seite": {
+    "anmelden": "Sign in",
+    "anmeldung": "Sign in",
+    "registrieren": "Register",
+    "registrierung": "Registration",
+    "haushaltEinrichten": "Set up your household",
+    "startseite": "Home page",
+    "uebersicht": "Overview",
+    "vertraege": "Contracts",
+    "neuerVertrag": "New contract",
+    "einstellungen": "Settings",
+    "profil": "Profile",
+    "komponenten": "Components",
+    "waehrung": "Currency",
+    "impressum": "Legal notice",
+    "datenschutz": "Privacy"
+  },
+  "navigation": {
+    "hauptmenue": "Main menu",
+    "mehr": "More",
+    "weitereBereiche": "More areas",
+    "ausgeschaltet": "Turned off",
+    "finanzenKurz": "Finances",
+    "versorgungKurz": "Utilities",
+    "bereicheLadefehler": "Your areas could not be loaded.",
+    "rechtliches": "Legal"
+  },
+  "nutzermenue": {
+    "kontoVon": "Account of",
+    "deinKonto": "Your account"
+  },
+  "systemstatus": {
+    "titel": "System status",
+    "backend": "Backend",
+    "datenbank": "Database",
+    "anmeldeserver": "Sign-in server",
+    "dienstVerfuegbar": "available",
+    "dienstFehlt": "{dienst} unavailable",
+    "verfuegbar": "Available",
+    "nichtErreichbar": "Unavailable",
+    "wirdGeprueft": "Checking …",
+    "umgebung": "Environment"
+  },
+  "verwerfen": {
+    "titel": "Discard changes?",
+    "text": "Your changes have not been saved yet.",
+    "nein": "Keep editing",
+    "ja": "Discard"
+  },
+  "sitzung": {
+    "warnung": {
+      "titel": "You are about to be signed out",
+      "text": "You have been inactive for a while. For security reasons, your session ends in",
+      "rest": "{zeit} minutes",
+      "bleiben": "Stay signed in",
+      "wirdVerlaengert": "Extending …"
+    },
+    "abgelaufen": {
+      "titel": "Your session has expired",
+      "text": "Sign in again to continue. What you entered on this page is kept.",
+      "passwortFalsch": "The password is incorrect. Please try again."
+    }
+  },
+  "anmeldung": {
+    "login": {
+      "claim": "Income and spending at a glance.",
+      "claimText": "Sign in to open your household book.",
+      "einleitung": "Welcome back! Please enter your sign-in details.",
+      "unvollstaendig": "Your account is incomplete. Please contact",
+      "support": "support",
+      "unvollstaendigDanach": " to have it removed. You can then register again.",
+      "sitzungAbgelaufen": "Your session has expired. Sign in again to continue.",
+      "ungueltig": "Email address or password is incorrect. Please try again.",
+      "gesperrt": "Signing in is currently unavailable.",
+      "keinKonto": "No account yet?",
+      "registrierenGesperrt": "Registration is currently unavailable."
+    },
+    "registrierung": {
+      "claim": "Your household book in a few steps.",
+      "claimText": "Create an account, then set up your household.",
+      "einleitung": "Create an account for your household book. You will then set up your household.",
+      "regelnLaden": "Loading requirements …",
+      "regelnLadefehler": "The password requirements could not be loaded.",
+      "regeln": "Password requirements",
+      "erfuellt": "met",
+      "nichtErfuellt": "not met",
+      "erstellen": "Create account",
+      "wirdErstellt": "Creating account …",
+      "schonKonto": "Already have an account?",
+      "zurAnmeldung": "Sign in",
+      "gesperrt": "Registration is currently unavailable.",
+      "abgelehnt": "The account could not be created with these details. Please check your entries, especially the password.",
+      "passwortFehlt": "Please enter a password.",
+      "nachnameFehlt": "Please enter your last name.",
+      "vornameFehlt": "Please enter your first name.",
+      "emailVergeben": "There is already an account with this email address."
+    },
+    "schritt": "Step {schritt} of {anzahl}",
+    "haushalt": {
+      "claim": "Almost done.",
+      "claimText": "Choose the currency and the components you want to use.",
+      "einleitung": "Your account has been created. Now decide how you want to use your household book.",
+      "waehrungHilfe": "All amounts of your household are kept in this currency.",
+      "komponentenFrage": "Which components do you want to use?",
+      "komponentenHilfe": "Select at least one. You can change this later in the settings.",
+      "komponenteFehlt": "Please select at least one component.",
+      "einrichten": "Set up household",
+      "wirdEingerichtet": "Setting up household …",
+      "angemeldetAls": "Signed in as",
+      "gesperrt": "Setting up is currently unavailable."
+    },
+    "passwort": {
+      "offen": "The password does not meet all requirements yet.",
+      "regel": {
+        "mindestlaenge": "{anzahl, plural, one {At least {anzahl} character} other {At least {anzahl} characters}}",
+        "hoechstlaenge": "{anzahl, plural, one {At most {anzahl} character} other {At most {anzahl} characters}}",
+        "grossbuchstaben": "{anzahl, plural, one {One uppercase letter} other {At least {anzahl} uppercase letters}}",
+        "kleinbuchstaben": "{anzahl, plural, one {One lowercase letter} other {At least {anzahl} lowercase letters}}",
+        "ziffern": "{anzahl, plural, one {One number} other {At least {anzahl} numbers}}",
+        "sonderzeichen": "{anzahl, plural, one {One special character} other {At least {anzahl} special characters}}",
+        "muster": "Matches the required pattern",
+        "nichtEmail": "Not your email address",
+        "enthaeltNichtEmail": "Does not contain your email address",
+        "historie": "{anzahl, plural, one {Not your last password} other {None of your last {anzahl} passwords}}",
+        "historieTage": "{anzahl, plural, one {No password from the last day} other {No password from the last {anzahl} days}}",
+        "nichtGesperrt": "Not a commonly used password",
+        "unbekannt": "Another requirement of the server"
+      },
+      "fehler": {
+        "mindestlaenge": "{anzahl, plural, one {The password must be at least {anzahl} character long.} other {The password must be at least {anzahl} characters long.}}",
+        "hoechstlaenge": "{anzahl, plural, one {The password must be at most {anzahl} character long.} other {The password must be at most {anzahl} characters long.}}",
+        "grossbuchstaben": "{anzahl, plural, one {The password must contain at least one uppercase letter.} other {The password must contain at least {anzahl} uppercase letters.}}",
+        "kleinbuchstaben": "{anzahl, plural, one {The password must contain at least one lowercase letter.} other {The password must contain at least {anzahl} lowercase letters.}}",
+        "ziffern": "{anzahl, plural, one {The password must contain at least one number.} other {The password must contain at least {anzahl} numbers.}}",
+        "sonderzeichen": "{anzahl, plural, one {The password must contain at least one special character.} other {The password must contain at least {anzahl} special characters.}}",
+        "muster": "The password does not match the required pattern.",
+        "nichtEmail": "The password must not be your email address.",
+        "enthaeltNichtEmail": "The password must not contain your email address.",
+        "historie": "{anzahl, plural, one {The password must not be your last one.} other {The password must not be one of your last {anzahl}.}}",
+        "historieTage": "{anzahl, plural, one {The password must not be one you used in the last day.} other {The password must not be one you used in the last {anzahl} days.}}",
+        "nichtGesperrt": "The password is too easy to guess. Please choose another one.",
+        "unbekannt": "The password does not meet a requirement of the server."
+      }
+    }
+  },
+  "rechtliches": {
+    "stand": "Last updated: {datum}",
+    "uebersetzung": "This is a translation. If the versions differ, the German version applies.",
+    "ladefehler": "The operator details could not be loaded.",
+    "fehlt": "No operator details have been provided for this instance.",
+    "datenschutzerklaerung": "Privacy policy",
+    "impressum": {
+      "betreiber": "Operator of this instance",
+      "kontakt": "Contact",
+      "email": "Email:",
+      "projekt": "About the project",
+      "projektText": "Haushaltsbuch is a self-hosted application for managing finances, contracts and investments.",
+      "versionFrontend": "Frontend version",
+      "versionBackend": "Backend version",
+      "versionUnbekannt": "Version unknown",
+      "nichtBekannt": "unknown",
+      "lizenz": "Licence",
+      "lizenzName": "GNU Affero General Public License v3.0 or later",
+      "quellcodeFrontend": "Frontend source code",
+      "quellcodeBackend": "Backend source code",
+      "urheber": "Copyright"
     }
   }
 }

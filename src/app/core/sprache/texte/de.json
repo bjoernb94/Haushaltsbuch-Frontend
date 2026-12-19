@@ -2,7 +2,17 @@
   "aktion": {
     "abmelden": "Abmelden",
     "schliessen": "Schließen",
-    "entfernen": "Entfernen"
+    "entfernen": "Entfernen",
+    "anmelden": "Anmelden",
+    "anmeldungLaeuft": "Anmeldung läuft …",
+    "registrieren": "Registrieren",
+    "abbrechen": "Abbrechen",
+    "speichern": "Speichern",
+    "wirdGespeichert": "Wird gespeichert …",
+    "erneutVersuchen": "Erneut versuchen",
+    "zurueck": "Zurück",
+    "zurueckZu": "Zurück zu {seite}",
+    "menueSchliessen": "Menü schließen"
   },
   "gemeinsam": {
     "vergangen": {
@@ -44,6 +54,32 @@
       "erneut": {
         "nichtErreichbar": "Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.",
         "unerwartet": "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut."
+      },
+      "grund": {
+        "nichtErreichbar": "Der Server ist gerade nicht erreichbar.",
+        "unerwartet": "Es ist ein unerwarteter Fehler aufgetreten."
+      },
+      "markierteFelder": "Bitte prüfe die markierten Felder.",
+      "feld": {
+        "allgemein": "Bitte prüfe diese Eingabe.",
+        "pflicht": "Bitte fülle dieses Feld aus.",
+        "zeichenVonBis": "Bitte {min} bis {max} Zeichen.",
+        "zeichenMin": "{min, plural, one {Mindestens {min} Zeichen.} other {Mindestens {min} Zeichen.}}",
+        "zeichenMax": "{max, plural, one {Höchstens {max} Zeichen.} other {Höchstens {max} Zeichen.}}",
+        "email": "Bitte gib eine gültige E-Mail-Adresse ein.",
+        "min": "Mindestens {wert}.",
+        "max": "Höchstens {wert}.",
+        "groesserAls": "Bitte eine Zahl größer als {wert}.",
+        "kleinerAls": "Bitte eine Zahl kleiner als {wert}.",
+        "ohneNachkommastellen": "Bitte ohne Nachkommastellen.",
+        "betragOhneNachkommastellen": "Bitte ohne Nachkommastellen eingeben.",
+        "nachkommastellen": "{stellen, plural, one {Höchstens {stellen} Nachkommastelle.} other {Höchstens {stellen} Nachkommastellen.}}",
+        "datumVonBis": "Bitte gib ein Datum zwischen dem {von} und dem {bis} ein.",
+        "positiv": "Der Wert muss größer als 0 sein.",
+        "waehrungNichtMoeglich": "Diese Währung ist nicht möglich.",
+        "waehrungWaehlen": "Bitte wähle eine Währung aus.",
+        "passwortEingeben": "Bitte gib dein Passwort ein.",
+        "emailEingeben": "Bitte gib deine E-Mail-Adresse ein."
       }
     },
     "meldung": {
@@ -104,6 +140,25 @@
         "einschaltenFehler": "{name} konnte nicht eingeschaltet werden.",
         "ausschaltenFehler": "{name} konnte nicht ausgeschaltet werden."
       }
+    },
+    "laedt": "Wird geladen …",
+    "demnaechst": "Demnächst verfügbar",
+    "beispielwerte": "Beispielwerte, nicht deine Daten",
+    "infoZu": "Info zu {thema}",
+    "fehlerAnzahl": "{anzahl, plural, one {{anzahl} Fehler} other {{anzahl} Fehler}}",
+    "unbekannt": "Unbekannt",
+    "feld": {
+      "email": "E-Mail-Adresse",
+      "passwort": "Passwort",
+      "deinPasswort": "Dein Passwort",
+      "vorname": "Vorname",
+      "nachname": "Nachname"
+    },
+    "komponenteText": {
+      "FINANZUEBERSICHT": "Einnahmen, Ausgaben und Kontostände",
+      "VERTRAGSUEBERSICHT": "Laufende Verträge, Laufzeiten und Fristen",
+      "VERSORGUNGSVERTRAEGE": "Strom, Gas und Wasser",
+      "PORTFOLIO": "Geldanlagen und Depots"
     }
   },
   "meldungscenter": {
@@ -150,6 +205,210 @@
       "formatGeaendert": "Format auf {format} geändert.",
       "formatFehler": "Das Format konnte nicht geändert werden.",
       "konflikt": "Dein Konto wurde inzwischen geändert. Bitte prüfen und erneut wählen."
+    },
+    "konto": "Konto",
+    "haushalt": "Haushalt",
+    "app": "App",
+    "version": "Version",
+    "kurse": {
+      "titel": "Wechselkurse (EZB)",
+      "vom": "Kurse vom {datum}",
+      "aktuell": "Aktuell",
+      "fehlgeschlagen": "Abruf fehlgeschlagen",
+      "zuletzt": "Zuletzt geladen am {zeitpunkt}",
+      "nochKeine": "Noch keine Kurse geladen",
+      "nichtAbgerufen": "Noch nicht abgerufen"
+    },
+    "profil": {
+      "angaben": "Persönliche Angaben",
+      "loeschen": "Konto löschen",
+      "loeschenText": "Löscht dein Konto und alle Daten, die du im Haushaltsbuch gespeichert hast. Das lässt sich nicht rückgängig machen.",
+      "loeschenGesperrt": "Löschen ist gerade nicht möglich.",
+      "frage": "Konto endgültig löschen?",
+      "frageText": "Dein Konto und alle deine Daten im Haushaltsbuch werden gelöscht. Das lässt sich nicht rückgängig machen. Gib zur Bestätigung dein Passwort ein.",
+      "wirdGeloescht": "Konto wird gelöscht …",
+      "passwortFehlt": "Gib dein Passwort ein.",
+      "passwortFalsch": "Das Passwort stimmt nicht. Versuch es noch einmal."
+    },
+    "komponenten": {
+      "einleitung": "Wähle, welche Bereiche im Haushaltsbuch angezeigt werden. Jede Änderung gilt sofort. Deine Daten bleiben erhalten, wenn du eine Komponente ausschaltest.",
+      "ladefehler": "Deine Komponenten konnten nicht geladen werden.",
+      "aktiv": "{anzahl} von {gesamt} aktiv",
+      "konflikt": "Dein Haushalt wurde inzwischen an anderer Stelle geändert. Wir haben den aktuellen Stand geladen.",
+      "letzte": "Mindestens eine Komponente bleibt eingeschaltet."
+    },
+    "waehrung": {
+      "titel": "Währung des Haushalts",
+      "einleitung": "Die Währung deines Haushalts gilt für alle neuen Einträge und für Summen und Übersichten. Bestehende Einträge behalten ihre Währung.",
+      "ladefehler": "Die Währung konnte nicht geladen werden."
+    }
+  },
+  "seite": {
+    "anmelden": "Anmelden",
+    "anmeldung": "Anmeldung",
+    "registrieren": "Registrieren",
+    "registrierung": "Registrierung",
+    "haushaltEinrichten": "Haushalt einrichten",
+    "startseite": "Startseite",
+    "uebersicht": "Übersicht",
+    "vertraege": "Verträge",
+    "neuerVertrag": "Neuer Vertrag",
+    "einstellungen": "Einstellungen",
+    "profil": "Profil",
+    "komponenten": "Komponenten",
+    "waehrung": "Währung",
+    "impressum": "Impressum",
+    "datenschutz": "Datenschutz"
+  },
+  "navigation": {
+    "hauptmenue": "Hauptmenü",
+    "mehr": "Mehr",
+    "weitereBereiche": "Weitere Bereiche",
+    "ausgeschaltet": "Ausgeschaltet",
+    "finanzenKurz": "Finanzen",
+    "versorgungKurz": "Versorgung",
+    "bereicheLadefehler": "Deine Bereiche konnten nicht geladen werden.",
+    "rechtliches": "Rechtliches"
+  },
+  "nutzermenue": {
+    "kontoVon": "Konto von",
+    "deinKonto": "Dein Konto"
+  },
+  "systemstatus": {
+    "titel": "Systemstatus",
+    "backend": "Backend",
+    "datenbank": "Datenbank",
+    "anmeldeserver": "Anmeldeserver",
+    "dienstVerfuegbar": "verfügbar",
+    "dienstFehlt": "{dienst} nicht erreichbar",
+    "verfuegbar": "Verfügbar",
+    "nichtErreichbar": "Nicht erreichbar",
+    "wirdGeprueft": "Wird geprüft …",
+    "umgebung": "Umgebung"
+  },
+  "verwerfen": {
+    "titel": "Änderungen verwerfen?",
+    "text": "Deine Eingaben wurden noch nicht gespeichert.",
+    "nein": "Weiter bearbeiten",
+    "ja": "Verwerfen"
+  },
+  "sitzung": {
+    "warnung": {
+      "titel": "Du wirst gleich abgemeldet",
+      "text": "Du warst eine Weile nicht aktiv. Aus Sicherheitsgründen endet deine Sitzung in",
+      "rest": "{zeit} Minuten",
+      "bleiben": "Angemeldet bleiben",
+      "wirdVerlaengert": "Wird verlängert …"
+    },
+    "abgelaufen": {
+      "titel": "Deine Sitzung ist abgelaufen",
+      "text": "Melde dich erneut an, um weiterzumachen. Deine Eingaben auf dieser Seite bleiben erhalten.",
+      "passwortFalsch": "Das Passwort ist falsch. Bitte versuche es erneut."
+    }
+  },
+  "anmeldung": {
+    "login": {
+      "claim": "Einnahmen und Ausgaben im Blick.",
+      "claimText": "Melde dich an, um dein Haushaltsbuch zu öffnen.",
+      "einleitung": "Willkommen zurück! Bitte gib deine Zugangsdaten ein.",
+      "unvollstaendig": "Dein Konto ist nicht vollständig. Bitte wende dich an den",
+      "support": "Support",
+      "unvollstaendigDanach": ", er kann es entfernen. Danach kannst du dich neu registrieren.",
+      "sitzungAbgelaufen": "Deine Sitzung ist abgelaufen. Melde dich erneut an, um weiterzumachen.",
+      "ungueltig": "E-Mail-Adresse oder Passwort ist falsch. Bitte versuche es erneut.",
+      "gesperrt": "Anmelden gerade nicht möglich.",
+      "keinKonto": "Noch kein Konto?",
+      "registrierenGesperrt": "Registrieren ist gerade nicht möglich."
+    },
+    "registrierung": {
+      "claim": "Dein Haushaltsbuch in wenigen Schritten.",
+      "claimText": "Lege ein Konto an und richte danach deinen Haushalt ein.",
+      "einleitung": "Erstelle ein Konto für dein Haushaltsbuch. Danach richtest du deinen Haushalt ein.",
+      "regelnLaden": "Anforderungen werden geladen …",
+      "regelnLadefehler": "Die Anforderungen an das Passwort konnten nicht geladen werden.",
+      "regeln": "Anforderungen an das Passwort",
+      "erfuellt": "erfüllt",
+      "nichtErfuellt": "nicht erfüllt",
+      "erstellen": "Konto erstellen",
+      "wirdErstellt": "Konto wird erstellt …",
+      "schonKonto": "Schon ein Konto?",
+      "zurAnmeldung": "Zur Anmeldung",
+      "gesperrt": "Registrierung gerade nicht möglich.",
+      "abgelehnt": "Das Konto konnte mit diesen Daten nicht angelegt werden. Bitte prüfe deine Eingaben, vor allem das Passwort.",
+      "passwortFehlt": "Bitte gib ein Passwort ein.",
+      "nachnameFehlt": "Bitte gib deinen Nachnamen ein.",
+      "vornameFehlt": "Bitte gib deinen Vornamen ein.",
+      "emailVergeben": "Für diese E-Mail-Adresse gibt es bereits ein Konto."
+    },
+    "schritt": "Schritt {schritt} von {anzahl}",
+    "haushalt": {
+      "claim": "Fast geschafft.",
+      "claimText": "Wähle die Währung und die Komponenten, die du nutzen möchtest.",
+      "einleitung": "Dein Konto ist angelegt. Lege jetzt fest, wie du dein Haushaltsbuch nutzen möchtest.",
+      "waehrungHilfe": "In dieser Währung führst du alle Beträge deines Haushalts.",
+      "komponentenFrage": "Welche Komponenten möchtest du nutzen?",
+      "komponentenHilfe": "Wähle mindestens eine aus. Du kannst das später in den Einstellungen ändern.",
+      "komponenteFehlt": "Bitte wähle mindestens eine Komponente aus.",
+      "einrichten": "Haushalt einrichten",
+      "wirdEingerichtet": "Haushalt wird eingerichtet …",
+      "angemeldetAls": "Angemeldet als",
+      "gesperrt": "Einrichten gerade nicht möglich."
+    },
+    "passwort": {
+      "offen": "Das Passwort erfüllt noch nicht alle Regeln.",
+      "regel": {
+        "mindestlaenge": "{anzahl, plural, one {Mindestens {anzahl} Zeichen} other {Mindestens {anzahl} Zeichen}}",
+        "hoechstlaenge": "{anzahl, plural, one {Höchstens {anzahl} Zeichen} other {Höchstens {anzahl} Zeichen}}",
+        "grossbuchstaben": "{anzahl, plural, one {Ein Großbuchstabe} other {Mindestens {anzahl} Großbuchstaben}}",
+        "kleinbuchstaben": "{anzahl, plural, one {Ein Kleinbuchstabe} other {Mindestens {anzahl} Kleinbuchstaben}}",
+        "ziffern": "{anzahl, plural, one {Eine Zahl} other {Mindestens {anzahl} Zahlen}}",
+        "sonderzeichen": "{anzahl, plural, one {Ein Sonderzeichen} other {Mindestens {anzahl} Sonderzeichen}}",
+        "muster": "Passt zum vorgegebenen Muster",
+        "nichtEmail": "Nicht deine E-Mail-Adresse",
+        "enthaeltNichtEmail": "Enthält nicht deine E-Mail-Adresse",
+        "historie": "{anzahl, plural, one {Nicht dein letztes Passwort} other {Keines deiner letzten {anzahl} Passwörter}}",
+        "historieTage": "{anzahl, plural, one {Kein Passwort vom letzten Tag} other {Kein Passwort der letzten {anzahl} Tage}}",
+        "nichtGesperrt": "Kein häufig genutztes Passwort",
+        "unbekannt": "Weitere Anforderung des Servers"
+      },
+      "fehler": {
+        "mindestlaenge": "{anzahl, plural, one {Das Passwort muss mindestens {anzahl} Zeichen lang sein.} other {Das Passwort muss mindestens {anzahl} Zeichen lang sein.}}",
+        "hoechstlaenge": "{anzahl, plural, one {Das Passwort darf höchstens {anzahl} Zeichen lang sein.} other {Das Passwort darf höchstens {anzahl} Zeichen lang sein.}}",
+        "grossbuchstaben": "{anzahl, plural, one {Das Passwort muss mindestens einen Großbuchstaben enthalten.} other {Das Passwort muss mindestens {anzahl} Großbuchstaben enthalten.}}",
+        "kleinbuchstaben": "{anzahl, plural, one {Das Passwort muss mindestens einen Kleinbuchstaben enthalten.} other {Das Passwort muss mindestens {anzahl} Kleinbuchstaben enthalten.}}",
+        "ziffern": "{anzahl, plural, one {Das Passwort muss mindestens eine Zahl enthalten.} other {Das Passwort muss mindestens {anzahl} Zahlen enthalten.}}",
+        "sonderzeichen": "{anzahl, plural, one {Das Passwort muss mindestens ein Sonderzeichen enthalten.} other {Das Passwort muss mindestens {anzahl} Sonderzeichen enthalten.}}",
+        "muster": "Das Passwort passt nicht zum vorgegebenen Muster.",
+        "nichtEmail": "Das Passwort darf nicht deine E-Mail-Adresse sein.",
+        "enthaeltNichtEmail": "Das Passwort darf deine E-Mail-Adresse nicht enthalten.",
+        "historie": "{anzahl, plural, one {Das Passwort darf nicht dein letztes sein.} other {Das Passwort darf keines deiner letzten {anzahl} sein.}}",
+        "historieTage": "{anzahl, plural, one {Das Passwort darf keines sein, das du am letzten Tag verwendet hast.} other {Das Passwort darf keines sein, das du in den letzten {anzahl} Tagen verwendet hast.}}",
+        "nichtGesperrt": "Das Passwort ist zu leicht zu erraten. Bitte wähle ein anderes.",
+        "unbekannt": "Das Passwort erfüllt eine Anforderung des Servers nicht."
+      }
+    }
+  },
+  "rechtliches": {
+    "stand": "Stand: {datum}",
+    "uebersetzung": "Dies ist eine Übersetzung. Bei Abweichungen gilt die deutsche Fassung.",
+    "ladefehler": "Die Angaben zum Betreiber konnten nicht geladen werden.",
+    "fehlt": "Für diese Instanz sind keine Angaben zum Betreiber hinterlegt.",
+    "datenschutzerklaerung": "Datenschutzerklärung",
+    "impressum": {
+      "betreiber": "Betreiber dieser Instanz",
+      "kontakt": "Kontakt",
+      "email": "E-Mail:",
+      "projekt": "Über das Projekt",
+      "projektText": "Haushaltsbuch ist eine selbst gehostete Anwendung zur Verwaltung von Finanzen, Verträgen und Geldanlagen.",
+      "versionFrontend": "Version Frontend",
+      "versionBackend": "Version Backend",
+      "versionUnbekannt": "Version nicht bekannt",
+      "nichtBekannt": "nicht bekannt",
+      "lizenz": "Lizenz",
+      "lizenzName": "GNU Affero General Public License v3.0 oder später",
+      "quellcodeFrontend": "Quellcode Frontend",
+      "quellcodeBackend": "Quellcode Backend",
+      "urheber": "Urheber"
     }
   }
 }

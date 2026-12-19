@@ -1,5 +1,6 @@
 import { Feldfehler, HaushaltAnfrage, Komponente, Waehrung } from '../../../core/api/api';
 import { anfragePruefen } from '../../../core/pruefung/pruefung';
+import { Schluessel } from '../../../core/sprache/schluessel';
 
 export const FELDER = ['waehrung', 'komponenten'] as const;
 
@@ -25,12 +26,12 @@ export function haushaltFeld(pfad: string): Feld | undefined {
   return FELDER.find((feld) => feld === name);
 }
 
-/** Eigener Text der Seite; {@code undefined}, wenn der allgemeine aus {@code core/fehler} passt. */
-export function haushaltFehlerText(feld: Feld, { code }: Feldfehler): string | undefined {
+/** Eigener Text der Seite als Schlüssel; {@code undefined}, wenn der allgemeine aus {@code core/fehler} passt. */
+export function haushaltFehlerText(feld: Feld, { code }: Feldfehler): Schluessel | undefined {
   if (code !== 'NotNull' && code !== 'NotEmpty') {
     return undefined;
   }
   return feld === 'komponenten'
-    ? 'Bitte wähle mindestens eine Komponente aus.'
-    : 'Bitte wähle eine Währung aus.';
+    ? 'anmeldung.haushalt.komponenteFehlt'
+    : 'gemeinsam.fehler.feld.waehrungWaehlen';
 }

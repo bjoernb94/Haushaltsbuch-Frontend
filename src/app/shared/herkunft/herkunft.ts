@@ -1,3 +1,5 @@
+import { Schluessel, TextFunktion } from '../../core/sprache/schluessel';
+
 /** Schlüssel im Navigations-State: Seite, zu der „Zurück“ führt (Impressum, Datenschutz, Einstellungen). */
 export const HERKUNFT = 'herkunft';
 
@@ -16,22 +18,27 @@ export function herkunftAus(state: unknown, ausser: (url: string) => boolean): s
 }
 
 /** Namen der Seiten, zu denen „Zurück“ führen kann. */
-const SEITEN: Record<string, string> = {
-  '/login': 'Anmeldung',
-  '/registrierung': 'Registrierung',
-  '/haushalt-einrichten': 'Haushalt einrichten',
-  '/start': 'Startseite',
-  '/vertraege': 'Verträge',
-  '/vertraege/neu': 'Neuer Vertrag',
-  '/einstellungen': 'Einstellungen',
-  '/einstellungen/profil': 'Profil',
-  '/einstellungen/komponenten': 'Komponenten',
-  '/impressum': 'Impressum',
-  '/datenschutz': 'Datenschutz',
+const SEITEN: Readonly<Record<string, Schluessel>> = {
+  '/login': 'seite.anmeldung',
+  '/registrierung': 'seite.registrierung',
+  '/haushalt-einrichten': 'seite.haushaltEinrichten',
+  '/start': 'seite.startseite',
+  '/vertraege': 'seite.vertraege',
+  '/vertraege/neu': 'seite.neuerVertrag',
+  '/einstellungen': 'seite.einstellungen',
+  '/einstellungen/profil': 'seite.profil',
+  '/einstellungen/sprache': 'einstellungen.spracheFormat.titel',
+  '/einstellungen/komponenten': 'seite.komponenten',
+  '/einstellungen/waehrung': 'seite.waehrung',
+  '/impressum': 'seite.impressum',
+  '/datenschutz': 'seite.datenschutz',
 };
 
-/** Beschriftung für „Zurück“ zu {@code url}; ohne bekannten Namen bleibt es beim sichtbaren Text. */
-export function zurueckLabel(url: string): string | null {
+/**
+ * Beschriftung für „Zurück“ zu {@code url} aus der Übersetzung ({@code text}); ohne bekannten Namen bleibt es beim
+ * sichtbaren Text.
+ */
+export function zurueckLabel(url: string, text: TextFunktion): string | null {
   const seite = SEITEN[url.split(/[?#]/)[0]];
-  return seite ? `Zurück zu ${seite}` : null;
+  return seite ? text('aktion.zurueckZu', { seite: text(seite) }) : null;
 }

@@ -17,6 +17,7 @@ import { HERKUNFT, herkunftAus, zurueckLabel } from '../../shared/herkunft/herku
 import { seitenaktionenMelden } from '../../shared/seitenaktionen/seitenaktionen';
 import { EINSTELLUNGEN, istEinstellungen } from '../../shared/nutzermenue/nutzermenue';
 import { UNTERSEITE_STATE } from './unterseite';
+import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 
 /**
  * Einstellungen: Konto (Profil, Sprache und Format), Haushalt (Währung, Komponenten), Systemstatus mit dem Stand der Wechselkurse, Version und
@@ -33,6 +34,7 @@ import { UNTERSEITE_STATE } from './unterseite';
 })
 export class EinstellungenSeite {
   private readonly router = inject(Router);
+  private readonly sprache = inject(SpracheZustand);
 
   protected readonly version = inject(VersionService);
   protected readonly systemstatus = systemstatusBeobachten();
@@ -41,7 +43,6 @@ export class EinstellungenSeite {
   private readonly herkunft = herkunftAus(inject(Location).getState(), istEinstellungen);
 
   private readonly zurueck = this.router.parseUrl(this.herkunft ?? STARTSEITE);
-  private readonly zurueckLabel = zurueckLabel(this.router.serializeUrl(this.zurueck));
 
   protected readonly unterseiteState = UNTERSEITE_STATE;
 
@@ -55,10 +56,10 @@ export class EinstellungenSeite {
   protected readonly dienste = computed(() => {
     const s = this.systemstatus.status();
     return [
-      { name: 'Backend', ok: s?.backend },
-      { name: 'Datenbank', ok: s?.datenbank },
-      { name: 'Anmeldeserver', ok: s?.anmeldeserver },
-    ];
+      { name: 'systemstatus.backend', ok: s?.backend },
+      { name: 'systemstatus.datenbank', ok: s?.datenbank },
+      { name: 'systemstatus.anmeldeserver', ok: s?.anmeldeserver },
+    ] as const;
   });
 
   /** Stand der Wechselkurse, einmal beim Öffnen geladen: {@code undefined} beim Laden, {@code null} ohne Antwort. */
@@ -79,34 +80,49 @@ export class EinstellungenSeite {
   }>(() => {
     const stand = this.kursstand();
     if (stand === undefined) {
-      return { art: 'neutral', text: 'Wird geprüft …' };
+      return { art: 'neutral', text: this.sprache.text('systemstatus.wirdGeprueft') };
     }
     if (stand === null) {
-      return { art: 'unbekannt', text: 'Unbekannt' };
+      return { art: 'unbekannt', text: this.sprache.text('gemeinsam.unbekannt') };
     }
     switch (stand.status) {
       case 'UP':
         return stand.neuesterKurs
-          ? { art: 'ok', text: `Kurse vom ${datumText(stand.neuesterKurs, this.format())}` }
-          : { art: 'ok', text: 'Aktuell' };
+          ? {
+              art: 'ok',
+              text: this.sprache.text('einstellungen.kurse.vom', {
+                datum: datumText(stand.neuesterKurs, this.format()),
+              }),
+            }
+          : { art: 'ok', text: this.sprache.text('einstellungen.kurse.aktuell') };
       case 'DOWN':
         return {
           art: 'fehlt',
-          text: 'Abruf fehlgeschlagen',
+          text: this.sprache.text('einstellungen.kurse.fehlgeschlagen'),
           zusatz: stand.letzterErfolg
             ? // Datum und Uhrzeit bleiben zusammen; auf schmalen Bildschirmen bricht der Text davor um.
-              `Zuletzt geladen am ${zeitpunktText(stand.letzterErfolg, this.format()).replaceAll(' ', '\u00a0')}`
-            : 'Noch keine Kurse geladen',
+              this.sprache.text('einstellungen.kurse.zuletzt', {
+                zeitpunkt: zeitpunktText(stand.letzterErfolg, this.format()).replaceAll(
+                  ' ',
+                  '\u00a0',
+                ),
+              })
+            : this.sprache.text('einstellungen.kurse.nochKeine'),
         };
       default:
-        return { art: 'neutral', text: 'Noch nicht abgerufen' };
+        return { art: 'neutral', text: this.sprache.text('einstellungen.kurse.nichtAbgerufen') };
     }
   });
 
   constructor() {
     seitenaktionenMelden(() => ({
-      titel: 'Einstellungen',
-      zurueck: { ziel: this.zurueck, label: this.zurueckLabel },
+      titel: this.sprache.text('seite.einstellungen'),
+      zurueck: {
+        ziel: this.zurueck,
+        label: zurueckLabel(this.router.serializeUrl(this.zurueck), (schluessel, platzhalter) =>
+          this.sprache.text(schluessel, platzhalter),
+        ),
+      },
       schmal: true,
     }));
   }

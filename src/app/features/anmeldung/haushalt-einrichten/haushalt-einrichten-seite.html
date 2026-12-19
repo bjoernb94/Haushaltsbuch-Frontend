@@ -1,7 +1,7 @@
 <app-anmelde-rahmen
   breit
-  ueberschrift="Fast geschafft."
-  text="Wähle die Währung und die Komponenten, die du nutzen möchtest."
+  [ueberschrift]="'anmeldung.haushalt.claim' | text"
+  [text]="'anmeldung.haushalt.claimText' | text"
 >
   <form
     #formularElement
@@ -12,9 +12,9 @@
     novalidate
   >
     <div class="kopf">
-      <p class="schritt">Schritt 2 von 2</p>
-      <h1>Haushalt einrichten</h1>
-      <p>Dein Konto ist angelegt. Lege jetzt fest, wie du dein Haushaltsbuch nutzen möchtest.</p>
+      <p class="schritt">{{ 'anmeldung.schritt' | text: { schritt: 2, anzahl: 2 } }}</p>
+      <h1>{{ 'seite.haushaltEinrichten' | text }}</h1>
+      <p>{{ 'anmeldung.haushalt.einleitung' | text }}</p>
     </div>
 
     @if (hinweis(); as text) {
@@ -24,7 +24,7 @@
     }
 
     <div class="feld">
-      <label for="haushalt-waehrung">Währung des Haushalts</label>
+      <label for="haushalt-waehrung">{{ 'einstellungen.waehrung.titel' | text }}</label>
       <app-auswahl>
         <select
           id="haushalt-waehrung"
@@ -42,13 +42,13 @@
         <p class="feldfehler" id="haushalt-waehrung-fehler">{{ text }}</p>
       }
       <p class="feldhinweis" id="haushalt-waehrung-hilfe">
-        In dieser Währung führst du alle Beträge deines Haushalts.
+        {{ 'anmeldung.haushalt.waehrungHilfe' | text }}
       </p>
     </div>
 
     <fieldset class="komponenten" formGroupName="komponenten" data-feld="komponenten">
-      <legend>Welche Komponenten möchtest du nutzen?</legend>
-      <p>Wähle mindestens eine aus. Du kannst das später in den Einstellungen ändern.</p>
+      <legend>{{ 'anmeldung.haushalt.komponentenFrage' | text }}</legend>
+      <p>{{ 'anmeldung.haushalt.komponentenHilfe' | text }}</p>
       <div class="karten" [class.ungueltig]="!!fehlerText('komponenten')">
         @for (k of komponenten; track k.wert) {
           <label class="karte" [class.gewaehlt]="gewaehlt().has(k.wert)">
@@ -59,10 +59,12 @@
               [attr.aria-describedby]="beschreibung('komponenten')"
             />
             <span class="karte-text">
-              <span class="karte-titel">{{ k.titel }}</span>
-              <span class="karte-beschreibung">{{ k.text }}</span>
+              <span class="karte-titel">{{ k.titel | text }}</span>
+              <span class="karte-beschreibung">{{ k.text | text }}</span>
               @if (!k.verfuegbar) {
-                <app-chip class="karte-chip" ton="neutral">Demnächst verfügbar</app-chip>
+                <app-chip class="karte-chip" ton="neutral">{{
+                  'gemeinsam.demnaechst' | text
+                }}</app-chip>
               }
             </span>
           </label>
@@ -79,13 +81,18 @@
       [disabled]="gesperrt()"
       [attr.aria-busy]="sendet()"
     >
-      {{ sendet() ? 'Haushalt wird eingerichtet …' : 'Haushalt einrichten' }}
+      {{
+        (sendet() ? 'anmeldung.haushalt.wirdEingerichtet' : 'anmeldung.haushalt.einrichten') | text
+      }}
     </button>
 
     @if (nutzer(); as profil) {
       <p class="wechsel">
-        Angemeldet als <strong class="email">{{ profil.email }}</strong>.
-        <button type="button" class="link-knopf" (click)="abmelden()">Abmelden</button>
+        {{ 'anmeldung.haushalt.angemeldetAls' | text }}
+        <strong class="email">{{ profil.email }}</strong>.
+        <button type="button" class="link-knopf" (click)="abmelden()">
+          {{ 'aktion.abmelden' | text }}
+        </button>
       </p>
     }
   </form>

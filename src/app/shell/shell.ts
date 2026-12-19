@@ -11,6 +11,7 @@ import { VerwerfenDialog } from '../shared/verwerfen-dialog/verwerfen-dialog';
 import { Hauptmenue } from './hauptmenue/hauptmenue';
 import { SitzungAnmelden } from './sitzung/sitzung-anmelden';
 import { SitzungWarnung } from './sitzung/sitzung-warnung';
+import { TextPipe } from '../core/sprache/text.pipe';
 
 /**
  * Rahmen der angemeldeten Bereiche, auf allen Seiten gleich: ab 901 px links die Seitenleiste, daneben
@@ -24,6 +25,7 @@ import { SitzungWarnung } from './sitzung/sitzung-warnung';
 @Component({
   selector: 'app-shell',
   imports: [
+    TextPipe,
     RouterOutlet,
     Hauptmenue,
     Fusszeile,

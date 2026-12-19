@@ -4,6 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 import { STARTSEITE } from '../../../core/auth/auth.guards';
 import { AuthService } from '../../../core/auth/auth.service';
 import { InstanzService } from '../../../core/instanz/instanz.service';
+import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
+import { TextPipe } from '../../../core/sprache/text.pipe';
 import { Fusszeile } from '../../../shared/fusszeile/fusszeile';
 import { herkunftAus, zurueckLabel } from '../../../shared/herkunft/herkunft';
 import { Kopfzeile } from '../../../shared/kopfzeile/kopfzeile';
@@ -16,7 +18,7 @@ import { istRechtlich } from '../../../shared/rechtliche-links/rechtliche-links'
  */
 @Component({
   selector: 'app-rechtlicher-rahmen',
-  imports: [Fusszeile, Kopfzeile, RouterLink],
+  imports: [Fusszeile, Kopfzeile, RouterLink, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './rechtlicher-rahmen.html',
   styleUrl: './rechtlicher-rahmen.scss',
@@ -24,6 +26,7 @@ import { istRechtlich } from '../../../shared/rechtliche-links/rechtliche-links'
 export class RechtlicherRahmen {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly sprache = inject(SpracheZustand);
 
   /** Ohne Session zeigt die Fußzeile den Systemstatus; mit Session steht er in den Einstellungen. */
   protected readonly angemeldet = this.auth.angemeldet;
@@ -36,7 +39,9 @@ export class RechtlicherRahmen {
   );
 
   protected readonly zurueckLabel = computed(() =>
-    zurueckLabel(this.router.serializeUrl(this.zurueck())),
+    zurueckLabel(this.router.serializeUrl(this.zurueck()), (schluessel, platzhalter) =>
+      this.sprache.text(schluessel, platzhalter),
+    ),
   );
 
   constructor() {

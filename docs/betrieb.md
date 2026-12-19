@@ -60,9 +60,17 @@ unvollständig, zeigen beide Seiten einen Hinweis statt der Angaben:
   "rechtsgrundlage": "Art. 6 Abs. 1 lit. b DSGVO",
   "speicherort": "Beispiel-Rechenzentrum (Platzhalter)",
   "logAufbewahrungTage": 14,
-  "stand": "2026-11-08"
+  "stand": "2026-11-08",
+  "en": {
+    "rechtsgrundlage": "Art. 6(1)(b) GDPR",
+    "speicherort": "Example data centre (placeholder)"
+  }
 }
 ```
+
+`en` enthält Rechtsgrundlage und Speicherort für die englische Datenschutzerklärung und ist Pflicht: Fehlt ein Wert,
+gilt die Datei als unvollständig, auch auf Deutsch. Wer von einer Version vor v0.3.1 aktualisiert, ergänzt `en` vor
+dem Update. Alle übrigen Angaben gelten für beide Sprachen.
 
 Das sind Platzhalter aus `beispiel/instanz.json`. Der Dev-Server (`npm start`) liefert sie als
 `/instanz.json` aus, E2E-Tests und Image-Prüfung nutzen sie ebenfalls; im Produktions-Build und im

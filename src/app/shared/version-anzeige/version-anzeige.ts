@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { VersionService } from '../../core/version/version.service';
+import { TextPipe } from '../../core/sprache/text.pipe';
 
 /**
  * Version des Frontends und Umgebung der Instanz, als erster Hinweis z. B. auf Screenshots von Fehlern.
@@ -7,11 +8,12 @@ import { VersionService } from '../../core/version/version.service';
  */
 @Component({
   selector: 'app-version-anzeige',
+  imports: [TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<span class="version">v{{ version.frontend.version }}</span>
     @if (version.stage(); as stage) {
       <span class="stage" [class.prod]="stage === 'PROD'"
-        ><span class="sr-only">Umgebung </span>{{ stage }}</span
+        ><span class="sr-only">{{ 'systemstatus.umgebung' | text }}&ngsp;</span>{{ stage }}</span
       >
     }`,
   styleUrl: './version-anzeige.scss',

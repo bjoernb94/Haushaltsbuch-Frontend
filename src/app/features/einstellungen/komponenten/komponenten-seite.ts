@@ -20,12 +20,13 @@ import { KOMPONENTEN } from '../../../core/komponenten/komponente';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import { zurueckZuEinstellungen } from '../unterseite';
+import { TextPipe } from '../../../core/sprache/text.pipe';
 
 type Eintrag = (typeof KOMPONENTEN)[number];
 
 /** Name der Komponente in einer Meldung; folgt der Sprache. */
-function komponentenName({ wert }: Eintrag): NachrichtParameter {
-  return { typ: 'text', schluessel: `gemeinsam.komponente.${wert}` };
+function komponentenName({ titel }: Eintrag): NachrichtParameter {
+  return { typ: 'text', schluessel: titel };
 }
 
 /**
@@ -37,7 +38,7 @@ function komponentenName({ wert }: Eintrag): NachrichtParameter {
  */
 @Component({
   selector: 'app-komponenten-seite',
-  imports: [HinweisBox],
+  imports: [TextPipe, HinweisBox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './komponenten-seite.html',
   styleUrl: './komponenten-seite.scss',
@@ -72,7 +73,7 @@ export class KomponentenSeite {
   protected readonly anzahl = computed(() => this.auswahl().size);
 
   constructor() {
-    zurueckZuEinstellungen('Komponenten');
+    zurueckZuEinstellungen('seite.komponenten');
     // Jeder geladene Stand geht an HaushaltZustand, damit Hauptmenü und Startseite ohne Anfrage nachziehen.
     effect(() => {
       const antwort = this.ladung.status() === 'resolved' ? this.ladung.value() : undefined;

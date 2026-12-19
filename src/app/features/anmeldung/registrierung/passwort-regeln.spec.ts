@@ -1,11 +1,19 @@
+import { TestBed } from '@angular/core/testing';
 import { Passwortregel } from '../../../core/api/api';
+import { testText } from '../../../core/sprache/sprache-testdaten';
+import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
 import {
-  passwortFehlerText,
+  passwortFehlerText as fehlerText,
   passwortInListeVerletzt,
-  passwortListe,
+  passwortListe as liste,
   passwortPruefen,
   passwortregelnSortiert,
 } from './passwort-regeln';
+
+const passwortFehlerText = (fehler: Parameters<typeof fehlerText>[0]) =>
+  fehlerText(fehler, testText);
+const passwortListe = (regeln: Passwortregel[], passwort: string, email: string) =>
+  liste(regeln, passwort, email, testText);
 
 const EMAIL = 'max@beispiel.de';
 
@@ -162,6 +170,29 @@ describe('Passwortregeln: Historie und fehlende Parameter', () => {
     );
     expect(passwortFehlerText({ code: 'PasswortHistorie' } as Passwortregel)).toBe(
       'Das Passwort darf nicht dein letztes sein.',
+    );
+  });
+});
+
+describe('Passwortregeln auf Englisch', () => {
+  afterEach(() => localStorage.clear());
+
+  it('nennt Regeln und Fehler in der Sprache der Oberfläche', async () => {
+    await TestBed.inject(SpracheZustand).wechseln('en');
+    expect(
+      passwortListe([...RICHTLINIE, regel('Ziffern', { min: 2 })], '', EMAIL).map((r) => r.text),
+    ).toEqual([
+      'At least 8 characters',
+      'One uppercase letter',
+      'One lowercase letter',
+      'One number',
+      'At least 2 numbers',
+      'One special character',
+      'Not your email address',
+      'None of your last 3 passwords',
+    ]);
+    expect(passwortFehlerText(regel('Grossbuchstaben', { min: 1 }))).toBe(
+      'The password must contain at least one uppercase letter.',
     );
   });
 });

@@ -13,6 +13,7 @@ const ANGABEN: Instanzangaben = {
   speicherort: 'Server in Deutschland',
   logAufbewahrungTage: 14,
   stand: '2026-11-08',
+  en: { rechtsgrundlage: 'Art. 6(1)(b) GDPR', speicherort: 'Server in Germany' },
 };
 
 describe('InstanzService', () => {
@@ -77,6 +78,11 @@ describe('InstanzService', () => {
     ['mit leerer Anschrift', { ...ANGABEN, betreiber: { ...ANGABEN.betreiber, anschrift: [] } }],
     ['mit Tagen als Text', { ...ANGABEN, logAufbewahrungTage: '14' }],
     ['mit Stand ohne ISO-Datum', { ...ANGABEN, stand: '08.11.2026' }],
+    ['ohne englische Angaben', { ...ANGABEN, en: undefined }],
+    [
+      'mit leerer englischer Angabe',
+      { ...ANGABEN, en: { rechtsgrundlage: 'Art. 6(1)(b) GDPR', speicherort: ' ' } },
+    ],
     ['als Liste', []],
   ])('gilt %s als nicht hinterlegt', (_fall, antwort) => {
     expect(laden((a) => a.flush(antwort))).toMatchObject({ zustand: 'fehlt' });

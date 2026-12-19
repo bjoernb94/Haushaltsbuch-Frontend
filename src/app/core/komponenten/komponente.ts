@@ -1,38 +1,39 @@
 import { Komponente } from '../api/api';
+import { Schluessel } from '../sprache/schluessel';
 
 /**
- * Komponenten, die ein Nutzer bucht. {@code titel}: Name überall in der Oberfläche, wie im Hauptmenü (Einrichten,
- * Startseite, Einstellungen, Meldungen wie „Verträge eingeschaltet.“). {@code verfuegbar}: Das Backend hat das
+ * Komponenten, die ein Nutzer bucht. {@code titel}: Schlüssel des Namens, überall in der Oberfläche, wie im
+ * Hauptmenü (Einrichten, Startseite, Einstellungen, Meldungen wie „Verträge eingeschaltet.“). {@code verfuegbar}: Das Backend hat das
  * Fachmodul schon, sonst gilt sie als „Demnächst verfügbar“.
  */
 export const KOMPONENTEN: readonly {
   wert: Komponente;
-  titel: string;
-  text: string;
+  titel: Schluessel;
+  text: Schluessel;
   verfuegbar: boolean;
 }[] = [
   {
     wert: 'FINANZUEBERSICHT',
-    titel: 'Finanzübersicht',
-    text: 'Einnahmen, Ausgaben und Kontostände',
+    titel: 'gemeinsam.komponente.FINANZUEBERSICHT',
+    text: 'gemeinsam.komponenteText.FINANZUEBERSICHT',
     verfuegbar: false,
   },
   {
     wert: 'VERTRAGSUEBERSICHT',
-    titel: 'Verträge',
-    text: 'Laufende Verträge, Laufzeiten und Fristen',
+    titel: 'gemeinsam.komponente.VERTRAGSUEBERSICHT',
+    text: 'gemeinsam.komponenteText.VERTRAGSUEBERSICHT',
     verfuegbar: true,
   },
   {
     wert: 'VERSORGUNGSVERTRAEGE',
-    titel: 'Versorgungsverträge',
-    text: 'Strom, Gas und Wasser',
+    titel: 'gemeinsam.komponente.VERSORGUNGSVERTRAEGE',
+    text: 'gemeinsam.komponenteText.VERSORGUNGSVERTRAEGE',
     verfuegbar: false,
   },
   {
     wert: 'PORTFOLIO',
-    titel: 'Portfolio',
-    text: 'Geldanlagen und Depots',
+    titel: 'gemeinsam.komponente.PORTFOLIO',
+    text: 'gemeinsam.komponenteText.PORTFOLIO',
     verfuegbar: false,
   },
 ];
@@ -58,7 +59,7 @@ export function istVerfuegbar(komponente: Komponente): boolean {
   return KOMPONENTEN.some((k) => k.wert === komponente && k.verfuegbar);
 }
 
-/** Name der Komponente in der Oberfläche, wie im Hauptmenü. */
-export function komponenteTitel(komponente: Komponente): string {
-  return KOMPONENTEN.find((k) => k.wert === komponente)?.titel ?? komponente;
+/** Schlüssel des Namens der Komponente in der Oberfläche, wie im Hauptmenü. */
+export function komponenteTitel(komponente: Komponente): Schluessel {
+  return `gemeinsam.komponente.${komponente}`;
 }

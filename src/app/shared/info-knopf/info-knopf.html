@@ -3,7 +3,7 @@
     #knopf
     type="button"
     class="knopf"
-    [attr.aria-label]="'Info zu ' + beschriftung()"
+    [attr.aria-label]="'gemeinsam.infoZu' | text: { thema: beschriftung() }"
     [attr.aria-expanded]="offen()"
     [attr.aria-controls]="offen() ? blaseId : null"
     (click)="umschalten()"

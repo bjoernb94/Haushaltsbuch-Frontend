@@ -1,4 +1,4 @@
-<div class="leiste" role="status" aria-label="Systemstatus">
+<div class="leiste" role="status" [attr.aria-label]="'systemstatus.titel' | text">
   @for (dienst of dienste(); track dienst.name) {
     <span class="dienst" [class.gestoert]="!dienst.ok">
       @if (dienst.ok) {
@@ -16,8 +16,8 @@
           <circle cx="12" cy="12" r="9"></circle>
           <path d="M8 12.5l2.8 2.8L16 10"></path>
         </svg>
-        <span>{{ dienst.name }}</span>
-        <span class="sr-only">, verfügbar</span>
+        <span>{{ dienst.name | text }}</span>
+        <span class="sr-only">, {{ 'systemstatus.dienstVerfuegbar' | text }}</span>
       } @else {
         <svg
           width="12"
@@ -34,7 +34,7 @@
           <path d="M9 9l6 6"></path>
           <path d="M15 9l-6 6"></path>
         </svg>
-        <span>{{ dienst.name }} nicht erreichbar</span>
+        <span>{{ 'systemstatus.dienstFehlt' | text: { dienst: dienst.name | text } }}</span>
       }
     </span>
   }

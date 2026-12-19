@@ -4,20 +4,21 @@ import { provideRouter, Router } from '@angular/router';
 import { Komponente } from '../../core/api/api';
 import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { KOMPONENTE_ICON } from '../../core/komponenten/komponente';
+import { Schluessel } from '../../core/sprache/schluessel';
 import { Bereich, Hauptmenue, HAUPTMENUE_BEREICHE } from './hauptmenue';
 
 /** Sechs Bereiche, damit „Mehr“ erscheint: Heute gibt es nur vier Komponenten. */
 const SECHS: readonly Bereich[] = [
-  ['VERTRAGSUEBERSICHT', '/vertraege', 'Verträge'],
-  ['FINANZUEBERSICHT', '/finanzen', 'Finanzübersicht'],
-  ['PORTFOLIO', '/portfolio', 'Portfolio'],
-  ['VERSORGUNGSVERTRAEGE', '/versorgung', 'Versorgungsverträge'],
-  ['VERTRAGSUEBERSICHT', '/steuern', 'Steuern'],
-  ['VERTRAGSUEBERSICHT', '/haushalt', 'Haushalt'],
+  ['VERTRAGSUEBERSICHT', '/vertraege', 'seite.vertraege'],
+  ['FINANZUEBERSICHT', '/finanzen', 'gemeinsam.komponente.FINANZUEBERSICHT'],
+  ['PORTFOLIO', '/portfolio', 'gemeinsam.komponente.PORTFOLIO'],
+  ['VERSORGUNGSVERTRAEGE', '/versorgung', 'gemeinsam.komponente.VERSORGUNGSVERTRAEGE'],
+  ['VERTRAGSUEBERSICHT', '/steuern', 'seite.waehrung'],
+  ['VERTRAGSUEBERSICHT', '/haushalt', 'einstellungen.haushalt'],
 ].map(([komponente, pfad, label]) => ({
   komponente: komponente as Komponente,
   pfad,
-  label,
+  label: label as Schluessel,
   icon: KOMPONENTE_ICON.VERTRAGSUEBERSICHT,
 }));
 
@@ -132,7 +133,7 @@ describe('Hauptmenue', () => {
     expect(m.mehr()!.getAttribute('aria-expanded')).toBe('true');
     expect(document.activeElement).toBe(blatt);
     const eintraege = [...blatt.querySelectorAll('.naveintrag')];
-    expect(eintraege.map(name)).toEqual(['Versorgungsverträge', 'Steuern', 'Haushalt']);
+    expect(eintraege.map(name)).toEqual(['Versorgungsverträge', 'Währung', 'Haushalt']);
     expect(eintraege[0].classList.contains('inaktiv')).toBe(true);
     expect(eintraege[0].querySelector('.status')?.textContent).toBe('Demnächst verfügbar');
     expect(blatt.querySelectorAll('a')).toHaveLength(2);

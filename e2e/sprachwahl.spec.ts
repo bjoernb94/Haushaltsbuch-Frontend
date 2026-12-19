@@ -118,12 +118,12 @@ test('„Konto erstellen“ schickt Sprache und das Format zu ihr mit', async ({
     .click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
-  await page.getByLabel('E-Mail-Adresse').fill('erika@beispiel.de');
-  await page.getByLabel('Passwort', { exact: true }).fill('Geheim12!');
-  await page.getByLabel('Nachname', { exact: true }).fill('Beispiel');
-  await page.getByLabel('Vorname').fill('Erika');
+  await page.getByLabel('Email address').fill('erika@beispiel.de');
+  await page.getByLabel('Password', { exact: true }).fill('Geheim12!');
+  await page.getByLabel('Last name').fill('Beispiel');
+  await page.getByLabel('First name').fill('Erika');
   const anfrage = page.waitForRequest('/api/registrierung');
-  await page.getByRole('button', { name: 'Konto erstellen' }).click();
+  await page.getByRole('button', { name: 'Create account' }).click();
 
   const body = (await anfrage).postDataJSON() as RegistrierungAnfrage;
   expect(body).toMatchObject({ sprache: 'en', format: 'en-GB' });
@@ -137,16 +137,16 @@ test('nach dem Login gilt die Sprache des Kontos, auch nach dem Abmelden', async
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
 
   await anmelden(page);
-  await expect(nutzerKnopf(page)).toBeVisible();
+  await expect(nutzerKnopf(page, 'en')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   expect(await speicher(page, SPRACHE)).toBe('en');
   expect(await speicher(page, FORMAT)).toBe('en-US');
   // Mit Session keine Sprachwahl, auch nicht auf dem Impressum.
   await page.goto('/impressum');
-  await expect(nutzerKnopf(page)).toBeVisible();
+  await expect(nutzerKnopf(page, 'en')).toBeVisible();
   await expect(sprachwahl(page)).toHaveCount(0);
 
-  await nutzerKnopf(page).click();
+  await nutzerKnopf(page, 'en').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');

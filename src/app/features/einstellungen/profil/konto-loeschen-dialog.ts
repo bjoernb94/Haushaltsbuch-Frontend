@@ -26,6 +26,8 @@ import {
   nachDemKlick,
 } from '../../../shared/formular/formularfehler';
 import { KontoService } from './konto.service';
+import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
+import { TextPipe } from '../../../core/sprache/text.pipe';
 
 /** Titel des Fehler-Toasts, wenn nichts gelöscht wurde. */
 const FEHLER_TITEL: Nachricht = { schluessel: 'gemeinsam.meldung.konto.loeschenFehler' };
@@ -40,7 +42,7 @@ const GESPERRT_TEXT: Nachricht = { schluessel: 'gemeinsam.meldung.anmeldung.gesp
  */
 @Component({
   selector: 'app-konto-loeschen-dialog',
-  imports: [ReactiveFormsModule],
+  imports: [TextPipe, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './konto-loeschen-dialog.html',
   styleUrl: './konto-loeschen-dialog.scss',
@@ -51,6 +53,7 @@ export class KontoLoeschenDialog {
   private readonly router = inject(Router);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
   private readonly ungespeichert = inject(UngespeicherteEingaben);
+  private readonly sprache = inject(SpracheZustand);
   private readonly injector = inject(Injector);
 
   readonly geschlossen = output<void>();
@@ -71,10 +74,11 @@ export class KontoLoeschenDialog {
     feld: (pfad) => (pfad === 'passwort' ? 'passwort' : undefined),
     text: (_feld, { code }) =>
       code === 'NotEmpty' || code === 'NotNull'
-        ? 'Gib dein Passwort ein.'
+        ? this.sprache.text('einstellungen.profil.passwortFehlt')
         : code === 'PasswortFalsch'
-          ? 'Das Passwort stimmt nicht. Versuch es noch einmal.'
+          ? this.sprache.text('einstellungen.profil.passwortFalsch')
           : undefined,
+    uebersetzen: (schluessel, platzhalter) => this.sprache.text(schluessel, platzhalter),
   });
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');

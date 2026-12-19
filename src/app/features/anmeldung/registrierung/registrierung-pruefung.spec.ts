@@ -1,4 +1,5 @@
 import { Feldfehler, Passwortregel } from '../../../core/api/api';
+import { testText } from '../../../core/sprache/sprache-testdaten';
 import {
   registrierungAnfrage,
   registrierungFehlerText,
@@ -69,7 +70,7 @@ describe('registrierungPruefen', () => {
       feld: Parameters<typeof registrierungFehlerText>[0],
       code: string,
       parameter = {},
-    ) => registrierungFehlerText(feld, { feld, code, parameter });
+    ) => registrierungFehlerText(feld, { feld, code, parameter }, testText);
     expect(text('vorname', 'NotNull')).toBe('Bitte gib deinen Vornamen ein.');
     expect(text('email', 'EMAIL_BEREITS_VERGEBEN')).toBe(
       'Für diese E-Mail-Adresse gibt es bereits ein Konto.',
@@ -85,16 +86,17 @@ describe('registrierungPruefen', () => {
 
   it('nennt am Passwort nur den allgemeinen Text, wenn die Abhakliste die Regel markiert (#295)', () => {
     const fehler = { feld: 'passwort', code: 'Size', parameter: { min: 8 } };
-    expect(registrierungFehlerText('passwort', fehler, true)).toBe(
+    expect(registrierungFehlerText('passwort', fehler, testText, true)).toBe(
       'Das Passwort erfüllt noch nicht alle Regeln.',
     );
-    expect(registrierungFehlerText('passwort', fehler, false)).toBe(
+    expect(registrierungFehlerText('passwort', fehler, testText, false)).toBe(
       'Das Passwort muss mindestens 8 Zeichen lang sein.',
     );
     expect(
       registrierungFehlerText(
         'passwort',
         { feld: 'passwort', code: 'NotEmpty', parameter: {} },
+        testText,
         true,
       ),
     ).toBe('Bitte gib ein Passwort ein.');

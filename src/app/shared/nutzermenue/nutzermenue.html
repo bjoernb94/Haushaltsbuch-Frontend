@@ -9,7 +9,8 @@
   >
     <!-- Name aus dem Text statt aria-label, damit er den sichtbaren Vornamen enthält (WCAG 2.5.3). -->
     <span class="initialen" aria-hidden="true">{{ initialen() }}</span>
-    <span class="sr-only">Konto von </span><span class="vorname">{{ profil.vorname }}</span
+    <span class="sr-only">{{ 'nutzermenue.kontoVon' | text }}&ngsp;</span
+    ><span class="vorname">{{ profil.vorname }}</span
     ><span class="sr-only"> {{ profil.name }}</span>
     <svg
       class="pfeil"
@@ -33,7 +34,7 @@
       type="button"
       class="hintergrund"
       tabindex="-1"
-      aria-label="Menü schließen"
+      [attr.aria-label]="'aktion.menueSchliessen' | text"
       (click)="schliessen()"
     ></button>
     <div
@@ -41,7 +42,7 @@
       id="nutzermenue"
       class="panel"
       role="dialog"
-      aria-label="Dein Konto"
+      [attr.aria-label]="'nutzermenue.deinKonto' | text"
       tabindex="-1"
       (keydown.escape)="schliessen()"
       (focusout)="fokusVerlassen($event)"
@@ -81,7 +82,7 @@
                   d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
                 ></path>
               </svg>
-              Einstellungen
+              {{ 'seite.einstellungen' | text }}
             </a>
           </li>
         </ul>

@@ -1,29 +1,34 @@
 <app-rechtlicher-rahmen>
   @let stand = instanz.stand();
   <div class="titel">
-    <h1>Impressum</h1>
+    <h1>{{ 'seite.impressum' | text }}</h1>
     @if (stand.zustand === 'da') {
-      <p class="stand">Stand: {{ stand.angaben.stand | datum }}</p>
+      <p class="stand">
+        {{ 'rechtliches.stand' | text: { datum: (stand.angaben.stand | datum) } }}
+      </p>
+      @if (sprache() !== 'de') {
+        <p class="stand">{{ 'rechtliches.uebersetzung' | text }}</p>
+      }
     }
   </div>
 
   @switch (stand.zustand) {
     @case ('laedt') {
-      <p class="laedt" role="status">Wird geladen …</p>
+      <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
     }
     @case ('fehler') {
       <app-hinweis-box
-        text="Die Angaben zum Betreiber konnten nicht geladen werden."
-        aktionText="Erneut versuchen"
+        [text]="'rechtliches.ladefehler' | text"
+        [aktionText]="'aktion.erneutVersuchen' | text"
         (aktion)="instanz.laden()"
       />
     }
     @case ('fehlt') {
-      <app-hinweis-box text="Für diese Instanz sind keine Angaben zum Betreiber hinterlegt." />
+      <app-hinweis-box [text]="'rechtliches.fehlt' | text" />
     }
     @case ('da') {
       <section>
-        <h2>Betreiber dieser Instanz</h2>
+        <h2>{{ 'rechtliches.impressum.betreiber' | text }}</h2>
         <p>
           {{ stand.angaben.betreiber.name }}
           @for (zeile of stand.angaben.betreiber.anschrift; track $index) {
@@ -33,9 +38,9 @@
       </section>
       <!-- Ziel von „Support“ auf der Login-Seite (KONTO_UNVOLLSTAENDIG). -->
       <section id="kontakt">
-        <h2>Kontakt</h2>
+        <h2>{{ 'rechtliches.impressum.kontakt' | text }}</h2>
         <p>
-          E-Mail:
+          {{ 'rechtliches.impressum.email' | text }}
           <a [href]="'mailto:' + stand.angaben.betreiber.email">{{
             stand.angaben.betreiber.email
           }}</a>
@@ -45,31 +50,30 @@
   }
 
   <section>
-    <h2>Über das Projekt</h2>
+    <h2>{{ 'rechtliches.impressum.projekt' | text }}</h2>
     <p>
-      Haushaltsbuch ist eine selbst gehostete Anwendung zur Verwaltung von Finanzen, Verträgen und
-      Geldanlagen.
+      {{ 'rechtliches.impressum.projektText' | text }}
     </p>
     <dl>
-      <dt>Version Frontend</dt>
+      <dt>{{ 'rechtliches.impressum.versionFrontend' | text }}</dt>
       <dd class="technisch">{{ frontend() }}</dd>
-      <dt>Version Backend</dt>
+      <dt>{{ 'rechtliches.impressum.versionBackend' | text }}</dt>
       <dd class="technisch">{{ backend() }}</dd>
-      <dt>Lizenz</dt>
+      <dt>{{ 'rechtliches.impressum.lizenz' | text }}</dt>
       <dd>
-        <a [href]="lizenzUrl">GNU Affero General Public License v3.0 oder später</a>
+        <a [href]="lizenzUrl">{{ 'rechtliches.impressum.lizenzName' | text }}</a>
       </dd>
       @if (quellcode(); as quellcode) {
-        <dt>Quellcode Frontend</dt>
+        <dt>{{ 'rechtliches.impressum.quellcodeFrontend' | text }}</dt>
         <dd class="umbrechen">
           <a [href]="quellcode.frontend.href">{{ quellcode.frontend.text }}</a>
         </dd>
-        <dt>Quellcode Backend</dt>
+        <dt>{{ 'rechtliches.impressum.quellcodeBackend' | text }}</dt>
         <dd class="umbrechen">
           <a [href]="quellcode.backend.href">{{ quellcode.backend.text }}</a>
         </dd>
       }
-      <dt>Urheber</dt>
+      <dt>{{ 'rechtliches.impressum.urheber' | text }}</dt>
       <dd>© Björn Bochmann</dd>
     </dl>
   </section>

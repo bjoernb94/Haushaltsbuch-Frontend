@@ -1,8 +1,9 @@
 import { Feldfehler, Passwortregel, RegistrierungAnfrage } from '../../../core/api/api';
 import { anfragePruefen } from '../../../core/pruefung/pruefung';
 import { FORMAT_ZUR_SPRACHE } from '../../../core/sprache/formate';
+import { Schluessel, TextFunktion } from '../../../core/sprache/schluessel';
 import { Sprache } from '../../../core/sprache/sprachen';
-import { PASSWORT_REGELN_OFFEN, passwortFehlerText, passwortPruefen } from './passwort-regeln';
+import { passwortFehlerText, passwortPruefen } from './passwort-regeln';
 
 export const FELDER = ['email', 'passwort', 'vorname', 'name'] as const;
 
@@ -56,11 +57,11 @@ export function registrierungFeld(pfad: string): Feld | undefined {
   return FELDER.find((feld) => feld === pfad);
 }
 
-const PFLICHT_TEXT: Readonly<Record<Feld, string>> = {
-  email: 'Bitte gib deine E-Mail-Adresse ein.',
-  passwort: 'Bitte gib ein Passwort ein.',
-  name: 'Bitte gib deinen Nachnamen ein.',
-  vorname: 'Bitte gib deinen Vornamen ein.',
+const PFLICHT_TEXT: Readonly<Record<Feld, Schluessel>> = {
+  email: 'gemeinsam.fehler.feld.emailEingeben',
+  passwort: 'anmeldung.registrierung.passwortFehlt',
+  name: 'anmeldung.registrierung.nachnameFehlt',
+  vorname: 'anmeldung.registrierung.vornameFehlt',
 };
 
 /**
@@ -70,17 +71,19 @@ const PFLICHT_TEXT: Readonly<Record<Feld, string>> = {
 export function registrierungFehlerText(
   feld: Feld,
   { code, parameter }: Feldfehler,
+  text: TextFunktion,
   inListe = false,
 ): string | undefined {
   if (code === 'NotNull' || code === 'NotEmpty') {
-    return PFLICHT_TEXT[feld];
+    return text(PFLICHT_TEXT[feld]);
   }
   if (feld === 'email' && code === EMAIL_VERGEBEN) {
-    return 'Für diese E-Mail-Adresse gibt es bereits ein Konto.';
+    return text('anmeldung.registrierung.emailVergeben');
   }
   if (feld === 'passwort' && inListe) {
-    return PASSWORT_REGELN_OFFEN;
+    // Einzelheiten stehen nur in der Abhakliste, der Fehler erscheint nicht doppelt.
+    return text('anmeldung.passwort.offen');
   }
   // Size ist hier die Länge aus der Richtlinie oder die Höchstlänge des Felds, beides mit dem Text der Richtlinie.
-  return feld === 'passwort' ? passwortFehlerText({ code, parameter }) : undefined;
+  return feld === 'passwort' ? passwortFehlerText({ code, parameter }, text) : undefined;
 }

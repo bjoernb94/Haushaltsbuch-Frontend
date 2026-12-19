@@ -52,8 +52,9 @@ export async function tabsEinzeilig(liste: Locator) {
 }
 
 /** Knopf des Nutzermenüs; zeigt zugleich, dass der Nutzer angemeldet ist. */
-export function nutzerKnopf(page: Page) {
-  return page.getByRole('button', { name: `Konto von ${MAX.vorname} ${MAX.name}` });
+export function nutzerKnopf(page: Page, sprache: 'de' | 'en' = 'de') {
+  const kontoVon = sprache === 'en' ? 'Account of' : 'Konto von';
+  return page.getByRole('button', { name: `${kontoVon} ${MAX.vorname} ${MAX.name}` });
 }
 
 /** Öffnet das Nutzermenü und klickt „Abmelden“. */

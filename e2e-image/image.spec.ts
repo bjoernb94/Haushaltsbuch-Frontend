@@ -66,7 +66,7 @@ test.describe('CSP', () => {
     await backendSimulieren(page, { angemeldet: true, konto: { sprache: 'en' } });
     await page.goto('/start');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await page.getByRole('button', { name: /^Konto von / }).click();
+    await page.getByRole('button', { name: /^Account of / }).click();
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
     expect(fehler).toEqual([]);
   });

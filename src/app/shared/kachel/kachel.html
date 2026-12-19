@@ -21,15 +21,15 @@
       <h2>{{ titel() }}</h2>
     </div>
     @if (demnaechst()) {
-      <app-chip ton="neutral">Demnächst verfügbar</app-chip>
+      <app-chip ton="neutral">{{ 'gemeinsam.demnaechst' | text }}</app-chip>
     } @else {
       <ng-content select="[kachelLink]" />
     }
   </div>
   @if (demnaechst()) {
-    <app-chip class="beispiel" ton="warnung" aria-hidden="true"
-      >Beispielwerte, nicht deine Daten</app-chip
-    >
+    <app-chip class="beispiel" ton="warnung" aria-hidden="true">{{
+      'gemeinsam.beispielwerte' | text
+    }}</app-chip>
   }
   <div class="inhalt" [attr.aria-hidden]="demnaechst() ? 'true' : null">
     <ng-content />

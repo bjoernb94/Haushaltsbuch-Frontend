@@ -44,8 +44,7 @@ import {
   haushaltPruefen,
   HaushaltWerte,
 } from './haushalt-pruefung';
-
-const HINWEIS_GESPERRT = 'Einrichten gerade nicht möglich.';
+import { TextPipe } from '../../../core/sprache/text.pipe';
 
 /** Titel des Fehler-Toasts, z. B. Server nicht erreichbar; die Auswahl bleibt stehen. */
 const FEHLER_ALLGEMEIN: Nachricht = { schluessel: 'gemeinsam.meldung.haushalt.einrichtenFehler' };
@@ -58,7 +57,15 @@ const FEHLER_ALLGEMEIN: Nachricht = { schluessel: 'gemeinsam.meldung.haushalt.ei
  */
 @Component({
   selector: 'app-haushalt-einrichten-seite',
-  imports: [ReactiveFormsModule, AnmeldeRahmen, Auswahl, Chip, HinweisBox, SystemstatusLeiste],
+  imports: [
+    TextPipe,
+    ReactiveFormsModule,
+    AnmeldeRahmen,
+    Auswahl,
+    Chip,
+    HinweisBox,
+    SystemstatusLeiste,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './haushalt-einrichten-seite.html',
   styleUrl: './haushalt-einrichten-seite.scss',
@@ -100,7 +107,11 @@ export class HaushaltEinrichtenSeite {
   private readonly fehler = new Formularfehler<Feld>({
     pruefen: () => haushaltPruefen(this.aktuelleWerte()),
     feld: haushaltFeld,
-    text: haushaltFehlerText,
+    text: (feld, fehler) => {
+      const schluessel = haushaltFehlerText(feld, fehler);
+      return schluessel && this.sprache.text(schluessel);
+    },
+    uebersetzen: (schluessel, platzhalter) => this.sprache.text(schluessel, platzhalter),
   });
 
   protected readonly sendet = signal(false);
@@ -109,7 +120,9 @@ export class HaushaltEinrichtenSeite {
   protected readonly systemstatus = systemstatusBeobachten();
 
   protected readonly hinweis = computed(() =>
-    this.systemstatus.gesperrt() ? HINWEIS_GESPERRT : this.fehler.hinweis(),
+    this.systemstatus.gesperrt()
+      ? this.sprache.text('anmeldung.haushalt.gesperrt')
+      : this.fehler.hinweis(),
   );
 
   protected readonly gesperrt = computed(() => this.sendet() || this.systemstatus.gesperrt());

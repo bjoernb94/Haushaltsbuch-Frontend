@@ -1,7 +1,7 @@
 <app-anmelde-rahmen
   breit
-  ueberschrift="Dein Haushaltsbuch in wenigen Schritten."
-  text="Lege ein Konto an und richte danach deinen Haushalt ein."
+  [ueberschrift]="'anmeldung.registrierung.claim' | text"
+  [text]="'anmeldung.registrierung.claimText' | text"
 >
   <form
     #formularElement
@@ -12,9 +12,9 @@
     novalidate
   >
     <div class="kopf">
-      <p class="schritt">Schritt 1 von 2</p>
-      <h1>Registrieren</h1>
-      <p>Erstelle ein Konto für dein Haushaltsbuch. Danach richtest du deinen Haushalt ein.</p>
+      <p class="schritt">{{ 'anmeldung.schritt' | text: { schritt: 1, anzahl: 2 } }}</p>
+      <h1>{{ 'seite.registrieren' | text }}</h1>
+      <p>{{ 'anmeldung.registrierung.einleitung' | text }}</p>
     </div>
 
     @if (hinweis(); as text) {
@@ -24,7 +24,7 @@
     }
 
     <div class="feld">
-      <label for="reg-email">E-Mail-Adresse</label>
+      <label for="reg-email">{{ 'gemeinsam.feld.email' | text }}</label>
       <input
         id="reg-email"
         type="email"
@@ -40,7 +40,7 @@
     </div>
 
     <div class="feld">
-      <label for="reg-passwort">Passwort</label>
+      <label for="reg-passwort">{{ 'gemeinsam.feld.passwort' | text }}</label>
       <input
         id="reg-passwort"
         type="password"
@@ -55,20 +55,26 @@
       }
       @switch (richtlinieAnzeige()) {
         @case ('laedt') {
-          <p class="feldhinweis" id="reg-passwort-regeln">Anforderungen werden geladen …</p>
+          <p class="feldhinweis" id="reg-passwort-regeln">
+            {{ 'anmeldung.registrierung.regelnLaden' | text }}
+          </p>
         }
         @case ('fehler') {
           <div id="reg-passwort-regeln">
             <app-hinweis-box
               [text]="richtlinieFehler()"
-              aktionText="Erneut versuchen"
+              [aktionText]="'aktion.erneutVersuchen' | text"
               (aktion)="richtlinieLaden()"
             />
           </div>
         }
         @default {
-          <ul id="reg-passwort-regeln" class="regeln" aria-label="Anforderungen an das Passwort">
-            @for (regel of passwortRegeln(); track regel.text) {
+          <ul
+            id="reg-passwort-regeln"
+            class="regeln"
+            [attr.aria-label]="'anmeldung.registrierung.regeln' | text"
+          >
+            @for (regel of passwortRegeln(); track $index) {
               <li [class]="regel.zustand">
                 <svg
                   width="14"
@@ -91,9 +97,11 @@
                 </svg>
                 <span>{{ regel.text }}</span>
                 @if (regel.zustand === 'erfuellt') {
-                  <span class="sr-only">, erfüllt</span>
+                  <span class="sr-only">, {{ 'anmeldung.registrierung.erfuellt' | text }}</span>
                 } @else if (regel.zustand === 'verletzt') {
-                  <span class="sr-only">, nicht erfüllt</span>
+                  <span class="sr-only"
+                    >, {{ 'anmeldung.registrierung.nichtErfuellt' | text }}</span
+                  >
                 }
               </li>
             }
@@ -104,7 +112,7 @@
 
     <div class="zeile">
       <div class="feld">
-        <label for="reg-vorname">Vorname</label>
+        <label for="reg-vorname">{{ 'gemeinsam.feld.vorname' | text }}</label>
         <input
           id="reg-vorname"
           type="text"
@@ -119,7 +127,7 @@
         }
       </div>
       <div class="feld">
-        <label for="reg-name">Nachname</label>
+        <label for="reg-name">{{ 'gemeinsam.feld.nachname' | text }}</label>
         <input
           id="reg-name"
           type="text"
@@ -141,10 +149,16 @@
       [disabled]="gesperrt()"
       [attr.aria-busy]="sendet()"
     >
-      {{ sendet() ? 'Konto wird erstellt …' : 'Konto erstellen' }}
+      {{
+        (sendet() ? 'anmeldung.registrierung.wirdErstellt' : 'anmeldung.registrierung.erstellen')
+          | text
+      }}
     </button>
 
-    <p class="wechsel">Schon ein Konto? <a routerLink="/login">Zur Anmeldung</a></p>
+    <p class="wechsel">
+      {{ 'anmeldung.registrierung.schonKonto' | text }}
+      <a routerLink="/login">{{ 'anmeldung.registrierung.zurAnmeldung' | text }}</a>
+    </p>
   </form>
 
   @if (systemstatus.status(); as status) {

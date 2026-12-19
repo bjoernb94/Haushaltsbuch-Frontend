@@ -1,7 +1,9 @@
 import { Location } from '@angular/common';
 import { inject } from '@angular/core';
+import { Schluessel } from '../../core/sprache/schluessel';
+import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import { EINSTELLUNGEN } from '../../shared/nutzermenue/nutzermenue';
-import { Seitenaktion, seitenaktionenMelden } from '../../shared/seitenaktionen/seitenaktionen';
+import { seitenaktionenMelden } from '../../shared/seitenaktionen/seitenaktionen';
 
 /**
  * Im Navigations-State: Die Einstellungen haben die Unterseite selbst geöffnet, der vorige Eintrag im
@@ -14,23 +16,21 @@ export const UNTERSEITE_STATE = { [INTERN]: true };
 
 /**
  * Meldet Titel, Pfad „Einstellungen ›“ (ab 901 px), „Zurück“ (bis 900 px) und die schmale Spalte einer
- * Unterseite der Kopfzeile (Injection-Kontext). Ein Titel als Funktion (z. B. aus `SpracheZustand.text()`) folgt einem
- * Sprachwechsel. Beide führen immer zu den Einstellungen, von dort geöffnet im Verlauf
- * zurück, damit deren „Zurück“ weiter zur ursprünglichen Herkunft führt.
+ * Unterseite der Kopfzeile (Injection-Kontext). Die Texte folgen einem Sprachwechsel. Pfad und „Zurück“ führen
+ * immer zu den Einstellungen, von dort geöffnet im Verlauf zurück, damit deren „Zurück“ weiter zur ursprünglichen
+ * Herkunft führt.
  */
-export function zurueckZuEinstellungen(titel: string | (() => string)): Seitenaktion {
+export function zurueckZuEinstellungen(titel: Schluessel): void {
+  const sprache = inject(SpracheZustand);
   const intern = !!(inject(Location).getState() as Record<string, unknown> | null)?.[INTERN];
-  const zurueck: Seitenaktion = {
-    ziel: EINSTELLUNGEN,
-    label: 'Zurück zu Einstellungen',
-    text: 'Einstellungen',
-    verlauf: intern,
-  };
-  seitenaktionenMelden(() => ({
-    titel: typeof titel === 'function' ? titel() : titel,
-    pfad: { ...zurueck, label: null, text: 'Einstellungen' },
-    zurueck,
-    schmal: true,
-  }));
-  return zurueck;
+  seitenaktionenMelden(() => {
+    const text = sprache.text('seite.einstellungen');
+    const ziel = { ziel: EINSTELLUNGEN, text, verlauf: intern };
+    return {
+      titel: sprache.text(titel),
+      pfad: { ...ziel, label: null },
+      zurueck: { ...ziel, label: sprache.text('aktion.zurueckZu', { seite: text }) },
+      schmal: true,
+    };
+  });
 }

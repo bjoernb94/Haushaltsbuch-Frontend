@@ -18,6 +18,7 @@ import { Nutzermenue } from '../nutzermenue/nutzermenue';
 import { Seitenaktionen } from '../seitenaktionen/seitenaktionen';
 import { Sprachwahl } from '../sprachwahl/sprachwahl';
 import { ZurueckLink } from '../zurueck-link/zurueck-link';
+import { TextPipe } from '../../core/sprache/text.pipe';
 
 /** Rand der Kopfzeile und Mindestrand des Inhalts (raender.neben-seitenleiste). */
 const RAND = 24;
@@ -63,7 +64,7 @@ export function kopfAusrichten(
  */
 @Component({
   selector: 'app-kopfzeile',
-  imports: [Glocke, Logo, Nutzermenue, RouterLink, Sprachwahl, ZurueckLink],
+  imports: [TextPipe, Glocke, Logo, Nutzermenue, RouterLink, Sprachwahl, ZurueckLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kopfzeile.html',
   styleUrl: './kopfzeile.scss',

@@ -17,7 +17,7 @@
       <app-kachel [komponente]="kachel.eintrag.komponente" [titel]="kachel.eintrag.titel">
         @if (kachel.fehler(); as grund) {
           <app-hinweis-box
-            [text]="kachel.eintrag.ladefehler + ' ' + grund"
+            [text]="kachel.eintrag.ladefehler + ' ' + (grund | text)"
             aktionText="Erneut versuchen"
             (aktion)="kachel.laden()"
           />

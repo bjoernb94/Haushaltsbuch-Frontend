@@ -34,6 +34,7 @@ import {
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import { zurueckZuEinstellungen } from '../unterseite';
+import { TextPipe } from '../../../core/sprache/text.pipe';
 
 /** Titel des Fehler-Toasts; die Auswahl bleibt stehen. */
 const FEHLER_SPEICHERN: Nachricht = { schluessel: 'gemeinsam.meldung.waehrung.fehler' };
@@ -53,7 +54,7 @@ const KONFLIKT: Nachricht = { schluessel: 'gemeinsam.meldung.haushalt.konflikt' 
  */
 @Component({
   selector: 'app-waehrung-seite',
-  imports: [ReactiveFormsModule, Auswahl, HinweisBox],
+  imports: [TextPipe, ReactiveFormsModule, Auswahl, HinweisBox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './waehrung-seite.html',
   styleUrl: './waehrung-seite.scss',
@@ -102,13 +103,15 @@ export class WaehrungSeite {
   private readonly fehler = new Formularfehler<'waehrung'>({
     pruefen: () => this.pruefen(),
     feld: (pfad) => (pfad === 'waehrung' ? 'waehrung' : undefined),
-    text: (_, { code }) => (code === 'NotNull' ? 'Bitte wähle eine Währung aus.' : undefined),
+    text: (_, { code }) =>
+      code === 'NotNull' ? this.sprache.text('gemeinsam.fehler.feld.waehrungWaehlen') : undefined,
+    uebersetzen: (schluessel, platzhalter) => this.sprache.text(schluessel, platzhalter),
   });
 
   protected readonly hinweis = this.fehler.hinweis;
 
   constructor() {
-    zurueckZuEinstellungen('Währung');
+    zurueckZuEinstellungen('seite.waehrung');
     this.auswahl.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.fehler.geaendert('waehrung'));

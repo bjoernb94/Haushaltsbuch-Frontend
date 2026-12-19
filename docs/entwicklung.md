@@ -212,10 +212,10 @@ mit den Begriffen aus dem
 Die Oberfläche gibt es auf Deutsch und Englisch, umschaltbar zur Laufzeit
 ([Übersetzung](architektur.md#übersetzung), ADR 0039). Deutsch ist die Quellsprache: Texte entstehen in
 `core/sprache/texte/de.json` und kommen über ihren Schlüssel in Template (`TextPipe`) oder Code
-(`SpracheZustand.text()`), nie als fester Text. Neue und geänderte Texte gehören sofort in beide Dateien; der Bestand
-zieht mit #320 und #321 um. Bis dahin stehen Texte je Code (Enums der API, Fehlercodes) noch in `*-texte.ts`
-(`features/vertraege/vertrag-texte.ts`, `core/fehler/feldfehler-texte.ts`) als `Record` über den Typ, so meldet der
-Compiler einen neuen Code ohne Text.
+(`SpracheZustand.text()`), nie als fester Text. Neue und geänderte Texte gehören sofort in beide Dateien; Verträge
+und Startseite ziehen mit #321 um. Texte je Code stehen in `*-texte.ts` als `Record` über den Typ, so meldet der
+Compiler einen neuen Code ohne Text: Feldregeln mit Schlüsseln (`core/fehler/feldfehler-texte.ts`), Enums der Verträge
+bis #321 noch mit fertigem Text (`features/vertraege/vertrag-texte.ts`).
 
 Gleiches heißt überall gleich, damit nichts nach zwei Dingen aussieht:
 

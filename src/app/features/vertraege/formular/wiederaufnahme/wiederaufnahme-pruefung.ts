@@ -1,3 +1,4 @@
+import { TextFunktion } from '../../../../core/sprache/schluessel';
 import {
   Feldfehler,
   Verlaengerung,
@@ -8,11 +9,7 @@ import { datumText } from '../../../../shared/format/datum.pipe';
 import { anfragePruefen, nachkommastellenPruefen } from '../../../../core/pruefung/pruefung';
 import { Eingabe } from '../../vertrag.service';
 import { Zahleingabe, zahlWert } from '../../../../shared/format/zahl-eingabe';
-import {
-  betragFehlerText,
-  lesefehlerPruefen,
-  TextFunktion,
-} from '../../../../shared/formular/zahl-fehler';
+import { betragFehlerText, lesefehlerPruefen } from '../../../../shared/formular/zahl-fehler';
 import { BETRAG_POSITIV_TEXT } from '../vertrag-fehlertexte';
 
 /** Werte der Felder im Dialog „Wieder aufnehmen“: Texte wie eingegeben, der Betrag wie gelesen. */

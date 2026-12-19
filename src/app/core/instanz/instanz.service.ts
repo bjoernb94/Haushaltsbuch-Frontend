@@ -10,6 +10,8 @@ export interface Instanzangaben {
   logAufbewahrungTage: number;
   /** ISO-Datum. */
   stand: string;
+  /** Dieselben Angaben auf Englisch, für die englische Datenschutzerklärung; Pflicht wie die deutschen. */
+  en: { rechtsgrundlage: string; speicherort: string };
 }
 
 /** Eigene Links zum Quellcode, z. B. für einen Fork, nur http(s); ohne Angabe gilt der Standard. */
@@ -77,6 +79,7 @@ const link = (wert: unknown) => (text(wert) && /^https?:\/\//.test(wert) ? wert 
 function pruefen(antwort: unknown): Instanzstand {
   const a = (antwort ?? {}) as Record<string, unknown>;
   const b = (a['betreiber'] ?? {}) as Record<string, unknown>;
+  const en = (a['en'] ?? {}) as Record<string, unknown>;
   const anschrift = b['anschrift'];
   const tage = a['logAufbewahrungTage'];
   const q = (a['quellcode'] ?? {}) as Record<string, unknown>;
@@ -89,6 +92,8 @@ function pruefen(antwort: unknown): Instanzstand {
     text(b['email']) &&
     text(a['rechtsgrundlage']) &&
     text(a['speicherort']) &&
+    text(en['rechtsgrundlage']) &&
+    text(en['speicherort']) &&
     typeof tage === 'number' &&
     Number.isInteger(tage) &&
     tage > 0 &&
@@ -109,6 +114,10 @@ function pruefen(antwort: unknown): Instanzstand {
       speicherort: a['speicherort'] as string,
       logAufbewahrungTage: tage,
       stand: a['stand'] as string,
+      en: {
+        rechtsgrundlage: en['rechtsgrundlage'] as string,
+        speicherort: en['speicherort'] as string,
+      },
     },
     quellcode,
   };

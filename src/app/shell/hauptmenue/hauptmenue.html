@@ -1,4 +1,4 @@
-<nav class="seitennavigation" aria-label="Hauptmenü">
+<nav class="seitennavigation" [attr.aria-label]="'navigation.hauptmenue' | text">
   <div class="marke">
     <app-logo />
     <span>Haushaltsbuch</span>
@@ -6,7 +6,7 @@
   <div class="navliste">
     <ng-container *ngTemplateOutlet="navLink; context: { $implicit: uebersicht }"></ng-container>
     @if (bereiche().length) {
-      <span class="abschnitt">Komponenten</span>
+      <span class="abschnitt">{{ 'seite.komponenten' | text }}</span>
     }
     @for (bereich of bereiche(); track bereich.pfad) {
       <ng-container
@@ -29,7 +29,7 @@
           <circle cx="12" cy="12" r="1.8"></circle>
           <circle cx="19" cy="12" r="1.8"></circle>
         </svg>
-        <span class="navtext">Mehr</span>
+        <span class="navtext">{{ 'navigation.mehr' | text }}</span>
       </button>
     }
   </div>
@@ -44,7 +44,7 @@
       <ng-container
         *ngTemplateOutlet="
           navInhalt;
-          context: { $implicit: { label: 'Einstellungen', icon: einstellungenIcon } }
+          context: { $implicit: { label: 'seite.einstellungen', icon: einstellungenIcon } }
         "
       ></ng-container>
     </a>
@@ -59,7 +59,7 @@
     type="button"
     class="mehr-hintergrund"
     tabindex="-1"
-    aria-label="Menü schließen"
+    [attr.aria-label]="'aktion.menueSchliessen' | text"
     (click)="mehrSchliessen()"
   ></button>
   <div
@@ -67,7 +67,7 @@
     id="hauptmenue-mehr"
     class="mehr-blatt"
     role="dialog"
-    aria-label="Weitere Bereiche"
+    [attr.aria-label]="'navigation.weitereBereiche' | text"
     tabindex="-1"
     (keydown.escape)="mehrSchliessen()"
     (focusout)="fokusVerlassen($event)"
@@ -128,13 +128,13 @@
   </svg>
   <span class="navtext">
     @if (eintrag.kurz) {
-      <span class="lang">{{ eintrag.label }}</span>
-      <span class="kurz">{{ eintrag.kurz }}</span>
+      <span class="lang">{{ eintrag.label | text }}</span>
+      <span class="kurz">{{ eintrag.kurz | text }}</span>
     } @else {
-      {{ eintrag.label }}
+      {{ eintrag.label | text }}
     }
     @if (status) {
-      <span class="status">{{ status }}</span>
+      <span class="status">{{ status | text }}</span>
     }
   </span>
 </ng-template>

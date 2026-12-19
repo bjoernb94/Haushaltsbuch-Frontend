@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { Instanzangaben, Instanzstand, InstanzService } from '../../core/instanz/instanz.service';
+import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import { SystemstatusService } from '../../core/systemstatus/systemstatus.service';
 import { Stand, VersionService } from '../../core/version/version.service';
 import { zeitpunktText } from '../../shared/format/zeitpunkt';
@@ -22,6 +23,7 @@ const ANGABEN: Instanzangaben = {
   speicherort: 'Server in Deutschland',
   logAufbewahrungTage: 14,
   stand: '2026-11-08',
+  en: { rechtsgrundlage: 'Art. 6(1)(b) GDPR', speicherort: 'Server in Germany' },
 };
 
 describe('Impressum und Datenschutz', () => {
@@ -67,6 +69,8 @@ describe('Impressum und Datenschutz', () => {
       ],
     }).compileComponents();
   });
+
+  afterEach(() => localStorage.clear());
 
   async function seite<T>(typ: Type<T>) {
     const fixture = TestBed.createComponent(typ);
@@ -117,11 +121,49 @@ describe('Impressum und Datenschutz', () => {
     });
   });
 
+  describe('Auf Englisch', () => {
+    beforeEach(() => TestBed.inject(SpracheZustand).wechseln('en'));
+
+    const text = (element: HTMLElement) => element.textContent!.replace(/\s+/g, ' ');
+
+    it('zeigt die Datenschutzerklärung mit den englischen Angaben und dem Vorrang der deutschen', async () => {
+      const element = await seite(DatenschutzSeite);
+      expect(element.querySelector('h1')?.textContent).toBe('Privacy policy');
+      expect(text(element)).toContain('If the versions differ, the German version applies.');
+      expect(text(element)).toContain('Legal basis: Art. 6(1)(b) GDPR.');
+      expect(text(element)).toContain('operator’s server: Server in Germany.');
+      expect(text(element)).toContain('after 14 days');
+      expect(text(element)).not.toContain('DSGVO');
+      expect(zurueck(element).getAttribute('aria-label')).toBe('Back to Sign in');
+    });
+
+    it('zeigt das Impressum mit dem Vorrang der deutschen Fassung', async () => {
+      const element = await seite(ImpressumSeite);
+      expect(element.querySelector('h1')?.textContent).toBe('Legal notice');
+      expect(text(element)).toContain('If the versions differ, the German version applies.');
+      expect(element.querySelectorAll('dd.technisch')[1].textContent).toBe('unknown');
+    });
+
+    it('hat dieselben Abschnitte wie die deutsche Fassung', async () => {
+      const gliederung = (element: HTMLElement) =>
+        [...element.querySelectorAll('section')].map((s) => [
+          s.querySelector('h2')!.textContent!.slice(0, 2),
+          s.querySelectorAll('p, li').length,
+        ]);
+      const englisch = gliederung(await seite(DatenschutzSeite));
+      await TestBed.inject(SpracheZustand).wechseln('de');
+      const deutsch = await seite(DatenschutzSeite);
+      expect(englisch).toHaveLength(8);
+      expect(gliederung(deutsch)).toEqual(englisch);
+      expect(text(deutsch)).not.toContain('Übersetzung');
+    });
+  });
+
   describe('Impressum', () => {
     it('zeigt Betreiber, Anschrift, E-Mail und Stand', async () => {
       const element = await seite(ImpressumSeite);
       expect(element.querySelector('h1')?.textContent).toBe('Impressum');
-      expect(element.querySelector('.stand')?.textContent).toBe('Stand: 08.11.2026');
+      expect(element.querySelector('.stand')?.textContent?.trim()).toBe('Stand: 08.11.2026');
       expect(element.textContent).toContain('Max Muster');
       const anschrift = element.querySelector('section p')!;
       expect(anschrift.querySelectorAll('br')).toHaveLength(2);
@@ -253,6 +295,18 @@ describe('Impressum und Datenschutz', () => {
   });
 
   describe('Datenschutz', () => {
+    it('nennt Sprache und Format, beide Cookies und den Speicher des Browsers', async () => {
+      const text = (await seite(DatenschutzSeite)).textContent!;
+      for (const angabe of [
+        'Sprache und Format:',
+        'XSRF-TOKEN',
+        'localStorage',
+        'sessionStorage',
+      ]) {
+        expect(text).toContain(angabe);
+      }
+    });
+
     it('setzt die Angaben des Betreibers ein', async () => {
       const element = await seite(DatenschutzSeite);
       expect(element.querySelector('h1')?.textContent).toBe('Datenschutzerklärung');
