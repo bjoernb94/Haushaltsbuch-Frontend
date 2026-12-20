@@ -369,7 +369,22 @@ der geschlossenen Auswahl ändert, ist bekannt und hingenommen.
 
 ### Profil
 
-Das Profil zeigt die Angaben aus `AuthService` und „Konto löschen“. Der Knopf öffnet die Rückfrage „Konto endgültig
+Das Profil zeigt die Angaben aus `AuthService`, „Daten exportieren“ und „Konto löschen“.
+
+„Daten exportieren“ (`profil/datenexport`) fordert eine Kopie aller Daten an, die das Backend im Hintergrund per
+E-Mail verschickt; ohne Rückfrage und Passwort, weil sie nur an die Adresse des Kontos geht.
+
+- Der Stand kommt beim Öffnen (`GET /api/nutzer/ich/export`) und danach aus der Antwort des `POST`. Kein Polling:
+  Jeder Aufruf verlängert die Sitzung. Ob die E-Mail inzwischen raus ist, zeigt erst das nächste Öffnen.
+- Gesperrt ist der Knopf, solange der Stand lädt, bei `OFFEN` und bis `erneutMoeglichAb`. Wie lange das ist, kennt die
+  SPA nicht; den Zeitpunkt vergleicht sie mit der Uhr des Browsers, verbindlich prüft das Backend. Am Ende der Sperre
+  wird der Knopf von selbst frei.
+- 429 `EXPORT_ZU_FRUEH` (z.&nbsp;B. in einem zweiten Tab angefordert): Info-Toast, danach lädt der Stand neu. Alles
+  andere als Fehler-Toast „Der Export konnte nicht angefordert werden.“
+- Lädt der Stand nicht, steht das mit „Erneut versuchen“ in der Karte; der Knopf bleibt nutzbar.
+- Der Systemstatus sperrt nicht: Fehlt Keycloak oder der Mailserver, wartet der Auftrag im Backend.
+
+„Konto löschen“ öffnet die Rückfrage „Konto endgültig
 löschen?“ (`profil/konto-loeschen-dialog`, Design System: Dialog mit Feld) mit dem Passwort; der Fokus liegt im
 Feld. Fehler stehen am Feld, ohne Fehlerbox, und der Dialog bleibt offen: leer „Gib dein Passwort ein.“, falsch (400
 `VALIDIERUNG`, Feldcode `PasswortFalsch`) „Das Passwort stimmt nicht. …“. `ANMELDUNG_GESPERRT` und alles andere

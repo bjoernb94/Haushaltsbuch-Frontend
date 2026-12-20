@@ -317,10 +317,12 @@ describe('Impressum und Datenschutz', () => {
       expect(element.textContent).toContain('nach 14 Tagen');
     });
 
-    it('nennt das Löschen unter Einstellungen › Profil und den Export als Funktion der Vollversion', async () => {
+    it('nennt das Löschen unter Einstellungen › Profil und den Export per E-Mail', async () => {
       const text = (await seite(DatenschutzSeite)).textContent!.replace(/\s+/g, ' ');
       expect(text).toContain('Unter Einstellungen › Profil kannst du dein Konto jederzeit löschen');
-      expect(text).toContain('Den Export deiner Daten gibt es erst ab der Vollversion');
+      expect(text).toContain('Dort kannst du auch einen Export deiner Daten anfordern');
+      expect(text).toContain('über den Mailanbieter des Betreibers verschickt');
+      expect(text).not.toContain('Vollversion');
     });
 
     it('schreibt einen Tag im Singular', async () => {

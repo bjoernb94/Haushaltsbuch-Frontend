@@ -5,6 +5,7 @@ type Schemas = components['schemas'];
 export type AnmeldungAnfrage = Schemas['AnmeldungAnfrage'];
 export type AnstehendeKuendigung = Schemas['AnstehendeKuendigung'];
 export type Betrag = Schemas['Betrag'];
+export type DatenexportAntwort = Schemas['DatenexportAntwort'];
 export type Erhoehungsrhythmus = Schemas['Erhoehungsrhythmus'];
 export type Feldfehler = Schemas['Feldfehler'];
 export type HaushaltAnfrage = Schemas['HaushaltAnfrage'];

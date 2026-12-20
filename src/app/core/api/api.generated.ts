@@ -101,6 +101,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/nutzer/ich/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["meinDatenexport"];
+        put?: never;
+        post: operations["meinenDatenexportAnfordern"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/nutzer/ich/format": {
         parameters: {
             query?: never;
@@ -318,8 +334,17 @@ export interface components {
             waehrung: components["schemas"]["Waehrung"];
             wert: string;
         };
+        DatenexportAntwort: {
+            /** Format: date-time */
+            angefordertAm: string | null;
+            /** Format: date-time */
+            erneutMoeglichAb: string | null;
+            status: components["schemas"]["Exportstatus"];
+        };
         /** @enum {string} */
         Erhoehungsrhythmus: "VIERTELJAEHRLICH" | "HALBJAEHRLICH" | "JAEHRLICH" | "ZWEIJAEHRLICH" | "DREIJAEHRLICH";
+        /** @enum {string} */
+        Exportstatus: "KEINER" | "OFFEN" | "VERSENDET" | "FEHLGESCHLAGEN";
         Feldfehler: {
             /** @description Name der Regel, z. B. NotNull, Size, Unbekannt. */
             code: string;
@@ -1296,6 +1321,130 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    meinDatenexport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatenexportAntwort"];
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    meinenDatenexportAnfordern: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatenexportAntwort"];
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG";
+                    };
+                };
+            };
+            /** @description Too Many Requests: EXPORT_ZU_FRUEH. */
+            429: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "EXPORT_ZU_FRUEH";
                     };
                 };
             };

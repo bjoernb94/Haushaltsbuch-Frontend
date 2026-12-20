@@ -1,0 +1,47 @@
+@use 'masse' as *;
+@use 'zeile';
+@use '../../../shared/formular/formular';
+
+@include formular.knopf-grundlage;
+@include formular.knopf-abbrechen;
+
+:host {
+  display: block;
+}
+
+.hinweis {
+  font-weight: 700;
+}
+
+.ladefehler {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: $abstand-2;
+}
+
+// „Text“ im Design System.
+.knopf-text {
+  flex: none;
+  height: 44px;
+  padding: 0 $abstand-2;
+  margin-left: -$abstand-2; // Beschriftung bündig mit dem Text darüber
+  border: 0;
+  background: transparent;
+  color: var(--app-gruen);
+  font-size: $schrift-text;
+
+  &:hover {
+    background: var(--app-hover);
+    color: var(--app-gruen-dunkel);
+  }
+
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+}
+
+.knopf-abbrechen {
+  flex: none;
+  padding: 0 $abstand-5;
+}

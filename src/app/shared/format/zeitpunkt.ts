@@ -8,12 +8,16 @@ export function zeitpunktText(iso: string, format: string): string {
   if (Number.isNaN(zeit.getTime())) {
     return iso;
   }
-  const datum = new Intl.DateTimeFormat(format, {
+  return `${tagText(iso, format)}, ${uhrzeitText(iso, format)}`;
+}
+
+/** Nur der Tag eines Zeitpunkts (ISO) in Ziffern im Format, in der Zeitzone des Browsers: „08.11.2026“. */
+export function tagText(iso: string, format: string): string {
+  return new Intl.DateTimeFormat(format, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
-  }).format(zeit);
-  return `${datum}, ${uhrzeitText(iso, format)}`;
+  }).format(new Date(iso));
 }
 
 /** Nur die Uhrzeit eines Zeitpunkts (ISO) im Format, in der Zeitzone des Browsers: „15:26“, „3:26 PM“. */

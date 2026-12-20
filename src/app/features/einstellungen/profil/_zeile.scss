@@ -1,0 +1,38 @@
+// Zeile der Karte „Konto“: Erklärung und Knopf, bei wenig Platz untereinander. Für Profil und Datenexport.
+@use 'masse' as *;
+
+.zeile {
+  box-sizing: border-box;
+  padding: $abstand-4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $abstand-4;
+}
+
+.erklaerung {
+  // Layoutmaß wie im Design: darunter rutscht der Knopf unter den Text.
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-1;
+}
+
+.karte-titel {
+  font-size: $schrift-eingabe;
+  font-weight: 700;
+  line-height: 1.4; // Zeilenhöhe
+}
+
+.karte-text {
+  font-size: $schrift-beschriftung;
+  line-height: 1.45; // Zeilenhöhe
+  color: var(--app-text-gedaempft);
+  overflow-wrap: anywhere;
+}
+
+.gesperrt {
+  font-weight: 700;
+}

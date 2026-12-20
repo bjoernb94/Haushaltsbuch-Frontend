@@ -1,8 +1,10 @@
 import { Page } from '@playwright/test';
-import { problem } from '../e2e/antwort';
+import type { DatenexportAntwort } from '../src/app/core/api/api';
+import { antwort, problem } from '../e2e/antwort';
 import {
   backendSimulieren,
   BEISPIEL_VERTRAEGE,
+  exportVersendet,
   glocke,
   nutzerKnopf,
   PASSWORT_KONTO_BLEIBT,
@@ -257,11 +259,65 @@ export const SZENARIEN: Record<string, Szenario> = {
     },
     ganzeSeite: true,
   },
-  profil: { beschreibung: 'Profil mit „Konto löschen“', pfad: '/einstellungen/profil' },
+  profil: {
+    beschreibung: 'Profil mit „Daten exportieren“ und „Konto löschen“',
+    pfad: '/einstellungen/profil',
+  },
   'profil-gesperrt': {
     beschreibung: 'Profil, „Konto löschen“ gesperrt, weil ein Dienst fehlt',
     pfad: '/einstellungen/profil',
     backend: { angemeldet: true, keycloak: false },
+  },
+  'profil-export-offen': {
+    beschreibung: 'Profil, Datenexport gerade angefordert, mit Toast',
+    pfad: '/einstellungen/profil',
+    backend: { angemeldet: true },
+    schritte: async (page) => {
+      await page.getByRole('button', { name: 'Export anfordern' }).click();
+      await toasts(page).getByText('Datenexport angefordert.').waitFor();
+    },
+  },
+  'profil-export-gesperrt': {
+    beschreibung: 'Profil, Datenexport verschickt, neuer noch gesperrt',
+    pfad: '/einstellungen/profil',
+    backend: { angemeldet: true, datenexport: exportVersendet(5) },
+  },
+  'profil-export-verschickt': {
+    beschreibung: 'Profil, Datenexport verschickt, neuer möglich',
+    pfad: '/einstellungen/profil',
+    backend: { angemeldet: true, datenexport: exportVersendet(-1) },
+  },
+  'profil-export-fehlgeschlagen': {
+    beschreibung: 'Profil, Datenexport fehlgeschlagen',
+    pfad: '/einstellungen/profil',
+    backend: {
+      angemeldet: true,
+      datenexport: {
+        status: 'FEHLGESCHLAGEN',
+        angefordertAm: '2026-12-20T09:30:00Z',
+        erneutMoeglichAb: null,
+      },
+    },
+  },
+  'profil-export-ladefehler': {
+    beschreibung: 'Profil, Stand des Datenexports nicht geladen',
+    pfad: '/einstellungen/profil',
+    backend: { angemeldet: true, datenexport: null },
+  },
+  'profil-export-zu-frueh': {
+    beschreibung: 'Profil, Toast bei 429, weil der Export in einem zweiten Tab verschickt wurde',
+    pfad: '/einstellungen/profil',
+    backend: { angemeldet: true },
+    schritte: async (page) => {
+      await page.route('/api/nutzer/ich/export', (route) =>
+        route.request().method() === 'POST'
+          ? problem(route, 429, 'EXPORT_ZU_FRUEH')
+          : antwort<DatenexportAntwort>(route, exportVersendet(5)),
+      );
+      await page.getByRole('button', { name: 'Export anfordern' }).click();
+      await toasts(page).getByText('Ein neuer Export ist noch nicht möglich.').waitFor();
+      await page.getByText('Zuletzt verschickt am').waitFor();
+    },
   },
   'konto-loeschen': {
     beschreibung: 'Rückfrage „Konto endgültig löschen?“ mit falschem Passwort',
@@ -544,6 +600,11 @@ Object.assign(SZENARIEN, {
     beschreibung: 'Profil auf Englisch',
     pfad: '/einstellungen/profil',
     backend: ENGLISCH,
+  },
+  'profil-export-englisch': {
+    beschreibung: 'Profil auf Englisch, Datenexport verschickt, neuer noch gesperrt',
+    pfad: '/einstellungen/profil',
+    backend: { ...ENGLISCH, datenexport: exportVersendet(5) },
   },
   'konto-loeschen-englisch': {
     beschreibung: 'Rückfrage „Konto endgültig löschen?“ auf Englisch',
