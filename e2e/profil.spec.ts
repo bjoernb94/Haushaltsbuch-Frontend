@@ -1,6 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 import {
   backendSimulieren,
+  exportVersendet,
   MAX,
   nutzerKnopf,
   PASSWORT_KONTO_BLEIBT,
@@ -211,5 +212,72 @@ test(
 
     await rueckfrage(page).getByRole('button', { name: 'Abbrechen' }).click();
     await expect(rueckfrage(page)).toBeHidden();
+  },
+);
+
+const exportKnopf = (page: Page) => page.getByRole('button', { name: 'Export anfordern' });
+
+const konto = (page: Page) => page.getByRole('region', { name: 'Konto' });
+
+test('Datenexport anfordern: Toast mit der Adresse, der Knopf bleibt auch nach dem Neuladen gesperrt', async ({
+  page,
+}) => {
+  // Fehlt ein Dienst, wartet der Auftrag im Backend; nur „Konto löschen“ ist gesperrt.
+  await backendSimulieren(page, { angemeldet: true, keycloak: false });
+  await page.goto('/einstellungen/profil');
+  await expect(loeschenKnopf(page)).toBeDisabled();
+  await exportKnopf(page).click();
+
+  await expect(toasts(page)).toContainText('Datenexport angefordert.');
+  await expect(toasts(page)).toContainText(`Wir schicken deine Daten an ${MAX.email}.`);
+  await expect(konto(page)).toContainText('Export angefordert. Die E-Mail ist unterwegs.');
+  await expect(exportKnopf(page)).toBeDisabled();
+
+  await page.reload();
+  await expect(konto(page)).toContainText('Export angefordert. Die E-Mail ist unterwegs.');
+  await expect(exportKnopf(page)).toBeDisabled();
+});
+
+test('Datenexport in einem zweiten Tab verschickt: Info-Toast, danach gesperrt mit Zeitpunkt', async ({
+  page,
+}) => {
+  const { exportStand } = await backendSimulieren(page, { angemeldet: true });
+  await page.goto('/einstellungen/profil');
+  await expect(exportKnopf(page)).toBeEnabled();
+  exportStand.aktuell = exportVersendet(5);
+  await exportKnopf(page).click();
+
+  await expect(toasts(page)).toContainText('Ein neuer Export ist noch nicht möglich.');
+  await expect(konto(page)).toContainText(/Ein neuer Export ist ab [\d.]+, \d{2}:\d{2} möglich\./);
+  await expect(exportKnopf(page)).toBeDisabled();
+});
+
+test('Datenexport: Lässt sich der Stand nicht laden, bleibt der Knopf nutzbar', async ({
+  page,
+}) => {
+  const { exportStand } = await backendSimulieren(page, { angemeldet: true, datenexport: null });
+  await page.goto('/einstellungen/profil');
+  await expect(konto(page)).toContainText('Der Stand deines Exports konnte nicht geladen werden.');
+  await expect(exportKnopf(page)).toBeEnabled();
+
+  exportStand.aktuell = exportVersendet(-1);
+  await konto(page).getByRole('button', { name: 'Erneut versuchen' }).click();
+  await expect(konto(page)).toContainText(/Zuletzt verschickt am [\d.]+\d{4}\./);
+  await expect(exportKnopf(page)).toBeEnabled();
+});
+
+test(
+  'auf dem Handy: „Export anfordern“ unter dem Text, nichts zu breit',
+  { tag: '@mobil' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await backendSimulieren(page, { angemeldet: true, datenexport: exportVersendet(5) });
+    await page.goto('/einstellungen/profil');
+    const hinweis = konto(page).getByText('Zuletzt verschickt am');
+    await expect(hinweis).toBeVisible();
+    const text = (await hinweis.boundingBox())!;
+    const knopf = (await exportKnopf(page).boundingBox())!;
+    expect(knopf.y).toBeGreaterThanOrEqual(text.y + text.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   },
 );

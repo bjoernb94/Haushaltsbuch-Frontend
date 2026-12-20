@@ -128,6 +128,13 @@
         "datenGeloeschtText": "Dein Zugang konnte nicht entfernt werden. Bitte wende dich an den Support, er kann ihn entfernen.",
         "zumKontakt": "Zum Kontakt"
       },
+      "datenexport": {
+        "angefordert": "Datenexport angefordert.",
+        "angefordertText": "Wir schicken deine Daten an {email}.",
+        "zuFrueh": "Ein neuer Export ist noch nicht möglich.",
+        "zuFruehText": "Ab wann es wieder geht, steht unter „Daten exportieren“.",
+        "fehler": "Der Export konnte nicht angefordert werden."
+      },
       "haushalt": {
         "einrichtenFehler": "Dein Haushalt konnte nicht eingerichtet werden.",
         "konflikt": "Dein Haushalt wurde inzwischen geändert. Bitte prüfen und erneut speichern."
@@ -571,6 +578,15 @@
     },
     "profil": {
       "angaben": "Persönliche Angaben",
+      "exportieren": "Daten exportieren",
+      "exportText": "Kopie aller Daten, die du im Haushaltsbuch gespeichert hast (Art. 15 und 20 DSGVO). Wir schicken sie per E-Mail an {email}, es gibt keinen direkten Download.",
+      "exportAnfordern": "Export anfordern",
+      "exportWirdAngefordert": "Wird angefordert …",
+      "exportOffen": "Export angefordert. Die E-Mail ist unterwegs.",
+      "exportVersendet": "Zuletzt verschickt am {datum}.",
+      "exportGesperrt": "Zuletzt verschickt am {datum}. Ein neuer Export ist ab {zeitpunkt} möglich.",
+      "exportFehlgeschlagen": "Der Export konnte nicht verschickt werden. Bitte fordere ihn erneut an.",
+      "exportLadefehler": "Der Stand deines Exports konnte nicht geladen werden.",
       "loeschen": "Konto löschen",
       "loeschenText": "Löscht dein Konto und alle Daten, die du im Haushaltsbuch gespeichert hast. Das lässt sich nicht rückgängig machen.",
       "loeschenGesperrt": "Löschen ist gerade nicht möglich.",

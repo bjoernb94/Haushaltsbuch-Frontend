@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, Locator, Page, Route } from '@playwright/test';
 import type {
   AnmeldungAnfrage,
+  DatenexportAntwort,
   HaushaltAnfrage,
   HaushaltAntwort,
   HaushaltKomponentenAenderung,
@@ -25,6 +26,22 @@ import { antwort, problem } from './antwort';
 import { HAUSHALT_WAEHRUNG, vertraegeSimulieren } from './vertraege-mock';
 
 export { BEISPIEL_VERTRAEGE, KATEGORIEN } from './vertraege-mock';
+
+const KEIN_EXPORT: DatenexportAntwort = {
+  status: 'KEINER',
+  angefordertAm: null,
+  erneutMoeglichAb: null,
+};
+
+/** Verschickter Datenexport; `stunden` bis zum nächsten möglichen, negativ: schon vorbei. */
+export function exportVersendet(stunden: number): DatenexportAntwort {
+  const ab = Date.now() + stunden * 3_600_000;
+  return {
+    status: 'VERSENDET',
+    angefordertAm: new Date(ab - 24 * 3_600_000).toISOString(),
+    erneutMoeglichAb: new Date(ab).toISOString(),
+  };
+}
 
 export const MAX: ProfilAntwort = {
   vorname: 'Max',
@@ -158,6 +175,9 @@ const ALLE_KOMPONENTEN: Komponente[] = [
  * jede E-Mail-Adresse außer {@link VERGEBEN} und {@link ABGELEHNT}. Konto löschen: mit geheim123,
  * {@link PASSWORT_KONTO_BLEIBT} oder {@link PASSWORT_KONTO_GESPERRT}; jedes andere Passwort ist falsch.
  *
+ * `datenexport` ist der Stand des Datenexports, `null` simuliert einen Fehler (500). Anfordern gibt OFFEN, vor
+ * `erneutMoeglichAb` 429; ändern lässt er sich über den zurückgegebenen `exportStand`.
+ *
  * Ein neu registriertes Konto hat noch keinen Haushalt (Schritt 2, `POST /api/haushalt`); `haushalt: false` simuliert
  * das auch für max@beispiel.de. Ohne Haushalt antworten Komponenten und Haushalt mit 404 `KEIN_HAUSHALT`.
  *
@@ -186,6 +206,7 @@ export async function backendSimulieren(
     wechselkurse = WECHSELKURSE_AKTUELL as WechselkurseStand | null,
     waehrung = HAUSHALT_WAEHRUNG,
     konto = {} as Partial<Pick<ProfilAntwort, 'sprache' | 'format'>>,
+    datenexport = KEIN_EXPORT as DatenexportAntwort | null,
   } = {},
 ) {
   let session = angemeldet;
@@ -311,6 +332,27 @@ export async function backendSimulieren(
     haushalt = false;
     return route.fulfill({ status: 201 });
   });
+  const exportStand = { aktuell: datenexport };
+  await api.route('/api/nutzer/ich/export', (route) => {
+    if (!session) {
+      return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');
+    }
+    const stand = exportStand.aktuell;
+    if (route.request().method() === 'GET') {
+      return stand
+        ? antwort<DatenexportAntwort>(route, stand)
+        : problem(route, 500, 'INTERNER_FEHLER', 'Unexpected error.');
+    }
+    if (stand?.erneutMoeglichAb && Date.parse(stand.erneutMoeglichAb) > Date.now()) {
+      return problem(route, 429, 'EXPORT_ZU_FRUEH', 'Last export was sent recently.');
+    }
+    const neu: DatenexportAntwort =
+      stand?.status === 'OFFEN'
+        ? stand
+        : { status: 'OFFEN', angefordertAm: new Date().toISOString(), erneutMoeglichAb: null };
+    exportStand.aktuell = neu;
+    return antwort<DatenexportAntwort>(route, neu, { status: 202 });
+  });
   await api.route('/api/nutzer/ich/loeschung', (route) => {
     if (!session) {
       return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');
@@ -415,5 +457,5 @@ export async function backendSimulieren(
     },
     () => ({ waehrung: haushaltWaehrung, kursFehlt }),
   );
-  return { sitzung };
+  return { sitzung, exportStand };
 }

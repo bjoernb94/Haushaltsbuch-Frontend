@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -8,6 +8,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { Systemstatus, SystemstatusService } from '../../../core/systemstatus/systemstatus.service';
 import { Seitenaktionen } from '../../../shared/seitenaktionen/seitenaktionen';
 import { UNTERSEITE_STATE } from '../unterseite';
+import { KontoService } from './konto.service';
 import { ProfilSeite } from './profil-seite';
 
 const MAX: ProfilAntwort = {
@@ -41,6 +42,13 @@ describe('ProfilSeite', () => {
           { path: 'einstellungen/profil', component: ProfilSeite },
         ]),
         { provide: AuthService, useValue: { nutzer: signal(MAX) } },
+        {
+          provide: KontoService,
+          useValue: {
+            datenexport: () =>
+              of({ status: 'KEINER', angefordertAm: null, erneutMoeglichAb: null }),
+          },
+        },
         { provide: SystemstatusService, useValue: { beobachten: () => systemstatus } },
       ],
     });
@@ -104,10 +112,13 @@ describe('ProfilSeite', () => {
     expect(element.querySelector('app-konto-loeschen-dialog dialog')).not.toBeNull();
   });
 
-  it('fehlt ein Dienst, ist „Konto löschen“ gesperrt, mit Hinweis', async () => {
+  it('fehlt ein Dienst, ist nur „Konto löschen“ gesperrt, mit Hinweis', async () => {
     systemstatus.next({ backend: true, datenbank: false, anmeldeserver: true });
     const element = await seite();
     expect(element.querySelector<HTMLButtonElement>('.knopf-entfernen')!.disabled).toBe(true);
+    expect(element.querySelector<HTMLButtonElement>('app-datenexport button')!.disabled).toBe(
+      false,
+    );
     expect(element.querySelector('.gesperrt')?.textContent).toBe(
       'Löschen ist gerade nicht möglich.',
     );

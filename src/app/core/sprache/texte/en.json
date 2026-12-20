@@ -128,6 +128,13 @@
         "datenGeloeschtText": "Your sign-in could not be removed. Please contact support, who can remove it.",
         "zumKontakt": "Go to contact details"
       },
+      "datenexport": {
+        "angefordert": "Data export requested.",
+        "angefordertText": "We will send your data to {email}.",
+        "zuFrueh": "A new export is not possible yet.",
+        "zuFruehText": "“Export data” shows when you can request the next one.",
+        "fehler": "The export could not be requested."
+      },
       "haushalt": {
         "einrichtenFehler": "Your household could not be set up.",
         "konflikt": "Your household has been changed in the meantime. Please check and save again."
@@ -571,6 +578,15 @@
     },
     "profil": {
       "angaben": "Personal details",
+      "exportieren": "Export data",
+      "exportText": "A copy of all data you have saved in Haushaltsbuch (Art. 15 and 20 GDPR). We will send it by email to {email}; there is no direct download.",
+      "exportAnfordern": "Request export",
+      "exportWirdAngefordert": "Requesting …",
+      "exportOffen": "Export requested. The email is on its way.",
+      "exportVersendet": "Last sent on {datum}.",
+      "exportGesperrt": "Last sent on {datum}. You can request a new export from {zeitpunkt}.",
+      "exportFehlgeschlagen": "The export could not be sent. Please request it again.",
+      "exportLadefehler": "The status of your export could not be loaded.",
       "loeschen": "Delete account",
       "loeschenText": "Deletes your account and all data you have saved in Haushaltsbuch. This cannot be undone.",
       "loeschenGesperrt": "Deleting is currently unavailable.",

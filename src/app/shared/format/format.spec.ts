@@ -8,7 +8,7 @@ import { BetragPipe, geldText, waehrungZeichen } from './betrag.pipe';
 import { datumText, DatumPipe, tagMonatText } from './datum.pipe';
 import { monatText } from './monat';
 import { vergangenText } from './vergangen';
-import { zeitpunktText } from './zeitpunkt';
+import { tagText, zeitpunktText } from './zeitpunkt';
 
 /** Zwischen Betrag und Währung steht je nach Format ein geschütztes Leerzeichen. */
 const text = (wert: string) => wert.replaceAll(/[\u00a0\u202f]/g, ' ');
@@ -97,6 +97,11 @@ describe('Formatierung', () => {
       expect(text(zeitpunktText(morgens, 'de-DE'))).toBe('08.11.2026, 04:26');
       expect(text(zeitpunktText(morgens, 'en-GB'))).toBe('08/11/2026, 04:26');
       expect(text(zeitpunktText(morgens, 'en-US'))).toBe('11/08/2026, 4:26 AM');
+    });
+
+    it('zeigt mit tagText nur den Tag', () => {
+      expect(tagText(iso, 'de-DE')).toBe('08.11.2026');
+      expect(tagText(iso, 'en-US')).toBe('11/08/2026');
     });
 
     it('gibt einen ungültigen Wert unverändert zurück', () => {

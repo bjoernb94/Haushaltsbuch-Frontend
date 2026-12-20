@@ -1,0 +1,36 @@
+<div class="zeile">
+  <div class="erklaerung">
+    <span class="karte-titel">{{ 'einstellungen.profil.exportieren' | text }}</span>
+    <span class="karte-text">{{
+      'einstellungen.profil.exportText' | text: { email: email() }
+    }}</span>
+    @if (hinweis(); as text) {
+      <span class="karte-text hinweis" id="datenexport-hinweis" role="status">{{ text }}</span>
+    }
+    @if (ladefehler(); as grund) {
+      <div class="ladefehler">
+        <span class="karte-text hinweis" role="alert"
+          >{{ 'einstellungen.profil.exportLadefehler' | text }} {{ grund }}</span
+        >
+        <button class="knopf knopf-text" type="button" (click)="laden()">
+          {{ 'aktion.erneutVersuchen' | text }}
+        </button>
+      </div>
+    }
+  </div>
+  <button
+    class="knopf knopf-abbrechen"
+    type="button"
+    [disabled]="laedt() || sendet() || gesperrt()"
+    [attr.aria-busy]="sendet()"
+    [attr.aria-describedby]="hinweis() ? 'datenexport-hinweis' : null"
+    (click)="anfordern()"
+  >
+    {{
+      (sendet()
+        ? 'einstellungen.profil.exportWirdAngefordert'
+        : 'einstellungen.profil.exportAnfordern'
+      ) | text
+    }}
+  </button>
+</div>

@@ -1,12 +1,29 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { KontoLoeschungAnfrage, KontoLoeschungAntwort } from '../../../core/api/api';
+import {
+  DatenexportAntwort,
+  KontoLoeschungAnfrage,
+  KontoLoeschungAntwort,
+} from '../../../core/api/api';
 
 /** Konto des angemeldeten Nutzers; hält nichts (ADR 0018). */
 @Injectable({ providedIn: 'root' })
 export class KontoService {
   private readonly http = inject(HttpClient);
+
+  /** Stand des letzten Datenexports (Backend {@code docs/api.md}, „Daten exportieren“). */
+  datenexport(): Observable<DatenexportAntwort> {
+    return this.http.get<DatenexportAntwort>('/api/nutzer/ich/export');
+  }
+
+  /**
+   * Fordert den Datenexport an; das Backend verschickt ihn im Hintergrund per Mail. Ist schon einer offen, kommt
+   * dessen Stand. Zu früh nach dem letzten Versand: 429 EXPORT_ZU_FRUEH.
+   */
+  datenexportAnfordern(): Observable<DatenexportAntwort> {
+    return this.http.post<DatenexportAntwort>('/api/nutzer/ich/export', null);
+  }
 
   /**
    * Löscht das Konto, bestätigt mit dem Passwort (Backend `docs/api.md`, „Konto löschen“). Auf 200 ist die
