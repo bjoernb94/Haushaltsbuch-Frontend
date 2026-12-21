@@ -1,5 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { backendSimulieren, BEISPIEL_VERTRAEGE, tabsEinzeilig, toasts } from './backend-mock';
+import { hoehen } from './kuerzung';
 
 const KFZ = 'Kfz-Versicherung';
 const LETZTE = 'Mobilfunk GmbH';
@@ -276,12 +277,8 @@ test.describe('Seite Verträge', () => {
     ] as const) {
       const feld = eintrag.locator(klasse);
       await expect(feld).toContainText(lang);
-      const { sichtbar, gesamt, zeilenhoehe } = await feld.evaluate((e) => ({
-        sichtbar: e.clientHeight,
-        gesamt: e.scrollHeight,
-        zeilenhoehe: parseFloat(getComputedStyle(e).lineHeight),
-      }));
-      expect(gesamt).toBeGreaterThan(sichtbar);
+      const { sichtbar, ungekuerzt, zeilenhoehe } = await hoehen(feld);
+      expect(ungekuerzt).toBeGreaterThan(sichtbar);
       expect(sichtbar).toBeLessThanOrEqual(Math.ceil(zeilenhoehe * zeilen));
     }
 

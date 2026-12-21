@@ -2,6 +2,7 @@ import { expect, Page, test } from '@playwright/test';
 import type { HaushaltAntwort } from '../src/app/core/api/api';
 import { antwort, problem } from './antwort';
 import { backendSimulieren, BEISPIEL_VERTRAEGE } from './backend-mock';
+import { hoehen } from './kuerzung';
 
 /** Titel der Kacheln; die Begrüßung darüber ist auch eine h2. */
 const kacheltitel = (page: Page) => page.locator('.raster').getByRole('heading', { level: 2 });
@@ -241,12 +242,8 @@ test.describe('Vertragskachel', () => {
 
     const name = kachel(page).locator('.vertrag');
     await expect(name).toHaveText(lang);
-    const { sichtbar, gesamt, zeilenhoehe } = await name.evaluate((e) => ({
-      sichtbar: e.clientHeight,
-      gesamt: e.scrollHeight,
-      zeilenhoehe: parseFloat(getComputedStyle(e).lineHeight),
-    }));
-    expect(gesamt).toBeGreaterThan(sichtbar);
+    const { sichtbar, ungekuerzt, zeilenhoehe } = await hoehen(name);
+    expect(ungekuerzt).toBeGreaterThan(sichtbar);
     expect(sichtbar).toBeLessThanOrEqual(Math.ceil(zeilenhoehe * 2));
   });
 
