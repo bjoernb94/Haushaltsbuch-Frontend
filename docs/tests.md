@@ -66,6 +66,9 @@ die übrigen gehen von der Desktop-Ansicht aus. Ein neuer Test, der die schmale 
 erst Desktop, dann Handy in einem Test bleibt ohne. Abweichungen einzelner Browser nur per `test.skip` mit Grund.
 Mobile WebKit kennt kein `mouse.wheel`, dort per `window.scrollBy` scrollen. `getByLabel('Passwort')` trifft auch die
 Liste „Anforderungen an das Passwort“; deshalb mit `{ exact: true }`.
+Ob ein Feld mit `kuerzen.zeilen()` gekürzt ist, prüft `hoehen()` aus `e2e/kuerzung.ts`, nicht `scrollHeight`: WebKit
+ab 27.2 verwirft mit dem standardisierten `line-clamp` den abgeschnittenen Text, `scrollHeight` ist dann gleich
+`clientHeight`.
 
 ### WebKit
 
