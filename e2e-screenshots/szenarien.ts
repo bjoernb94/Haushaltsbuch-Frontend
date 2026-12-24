@@ -34,6 +34,24 @@ async function sprachwahlOeffnen(page: Page) {
   await page.getByRole('list', { name: 'Sprache' }).waitFor();
 }
 
+/** „Konto anlegen“ wie im Artboard: Tagesgeld „Rücklagen“ bei der Deutschen Bank. */
+async function kontoAusfuellen(page: Page, iban: string) {
+  await page.getByLabel('Bank *').selectOption({ label: 'Deutsche Bank' });
+  await page.getByLabel('Kontoname *').fill('Rücklagen');
+  await page.getByLabel('Kontotyp *').selectOption({ label: 'Tagesgeld' });
+  await page.getByLabel('Zinssatz pro Jahr').fill('2,25');
+  await page.getByLabel('IBAN *').fill(iban);
+}
+
+/** Bis 900 px sendet „Sichern“ in der Leiste. */
+async function kontoSpeichern(page: Page) {
+  await page
+    .getByRole('button', { name: /^(Konto speichern|Sichern)$/ })
+    .filter({ visible: true })
+    .first()
+    .click();
+}
+
 /** Zwei Einträge im Meldungscenter, wie die App sie speichert: Schlüssel und Parameter. */
 async function meldungenSpeichern(page: Page) {
   await page.evaluate(() =>
@@ -507,6 +525,64 @@ export const SZENARIEN: Record<string, Szenario> = {
       await page.getByRole('button', { name: 'Erneut versuchen' }).first().waitFor();
     },
   },
+  'konto-neu': {
+    beschreibung: 'Formular „Konto anlegen“ (Artboard KontoNeu, allein im Haushalt)',
+    pfad: '/finanzen/konten/neu',
+  },
+  'konto-neu-andere-bank': {
+    beschreibung:
+      '„Konto anlegen“ mit „Andere Bank …“: Textfeld und Hinweis, Tagesgeld mit Zinssatz',
+    pfad: '/finanzen/konten/neu',
+    schritte: async (page) => {
+      await page.getByLabel('Bank *').selectOption({ label: 'Andere Bank …' });
+      await page.getByLabel('Kontotyp *').selectOption({ label: 'Tagesgeld' });
+      await page.getByLabel('Name der Bank *').waitFor();
+    },
+  },
+  'konto-neu-fehler': {
+    beschreibung:
+      '„Konto anlegen“ abgesendet mit fehlenden Angaben und Zahlendreher in der IBAN (KontoNeuFehler)',
+    pfad: '/finanzen/konten/neu',
+    schritte: async (page) => {
+      await page.getByLabel('Bank *').selectOption({ label: 'Deutsche Bank' });
+      await page.getByLabel('IBAN *').fill('DE98 3704 0044 0532 0130 00');
+      await kontoSpeichern(page);
+      await page.getByText('Bitte prüfe die markierten Felder.').waitFor();
+    },
+  },
+  'konto-neu-iban-andere-bank': {
+    beschreibung: '„Konto anlegen“: Das Backend meldet, die IBAN gehöre zur ING (KA-12)',
+    pfad: '/finanzen/konten/neu',
+    schritte: async (page) => {
+      await kontoAusfuellen(page, 'DE02 5001 0517 0137 0750 30');
+      await kontoSpeichern(page);
+      await page
+        .getByText('Diese IBAN gehört zu einer anderen Bank: ING. Bitte wähle sie oben aus.')
+        .waitFor();
+    },
+  },
+  'konto-neu-serverfehler': {
+    beschreibung:
+      '„Konto anlegen“: Speichern fehlgeschlagen, Fehler-Toast, Eingaben bleiben (KontoNeuServerfehler)',
+    pfad: '/finanzen/konten/neu',
+    schritte: async (page) => {
+      await kontoAusfuellen(page, 'DE47 1007 0000 0000 1234 56');
+      await page.route('/api/finanzen/bankkonten', (route) =>
+        route.request().method() === 'POST' ? route.abort() : route.fallback(),
+      );
+      await kontoSpeichern(page);
+      await toasts(page).getByRole('alert').waitFor();
+    },
+  },
+  'finanzen-neues-konto': {
+    beschreibung: 'Finanzübersicht nach „Konto speichern“: Toast und das neue Konto ohne Buchungen',
+    pfad: '/finanzen/konten/neu',
+    schritte: async (page) => {
+      await kontoAusfuellen(page, 'DE67 1007 0000 0009 8765 43');
+      await kontoSpeichern(page);
+      await toasts(page).getByText('„Rücklagen“ wurde angelegt.').waitFor();
+    },
+  },
   'vertraege-leer': {
     beschreibung: 'Vertragsliste ohne Verträge',
     pfad: '/vertraege',
@@ -762,6 +838,19 @@ Object.assign(SZENARIEN, {
     schritte: async (page) => {
       await page
         .getByRole('button', { name: /^(Save contract|Save)$/ })
+        .filter({ visible: true })
+        .first()
+        .click();
+      await page.getByText('Please check the highlighted fields.').waitFor();
+    },
+  },
+  'konto-neu-fehler-englisch': {
+    beschreibung: '„Konto anlegen“ auf Englisch leer abgesendet',
+    pfad: '/finanzen/konten/neu',
+    backend: ENGLISCH,
+    schritte: async (page) => {
+      await page
+        .getByRole('button', { name: /^(Save account|Save)$/ })
         .filter({ visible: true })
         .first()
         .click();

@@ -1,0 +1,29 @@
+@use '../../../shared/layout/eigene-leiste';
+@use '../../../shared/zustaende/zustaende';
+@use 'masse' as *;
+
+@include zustaende.laedt;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-5;
+  width: 100%;
+}
+
+// Ab 901 px schmal und mittig wie die Einstellungen; Titel und Pfad richten sich daran aus (Seitenaktion schmal).
+@media (min-width: 901px) {
+  :host {
+    max-width: 768px;
+    margin: 0 auto;
+  }
+}
+
+h1 {
+  margin: 0;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+@include eigene-leiste.eigene-leiste;

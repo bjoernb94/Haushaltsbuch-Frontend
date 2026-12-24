@@ -92,6 +92,10 @@ Haushalt. Ausnahme ist die Seite Komponenten: Sie speichert jeden Schalter sofor
 verwerfen; sie zeigt eine Info-Box über der Liste, damit sichtbar bleibt, warum die Schalter anders stehen als
 geklickt ([Einstellungen](#einstellungen)).
 
+Beim Anlegen gibt es keine `version` und keinen Stand zum Neuladen. 409 heißt dort, dass jemand gleichzeitig
+dasselbe angelegt hat; die Seite zeigt das wie den passenden Feldfehler und lässt die Eingaben stehen (z.&nbsp;B.
+„Konto anlegen“, [Finanzübersicht](#finanzübersicht)).
+
 ## Ungespeicherte Eingaben
 
 Ein Formular meldet Änderungen an `core/ungespeichert`. Wer es verlässt, wird im Dialog der Shell gefragt:
@@ -292,6 +296,22 @@ als Chip, in den Details als Kennzahl: Der Wert nennt ruhig das Datum („bis 30
 sinkt“. Ob eine Frist drängt, sagt nie die Farbe allein (WCAG 1.4.1): Dringend ist Warnung mit Symbol und „Jetzt
 kündigen“, alles andere neutral. Erfolg nie, denn Grün liest sich
 als „alles gut“, eine Frist ist aber eine Aufgabe. Was dringend ist, entscheidet das Backend (`dringend`, ADR 0010).
+
+## Finanzübersicht
+
+„Konto anlegen“ (`/finanzen/konten/neu`) ist eine eigene Seite wie „Neuer Vertrag“: breit eine Karte in der schmalen
+Spalte mit klebender Fußleiste, schmal ohne Karte mit der Leiste „Abbrechen | Sichern“.
+
+- Die Auswahl der Banken kommt vom Backend, in seiner Reihenfolge (KA-3); die SPA kennt keine Bank selbst. Darunter
+  steht „Andere Bank …“ mit Textfeld. Der Hinweis „Kontoauszüge dieser Bank können wir noch nicht lesen …“ hängt an
+  `lesbareFormate` und steht an der Auswahl bzw. bei „Andere Bank …“ unter dem Namen.
+- Die IBAN steht beim Tippen in Vierergruppen und Großbuchstaben, gesendet wird sie so (das Backend bereinigt sie).
+  Prüfsumme und Länge prüft die SPA wie das Backend (Regel `Iban` in `core/pruefung`). Ob Bank und IBAN
+  zusammenpassen, ob die IBAN schon vergeben ist und ob eine „andere“ Bank in der Auswahl steht, meldet nur das
+  Backend beim Speichern, als Feldfehler: Die Bankleitzahlen gehören nicht in die SPA. Wechselt man danach die Bank,
+  verschwindet der Fehler an der IBAN, denn er galt der vorigen.
+- Den Zinssatz gibt es nur ohne Girokonto (KA-11); ist er ausgeblendet, wird er nicht gesendet.
+- Inhaber und Sichtbarkeit fehlen, solange ein Haushalt aus einer Person besteht (HR-9); das Backend setzt sie.
 
 ## Einstellungen
 

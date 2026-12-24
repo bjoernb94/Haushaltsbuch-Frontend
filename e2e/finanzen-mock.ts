@@ -1,8 +1,10 @@
-import { Page } from '@playwright/test';
+import { Page, Route } from '@playwright/test';
 import type {
   BankAntwort,
+  BankkontoAnfrage,
   BankkontoAntwort,
   BankMitBankkontenAntwort,
+  Feldfehler,
 } from '../src/app/core/api/api';
 import { antwort, problem } from './antwort';
 
@@ -94,23 +96,110 @@ function nachBank(konten: BankkontoAntwort[]): BankMitBankkontenAntwort[] {
   );
 }
 
-/** Simuliert {@code GET /api/finanzen/bankkonten} (docs/api/finanzen.md im Backend). */
+/** Bekannte Banken wie im Bankkatalog des Backends, in dessen Reihenfolge. */
+const BEKANNTE_BANKEN = [ING, DEUTSCHE_BANK, FNZ];
+
+/** Bankleitzahl der ING; nur sie prüft die Simulation (im Backend alle bekannten Banken, KA-12). */
+const BLZ_ING = '50010517';
+
+/** Wie das Backend: erst die bekannten Banken, dann die anderen aus den Konten, alphabetisch. */
+function bankenAuswahl(konten: BankkontoAntwort[]): BankAntwort[] {
+  const andere = [
+    ...new Set(konten.filter((k) => k.bank.schluessel === null).map((k) => k.bank.name)),
+  ].sort((a, b) => a.localeCompare(b, 'de'));
+  return [
+    ...BEKANNTE_BANKEN,
+    ...andere.map((name) => ({ schluessel: null, name, lesbareFormate: [] })),
+  ];
+}
+
+/**
+ * Regeln des Backends beim Anlegen, die die SPA nicht kennt (docs/api/finanzen.md im Backend): bekannte Bank als
+ * „Andere Bank“, vergebene IBAN (KA-10), IBAN der ING bei einer anderen Bank und umgekehrt (KA-12).
+ */
+function kontoregeln(
+  anfrage: BankkontoAnfrage,
+  bank: BankAntwort,
+  konten: BankkontoAntwort[],
+): Feldfehler[] {
+  const iban = anfrage.iban.replace(/\s+/g, '').toUpperCase();
+  const bekannt = BEKANNTE_BANKEN.find(
+    (b) => b.name.toLowerCase() === anfrage.bankName?.toLowerCase().trim(),
+  );
+  if (anfrage.bankName && bekannt) {
+    return [{ feld: 'bankName', code: 'BankInAuswahl', parameter: { bank: bekannt.name } }];
+  }
+  if (konten.some((k) => k.iban === iban)) {
+    return [{ feld: 'iban', code: 'IbanVergeben', parameter: {} }];
+  }
+  const vonIng = iban.startsWith('DE') && iban.slice(4, 12) === BLZ_ING;
+  if (vonIng && bank.schluessel !== 'ING') {
+    return [{ feld: 'iban', code: 'IbanAndererBank', parameter: { bank: ING.name } }];
+  }
+  if (!vonIng && bank.schluessel === 'ING' && iban.startsWith('DE')) {
+    return [{ feld: 'iban', code: 'IbanNichtVonBank', parameter: { bank: ING.name } }];
+  }
+  return [];
+}
+
+/**
+ * Simuliert {@code GET /api/finanzen/bankkonten}, {@code GET /api/finanzen/banken} und
+ * {@code POST /api/finanzen/bankkonten} (docs/api/finanzen.md im Backend). Neue Konten bleiben bis zum Ende des Tests.
+ */
 export async function finanzenSimulieren(
   page: Page,
-  konten: BankkontoAntwort[],
+  beispiel: BankkontoAntwort[],
   zugriff: () => 'ok' | 'abgemeldet' | 'nicht-gebucht',
 ) {
-  await page.route(/\/api\/finanzen\/bankkonten(\?.*)?$/, (route) => {
+  // Eine Kopie: Neue Konten bleiben in diesem Test.
+  const konten = [...beispiel];
+  const gesperrt = (route: Route) => {
     const stand = zugriff();
     if (stand === 'abgemeldet') {
       return problem(route, 401, 'NICHT_ANGEMELDET', 'Authentication required.');
     }
-    if (stand === 'nicht-gebucht') {
-      return problem(route, 403, 'KEIN_ZUGRIFF', 'Access denied.');
+    return stand === 'nicht-gebucht' ? problem(route, 403, 'KEIN_ZUGRIFF', 'Access denied.') : null;
+  };
+  await page.route(/\/api\/finanzen\/banken(\?.*)?$/, (route) => {
+    return gesperrt(route) ?? antwort<BankAntwort[]>(route, bankenAuswahl(konten));
+  });
+  await page.route(/\/api\/finanzen\/bankkonten(\?.*)?$/, (route) => {
+    const fehler = gesperrt(route);
+    if (fehler) {
+      return fehler;
     }
-    if (route.request().method() !== 'GET') {
+    const methode = route.request().method();
+    if (methode === 'GET') {
+      return antwort<BankMitBankkontenAntwort[]>(route, nachBank(konten));
+    }
+    if (methode !== 'POST') {
       return route.fallback();
     }
-    return antwort<BankMitBankkontenAntwort[]>(route, nachBank(konten));
+    const anfrage = route.request().postDataJSON() as BankkontoAnfrage;
+    const bank = BEKANNTE_BANKEN.find((b) => b.schluessel === anfrage.bankSchluessel) ??
+      bankenAuswahl(konten).find(
+        (b) => b.name.toLowerCase() === anfrage.bankName?.toLowerCase(),
+      ) ?? { schluessel: null, name: anfrage.bankName ?? '', lesbareFormate: [] };
+    const felder = kontoregeln(anfrage, bank, konten);
+    if (felder.length) {
+      return problem(route, 400, 'VALIDIERUNG', 'Validation failed.', felder);
+    }
+    const neu: BankkontoAntwort = {
+      ...KONTO,
+      id: `konto-${konten.length + 1}`,
+      bank,
+      name: anfrage.name,
+      kontotyp: anfrage.kontotyp,
+      waehrung: anfrage.waehrung,
+      iban: anfrage.iban.replace(/\s+/g, '').toUpperCase(),
+      zinssatz: anfrage.zinssatz ? Number(anfrage.zinssatz).toFixed(2) : null,
+      kontostand: null,
+      stand: null,
+    };
+    konten.push(neu);
+    return antwort<BankkontoAntwort>(route, neu, {
+      status: 201,
+      headers: { Location: `/api/finanzen/bankkonten/${neu.id}` },
+    });
   });
 }

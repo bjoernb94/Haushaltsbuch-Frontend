@@ -188,6 +188,22 @@ describe('feldPruefen', () => {
     expect(registrierung('format', 'fr-FR')).toEqual(['ErlaubtesFormat']);
     expect(registrierung('format', null)).toEqual(['NotNull']);
   });
+
+  it('Iban wie im Backend: Leerzeichen und Kleinbuchstaben erlaubt, deutsche mit 22 Zeichen, Prüfsumme', () => {
+    const iban = (wert: unknown) =>
+      feldPruefen(PRUEFREGELN.BankkontoAnfrage['iban'], wert).map(({ code }) => code);
+    expect(iban('DE89370400440532013000')).toEqual([]);
+    expect(iban(' de89 3704 0044 0532 0130 00 ')).toEqual([]);
+    expect(iban('GB82 WEST 1234 5698 7654 32')).toEqual([]);
+    expect(iban('CH9300762011623852957')).toEqual([]);
+    // Zahlendreher: Prüfsumme falsch.
+    expect(iban('DE98370400440532013000')).toEqual(['Iban']);
+    // Deutsche IBAN mit 21 Zeichen, auch wenn die Prüfsumme stimmen könnte.
+    expect(iban('DE8937040044053201300')).toEqual(['Iban']);
+    expect(iban('DE89-3704-0044-0532-0130-00')).toEqual(['Iban']);
+    expect(iban(null)).toEqual(['NotNull']);
+    expect(iban('  ')).toEqual(['NotNull']);
+  });
 });
 
 describe('nachkommastellenPruefen', () => {

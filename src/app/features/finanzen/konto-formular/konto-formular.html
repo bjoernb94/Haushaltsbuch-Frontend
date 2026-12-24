@@ -1,0 +1,185 @@
+<form
+  #formularElement
+  class="formular"
+  [attr.id]="formularId()"
+  [attr.aria-label]="'seite.kontoAnlegen' | text"
+  [formGroup]="formular"
+  (ngSubmit)="absenden()"
+  (focusout)="feldVerlassen($event)"
+  novalidate
+>
+  @if (hinweis(); as text) {
+    <div class="hinweis" tabindex="-1" data-fehlerbox>
+      <app-hinweis-box [text]="text" />
+    </div>
+  }
+
+  <fieldset>
+    <legend>{{ 'finanzen.formular.konto' | text }}</legend>
+    <div class="raster">
+      <div class="feld">
+        <label [for]="id('bank')">{{ 'finanzen.formular.bank' | text }} *</label>
+        <app-auswahl>
+          <select
+            [id]="id('bank')"
+            formControlName="bank"
+            [attr.aria-invalid]="!!fehlerText('bank')"
+            [attr.aria-describedby]="beschreibung('bank', nichtLesbar())"
+          >
+            <option value="">{{ 'gemeinsam.bitteWaehlen' | text }}</option>
+            @for (option of bankOptionen(); track option.wert) {
+              <option [value]="option.wert">{{ option.bank.name }}</option>
+            }
+            <option [value]="andereBank">{{ 'finanzen.formular.andereBank' | text }}</option>
+          </select>
+        </app-auswahl>
+        @if (fehlerText('bank'); as text) {
+          <p class="feldfehler" [id]="id('bank') + '-fehler'">{{ text }}</p>
+        }
+        @if (nichtLesbar()) {
+          <span class="feldhinweis" [id]="id('bank') + '-hinweis'">{{
+            'finanzen.formular.nichtLesbar' | text
+          }}</span>
+        }
+      </div>
+      @if (mitBankName()) {
+        <div class="feld">
+          <label [for]="id('bankName')">{{ 'finanzen.formular.bankName' | text }} *</label>
+          <input
+            [id]="id('bankName')"
+            type="text"
+            autocomplete="off"
+            [placeholder]="'finanzen.formular.bankNameBeispiel' | text"
+            formControlName="bankName"
+            [attr.aria-invalid]="!!fehlerText('bankName')"
+            [attr.aria-describedby]="beschreibung('bankName', true)"
+          />
+          @if (fehlerText('bankName'); as text) {
+            <p class="feldfehler" [id]="id('bankName') + '-fehler'">{{ text }}</p>
+          }
+          <span class="feldhinweis" [id]="id('bankName') + '-hinweis'">{{
+            'finanzen.formular.nichtLesbar' | text
+          }}</span>
+        </div>
+      }
+      <div class="feld">
+        <label [for]="id('name')">{{ 'finanzen.formular.name' | text }} *</label>
+        <input
+          [id]="id('name')"
+          type="text"
+          autocomplete="off"
+          [placeholder]="'finanzen.formular.nameBeispiel' | text"
+          formControlName="name"
+          [attr.aria-invalid]="!!fehlerText('name')"
+          [attr.aria-describedby]="beschreibung('name')"
+        />
+        @if (fehlerText('name'); as text) {
+          <p class="feldfehler" [id]="id('name') + '-fehler'">{{ text }}</p>
+        }
+      </div>
+      <div class="feld">
+        <label [for]="id('kontotyp')">{{ 'finanzen.formular.kontotyp' | text }} *</label>
+        <app-auswahl>
+          <select
+            [id]="id('kontotyp')"
+            formControlName="kontotyp"
+            [attr.aria-invalid]="!!fehlerText('kontotyp')"
+            [attr.aria-describedby]="beschreibung('kontotyp')"
+          >
+            <option value="">{{ 'gemeinsam.bitteWaehlen' | text }}</option>
+            @for (kontotyp of kontotypen; track kontotyp.wert) {
+              <option [value]="kontotyp.wert">{{ kontotyp.text | text }}</option>
+            }
+          </select>
+        </app-auswahl>
+        @if (fehlerText('kontotyp'); as text) {
+          <p class="feldfehler" [id]="id('kontotyp') + '-fehler'">{{ text }}</p>
+        }
+      </div>
+      <!-- Freiwillige Notiz außer bei Girokonten (KA-11): Die App rechnet nicht damit. -->
+      @if (mitZinssatz()) {
+        <div class="feld">
+          <label [for]="id('zinssatz')"
+            >{{ 'finanzen.formular.zinssatz' | text }}
+            <span class="optional">{{ 'gemeinsam.optional' | text }}</span></label
+          >
+          <div class="mit-einheit">
+            <input
+              [id]="id('zinssatz')"
+              type="text"
+              appZahl="prozent"
+              autocomplete="off"
+              [placeholder]="zinssatzPlatzhalter()"
+              formControlName="zinssatz"
+              [attr.aria-invalid]="!!fehlerText('zinssatz')"
+              [attr.aria-describedby]="beschreibung('zinssatz', true)"
+            />
+            <span class="einheit" aria-hidden="true">%</span>
+          </div>
+          @if (fehlerText('zinssatz'); as text) {
+            <p class="feldfehler" [id]="id('zinssatz') + '-fehler'">{{ text }}</p>
+          }
+          <span class="feldhinweis" [id]="id('zinssatz') + '-hinweis'">{{
+            'finanzen.formular.zinssatzHinweis' | text
+          }}</span>
+        </div>
+      }
+      <div class="feld">
+        <label [for]="id('waehrung')">{{ 'finanzen.formular.waehrung' | text }} *</label>
+        <app-auswahl>
+          <select
+            [id]="id('waehrung')"
+            formControlName="waehrung"
+            [attr.aria-invalid]="!!fehlerText('waehrung')"
+            [attr.aria-describedby]="beschreibung('waehrung')"
+          >
+            @for (option of waehrungen(); track option.wert) {
+              <option [value]="option.wert">{{ option.text }}</option>
+            }
+          </select>
+        </app-auswahl>
+        @if (fehlerText('waehrung'); as text) {
+          <p class="feldfehler" [id]="id('waehrung') + '-fehler'">{{ text }}</p>
+        }
+      </div>
+      <div class="feld">
+        <label [for]="id('iban')">{{ 'finanzen.formular.iban' | text }} *</label>
+        <input
+          [id]="id('iban')"
+          type="text"
+          appIban
+          autocomplete="off"
+          [placeholder]="'finanzen.formular.ibanBeispiel' | text"
+          formControlName="iban"
+          [attr.aria-invalid]="!!fehlerText('iban')"
+          [attr.aria-describedby]="beschreibung('iban', true)"
+        />
+        @if (fehlerText('iban'); as text) {
+          <p class="feldfehler" [id]="id('iban') + '-fehler'">{{ text }}</p>
+        }
+        <span class="feldhinweis" [id]="id('iban') + '-hinweis'">{{
+          'finanzen.formular.ibanHinweis' | text
+        }}</span>
+      </div>
+    </div>
+  </fieldset>
+
+  <!-- Ab 901 px am unteren Rand klebend wie bei „Neuer Vertrag“; bis 900 px trägt die Kopfleiste „Sichern“. -->
+  <div class="aktionen">
+    <button class="knopf knopf-abbrechen" type="button" (click)="abbrechen.emit()">
+      {{ 'aktion.abbrechen' | text }}
+    </button>
+    <button
+      class="knopf knopf-primaer"
+      type="submit"
+      [disabled]="sendet()"
+      [attr.aria-busy]="sendet()"
+    >
+      @if (sendet()) {
+        {{ 'aktion.wirdGespeichert' | text }}
+      } @else {
+        {{ 'finanzen.formular.speichern' | text }}
+      }
+    </button>
+  </div>
+</form>

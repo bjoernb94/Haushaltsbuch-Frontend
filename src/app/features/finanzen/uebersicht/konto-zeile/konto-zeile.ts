@@ -1,19 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BankkontoAntwort, Kontotyp } from '../../../../core/api/api';
+import { BankkontoAntwort } from '../../../../core/api/api';
 import { istNegativ } from '../../../../core/dezimal/dezimal';
-import { Schluessel } from '../../../../core/sprache/schluessel';
 import { TextPipe } from '../../../../core/sprache/text.pipe';
 import { BetragPipe } from '../../../../shared/format/betrag.pipe';
 import { DatumPipe } from '../../../../shared/format/datum.pipe';
 import { kontoPfad } from '../../finanzen-pfade';
-
-export const KONTOTYP_TEXT: Record<Kontotyp, Schluessel> = {
-  GIROKONTO: 'finanzen.kontotyp.GIROKONTO',
-  TAGESGELD: 'finanzen.kontotyp.TAGESGELD',
-  FESTGELD: 'finanzen.kontotyp.FESTGELD',
-  SPARKONTO: 'finanzen.kontotyp.SPARKONTO',
-};
+import { KONTOTYP_TEXT } from '../../kontotyp-texte';
 
 /**
  * Ein Konto in der Karte seiner Bank (Baustein Listenzeile): Name und Kontotyp, rechts Kontostand und Stand. Ein Klick

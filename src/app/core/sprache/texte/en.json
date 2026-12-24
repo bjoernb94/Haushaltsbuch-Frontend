@@ -152,6 +152,10 @@
         "ausgeschaltetText": "Your data is kept.",
         "einschaltenFehler": "{name} could not be turned on.",
         "ausschaltenFehler": "{name} could not be turned off."
+      },
+      "bankkonto": {
+        "angelegt": "“{name}” has been added.",
+        "speichernFehler": "Your account could not be saved."
       }
     },
     "laedt": "Loading …",
@@ -565,6 +569,38 @@
       "stand": "As of {datum}",
       "ohneBuchungen": "No transactions yet",
       "vonHand": "{anzahl, plural, one {+ {anzahl} manual transaction} other {+ {anzahl} manual transactions}}"
+    },
+    "formular": {
+      "konto": "Account",
+      "bank": "Bank",
+      "andereBank": "Other bank …",
+      "bankName": "Name of the bank",
+      "bankNameBeispiel": "e.g. Sparkasse Musterstadt",
+      "nichtLesbar": "We can't read statements from this bank yet. You add transactions by hand.",
+      "name": "Account name",
+      "nameBeispiel": "e.g. Household account",
+      "kontotyp": "Account type",
+      "zinssatz": "Interest rate per year",
+      "zinssatzBeispiel": "e.g. {beispiel}",
+      "zinssatzHinweis": "Just a note for you, the app doesn't calculate with it.",
+      "waehrung": "Currency",
+      "iban": "IBAN",
+      "ibanBeispiel": "e.g. DE89 3704 0044 0532 0130 00",
+      "ibanHinweis": "Imported statements are matched to this account by it.",
+      "speichern": "Save account",
+      "fehler": {
+        "bank": "Please select a bank.",
+        "bankName": "Please enter the name of the bank.",
+        "bankInAuswahl": "We already know this bank. Please select {bank} above.",
+        "name": "Please enter an account name.",
+        "kontotyp": "Please select an account type.",
+        "iban": "Please enter the IBAN.",
+        "ibanVergeben": "You have already added this IBAN.",
+        "ibanAndererBank": "This IBAN belongs to another bank: {bank}. Please select it above.",
+        "ibanNichtVonBank": "This IBAN doesn't belong to this bank.",
+        "zinssatz": "Please enter a valid interest rate, e.g. {beispiel}."
+      },
+      "ladefehler": "The form could not be loaded."
     }
   },
   "einstellungen": {
