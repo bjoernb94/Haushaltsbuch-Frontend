@@ -33,17 +33,11 @@ test('zeigt verfügbare Kacheln mit Link und die übrigen ausgegraut', async ({ 
   await expect(page).toHaveURL(/\/vertraege$/);
 });
 
-test('zeigt die Vertragskachel nur gebucht, noch nicht verfügbare Kacheln immer', async ({
-  page,
-}) => {
+test('zeigt verfügbare Kacheln nur gebucht, noch nicht verfügbare immer', async ({ page }) => {
   await backendSimulieren(page, { angemeldet: true, komponenten: ['PORTFOLIO'] });
   await page.goto('/start');
 
-  await expect(kacheltitel(page)).toHaveText([
-    'Finanzübersicht',
-    'Versorgungsverträge',
-    'Portfolio',
-  ]);
+  await expect(kacheltitel(page)).toHaveText(['Versorgungsverträge', 'Portfolio']);
   await expect(page.getByRole('link', { name: 'Alle Verträge' })).toHaveCount(0);
 });
 
@@ -266,11 +260,7 @@ test.describe('Vertragskachel', () => {
     await backendSimulieren(page, { angemeldet: true, komponenten: ['PORTFOLIO'] });
     await page.goto('/start');
 
-    await expect(kacheltitel(page)).toHaveText([
-      'Finanzübersicht',
-      'Versorgungsverträge',
-      'Portfolio',
-    ]);
+    await expect(kacheltitel(page)).toHaveText(['Versorgungsverträge', 'Portfolio']);
     expect(aufrufe).toBe(0);
   });
 
@@ -313,11 +303,7 @@ test.describe('Vertragskachel', () => {
     });
     await page.goto('/start');
 
-    await expect(kacheltitel(page)).toHaveText([
-      'Finanzübersicht',
-      'Versorgungsverträge',
-      'Portfolio',
-    ]);
+    await expect(kacheltitel(page)).toHaveText(['Versorgungsverträge', 'Portfolio']);
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page).toHaveURL(/\/start$/);
   });

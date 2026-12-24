@@ -94,7 +94,7 @@ describe('Shell', () => {
     expect(links(element)).toEqual(['/start', '/einstellungen']);
     expect(eintraege(element)).toEqual([
       'Übersicht',
-      'FinanzübersichtFinanzenDemnächst verfügbar',
+      'FinanzübersichtFinanzenAusgeschaltet',
       'Verträge Ausgeschaltet',
       'VersorgungsverträgeVersorgungDemnächst verfügbar',
       'Portfolio Demnächst verfügbar',
@@ -111,7 +111,7 @@ describe('Shell', () => {
   });
 
   it('nennt lange Bereiche mit Lang- und Kurzform', async () => {
-    komponenten.set(['FINANZUEBERSICHT']);
+    komponenten.set(['VERTRAGSUEBERSICHT']);
     const eintrag = (await shell()).querySelector('.inaktiv');
     expect(eintrag?.querySelector('.lang')?.textContent).toBe('Finanzübersicht');
     expect(eintrag?.querySelector('.kurz')?.textContent).toBe('Finanzen');

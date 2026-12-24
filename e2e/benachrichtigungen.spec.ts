@@ -154,7 +154,7 @@ test.describe('Benachrichtigungen', () => {
 
     await page
       .getByRole('navigation', { name: 'Hauptmenü' })
-      .getByRole('link', { name: 'Übersicht' })
+      .getByRole('link', { name: 'Übersicht', exact: true })
       .click();
     await glocke(page).click();
     await expect(center(page).getByRole('listitem')).toHaveCount(1);
@@ -216,7 +216,7 @@ test.describe('Benachrichtigungen', () => {
     await sitzungAbgelaufen(page);
     await page
       .getByRole('navigation', { name: 'Hauptmenü' })
-      .getByRole('link', { name: 'Übersicht' })
+      .getByRole('link', { name: 'Übersicht', exact: true })
       .click();
     await expect(page).toHaveURL(/\/login\?returnUrl=.*&grund=sitzung$/);
 

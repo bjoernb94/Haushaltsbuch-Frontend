@@ -83,6 +83,7 @@
         "positiv": "The value must be greater than 0.",
         "waehrungNichtMoeglich": "This currency is not available.",
         "waehrungWaehlen": "Please select a currency.",
+        "iban": "This IBAN is not valid. Please check your entry.",
         "passwortEingeben": "Please enter your password.",
         "emailEingeben": "Please enter your email address."
       }
@@ -545,6 +546,27 @@
       "laufzeitendeVorWiederaufnahme": "The end of term is before the contract resumes."
     }
   },
+  "finanzen": {
+    "ladefehler": "Your accounts could not be loaded.",
+    "konten": "Accounts",
+    "leer": "No accounts yet",
+    "leerText": "Add your first account. Then import your bank statements.",
+    "erstes": "Add your first account",
+    "kontotyp": {
+      "GIROKONTO": "Current account",
+      "TAGESGELD": "Instant access savings",
+      "FESTGELD": "Fixed-term deposit",
+      "SPARKONTO": "Savings account"
+    },
+    "konto": {
+      "oeffnen": "Open {name}",
+      "kontostand": "Balance",
+      "keinKontostand": "no balance",
+      "stand": "As of {datum}",
+      "ohneBuchungen": "No transactions yet",
+      "vonHand": "{anzahl, plural, one {+ {anzahl} manual transaction} other {+ {anzahl} manual transactions}}"
+    }
+  },
   "einstellungen": {
     "spracheFormat": {
       "titel": "Language and format",
@@ -626,7 +648,9 @@
     "impressum": "Legal notice",
     "datenschutz": "Privacy",
     "vertragBearbeiten": "Edit contract",
-    "vertragWiederAufnehmen": "Resume contract"
+    "vertragWiederAufnehmen": "Resume contract",
+    "finanzen": "Financial overview",
+    "kontoAnlegen": "Add account"
   },
   "navigation": {
     "hauptmenue": "Main menu",

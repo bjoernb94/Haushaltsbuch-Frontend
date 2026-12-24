@@ -4,6 +4,9 @@ type Schemas = components['schemas'];
 
 export type AnmeldungAnfrage = Schemas['AnmeldungAnfrage'];
 export type AnstehendeKuendigung = Schemas['AnstehendeKuendigung'];
+export type BankAntwort = Schemas['BankAntwort'];
+export type BankkontoAntwort = Schemas['BankkontoAntwort'];
+export type BankMitBankkontenAntwort = Schemas['BankMitBankkontenAntwort'];
 export type Betrag = Schemas['Betrag'];
 export type DatenexportAntwort = Schemas['DatenexportAntwort'];
 export type Erhoehungsrhythmus = Schemas['Erhoehungsrhythmus'];
@@ -13,6 +16,7 @@ export type HaushaltAntwort = Schemas['HaushaltAntwort'];
 export type HaushaltKomponentenAenderung = Schemas['HaushaltKomponentenAenderung'];
 export type HaushaltWaehrungAenderung = Schemas['HaushaltWaehrungAenderung'];
 export type Komponente = Schemas['Komponente'];
+export type Kontotyp = Schemas['Kontotyp'];
 export type KontoLoeschungAnfrage = Schemas['KontoLoeschungAnfrage'];
 export type KontoLoeschungAntwort = Schemas['KontoLoeschungAntwort'];
 export type Kuendigung = Schemas['Kuendigung'];
