@@ -1,0 +1,107 @@
+@use 'masse' as *;
+
+// Ohne eigene Position: Das Menü hängt an der Zeile, die Zeile setzt Platz und Abstand von „…“.
+:host {
+  display: block;
+  flex: none;
+}
+
+.mehr {
+  position: relative;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--app-rand);
+  border-radius: $radius-mittel;
+  background: var(--app-flaeche);
+  color: var(--app-text);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--app-gruen-fokus-rand);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.6;
+  }
+
+  @media (min-width: 901px) {
+    display: inline-flex;
+  }
+}
+
+.hintergrund {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.menue {
+  position: absolute;
+  top: calc(50% + 22px);
+  right: 12px;
+  z-index: 31;
+  // Kompakt wie der Baustein Menü (Kontextmenü): so breit wie der längste Eintrag (Layoutmaß).
+  width: max-content;
+  min-width: 160px;
+  box-sizing: border-box;
+  padding: $abstand-1;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--app-trenner);
+  border-radius: $radius-karte;
+  background: var(--app-flaeche);
+  box-shadow: 0 12px 32px var(--app-schatten-menue);
+}
+
+// Die Einträge kommen von der Zeile (ng-content), deshalb ::ng-deep; :host hält die Regeln im Menü.
+:host ::ng-deep .menue-eintrag {
+  min-height: 36px; // Eintragshöhe des Kontextmenüs (Layoutmaß)
+  padding: 0 $abstand-3;
+  border: 0;
+  border-radius: $radius-mittel;
+  background: transparent;
+  color: var(--app-text);
+  font: inherit;
+  font-size: $schrift-beschriftung;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    outline: none;
+    background: var(--app-hover);
+  }
+
+  // Per Tastatur zusätzlich ein Ring innen.
+  &:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--app-gruen-fokus-rand);
+  }
+
+  &.gefahr {
+    color: var(--app-fehler);
+
+    &:hover,
+    &:focus-visible {
+      background: var(--app-fehler-grund);
+      color: var(--app-fehler-text);
+    }
+  }
+}
+
+:host ::ng-deep .menue-trenner {
+  height: 1px;
+  margin: $abstand-1 $abstand-2;
+  background: var(--app-trenner-innen);
+}

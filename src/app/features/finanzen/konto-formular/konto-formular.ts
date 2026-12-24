@@ -9,7 +9,6 @@ import {
   inject,
   Injector,
   input,
-  OnInit,
   output,
   signal,
   untracked,
@@ -18,7 +17,13 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { distinctUntilChanged, map } from 'rxjs';
-import { BankAntwort, Feldfehler, Kontotyp, Waehrung } from '../../../core/api/api';
+import {
+  BankAntwort,
+  BankkontoDetailsAntwort,
+  Feldfehler,
+  Kontotyp,
+  Waehrung,
+} from '../../../core/api/api';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { Nachricht } from '../../../core/benachrichtigungen/nachricht';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
@@ -50,6 +55,7 @@ import {
   kontoPruefen,
   KontoWerte,
   mitZinssatz,
+  werteAusKonto,
   zinssatzBeispiel,
 } from './konto-werte';
 
@@ -68,7 +74,8 @@ let letztesFormular = 0;
 /**
  * Felder eines Bankkontos (KA-1 bis KA-12): Bank aus der Liste des Backends oder „Andere Bank …“ mit Textfeld,
  * Kontoname, Kontotyp, Zinssatz (nicht beim Girokonto), Währung (vorbelegt mit der des Haushalts) und IBAN in
- * Vierergruppen. Inhaber und Sichtbarkeit fehlen, solange ein Haushalt aus einer Person besteht (HR-9). Fehler wie
+ * Vierergruppen. Mit {@link konto} „Konto bearbeiten“ (KB-1): ausgefüllt mit dessen Angaben, Währung und IBAN nur
+ * zum Lesen, wenn das Backend sie sperrt (KB-4, KB-8); kommt ein neuer Stand (nach 409), beginnt es neu damit. Inhaber und Sichtbarkeit fehlen, solange ein Haushalt aus einer Person besteht (HR-9). Fehler wie
  * in allen Formularen ({@link Formularfehler}); ohne Fehler meldet es {@link speichern}, das Speichern und die
  * Antwort liegen bei der Seite, die Fehler zurückgibt über {@link fehlerAntwort}.
  */
@@ -79,7 +86,7 @@ let letztesFormular = 0;
   templateUrl: './konto-formular.html',
   styleUrl: './konto-formular.scss',
 })
-export class KontoFormular implements OnInit {
+export class KontoFormular {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
@@ -90,8 +97,10 @@ export class KontoFormular implements OnInit {
 
   /** Die Auswahl des Backends, in seiner Reihenfolge (KA-3). */
   readonly banken = input.required<BankAntwort[]>();
-  /** Die Währung des Haushalts als Vorbelegung (ADR 0030 im Backend). */
-  readonly vorgabeWaehrung = input.required<Waehrung>();
+  /** Die Währung des Haushalts als Vorbelegung beim Anlegen (ADR 0030 im Backend). */
+  readonly vorgabeWaehrung = input<Waehrung | null>(null);
+  /** Das Konto, das bearbeitet wird; {@code null} beim Anlegen. */
+  readonly konto = input<BankkontoDetailsAntwort | null>(null);
   readonly sendet = input(false);
   /** Fehler der letzten Anfrage, {@code null} wenn es keinen gibt. */
   readonly fehlerAntwort = input<unknown>(null);
@@ -130,6 +139,14 @@ export class KontoFormular implements OnInit {
       beispiel: zinssatzBeispiel(this.format()),
     }),
   );
+
+  protected readonly waehrungFest = computed(() => this.konto()?.waehrungAenderbar === false);
+  protected readonly ibanFest = computed(() => this.konto()?.ibanAenderbar === false);
+  /** Für das Feld zum Lesen: „EUR – Euro“ wie in der Auswahl. */
+  protected readonly waehrungAnzeige = computed(() => {
+    const wert = this.werte().waehrung;
+    return this.waehrungen().find((option) => option.wert === wert)?.text ?? wert;
+  });
 
   protected readonly mitBankName = computed(() => this.werte().bank === ANDERE_BANK);
   protected readonly mitZinssatz = computed(() => mitZinssatz(this.werte().kontotyp));
@@ -185,6 +202,12 @@ export class KontoFormular implements OnInit {
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.werte.set(this.formular.getRawValue()));
     this.destroyRef.onDestroy(() => this.ungespeichert.melden(false));
+    // Ausgangswerte: die des Kontos oder die Vorgabe; ein neuer Stand des Kontos ersetzt alle Eingaben.
+    effect(() => {
+      const konto = this.konto();
+      const waehrung = this.vorgabeWaehrung();
+      untracked(() => this.beginnen(konto, waehrung));
+    });
     effect(() => {
       const antwort = this.fehlerAntwort();
       if (antwort) {
@@ -193,11 +216,17 @@ export class KontoFormular implements OnInit {
     });
   }
 
-  ngOnInit(): void {
-    // Die Vorgabe zählt nicht als Änderung.
-    this.formular.controls.waehrung.setValue(this.vorgabeWaehrung(), { emitEvent: false });
+  /** Vorbelegung und Ausgangswerte zählen nicht als Änderung; Fehler zu früheren Eingaben gelten nicht mehr. */
+  private beginnen(konto: BankkontoDetailsAntwort | null, waehrung: Waehrung | null): void {
+    if (konto) {
+      this.formular.setValue(werteAusKonto(konto), { emitEvent: false });
+    } else if (waehrung) {
+      this.formular.controls.waehrung.setValue(waehrung, { emitEvent: false });
+    }
+    this.fehler.entfernen(Object.keys(this.formular.controls) as KontoFeld[]);
     this.ausgangswerte = JSON.stringify(this.formular.getRawValue());
     this.werte.set(this.formular.getRawValue());
+    this.ungespeichert.melden(false);
   }
 
   protected id(feld: KontoFeld): string {
@@ -237,7 +266,8 @@ export class KontoFormular implements OnInit {
   }
 
   private antwortZeigen(antwort: unknown): void {
-    const felder = problemCode(antwort) === 'KONFLIKT' ? IBAN_VERGEBEN : undefined;
+    // Beim Bearbeiten heißt 409 „veraltet“; das behandelt die Seite, bevor es hier ankommt.
+    const felder = !this.konto() && problemCode(antwort) === 'KONFLIKT' ? IBAN_VERGEBEN : undefined;
     if (this.fehler.antwort(antwort, felder)) {
       this.fehlerZeigen();
     } else {

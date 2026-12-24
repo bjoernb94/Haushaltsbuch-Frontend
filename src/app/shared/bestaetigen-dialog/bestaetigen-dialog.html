@@ -2,16 +2,28 @@
   #dialog
   [attr.aria-labelledby]="id + '-titel'"
   [attr.aria-describedby]="id + '-text'"
+  (cancel)="abbrechenPerTaste($event)"
   (close)="antwort.emit(false)"
 >
   <h2 [id]="id + '-titel'">{{ titel() }}</h2>
   <p [id]="id + '-text'">{{ text() }}</p>
   <div class="aktionen">
-    <button class="knopf knopf-abbrechen" type="button" (click)="beantworten(false)">
+    <button
+      class="knopf knopf-abbrechen"
+      type="button"
+      [disabled]="sendet()"
+      (click)="beantworten(false)"
+    >
       {{ neinText() }}
     </button>
-    <button class="knopf knopf-gefahr" type="button" (click)="beantworten(true)">
-      {{ jaText() }}
+    <button
+      class="knopf knopf-gefahr"
+      type="button"
+      [attr.aria-disabled]="sendet() || null"
+      [attr.aria-busy]="sendet() || null"
+      (click)="beantworten(true)"
+    >
+      {{ sendet() ? sendetText() : jaText() }}
     </button>
   </div>
 </dialog>

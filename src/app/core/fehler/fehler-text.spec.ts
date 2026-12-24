@@ -46,4 +46,10 @@ describe('fehlerSchluessel', () => {
       'gemeinsam.fehler.erneut.unerwartet',
     );
   });
+
+  it('nennt bei einem Konto eines anderen Mitglieds den Grund statt eines neuen Versuchs', () => {
+    expect(fehlerSchluessel(antwort(403, { code: 'NUR_FUER_INHABER' }))).toBe(
+      'gemeinsam.fehler.nurFuerInhaber',
+    );
+  });
 });

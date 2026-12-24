@@ -20,8 +20,14 @@ export function fehlerGrund(error: unknown): Schluessel {
     : 'gemeinsam.fehler.grund.unerwartet';
 }
 
-/** {@link fehlerGrund} mit der Bitte, es erneut zu versuchen, als Schlüssel: Text eines Fehler-Toasts nach einer Aktion. */
+/**
+ * {@link fehlerGrund} mit der Bitte, es erneut zu versuchen, als Schlüssel: Text eines Fehler-Toasts nach einer Aktion.
+ * Ausnahme {@code NUR_FUER_INHABER} (Konto eines anderen Mitglieds, nur ansehen): Ein neuer Versuch hilft nicht.
+ */
 export function fehlerSchluessel(error: unknown): Schluessel {
+  if (problemCode(error) === 'NUR_FUER_INHABER') {
+    return 'gemeinsam.fehler.nurFuerInhaber';
+  }
   return nichtErreichbar(error)
     ? 'gemeinsam.fehler.erneut.nichtErreichbar'
     : 'gemeinsam.fehler.erneut.unerwartet';

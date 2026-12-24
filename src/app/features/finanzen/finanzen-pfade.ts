@@ -7,3 +7,8 @@ export const KONTO_NEU = '/finanzen/konten/neu';
 export function kontoPfad(id: string): string[] {
   return ['/finanzen', 'konten', id];
 }
+
+/** „Konto bearbeiten“ (KB-2). */
+export function kontoBearbeitenPfad(id: string): string[] {
+  return [...kontoPfad(id), 'bearbeiten'];
+}

@@ -52,6 +52,38 @@ async function kontoSpeichern(page: Page) {
     .click();
 }
 
+/**
+ * Wie im Artboard „Konto bearbeiten“: Das Haushaltskonto hat Buchungen und Importe (Währung und IBAN gesperrt), dazu
+ * „Rücklagen“ als Tagesgeld mit einem Import (KontoBearbeitenPrivat).
+ */
+const BANKKONTEN_MIT_BUCHUNGEN: NonNullable<Backend['bankkonten']> = [
+  ...BEISPIEL_BANKKONTEN.map((konto) =>
+    konto.id === 'haushalt'
+      ? { ...konto, waehrungAenderbar: false, ibanAenderbar: false, anzahlBuchungen: 1213 }
+      : konto,
+  ),
+  {
+    ...ERSTES_BANKKONTO,
+    zinssatz: '2.25',
+    waehrungAenderbar: false,
+    ibanAenderbar: false,
+    anzahlBuchungen: 6,
+  },
+];
+
+const KONTO_BEARBEITEN = '/finanzen/konten/haushalt/bearbeiten';
+
+/** Bis 900 px sendet „Sichern“ in der Leiste. */
+async function kontoBearbeitenSpeichern(page: Page) {
+  await page.getByLabel('Kontoname *').fill('Gemeinsames Konto');
+  await kontoSpeichern(page);
+}
+
+async function kontoLoeschenFragen(page: Page) {
+  await page.getByRole('button', { name: 'Konto löschen' }).click();
+  await page.getByRole('dialog', { name: '„Haushaltskonto“ löschen?' }).waitFor();
+}
+
 /** Zwei Einträge im Meldungscenter, wie die App sie speichert: Schlüssel und Parameter. */
 async function meldungenSpeichern(page: Page) {
   await page.evaluate(() =>
@@ -581,6 +613,120 @@ export const SZENARIEN: Record<string, Szenario> = {
       await kontoAusfuellen(page, 'DE67 1007 0000 0009 8765 43');
       await kontoSpeichern(page);
       await toasts(page).getByText('„Rücklagen“ wurde angelegt.').waitFor();
+    },
+  },
+  'finanzen-konto-menue': {
+    beschreibung: 'Finanzübersicht mit offenem Menü am Konto: „Konto bearbeiten“ (nur ab 901 px)',
+    pfad: '/finanzen',
+    schritte: async (page) => {
+      if ((page.viewportSize()?.width ?? 0) > 900) {
+        await page.getByRole('button', { name: 'Aktionen für Haushaltskonto' }).click();
+        await page.getByRole('menuitem', { name: 'Konto bearbeiten' }).waitFor();
+      }
+    },
+  },
+  'konto-bearbeiten': {
+    beschreibung:
+      '„Konto bearbeiten“: Währung und IBAN gesperrt, darunter „Konto löschen“ (KontoBearbeiten)',
+    pfad: KONTO_BEARBEITEN,
+    backend: { angemeldet: true, bankkonten: BANKKONTEN_MIT_BUCHUNGEN },
+    ganzeSeite: true,
+  },
+  'konto-bearbeiten-frei': {
+    beschreibung: '„Konto bearbeiten“ ohne Buchungen und Importe: alle Felder änderbar',
+    pfad: KONTO_BEARBEITEN,
+  },
+  'konto-bearbeiten-tagesgeld': {
+    beschreibung:
+      '„Konto bearbeiten“: Tagesgeld mit Zinssatz und einem Import (KontoBearbeitenPrivat)',
+    pfad: '/finanzen/konten/ruecklagen/bearbeiten',
+    backend: { angemeldet: true, bankkonten: BANKKONTEN_MIT_BUCHUNGEN },
+  },
+  'konto-bearbeiten-laedt': {
+    beschreibung: '„Konto bearbeiten“ lädt',
+    pfad: KONTO_BEARBEITEN,
+    schritte: async (page) => {
+      await page.route('/api/finanzen/bankkonten/haushalt', () => new Promise(() => undefined));
+      await page.reload();
+      await page.getByRole('status').getByText('Wird geladen …').waitFor();
+    },
+  },
+  'konto-bearbeiten-ladefehler': {
+    beschreibung: '„Konto bearbeiten“ lässt sich nicht laden',
+    pfad: KONTO_BEARBEITEN,
+    schritte: async (page) => {
+      await page.route('/api/finanzen/bankkonten/haushalt', (route) =>
+        problem(route, 500, 'INTERNER_FEHLER'),
+      );
+      await page.reload();
+      await page.getByRole('button', { name: 'Erneut versuchen' }).first().waitFor();
+    },
+  },
+  'konto-bearbeiten-nicht-gefunden': {
+    beschreibung: '„Konto bearbeiten“ für ein gelöschtes Konto: zurück zur Finanzübersicht',
+    pfad: '/finanzen/konten/geloescht/bearbeiten',
+    schritte: async (page) => {
+      await page.getByText('Dieses Konto gibt es nicht mehr.').waitFor();
+    },
+  },
+  'konto-bearbeiten-konflikt': {
+    beschreibung: '„Konto bearbeiten“ nach 409: Info-Toast, Formular mit dem aktuellen Stand',
+    pfad: KONTO_BEARBEITEN,
+    schritte: async (page) => {
+      await page.route('/api/finanzen/bankkonten/haushalt', (route) =>
+        route.request().method() === 'PUT' ? problem(route, 409, 'KONFLIKT') : route.fallback(),
+      );
+      await kontoBearbeitenSpeichern(page);
+      await toasts(page)
+        .getByText('Das Konto wurde inzwischen geändert.', { exact: false })
+        .waitFor();
+    },
+  },
+  'konto-bearbeiten-loeschen': {
+    beschreibung:
+      'Rückfrage „Konto löschen“ mit Name und Anzahl der Buchungen (KontoBearbeitenLoeschen)',
+    pfad: KONTO_BEARBEITEN,
+    backend: { angemeldet: true, bankkonten: BANKKONTEN_MIT_BUCHUNGEN },
+    schritte: kontoLoeschenFragen,
+  },
+  'konto-bearbeiten-loeschen-fehler': {
+    beschreibung:
+      'Löschen fehlgeschlagen: Fehler-Toast, die Rückfrage bleibt offen (KontoBearbeitenLoeschenFehler)',
+    pfad: KONTO_BEARBEITEN,
+    backend: { angemeldet: true, bankkonten: BANKKONTEN_MIT_BUCHUNGEN },
+    schritte: async (page) => {
+      await page.route(/\/api\/finanzen\/bankkonten\/haushalt\?/, (route) =>
+        route.request().method() === 'DELETE' ? route.abort() : route.fallback(),
+      );
+      await kontoLoeschenFragen(page);
+      await page
+        .getByRole('dialog', { name: '„Haushaltskonto“ löschen?' })
+        .getByRole('button', { name: 'Konto löschen' })
+        .click();
+      await toasts(page).getByText('„Haushaltskonto“ konnte nicht gelöscht werden.').waitFor();
+    },
+  },
+  'konto-gespeichert': {
+    beschreibung:
+      'Finanzübersicht nach „Konto bearbeiten“: Toast „… wurde gespeichert.“ (KontoGespeichert)',
+    pfad: KONTO_BEARBEITEN,
+    schritte: async (page) => {
+      await kontoBearbeitenSpeichern(page);
+      await toasts(page).getByText('„Gemeinsames Konto“ wurde gespeichert.').waitFor();
+    },
+  },
+  'finanzen-konto-geloescht': {
+    beschreibung:
+      'Finanzübersicht nach dem Löschen: Toast, das Konto fehlt (FinanzenKontoGeloescht)',
+    pfad: KONTO_BEARBEITEN,
+    backend: { angemeldet: true, bankkonten: BANKKONTEN_MIT_BUCHUNGEN },
+    schritte: async (page) => {
+      await kontoLoeschenFragen(page);
+      await page
+        .getByRole('dialog', { name: '„Haushaltskonto“ löschen?' })
+        .getByRole('button', { name: 'Konto löschen' })
+        .click();
+      await toasts(page).getByText('„Haushaltskonto“ wurde gelöscht.').waitFor();
     },
   },
   'vertraege-leer': {

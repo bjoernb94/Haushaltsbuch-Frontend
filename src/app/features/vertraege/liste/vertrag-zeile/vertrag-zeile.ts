@@ -1,21 +1,10 @@
-import {
-  afterNextRender,
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  ElementRef,
-  inject,
-  Injector,
-  input,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { VertragAntwort } from '../../../../core/api/api';
 import { dezimalVergleichen } from '../../../../core/dezimal/dezimal';
 import { BetragPipe, geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
 import { Chip } from '../../../../shared/chip/chip';
+import { MenueEintrag, Zeilenmenue } from '../../../../shared/zeilenmenue/zeilenmenue';
 import { VertragChip, VertragChips } from '../vertrag-chips/vertrag-chips';
 import {
   aktuelleDarstellung,
@@ -31,25 +20,19 @@ import {
 } from '../../vertrag-texte';
 import { TextPipe } from '../../../../core/sprache/text.pipe';
 
-/** Ab hier gibt es „…“ und Rechtsklick; darunter öffnet ein Tippen die Details mit allen Aktionen. */
-const DESKTOP = '(min-width: 901px)';
-
-let letzteZeile = 0;
-
 /**
  * Eine Zeile der Vertragsliste; Werte kommen vom Backend. Ein Klick auf die Zeile öffnet die Details.
- * Am Desktop gibt es dazu ein Kontextmenü über „…“ oder Rechtsklick.
+ * Am Desktop gibt es dazu ein Kontextmenü über „…“ oder Rechtsklick ({@link Zeilenmenue}).
  */
 @Component({
   selector: 'app-vertrag-zeile',
-  imports: [BetragPipe, Chip, VertragChips, TextPipe],
+  imports: [BetragPipe, Chip, MenueEintrag, VertragChips, TextPipe, Zeilenmenue],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vertrag-zeile.html',
   styleUrl: './vertrag-zeile.scss',
 })
 export class VertragZeile {
   private readonly darstellung = aktuelleDarstellung();
-  private readonly injector = inject(Injector);
 
   readonly vertrag = input.required<VertragAntwort>();
   /** Die Details dieses Vertrags sind offen. */
@@ -61,12 +44,6 @@ export class VertragZeile {
   readonly bearbeiten = output();
   readonly wiederaufnehmen = output();
   readonly loeschen = output();
-
-  protected readonly menueId = `zeilenmenue-${++letzteZeile}`;
-  protected readonly menueOffen = signal(false);
-
-  private readonly menue = viewChild<ElementRef<HTMLElement>>('menue');
-  private readonly mehrKnopf = viewChild.required<ElementRef<HTMLButtonElement>>('mehrKnopf');
 
   protected readonly name = computed(() => vertragName(this.vertrag()));
   protected readonly beendet = computed(() => vorbei(this.vertrag().berechnet));
@@ -130,64 +107,4 @@ export class VertragZeile {
     }
     return chips;
   });
-
-  protected menueUmschalten(): void {
-    if (this.menueOffen()) {
-      this.menueSchliessen();
-    } else {
-      this.menueOeffnen();
-    }
-  }
-
-  /** Rechtsklick wie „…“; bis 900 px bleibt das Menü des Browsers. */
-  protected kontextmenue(event: MouseEvent): void {
-    if (!matchMedia(DESKTOP).matches) {
-      return;
-    }
-    event.preventDefault();
-    this.menueOeffnen();
-  }
-
-  protected menueSchliessen(fokus = true): void {
-    this.menueOffen.set(false);
-    if (fokus) {
-      this.mehrKnopf().nativeElement.focus();
-    }
-  }
-
-  protected waehlen(aktion: 'details' | 'bearbeiten' | 'wiederaufnehmen' | 'loeschen'): void {
-    this.menueSchliessen();
-    this[aktion].emit();
-  }
-
-  /** Pfeiltasten, Pos1 und Ende wandern durch die Einträge, Esc schließt, Tab verlässt das Menü. */
-  protected menueTaste(event: KeyboardEvent): void {
-    const eintraege = [
-      ...(this.menue()?.nativeElement.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
-    ];
-    const aktuell = eintraege.indexOf(document.activeElement as HTMLElement);
-    const ziel: Record<string, number> = {
-      ArrowDown: (aktuell + 1) % eintraege.length,
-      ArrowUp: (aktuell - 1 + eintraege.length) % eintraege.length,
-      Home: 0,
-      End: eintraege.length - 1,
-    };
-    if (event.key in ziel) {
-      event.preventDefault();
-      eintraege[ziel[event.key]]?.focus();
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      this.menueSchliessen();
-    } else if (event.key === 'Tab') {
-      this.menueSchliessen(false);
-    }
-  }
-
-  private menueOeffnen(): void {
-    this.menueOffen.set(true);
-    afterNextRender(
-      () => this.menue()?.nativeElement.querySelector<HTMLElement>('[role="menuitem"]')?.focus(),
-      { injector: this.injector },
-    );
-  }
 }

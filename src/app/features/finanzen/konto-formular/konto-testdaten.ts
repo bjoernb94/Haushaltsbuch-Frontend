@@ -1,4 +1,4 @@
-import { BankAntwort } from '../../../core/api/api';
+import { BankAntwort, BankkontoDetailsAntwort } from '../../../core/api/api';
 import { KontoWerte } from './konto-werte';
 
 /** Die Auswahl wie im Backend: erst die bekannten Banken, dann eine schon verwendete andere. */
@@ -18,4 +18,24 @@ export const GUELTIGE_WERTE: KontoWerte = {
   zinssatz: '2.25',
   waehrung: 'EUR',
   iban: 'DE89 3704 0044 0532 0130 00',
+};
+
+/** „Haushaltskonto“ wie im Artboard „Konto bearbeiten“, nichts gesperrt; Tests ändern einzelne Angaben. */
+export const KONTO_DETAILS: BankkontoDetailsAntwort = {
+  id: 'haushalt',
+  version: 3,
+  bank: BANKEN[0],
+  name: 'Haushaltskonto',
+  kontotyp: 'GIROKONTO',
+  zinssatz: null,
+  waehrung: 'EUR',
+  iban: 'DE23500105170000123456',
+  inhaberId: '0b7e5e8c-2a4f-4f39-9a51-6f0d2c7c1e2a',
+  sichtbarFuerHaushalt: false,
+  kontostand: { wert: '2480.5', waehrung: 'EUR' },
+  stand: '2026-12-20',
+  buchungenVonHand: 0,
+  waehrungAenderbar: true,
+  ibanAenderbar: true,
+  anzahlBuchungen: 1213,
 };

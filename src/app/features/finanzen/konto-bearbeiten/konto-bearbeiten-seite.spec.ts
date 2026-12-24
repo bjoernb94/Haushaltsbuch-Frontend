@@ -1,0 +1,382 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
+import { BankkontoDetailsAntwort } from '../../../core/api/api';
+import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
+import { BankkontoService } from '../bankkonto.service';
+import { BANKEN, KONTO_DETAILS } from '../konto-formular/konto-testdaten';
+import { KontoBearbeitenSeite } from './konto-bearbeiten-seite';
+
+const melden = vi.fn();
+
+function problem(status: number, code: string, felder: object[] = []) {
+  return new HttpErrorResponse({ status, error: { code, felder } });
+}
+
+beforeEach(() => {
+  melden.mockClear();
+  // Gibt es in jsdom nicht; wie im Browser meldet das Schließen `close` erst in einer eigenen Task.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    if (this.open) {
+      this.open = false;
+      setTimeout(() => this.dispatchEvent(new Event('close')));
+    }
+  };
+});
+
+/** {@code warten}: Ohne Antwort hält die Resource eine offene Aufgabe, {@code whenStable()} käme nie zurück. */
+async function erstellen(
+  service: Partial<BankkontoService> = {},
+  konto: Partial<BankkontoDetailsAntwort> = {},
+  warten = true,
+) {
+  const abrufen = vi.fn<(id: string) => Observable<BankkontoDetailsAntwort>>(() =>
+    of({ ...KONTO_DETAILS, ...konto }),
+  );
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      {
+        provide: BankkontoService,
+        useValue: { banken: () => of(BANKEN), abrufen, ...service },
+      },
+      { provide: Benachrichtigungen, useValue: { melden } },
+    ],
+  });
+  const navigieren = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  const fixture = TestBed.createComponent(KontoBearbeitenSeite);
+  fixture.componentRef.setInput('id', KONTO_DETAILS.id);
+  if (warten) {
+    await fixture.whenStable();
+  } else {
+    fixture.detectChanges();
+  }
+  const el: HTMLElement = fixture.nativeElement;
+  const feld = <T extends HTMLElement = HTMLInputElement>(name: string) =>
+    el.querySelector<T>(`[formcontrolname="${name}"]`);
+  const setzen = async (name: string, wert: string) => {
+    const control = feld(name)!;
+    control.value = wert;
+    control.dispatchEvent(new Event(control.tagName === 'SELECT' ? 'change' : 'input'));
+    await fixture.whenStable();
+  };
+  const absenden = async () => {
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+  };
+  const knopf = (text: string) =>
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!;
+  const dialog = () => el.querySelector('dialog')!;
+  const imDialog = (text: string) =>
+    [...dialog().querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!;
+  const loeschenFragen = async () => {
+    knopf('Konto löschen').click();
+    await fixture.whenStable();
+  };
+  return {
+    fixture,
+    el,
+    feld,
+    setzen,
+    absenden,
+    knopf,
+    dialog,
+    imDialog,
+    loeschenFragen,
+    navigieren,
+    abrufen,
+  };
+}
+
+describe('KontoBearbeitenSeite', () => {
+  describe('Laden', () => {
+    it('zeigt den Ladezustand, bis Banken und Konto da sind', async () => {
+      const { el } = await erstellen({ abrufen: () => NEVER }, {}, false);
+      expect(el.querySelector('[role="status"]')?.textContent).toContain('Wird geladen');
+      expect(el.querySelector('form')).toBeNull();
+    });
+
+    it('lädt das Konto aus der Route und zeigt bei einem Fehler „Erneut versuchen“', async () => {
+      const abrufen = vi
+        .fn()
+        .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })))
+        .mockReturnValue(of(KONTO_DETAILS));
+      const { fixture, el } = await erstellen({ abrufen });
+      expect(abrufen).toHaveBeenCalledWith('haushalt');
+      expect(el.querySelector('form')).toBeNull();
+      expect(el.textContent).toContain(
+        'Das Konto konnte nicht geladen werden. Der Server ist gerade nicht erreichbar.',
+      );
+
+      el.querySelector<HTMLButtonElement>('app-hinweis-box button')!.click();
+      await fixture.whenStable();
+      expect(el.querySelector('form')).not.toBeNull();
+    });
+
+    it('führt bei einem gelöschten Konto zurück zur Finanzübersicht statt erneut zu laden', async () => {
+      const { fixture, el, navigieren } = await erstellen({
+        abrufen: () => throwError(() => problem(404, 'NICHT_GEFUNDEN')),
+      });
+      expect(el.textContent).toContain('Dieses Konto gibt es nicht mehr.');
+      el.querySelector<HTMLButtonElement>('app-hinweis-box button')!.click();
+      await fixture.whenStable();
+      expect(navigieren).toHaveBeenCalledWith(['/finanzen']);
+    });
+  });
+
+  describe('Felder', () => {
+    it('füllt das Formular mit dem Konto, ohne dass es als Änderung zählt (KB-1)', async () => {
+      const { feld } = await erstellen({}, { kontotyp: 'TAGESGELD', zinssatz: '2.25' });
+      expect(feld<HTMLSelectElement>('bank')!.value).toBe('schluessel:ING');
+      expect(feld('name')!.value).toBe('Haushaltskonto');
+      expect(feld<HTMLSelectElement>('kontotyp')!.value).toBe('TAGESGELD');
+      expect(feld('zinssatz')!.value).toBe('2,25');
+      expect(feld<HTMLSelectElement>('waehrung')!.value).toBe('EUR');
+      expect(feld('iban')!.value).toBe('DE23 5001 0517 0000 1234 56');
+      expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(false);
+    });
+
+    it('zeigt eine andere, schon verwendete Bank in der Auswahl', async () => {
+      const { feld } = await erstellen({}, { bank: BANKEN[3] });
+      expect(feld<HTMLSelectElement>('bank')!.value).toBe('name:Sparkasse Köln');
+    });
+
+    it('zeigt Währung und IBAN nur zum Lesen, wenn das Backend sie sperrt (KB-4, KB-8)', async () => {
+      const { el, feld } = await erstellen({}, { waehrungAenderbar: false, ibanAenderbar: false });
+      expect(feld('waehrung')).toBeNull();
+      expect(feld('iban')).toBeNull();
+      const lesen = [...el.querySelectorAll<HTMLInputElement>('input[readonly]')];
+      expect(lesen.map((i) => i.value)).toEqual(['EUR – Euro', 'DE23 5001 0517 0000 1234 56']);
+      expect(
+        lesen.map((i) => document.getElementById(i.getAttribute('aria-describedby')!)?.textContent),
+      ).toEqual([
+        'Lässt sich nicht mehr ändern, weil das Konto schon Buchungen hat.',
+        'Lässt sich nicht mehr ändern, weil es schon Importe gibt.',
+      ]);
+    });
+  });
+
+  describe('Speichern', () => {
+    it('sendet die Angaben mit der Version, meldet das Speichern und öffnet die Finanzübersicht', async () => {
+      const aendern = vi.fn(() => of({ ...KONTO_DETAILS, name: 'Gemeinsames Konto', version: 4 }));
+      const { setzen, absenden, navigieren } = await erstellen({ aendern });
+      await setzen('name', 'Gemeinsames Konto');
+      expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(true);
+      await absenden();
+
+      expect(aendern).toHaveBeenCalledWith('haushalt', {
+        version: 3,
+        bankSchluessel: 'ING',
+        bankName: null,
+        name: 'Gemeinsames Konto',
+        kontotyp: 'GIROKONTO',
+        waehrung: 'EUR',
+        iban: 'DE23 5001 0517 0000 1234 56',
+        zinssatz: null,
+      });
+      expect(melden).toHaveBeenCalledWith({
+        art: 'erfolg',
+        titel: {
+          schluessel: 'gemeinsam.meldung.bankkonto.gespeichert',
+          parameter: { name: 'Gemeinsames Konto' },
+        },
+      });
+      expect(navigieren).toHaveBeenCalledWith(['/finanzen']);
+      expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(false);
+    });
+
+    it('sendet gesperrte Angaben unverändert mit', async () => {
+      const aendern = vi.fn(() => of(KONTO_DETAILS));
+      const { absenden } = await erstellen(
+        { aendern },
+        { waehrungAenderbar: false, ibanAenderbar: false },
+      );
+      await absenden();
+      expect(aendern).toHaveBeenCalledWith(
+        'haushalt',
+        expect.objectContaining({ waehrung: 'EUR', iban: 'DE23 5001 0517 0000 1234 56' }),
+      );
+    });
+
+    it('zeigt eine inzwischen gesperrte Angabe als Feldfehler', async () => {
+      const aendern = () =>
+        throwError(() =>
+          problem(400, 'VALIDIERUNG', [
+            { feld: 'waehrung', code: 'NichtAenderbar', parameter: {} },
+            { feld: 'iban', code: 'NichtAenderbar', parameter: {} },
+          ]),
+        );
+      const { el, feld, absenden } = await erstellen({ aendern });
+      await absenden();
+      const fehlerAm = (name: string) =>
+        el.querySelector(`#${feld(name)!.id}-fehler`)?.textContent?.trim();
+      expect(fehlerAm('waehrung')).toBe(
+        'Die Währung lässt sich nicht mehr ändern, weil das Konto inzwischen Buchungen hat.',
+      );
+      expect(fehlerAm('iban')).toBe(
+        'Die IBAN lässt sich nicht mehr ändern, weil es inzwischen Importe gibt.',
+      );
+    });
+
+    it('verwirft bei 409 die Eingaben, lädt den aktuellen Stand und meldet es', async () => {
+      const abrufen = vi
+        .fn()
+        .mockReturnValueOnce(of(KONTO_DETAILS))
+        .mockReturnValue(of({ ...KONTO_DETAILS, name: 'Von anderswo', version: 4 }));
+      const aendern = vi.fn(() => throwError(() => problem(409, 'KONFLIKT')));
+      const { feld, setzen, absenden, navigieren } = await erstellen({ abrufen, aendern });
+      await setzen('name', 'Meine Eingabe');
+      await absenden();
+
+      expect(melden).toHaveBeenCalledWith({
+        art: 'info',
+        titel: { schluessel: 'gemeinsam.meldung.bankkonto.konfliktBearbeiten' },
+      });
+      expect(abrufen).toHaveBeenCalledTimes(2);
+      expect(feld('name')!.value).toBe('Von anderswo');
+      expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(false);
+      expect(navigieren).not.toHaveBeenCalled();
+    });
+
+    it('führt bei einem inzwischen gelöschten Konto zurück zur Finanzübersicht', async () => {
+      const aendern = () => throwError(() => problem(404, 'NICHT_GEFUNDEN'));
+      const { absenden, navigieren } = await erstellen({ aendern });
+      await absenden();
+      expect(melden).toHaveBeenCalledWith({
+        art: 'info',
+        titel: { schluessel: 'gemeinsam.meldung.bankkonto.nichtGefunden' },
+      });
+      expect(navigieren).toHaveBeenCalledWith(['/finanzen']);
+    });
+
+    it('nennt beim Konto eines anderen Mitglieds den Grund im Fehler-Toast', async () => {
+      const aendern = () => throwError(() => problem(403, 'NUR_FUER_INHABER'));
+      const { feld, setzen, absenden, navigieren } = await erstellen({ aendern });
+      await setzen('name', 'Meine Eingabe');
+      await absenden();
+      expect(melden).toHaveBeenCalledWith({
+        art: 'fehler',
+        titel: { schluessel: 'gemeinsam.meldung.bankkonto.speichernFehler' },
+        text: { schluessel: 'gemeinsam.fehler.nurFuerInhaber' },
+      });
+      expect(feld('name')!.value).toBe('Meine Eingabe');
+      expect(navigieren).not.toHaveBeenCalled();
+    });
+
+    it('„Abbrechen“ führt ohne Anfrage zur Finanzübersicht', async () => {
+      const aendern = vi.fn();
+      const { el, fixture, navigieren } = await erstellen({ aendern });
+      el.querySelector<HTMLButtonElement>('form .knopf-abbrechen')!.click();
+      await fixture.whenStable();
+      expect(aendern).not.toHaveBeenCalled();
+      expect(navigieren).toHaveBeenCalledWith(['/finanzen']);
+    });
+  });
+
+  describe('Löschen', () => {
+    it('fragt mit Name und Anzahl der Buchungen nach (KB-5, KB-6)', async () => {
+      const { dialog, loeschenFragen } = await erstellen();
+      expect(dialog().open).toBe(false);
+      await loeschenFragen();
+      expect(dialog().open).toBe(true);
+      expect(dialog().querySelector('h2')?.textContent).toBe('„Haushaltskonto“ löschen?');
+      expect(dialog().querySelector('p')?.textContent).toBe(
+        'Das Konto und 1.213 Buchungen werden endgültig gelöscht.',
+      );
+    });
+
+    it('sagt ohne Buchungen nur, dass das Konto gelöscht wird', async () => {
+      const { dialog, loeschenFragen } = await erstellen({}, { anzahlBuchungen: 0 });
+      await loeschenFragen();
+      expect(dialog().querySelector('p')?.textContent).toBe('Das Konto wird endgültig gelöscht.');
+    });
+
+    it('löscht mit der Version, meldet es und öffnet die Finanzübersicht', async () => {
+      const loeschen = vi.fn(() => of(undefined));
+      const { fixture, imDialog, loeschenFragen, navigieren } = await erstellen({ loeschen });
+      await loeschenFragen();
+      imDialog('Konto löschen').click();
+      await fixture.whenStable();
+
+      expect(loeschen).toHaveBeenCalledWith('haushalt', 3);
+      expect(melden).toHaveBeenCalledWith({
+        art: 'erfolg',
+        titel: {
+          schluessel: 'gemeinsam.meldung.bankkonto.geloescht',
+          parameter: { name: 'Haushaltskonto' },
+        },
+      });
+      expect(navigieren).toHaveBeenCalledWith(['/finanzen']);
+    });
+
+    it('lässt die Rückfrage offen, solange gelöscht wird, und nach einem Fehler', async () => {
+      const antwort = new Subject<void>();
+      const { fixture, dialog, imDialog, loeschenFragen, navigieren } = await erstellen({
+        loeschen: () => antwort,
+      });
+      await loeschenFragen();
+      imDialog('Konto löschen').click();
+      fixture.detectChanges();
+
+      expect(dialog().open).toBe(true);
+      const ja = imDialog('Wird gelöscht …');
+      expect(ja.getAttribute('aria-busy')).toBe('true');
+      expect(ja.getAttribute('aria-disabled')).toBe('true');
+      expect(imDialog('Abbrechen').disabled).toBe(true);
+
+      antwort.error(new HttpErrorResponse({ status: 0 }));
+      await fixture.whenStable();
+      expect(dialog().open).toBe(true);
+      expect(imDialog('Konto löschen').getAttribute('aria-busy')).toBeNull();
+      expect(melden).toHaveBeenCalledWith({
+        art: 'fehler',
+        titel: {
+          schluessel: 'gemeinsam.meldung.bankkonto.loeschenFehler',
+          parameter: { name: 'Haushaltskonto' },
+        },
+        text: { schluessel: 'gemeinsam.fehler.erneut.nichtErreichbar' },
+      });
+      expect(navigieren).not.toHaveBeenCalled();
+    });
+
+    it('„Abbrechen“ schließt die Rückfrage ohne Anfrage', async () => {
+      const loeschen = vi.fn();
+      const { fixture, dialog, imDialog, loeschenFragen } = await erstellen({ loeschen });
+      await loeschenFragen();
+      imDialog('Abbrechen').click();
+      await new Promise((fertig) => setTimeout(fertig));
+      await fixture.whenStable();
+      expect(dialog().open).toBe(false);
+      expect(loeschen).not.toHaveBeenCalled();
+    });
+
+    it('schließt bei 409 die Rückfrage, lädt neu und meldet es', async () => {
+      const abrufen = vi
+        .fn()
+        .mockReturnValueOnce(of(KONTO_DETAILS))
+        .mockReturnValue(of({ ...KONTO_DETAILS, anzahlBuchungen: 1214, version: 4 }));
+      const loeschen = () => throwError(() => problem(409, 'KONFLIKT'));
+      const { fixture, dialog, imDialog, loeschenFragen, navigieren } = await erstellen({
+        abrufen,
+        loeschen,
+      });
+      await loeschenFragen();
+      imDialog('Konto löschen').click();
+      await new Promise((fertig) => setTimeout(fertig));
+      await fixture.whenStable();
+
+      expect(dialog().open).toBe(false);
+      expect(melden).toHaveBeenCalledWith({
+        art: 'info',
+        titel: { schluessel: 'gemeinsam.meldung.bankkonto.konfliktLoeschen' },
+      });
+      expect(abrufen).toHaveBeenCalledTimes(2);
+      expect(navigieren).not.toHaveBeenCalled();
+    });
+  });
+});

@@ -86,7 +86,8 @@
         "iban": "Diese IBAN ist ungültig. Bitte prüfe deine Eingabe.",
         "passwortEingeben": "Bitte gib dein Passwort ein.",
         "emailEingeben": "Bitte gib deine E-Mail-Adresse ein."
-      }
+      },
+      "nurFuerInhaber": "Nur wer das Konto angelegt hat, kann es ändern oder löschen."
     },
     "meldung": {
       "art": {
@@ -155,7 +156,13 @@
       },
       "bankkonto": {
         "angelegt": "„{name}“ wurde angelegt.",
-        "speichernFehler": "Dein Konto konnte nicht gespeichert werden."
+        "speichernFehler": "Dein Konto konnte nicht gespeichert werden.",
+        "gespeichert": "„{name}“ wurde gespeichert.",
+        "geloescht": "„{name}“ wurde gelöscht.",
+        "loeschenFehler": "„{name}“ konnte nicht gelöscht werden.",
+        "konfliktBearbeiten": "Das Konto wurde inzwischen geändert. Bitte prüfen und erneut bearbeiten.",
+        "konfliktLoeschen": "Das Konto wurde inzwischen geändert. Bitte prüfen und erneut löschen.",
+        "nichtGefunden": "Dieses Konto gibt es nicht mehr."
       }
     },
     "laedt": "Wird geladen …",
@@ -254,6 +261,10 @@
       "gekuendigtZum": "Gekündigt zum {datum}",
       "wiederAb": "Wieder ab {datum}",
       "wirdWiederAufgenommen": "Gekündigt, wird wieder aufgenommen"
+    },
+    "zeilenmenue": {
+      "aktionenFuer": "Aktionen für {name}",
+      "weitereAktionen": "Weitere Aktionen"
     }
   },
   "meldungscenter": {
@@ -352,8 +363,6 @@
       "nummer": "Nr. {nummer}",
       "detailsAnzeigenZu": "Details zu {name} anzeigen",
       "detailsSchliessenZu": "Details zu {name} schließen",
-      "aktionenFuer": "Aktionen für {name}",
-      "weitereAktionen": "Weitere Aktionen",
       "preisSteigt": "Preis ↑ ab {datum}",
       "preisSinkt": "Preis ↓ ab {datum}",
       "anteil": "Anteil {prozent}"
@@ -568,7 +577,8 @@
       "keinKontostand": "kein Kontostand",
       "stand": "Stand: {datum}",
       "ohneBuchungen": "Noch keine Buchungen",
-      "vonHand": "{anzahl, plural, one {+ {anzahl} Buchung von Hand} other {+ {anzahl} Buchungen von Hand}}"
+      "vonHand": "{anzahl, plural, one {+ {anzahl} Buchung von Hand} other {+ {anzahl} Buchungen von Hand}}",
+      "bearbeiten": "Konto bearbeiten"
     },
     "formular": {
       "konto": "Konto",
@@ -598,9 +608,22 @@
         "ibanVergeben": "Diese IBAN hast du schon angelegt.",
         "ibanAndererBank": "Diese IBAN gehört zu einer anderen Bank: {bank}. Bitte wähle sie oben aus.",
         "ibanNichtVonBank": "Diese IBAN gehört nicht zu dieser Bank.",
-        "zinssatz": "Bitte gib einen gültigen Zinssatz ein, z. B. {beispiel}."
+        "zinssatz": "Bitte gib einen gültigen Zinssatz ein, z. B. {beispiel}.",
+        "waehrungFest": "Die Währung lässt sich nicht mehr ändern, weil das Konto inzwischen Buchungen hat.",
+        "ibanFest": "Die IBAN lässt sich nicht mehr ändern, weil es inzwischen Importe gibt."
       },
-      "ladefehler": "Das Formular konnte nicht geladen werden."
+      "ladefehler": "Das Formular konnte nicht geladen werden.",
+      "waehrungFest": "Lässt sich nicht mehr ändern, weil das Konto schon Buchungen hat.",
+      "ibanFest": "Lässt sich nicht mehr ändern, weil es schon Importe gibt."
+    },
+    "bearbeiten": {
+      "ladefehler": "Das Konto konnte nicht geladen werden."
+    },
+    "loeschen": {
+      "titel": "Konto löschen",
+      "text": "Entfernt das Konto und seine Buchungen aus deinem Haushaltsbuch. Bei deiner Bank ändert sich nichts.",
+      "frage": "„{name}“ löschen?",
+      "folge": "{anzahl, plural, =0 {Das Konto wird endgültig gelöscht.} one {Das Konto und {zahl} Buchung werden endgültig gelöscht.} other {Das Konto und {zahl} Buchungen werden endgültig gelöscht.}}"
     }
   },
   "einstellungen": {
@@ -686,7 +709,8 @@
     "vertragBearbeiten": "Vertrag bearbeiten",
     "vertragWiederAufnehmen": "Vertrag wieder aufnehmen",
     "finanzen": "Finanzübersicht",
-    "kontoAnlegen": "Konto anlegen"
+    "kontoAnlegen": "Konto anlegen",
+    "kontoBearbeiten": "Konto bearbeiten"
   },
   "navigation": {
     "hauptmenue": "Hauptmenü",
