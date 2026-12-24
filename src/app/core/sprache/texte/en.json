@@ -86,7 +86,8 @@
         "iban": "This IBAN is not valid. Please check your entry.",
         "passwortEingeben": "Please enter your password.",
         "emailEingeben": "Please enter your email address."
-      }
+      },
+      "nurFuerInhaber": "Only the person who created the account can change or delete it."
     },
     "meldung": {
       "art": {
@@ -155,7 +156,13 @@
       },
       "bankkonto": {
         "angelegt": "“{name}” has been added.",
-        "speichernFehler": "Your account could not be saved."
+        "speichernFehler": "Your account could not be saved.",
+        "gespeichert": "“{name}” has been saved.",
+        "geloescht": "“{name}” has been deleted.",
+        "loeschenFehler": "“{name}” could not be deleted.",
+        "konfliktBearbeiten": "The account has been changed in the meantime. Please check and edit it again.",
+        "konfliktLoeschen": "The account has been changed in the meantime. Please check and delete it again.",
+        "nichtGefunden": "This account no longer exists."
       }
     },
     "laedt": "Loading …",
@@ -254,6 +261,10 @@
       "gekuendigtZum": "Cancelled, ends on {datum}",
       "wiederAb": "Resumes on {datum}",
       "wirdWiederAufgenommen": "Cancelled, will resume"
+    },
+    "zeilenmenue": {
+      "aktionenFuer": "Actions for {name}",
+      "weitereAktionen": "More actions"
     }
   },
   "meldungscenter": {
@@ -352,8 +363,6 @@
       "nummer": "No. {nummer}",
       "detailsAnzeigenZu": "Show details of {name}",
       "detailsSchliessenZu": "Close details of {name}",
-      "aktionenFuer": "Actions for {name}",
-      "weitereAktionen": "More actions",
       "preisSteigt": "Price ↑ from {datum}",
       "preisSinkt": "Price ↓ from {datum}",
       "anteil": "Share {prozent}"
@@ -568,7 +577,8 @@
       "keinKontostand": "no balance",
       "stand": "As of {datum}",
       "ohneBuchungen": "No transactions yet",
-      "vonHand": "{anzahl, plural, one {+ {anzahl} manual transaction} other {+ {anzahl} manual transactions}}"
+      "vonHand": "{anzahl, plural, one {+ {anzahl} manual transaction} other {+ {anzahl} manual transactions}}",
+      "bearbeiten": "Edit account"
     },
     "formular": {
       "konto": "Account",
@@ -598,9 +608,22 @@
         "ibanVergeben": "You have already added this IBAN.",
         "ibanAndererBank": "This IBAN belongs to another bank: {bank}. Please select it above.",
         "ibanNichtVonBank": "This IBAN doesn't belong to this bank.",
-        "zinssatz": "Please enter a valid interest rate, e.g. {beispiel}."
+        "zinssatz": "Please enter a valid interest rate, e.g. {beispiel}.",
+        "waehrungFest": "The currency can no longer be changed because the account now has transactions.",
+        "ibanFest": "The IBAN can no longer be changed because statements have been imported in the meantime."
       },
-      "ladefehler": "The form could not be loaded."
+      "ladefehler": "The form could not be loaded.",
+      "waehrungFest": "Can no longer be changed because the account already has transactions.",
+      "ibanFest": "Can no longer be changed because statements have already been imported."
+    },
+    "bearbeiten": {
+      "ladefehler": "The account could not be loaded."
+    },
+    "loeschen": {
+      "titel": "Delete account",
+      "text": "Removes the account and its transactions from your household book. Nothing changes at your bank.",
+      "frage": "Delete “{name}”?",
+      "folge": "{anzahl, plural, =0 {The account will be permanently deleted.} one {The account and {zahl} transaction will be permanently deleted.} other {The account and {zahl} transactions will be permanently deleted.}}"
     }
   },
   "einstellungen": {
@@ -686,7 +709,8 @@
     "vertragBearbeiten": "Edit contract",
     "vertragWiederAufnehmen": "Resume contract",
     "finanzen": "Financial overview",
-    "kontoAnlegen": "Add account"
+    "kontoAnlegen": "Add account",
+    "kontoBearbeiten": "Edit account"
   },
   "navigation": {
     "hauptmenue": "Main menu",

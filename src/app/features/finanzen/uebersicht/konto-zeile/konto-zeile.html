@@ -1,4 +1,4 @@
-<div class="zeile">
+<div class="zeile" [class.menue-offen]="menue.offen()" (contextmenu)="menue.kontextmenue($event)">
   <a
     class="tippen"
     [routerLink]="pfad()"
@@ -46,4 +46,12 @@
       <path d="M9 6l6 6-6 6"></path>
     </svg>
   </span>
+  <app-zeilenmenue
+    #menue
+    [label]="'gemeinsam.zeilenmenue.aktionenFuer' | text: { name: konto().name }"
+  >
+    <button appMenueEintrag (gewaehlt)="bearbeiten()">
+      {{ 'finanzen.konto.bearbeiten' | text }}
+    </button>
+  </app-zeilenmenue>
 </div>

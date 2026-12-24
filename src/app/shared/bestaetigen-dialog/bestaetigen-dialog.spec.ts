@@ -105,4 +105,70 @@ describe('BestaetigenDialog', () => {
     await fixture.whenStable();
     expect(dialog().open).toBe(false);
   });
+
+  describe('offen bis zur Antwort (sendetText)', () => {
+    @Component({
+      imports: [BestaetigenDialog],
+      template: `<app-bestaetigen-dialog
+        [offen]="offen()"
+        titel="„Haushaltskonto“ löschen?"
+        text="Das Konto wird endgültig gelöscht."
+        neinText="Abbrechen"
+        jaText="Konto löschen"
+        sendetText="Wird gelöscht …"
+        [sendet]="sendet()"
+        (antwort)="antworten.push($event)"
+      />`,
+    })
+    class Wartend {
+      readonly offen = signal(true);
+      readonly sendet = signal(false);
+      readonly antworten: boolean[] = [];
+    }
+
+    async function wartend() {
+      const fixture = TestBed.createComponent(Wartend);
+      await fixture.whenStable();
+      const element = fixture.nativeElement as HTMLElement;
+      const knopf = (text: string) =>
+        [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!;
+      return {
+        fixture,
+        host: fixture.componentInstance,
+        dialog: element.querySelector('dialog')!,
+        knopf,
+      };
+    }
+
+    it('„Ja“ antwortet, ohne zu schließen', async () => {
+      const { dialog, knopf, host } = await wartend();
+      knopf('Konto löschen').click();
+      expect(dialog.open).toBe(true);
+      expect(host.antworten).toEqual([true]);
+    });
+
+    it('nimmt nichts an, solange die Anfrage läuft, auch kein Esc', async () => {
+      const { fixture, dialog, knopf, host } = await wartend();
+      host.sendet.set(true);
+      await fixture.whenStable();
+      const ja = knopf('Wird gelöscht …');
+      expect(ja.getAttribute('aria-busy')).toBe('true');
+      expect(ja.getAttribute('aria-disabled')).toBe('true');
+      expect(knopf('Abbrechen').disabled).toBe(true);
+
+      ja.click();
+      const esc = new Event('cancel', { cancelable: true });
+      dialog.dispatchEvent(esc);
+      expect(esc.defaultPrevented).toBe(true);
+      expect(host.antworten).toEqual([]);
+      expect(dialog.open).toBe(true);
+    });
+
+    it('schließt, wenn die Seite die Frage zurückzieht', async () => {
+      const { fixture, dialog, host } = await wartend();
+      host.offen.set(false);
+      await fixture.whenStable();
+      expect(dialog.open).toBe(false);
+    });
+  });
 });

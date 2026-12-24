@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { expect, Locator, Page, Route } from '@playwright/test';
 import type {
   AnmeldungAnfrage,
-  BankkontoAntwort,
   DatenexportAntwort,
   HaushaltAnfrage,
   HaushaltAntwort,
@@ -24,7 +23,7 @@ import type { SystemstatusAntwort } from '../src/app/core/systemstatus/systemsta
 import type { WechselkurseAntwort } from '../src/app/core/systemstatus/wechselkurse.service';
 import type { InfoAntwort } from '../src/app/core/version/version.service';
 import { antwort, problem } from './antwort';
-import { finanzenSimulieren } from './finanzen-mock';
+import { finanzenSimulieren, SimuliertesKonto } from './finanzen-mock';
 import { HAUSHALT_WAEHRUNG, vertraegeSimulieren } from './vertraege-mock';
 
 export { BEISPIEL_BANKKONTEN, ERSTES_BANKKONTO } from './finanzen-mock';
@@ -184,7 +183,8 @@ const ALLE_KOMPONENTEN: Komponente[] = [
  * Ein neu registriertes Konto hat noch keinen Haushalt (Schritt 2, `POST /api/haushalt`); `haushalt: false` simuliert
  * das auch für max@beispiel.de. Ohne Haushalt antworten Komponenten und Haushalt mit 404 `KEIN_HAUSHALT`.
  *
- * `bankkonten` sind die Konten der Finanzübersicht, je Bank gruppiert wie im Backend.
+ * `bankkonten` sind die Konten der Finanzübersicht, je Bank gruppiert wie im Backend; gesperrte Angaben und Anzahl der
+ * Buchungen für „Konto bearbeiten“ stehen am Konto (`SimuliertesKonto`).
  *
  * Die Übersicht der Verträge rechnet in die Währung des Haushalts um (`waehrung`, änderbar unter Einstellungen); `kursFehlt` simuliert eine nicht erreichbare EZB
  * (Beträge in anderen Währungen fehlen, `unvollstaendig`).
@@ -204,7 +204,7 @@ export async function backendSimulieren(
     keycloak = true,
     komponenten: gebucht = ALLE_KOMPONENTEN,
     vertraege = [] as VertragAntwort[],
-    bankkonten = [] as BankkontoAntwort[],
+    bankkonten = [] as SimuliertesKonto[],
     stage = 'PROD',
     instanz = INSTANZ as InstanzDatei | null,
     sitzung: sitzungStart = { rest: 1800, maxRest: 36000 } as SitzungStand,

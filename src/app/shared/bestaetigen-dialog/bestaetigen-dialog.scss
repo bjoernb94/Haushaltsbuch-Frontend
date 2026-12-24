@@ -5,3 +5,8 @@
 @include formular.knopf-abbrechen;
 @include formular.knopf-gefahr;
 @include dialog.dialog;
+
+// Solange die Anfrage läuft, gedimmt wie gesperrt; nur aria-disabled, damit der Fokus auf dem Knopf bleibt.
+.knopf[aria-disabled='true'] {
+  opacity: 0.6;
+}

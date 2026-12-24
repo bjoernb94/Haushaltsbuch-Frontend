@@ -2,6 +2,7 @@
 @use 'masse' as *;
 
 @include formular.knoepfe;
+@include formular.nur-lesen;
 @include formular.felder($hoehe: 52px);
 @include formular.einheit;
 @include formular.auswahl;

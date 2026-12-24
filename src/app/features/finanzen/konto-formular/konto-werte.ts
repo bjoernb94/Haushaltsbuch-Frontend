@@ -1,11 +1,18 @@
-import { BankAntwort, Feldfehler, Kontotyp, Waehrung } from '../../../core/api/api';
+import {
+  BankAntwort,
+  BankkontoDetailsAntwort,
+  Feldfehler,
+  Kontotyp,
+  Waehrung,
+} from '../../../core/api/api';
 import { anfragePruefen, textBereinigen } from '../../../core/pruefung/pruefung';
 import { TextFunktion } from '../../../core/sprache/schluessel';
 import { Zahleingabe, zahlEingabeText, zahlWert } from '../../../shared/format/zahl-eingabe';
 import { lesefehlerPruefen } from '../../../shared/formular/zahl-fehler';
 import { BankkontoEingabe } from '../bankkonto.service';
 
-// Werte des Formulars „Konto anlegen“, die Anfrage daraus, ihre Prüfung und die Texte der Feldfehler (KA-1 bis KA-12).
+// Werte des Formulars „Konto anlegen“ und „Konto bearbeiten“, die Anfrage daraus, ihre Prüfung und die Texte der
+// Feldfehler (KA-1 bis KA-12, KB-1).
 
 /** Wert der Auswahl „Andere Bank …“; dann gilt das Textfeld „Name der Bank“. */
 export const ANDERE_BANK = 'andere';
@@ -28,6 +35,19 @@ export type KontoFeld = keyof KontoWerte;
 /** Wert einer Bank in der Auswahl: bekannte über den Schlüssel, andere über den Namen ({@code schluessel} null). */
 export function bankWert(bank: BankAntwort): string {
   return bank.schluessel === null ? `name:${bank.name}` : `schluessel:${bank.schluessel}`;
+}
+
+/** Die Werte eines Kontos für „Konto bearbeiten“ (KB-1); seine Bank steht in der Auswahl, auch eine andere. */
+export function werteAusKonto(konto: BankkontoDetailsAntwort): KontoWerte {
+  return {
+    bank: bankWert(konto.bank),
+    bankName: '',
+    name: konto.name,
+    kontotyp: konto.kontotyp,
+    zinssatz: konto.zinssatz,
+    waehrung: konto.waehrung,
+    iban: ibanGruppiert(konto.iban),
+  };
 }
 
 /** Ob das Feld „Zinssatz“ zu sehen ist: erst mit Kontotyp, und nicht beim Girokonto (KA-11). */
@@ -107,6 +127,9 @@ export function kontoFehlerText(
       return pflicht ? text('finanzen.formular.fehler.name') : undefined;
     case 'kontotyp':
       return text('finanzen.formular.fehler.kontotyp');
+    case 'waehrung':
+      // Inzwischen gesperrt, etwa durch eine Buchung in einem anderen Tab (KB-4).
+      return code === 'NichtAenderbar' ? text('finanzen.formular.fehler.waehrungFest') : undefined;
     case 'zinssatz':
       return text('finanzen.formular.fehler.zinssatz', { beispiel: zinssatzBeispiel(format) });
     case 'iban':
@@ -127,6 +150,8 @@ function ibanFehlerText(code: string, bank: string, text: TextFunktion): string 
       return text('finanzen.formular.fehler.ibanAndererBank', { bank });
     case 'IbanNichtVonBank':
       return text('finanzen.formular.fehler.ibanNichtVonBank');
+    case 'NichtAenderbar':
+      return text('finanzen.formular.fehler.ibanFest');
     default:
       return undefined;
   }

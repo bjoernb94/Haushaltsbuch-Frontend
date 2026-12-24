@@ -2,7 +2,7 @@
   #formularElement
   class="formular"
   [attr.id]="formularId()"
-  [attr.aria-label]="'seite.kontoAnlegen' | text"
+  [attr.aria-label]="(konto() ? 'seite.kontoBearbeiten' : 'seite.kontoAnlegen') | text"
   [formGroup]="formular"
   (ngSubmit)="absenden()"
   (focusout)="feldVerlassen($event)"
@@ -124,42 +124,69 @@
           }}</span>
         </div>
       }
+      <!-- Gesperrt nur zum Lesen, nicht disabled: Der Wert bleibt lesbar und geht unverändert mit (KB-4, KB-8). -->
       <div class="feld">
         <label [for]="id('waehrung')">{{ 'finanzen.formular.waehrung' | text }} *</label>
-        <app-auswahl>
-          <select
+        @if (waehrungFest()) {
+          <input
             [id]="id('waehrung')"
-            formControlName="waehrung"
-            [attr.aria-invalid]="!!fehlerText('waehrung')"
-            [attr.aria-describedby]="beschreibung('waehrung')"
-          >
-            @for (option of waehrungen(); track option.wert) {
-              <option [value]="option.wert">{{ option.text }}</option>
-            }
-          </select>
-        </app-auswahl>
-        @if (fehlerText('waehrung'); as text) {
-          <p class="feldfehler" [id]="id('waehrung') + '-fehler'">{{ text }}</p>
+            type="text"
+            readonly
+            [value]="waehrungAnzeige()"
+            [attr.aria-describedby]="id('waehrung') + '-hinweis'"
+          />
+          <span class="feldhinweis" [id]="id('waehrung') + '-hinweis'">{{
+            'finanzen.formular.waehrungFest' | text
+          }}</span>
+        } @else {
+          <app-auswahl>
+            <select
+              [id]="id('waehrung')"
+              formControlName="waehrung"
+              [attr.aria-invalid]="!!fehlerText('waehrung')"
+              [attr.aria-describedby]="beschreibung('waehrung')"
+            >
+              @for (option of waehrungen(); track option.wert) {
+                <option [value]="option.wert">{{ option.text }}</option>
+              }
+            </select>
+          </app-auswahl>
+          @if (fehlerText('waehrung'); as text) {
+            <p class="feldfehler" [id]="id('waehrung') + '-fehler'">{{ text }}</p>
+          }
         }
       </div>
       <div class="feld">
         <label [for]="id('iban')">{{ 'finanzen.formular.iban' | text }} *</label>
-        <input
-          [id]="id('iban')"
-          type="text"
-          appIban
-          autocomplete="off"
-          [placeholder]="'finanzen.formular.ibanBeispiel' | text"
-          formControlName="iban"
-          [attr.aria-invalid]="!!fehlerText('iban')"
-          [attr.aria-describedby]="beschreibung('iban', true)"
-        />
-        @if (fehlerText('iban'); as text) {
-          <p class="feldfehler" [id]="id('iban') + '-fehler'">{{ text }}</p>
+        @if (ibanFest()) {
+          <input
+            [id]="id('iban')"
+            type="text"
+            readonly
+            [value]="werte().iban"
+            [attr.aria-describedby]="id('iban') + '-hinweis'"
+          />
+          <span class="feldhinweis" [id]="id('iban') + '-hinweis'">{{
+            'finanzen.formular.ibanFest' | text
+          }}</span>
+        } @else {
+          <input
+            [id]="id('iban')"
+            type="text"
+            appIban
+            autocomplete="off"
+            [placeholder]="'finanzen.formular.ibanBeispiel' | text"
+            formControlName="iban"
+            [attr.aria-invalid]="!!fehlerText('iban')"
+            [attr.aria-describedby]="beschreibung('iban', true)"
+          />
+          @if (fehlerText('iban'); as text) {
+            <p class="feldfehler" [id]="id('iban') + '-fehler'">{{ text }}</p>
+          }
+          <span class="feldhinweis" [id]="id('iban') + '-hinweis'">{{
+            'finanzen.formular.ibanHinweis' | text
+          }}</span>
         }
-        <span class="feldhinweis" [id]="id('iban') + '-hinweis'">{{
-          'finanzen.formular.ibanHinweis' | text
-        }}</span>
       </div>
     </div>
   </fieldset>

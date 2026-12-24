@@ -1,8 +1,10 @@
 import { Page, Route } from '@playwright/test';
 import type {
   BankAntwort,
+  BankkontoAenderung,
   BankkontoAnfrage,
   BankkontoAntwort,
+  BankkontoDetailsAntwort,
   BankMitBankkontenAntwort,
   Feldfehler,
 } from '../src/app/core/api/api';
@@ -24,6 +26,31 @@ const KONTO = {
   sichtbarFuerHaushalt: false,
   buchungenVonHand: 0,
 } as const;
+
+/**
+ * Ein Konto der Simulation: wie in der Liste, dazu was nur der Abruf eines Kontos liefert. Ohne Angabe ist nichts
+ * gesperrt und es gibt keine Buchungen, wie im Backend vor Buchungen und Importen.
+ */
+export type SimuliertesKonto = BankkontoAntwort &
+  Partial<Pick<BankkontoDetailsAntwort, 'waehrungAenderbar' | 'ibanAenderbar' | 'anzahlBuchungen'>>;
+
+/** Wie das Backend: Die Liste hat die Angaben des Abrufs nicht. */
+function alsListe(konto: SimuliertesKonto): BankkontoAntwort {
+  const liste = { ...konto };
+  delete liste.waehrungAenderbar;
+  delete liste.ibanAenderbar;
+  delete liste.anzahlBuchungen;
+  return liste;
+}
+
+function alsDetails(konto: SimuliertesKonto): BankkontoDetailsAntwort {
+  return {
+    ...alsListe(konto),
+    waehrungAenderbar: konto.waehrungAenderbar ?? true,
+    ibanAenderbar: konto.ibanAenderbar ?? true,
+    anzahlBuchungen: konto.anzahlBuchungen ?? 0,
+  };
+}
 
 /** Die Konten wie im Canvas „Finanzübersicht“ (Fassung „Allein im Haushalt“). */
 export const BEISPIEL_BANKKONTEN: BankkontoAntwort[] = [
@@ -84,11 +111,11 @@ export const ERSTES_BANKKONTO: BankkontoAntwort = {
 };
 
 /** Wie das Backend: Banken alphabetisch, darin die Konten nach Name. */
-function nachBank(konten: BankkontoAntwort[]): BankMitBankkontenAntwort[] {
+function nachBank(konten: SimuliertesKonto[]): BankMitBankkontenAntwort[] {
   const banken = new Map<string, BankMitBankkontenAntwort>();
   for (const konto of [...konten].sort((a, b) => a.name.localeCompare(b.name, 'de'))) {
     const bank = banken.get(konto.bank.name) ?? { bank: konto.bank, bankkonten: [] };
-    bank.bankkonten.push(konto);
+    bank.bankkonten.push(alsListe(konto));
     banken.set(konto.bank.name, bank);
   }
   return [...banken.values()].sort((a, b) =>
@@ -142,13 +169,42 @@ function kontoregeln(
   return [];
 }
 
+/** Die Bank einer Anfrage: aus dem Katalog, eine schon verwendete andere oder eine neue andere. */
+function bankAus(anfrage: BankkontoAnfrage, konten: BankkontoAntwort[]): BankAntwort {
+  return (
+    BEKANNTE_BANKEN.find((b) => b.schluessel === anfrage.bankSchluessel) ??
+    bankenAuswahl(konten).find((b) => b.name.toLowerCase() === anfrage.bankName?.toLowerCase()) ?? {
+      schluessel: null,
+      name: anfrage.bankName ?? '',
+      lesbareFormate: [],
+    }
+  );
+}
+
+const ibanBereinigt = (iban: string) => iban.replace(/\s+/g, '').toUpperCase();
+const zinssatzBereinigt = (zinssatz: string | null | undefined) =>
+  zinssatz ? Number(zinssatz).toFixed(2) : null;
+
+/** Gesperrte Angaben beim Ändern (KB-4, KB-8): {@code NichtAenderbar}, die übrigen Prüfungen der IBAN entfallen. */
+function nichtAenderbar(anfrage: BankkontoAenderung, konto: SimuliertesKonto): Feldfehler[] {
+  const fehler: Feldfehler[] = [];
+  if (konto.waehrungAenderbar === false && anfrage.waehrung !== konto.waehrung) {
+    fehler.push({ feld: 'waehrung', code: 'NichtAenderbar', parameter: {} });
+  }
+  if (konto.ibanAenderbar === false && ibanBereinigt(anfrage.iban) !== konto.iban) {
+    fehler.push({ feld: 'iban', code: 'NichtAenderbar', parameter: {} });
+  }
+  return fehler;
+}
+
 /**
- * Simuliert {@code GET /api/finanzen/bankkonten}, {@code GET /api/finanzen/banken} und
- * {@code POST /api/finanzen/bankkonten} (docs/api/finanzen.md im Backend). Neue Konten bleiben bis zum Ende des Tests.
+ * Simuliert {@code GET /api/finanzen/bankkonten}, {@code GET /api/finanzen/banken}, {@code POST},
+ * {@code GET}, {@code PUT} und {@code DELETE /api/finanzen/bankkonten/{id}} (docs/api/finanzen.md im Backend).
+ * Änderungen bleiben bis zum Ende des Tests; eine veraltete {@code version} gibt 409 {@code KONFLIKT}.
  */
 export async function finanzenSimulieren(
   page: Page,
-  beispiel: BankkontoAntwort[],
+  beispiel: SimuliertesKonto[],
   zugriff: () => 'ok' | 'abgemeldet' | 'nicht-gebucht',
 ) {
   // Eine Kopie: Neue Konten bleiben in diesem Test.
@@ -176,10 +232,7 @@ export async function finanzenSimulieren(
       return route.fallback();
     }
     const anfrage = route.request().postDataJSON() as BankkontoAnfrage;
-    const bank = BEKANNTE_BANKEN.find((b) => b.schluessel === anfrage.bankSchluessel) ??
-      bankenAuswahl(konten).find(
-        (b) => b.name.toLowerCase() === anfrage.bankName?.toLowerCase(),
-      ) ?? { schluessel: null, name: anfrage.bankName ?? '', lesbareFormate: [] };
+    const bank = bankAus(anfrage, konten);
     const felder = kontoregeln(anfrage, bank, konten);
     if (felder.length) {
       return problem(route, 400, 'VALIDIERUNG', 'Validation failed.', felder);
@@ -191,8 +244,8 @@ export async function finanzenSimulieren(
       name: anfrage.name,
       kontotyp: anfrage.kontotyp,
       waehrung: anfrage.waehrung,
-      iban: anfrage.iban.replace(/\s+/g, '').toUpperCase(),
-      zinssatz: anfrage.zinssatz ? Number(anfrage.zinssatz).toFixed(2) : null,
+      iban: ibanBereinigt(anfrage.iban),
+      zinssatz: zinssatzBereinigt(anfrage.zinssatz),
       kontostand: null,
       stand: null,
     };
@@ -201,5 +254,57 @@ export async function finanzenSimulieren(
       status: 201,
       headers: { Location: `/api/finanzen/bankkonten/${neu.id}` },
     });
+  });
+  await page.route(/\/api\/finanzen\/bankkonten\/([^/?]+)(\?.*)?$/, (route) => {
+    const fehler = gesperrt(route);
+    if (fehler) {
+      return fehler;
+    }
+    const url = new URL(route.request().url());
+    const id = decodeURIComponent(url.pathname.split('/').pop()!);
+    const index = konten.findIndex((k) => k.id === id);
+    if (index < 0) {
+      return problem(route, 404, 'NICHT_GEFUNDEN', 'Bank account not found.');
+    }
+    const konto = konten[index];
+    const methode = route.request().method();
+    if (methode === 'GET') {
+      return antwort<BankkontoDetailsAntwort>(route, alsDetails(konto));
+    }
+    if (methode === 'DELETE') {
+      if (Number(url.searchParams.get('version')) !== konto.version) {
+        return problem(route, 409, 'KONFLIKT', 'Version is outdated.');
+      }
+      konten.splice(index, 1);
+      return route.fulfill({ status: 204 });
+    }
+    if (methode !== 'PUT') {
+      return route.fallback();
+    }
+    const anfrage = route.request().postDataJSON() as BankkontoAenderung;
+    if (anfrage.version !== konto.version) {
+      return problem(route, 409, 'KONFLIKT', 'Version is outdated.');
+    }
+    const bank = bankAus(anfrage, konten);
+    const felder = nichtAenderbar(anfrage, konto);
+    const andere = konten.filter((k) => k.id !== id);
+    if (!felder.some((f) => f.feld === 'iban')) {
+      felder.push(...kontoregeln(anfrage, bank, andere));
+    }
+    if (felder.length) {
+      return problem(route, 400, 'VALIDIERUNG', 'Validation failed.', felder);
+    }
+    const geaendert: SimuliertesKonto = {
+      ...konto,
+      version: konto.version + 1,
+      bank,
+      name: anfrage.name,
+      kontotyp: anfrage.kontotyp,
+      waehrung: anfrage.waehrung,
+      iban: ibanBereinigt(anfrage.iban),
+      zinssatz: zinssatzBereinigt(anfrage.zinssatz),
+    };
+    konten[index] = geaendert;
+    return antwort<BankkontoDetailsAntwort>(route, alsDetails(geaendert));
   });
 }

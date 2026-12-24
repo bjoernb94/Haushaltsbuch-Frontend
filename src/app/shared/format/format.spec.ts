@@ -4,6 +4,7 @@ import { Waehrung } from '../../core/api/api';
 import { FormatZustand } from '../../core/sprache/format-zustand';
 import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import { waehrungName } from '../../core/waehrung/waehrung';
+import { anzahlText } from './anzahl';
 import { BetragPipe, geldText, waehrungZeichen } from './betrag.pipe';
 import { datumText, DatumPipe, tagMonatText } from './datum.pipe';
 import { monatText } from './monat';
@@ -55,6 +56,14 @@ describe('Formatierung', () => {
 
       TestBed.inject(FormatZustand).uebernehmen('en-US');
       expect(betrag('586.80', 'EUR')).toBe('€586.80');
+    });
+  });
+
+  describe('anzahlText', () => {
+    it('setzt Tausendertrenner nach dem Format, nicht nach der Sprache', () => {
+      expect(anzahlText(1213, 'de-DE')).toBe('1.213');
+      expect(anzahlText(1213, 'en-US')).toBe('1,213');
+      expect(anzahlText(7, 'de-DE')).toBe('7');
     });
   });
 

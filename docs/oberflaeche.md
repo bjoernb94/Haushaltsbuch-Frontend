@@ -216,7 +216,13 @@ alle anderen Maße stehen im Canvas.
   „Zurück“ und „+“ stehen nur schmal in der Kopfzeile, Titel, Pfad und Hauptaktion nur breit. Meldet eine Seite
   `eigeneLeiste` (Neuer Vertrag: Abbrechen | Sichern), bekommt sie schmal weder Kopfzeile noch Tab-Leiste.
 - **Dialoge** nutzen das Mixin `dialog` aus `src/styles/_dialog.scss` (natives `dialog`, schmal als Blatt von unten
-  mit der Handlung über „Abbrechen“), wie `bausteine.css` im Canvas.
+  mit der Handlung über „Abbrechen“), wie `bausteine.css` im Canvas. Eine Rückfrage (`shared/bestaetigen-dialog`)
+  schließt mit der Antwort; mit `sendetText` bleibt sie offen, bis die Anfrage durch ist, und nach einem Fehler steht
+  sie noch da (Fehler-Toast darüber, wie im Design System). Solange sie wartet, nimmt sie weder Esc noch „Abbrechen“
+  an; „Ja“ ist nur `aria-disabled`, damit der Fokus darauf bleibt.
+- **Menü an einer Listenzeile** („…“, Baustein Menü) ist `shared/zeilenmenue`: nur ab 901 px, dort auch per
+  Rechtsklick auf die Zeile; Pfeiltasten, Pos1, Ende, Esc (Fokus zurück auf „…“) und Tab. Bis 900 px öffnet ein
+  Tippen die Zeile, dort stehen alle Aktionen. Die Einträge legt die Zeile hinein (`button appMenueEintrag`).
 - **Scrollen:** Eine neue Seite beginnt oben ([Anwendungsstart](architektur.md#anwendungsstart)); Navigationen
   innerhalb einer Seite übergeben `scroll: 'manual'` ([Verträge](#verträge)).
 
@@ -312,6 +318,20 @@ Spalte mit klebender Fußleiste, schmal ohne Karte mit der Leiste „Abbrechen |
   verschwindet der Fehler an der IBAN, denn er galt der vorigen.
 - Den Zinssatz gibt es nur ohne Girokonto (KA-11); ist er ausgeblendet, wird er nicht gesendet.
 - Inhaber und Sichtbarkeit fehlen, solange ein Haushalt aus einer Person besteht (HR-9); das Backend setzt sie.
+
+„Konto bearbeiten“ (`/finanzen/konten/:id/bearbeiten`, breit über „…“ am Konto in der Übersicht) nutzt dasselbe
+Formular, ausgefüllt mit dem Abruf des Kontos (KB-1). Bis es die Seite des Kontos gibt (#350), führen Pfad,
+„Abbrechen“, Speichern und Löschen zur Finanzübersicht; schmal gibt es bis dahin keinen Zugang über die Oberfläche.
+
+- Währung und IBAN stehen nur zum Lesen da, wenn das Backend sie sperrt (`waehrungAenderbar`, `ibanAenderbar`; KB-4,
+  KB-8), mit dem Grund darunter; gesendet werden sie unverändert. Sperrt das Backend sie erst inzwischen, steht
+  `NichtAenderbar` am Feld.
+- „Konto löschen“ steht abgesetzt in einer eigenen Karte unter dem Formular (KB-5). Die Rückfrage nennt Name und
+  `anzahlBuchungen` (KB-6); „für alle in deinem Haushalt“ kommt erst mit gemeinsamen Konten. Ein Fehler lässt sie
+  offen ([Dialoge](#layout-und-navigation)).
+- 409 `KONFLIKT` beim Speichern oder Löschen wie in [Konflikte](#konflikte-409); 404 (inzwischen gelöscht): Info-Toast
+  und zurück zur Übersicht, beim Laden statt „Erneut versuchen“ „Zurück zu Finanzübersicht“. 403
+  `NUR_FUER_INHABER` nennt den Grund im Fehler-Toast (`fehlerSchluessel()`), ein neuer Versuch hilft nicht.
 
 ## Einstellungen
 

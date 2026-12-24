@@ -24,6 +24,7 @@ export type RegelCode =
 /** Anfrage (Schema eines Request-Bodys) mit Feldregeln. */
 export type Anfrage =
   | 'AnmeldungAnfrage'
+  | 'BankkontoAenderung'
   | 'BankkontoAnfrage'
   | 'HaushaltAnfrage'
   | 'HaushaltKomponentenAenderung'
@@ -60,6 +61,49 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     'passwort': {
       regeln: [
         { code: 'NotEmpty', parameter: {} },
+      ],
+    },
+  },
+  BankkontoAenderung: {
+    'bankName': { bereinigt: true,
+      regeln: [
+        { code: 'Size', parameter: {"max":100} },
+      ],
+    },
+    'iban': { bereinigt: true,
+      regeln: [
+        { code: 'Iban', parameter: {} },
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'kontotyp': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'name': { bereinigt: true,
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+        { code: 'Size', parameter: {"max":100} },
+      ],
+    },
+    'version': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'waehrung': { bereinigt: true,
+      regeln: [
+        { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR","USD","GBP","CHF","DKK","SEK","NOK","PLN","CZK","HUF","RON","ISK","TRY"]} },
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'zinssatz': {
+      regeln: [
+        { code: 'DecimalMax', parameter: {"value":"100"} },
+        { code: 'DecimalMin', parameter: {"value":"0"} },
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
+        { code: 'Digits', parameter: {"fraction":2,"integer":3} },
       ],
     },
   },

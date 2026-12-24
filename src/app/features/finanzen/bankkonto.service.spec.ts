@@ -46,4 +46,33 @@ describe('BankkontoService', () => {
     expect(anfrageHttp.request.body).toEqual(anfrage);
     anfrageHttp.flush({});
   });
+
+  it('ruft ein Konto ab', () => {
+    service.abrufen('haushalt').subscribe();
+    http.expectOne({ method: 'GET', url: '/api/finanzen/bankkonten/haushalt' }).flush({});
+  });
+
+  it('ändert ein Konto mit seiner Version', () => {
+    const aenderung = {
+      version: 3,
+      bankSchluessel: 'ING',
+      bankName: null,
+      name: 'Haushaltskonto',
+      kontotyp: 'GIROKONTO',
+      waehrung: 'EUR',
+      iban: 'DE41500105170123456789',
+      zinssatz: null,
+    } as const;
+    service.aendern('haushalt', aenderung).subscribe();
+    const anfrage = http.expectOne({ method: 'PUT', url: '/api/finanzen/bankkonten/haushalt' });
+    expect(anfrage.request.body).toEqual(aenderung);
+    anfrage.flush({});
+  });
+
+  it('löscht ein Konto mit seiner Version', () => {
+    service.loeschen('haushalt', 3).subscribe();
+    http
+      .expectOne({ method: 'DELETE', url: '/api/finanzen/bankkonten/haushalt?version=3' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+  });
 });

@@ -3,13 +3,18 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   BankAntwort,
+  BankkontoAenderung,
   BankkontoAnfrage,
   BankkontoAntwort,
+  BankkontoDetailsAntwort,
   BankMitBankkontenAntwort,
 } from '../../core/api/api';
 
 /** Die Anfrage zum Anlegen; was fehlt, ist {@code null}: Das Formular prüft vorher, das Backend in jedem Fall. */
 export type BankkontoEingabe = { [K in keyof BankkontoAnfrage]-?: BankkontoAnfrage[K] | null };
+
+/** Die Anfrage zum Ändern: die Eingabe wie beim Anlegen und die {@code version} des geladenen Kontos. */
+export type BankkontoAenderungEingabe = BankkontoEingabe & Pick<BankkontoAenderung, 'version'>;
 
 const BANKKONTEN_URL = '/api/finanzen/bankkonten';
 const BANKEN_URL = '/api/finanzen/banken';
@@ -35,5 +40,26 @@ export class BankkontoService {
   /** Feldfehler bei {@code VALIDIERUNG}; dieselbe IBAN gleichzeitig zweimal angelegt: 409 {@code KONFLIKT}. */
   anlegen(anfrage: BankkontoEingabe): Observable<BankkontoAntwort> {
     return this.http.post<BankkontoAntwort>(BANKKONTEN_URL, anfrage);
+  }
+
+  /**
+   * Ein Konto mit dem, was „Konto bearbeiten“ dazu braucht: gesperrte Felder (KB-4, KB-8) und Anzahl der Buchungen
+   * (KB-6). Nicht sichtbar oder gelöscht: 404 {@code NICHT_GEFUNDEN}.
+   */
+  abrufen(id: string): Observable<BankkontoDetailsAntwort> {
+    return this.http.get<BankkontoDetailsAntwort>(`${BANKKONTEN_URL}/${id}`);
+  }
+
+  /**
+   * Ersetzt alle Angaben. Feldfehler wie beim Anlegen, dazu {@code NichtAenderbar} an einer gesperrten Angabe;
+   * veraltete {@code version}: 409 {@code KONFLIKT}; Konto eines anderen Mitglieds: 403 {@code NUR_FUER_INHABER}.
+   */
+  aendern(id: string, aenderung: BankkontoAenderungEingabe): Observable<BankkontoDetailsAntwort> {
+    return this.http.put<BankkontoDetailsAntwort>(`${BANKKONTEN_URL}/${id}`, aenderung);
+  }
+
+  /** Löscht das Konto mit allen Buchungen (KB-6). Fehler wie bei {@link aendern}. */
+  loeschen(id: string, version: number): Observable<void> {
+    return this.http.delete<void>(`${BANKKONTEN_URL}/${id}`, { params: { version } });
   }
 }

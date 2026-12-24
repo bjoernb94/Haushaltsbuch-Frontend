@@ -2,7 +2,8 @@
   class="zeile"
   [class.beendet]="beendet()"
   [class.offen]="offen()"
-  (contextmenu)="kontextmenue($event)"
+  [class.menue-offen]="menue.offen()"
+  (contextmenu)="menue.kontextmenue($event)"
 >
   <button
     type="button"
@@ -54,58 +55,25 @@
       <path d="M9 6l6 6-6 6"></path>
     </svg>
   </span>
-  <button
-    #mehrKnopf
-    type="button"
-    class="mehr"
-    aria-haspopup="menu"
-    [attr.aria-expanded]="menueOffen()"
-    [attr.aria-controls]="menueOffen() ? menueId : null"
-    [attr.aria-label]="'vertrag.liste.aktionenFuer' | text: { name: name() }"
-    [title]="'vertrag.liste.weitereAktionen' | text"
-    [disabled]="loescht()"
-    [attr.aria-busy]="loescht()"
-    (click)="menueUmschalten()"
+  <app-zeilenmenue
+    #menue
+    [label]="'gemeinsam.zeilenmenue.aktionenFuer' | text: { name: name() }"
+    [gesperrt]="loescht()"
   >
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <circle cx="5" cy="12" r="1.8"></circle>
-      <circle cx="12" cy="12" r="1.8"></circle>
-      <circle cx="19" cy="12" r="1.8"></circle>
-    </svg>
-  </button>
-  @if (menueOffen()) {
-    <button
-      type="button"
-      class="hintergrund"
-      tabindex="-1"
-      [attr.aria-label]="'aktion.menueSchliessen' | text"
-      (click)="menueSchliessen()"
-      (contextmenu)="$event.preventDefault(); $event.stopPropagation(); menueSchliessen()"
-    ></button>
-    <div
-      #menue
-      [id]="menueId"
-      class="menue"
-      role="menu"
-      tabindex="-1"
-      [attr.aria-label]="'vertrag.liste.aktionenFuer' | text: { name: name() }"
-      (keydown)="menueTaste($event)"
-    >
-      <button type="button" class="eintrag" role="menuitem" (click)="waehlen('details')">
-        {{ (offen() ? 'vertrag.details.schliessen' : 'vertrag.details.anzeigen') | text }}
+    <button appMenueEintrag (gewaehlt)="details.emit()">
+      {{ (offen() ? 'vertrag.details.schliessen' : 'vertrag.details.anzeigen') | text }}
+    </button>
+    <button appMenueEintrag (gewaehlt)="bearbeiten.emit()">
+      {{ 'aktion.bearbeiten' | text }}
+    </button>
+    @if (wiederaufnehmbar()) {
+      <button appMenueEintrag (gewaehlt)="wiederaufnehmen.emit()">
+        {{ 'vertrag.wiederaufnahme.knopf' | text }}
       </button>
-      <button type="button" class="eintrag" role="menuitem" (click)="waehlen('bearbeiten')">
-        {{ 'aktion.bearbeiten' | text }}
-      </button>
-      @if (wiederaufnehmbar()) {
-        <button type="button" class="eintrag" role="menuitem" (click)="waehlen('wiederaufnehmen')">
-          {{ 'vertrag.wiederaufnahme.knopf' | text }}
-        </button>
-      }
-      <div class="trenner" role="separator"></div>
-      <button type="button" class="eintrag gefahr" role="menuitem" (click)="waehlen('loeschen')">
-        {{ 'aktion.loeschen' | text }}
-      </button>
-    </div>
-  }
+    }
+    <div class="menue-trenner" role="separator"></div>
+    <button appMenueEintrag [gefahr]="true" (gewaehlt)="loeschen.emit()">
+      {{ 'aktion.loeschen' | text }}
+    </button>
+  </app-zeilenmenue>
 </div>

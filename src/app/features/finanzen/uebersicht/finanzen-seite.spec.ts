@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, throwError } from 'rxjs';
 import { BankkontoAntwort, BankMitBankkontenAntwort } from '../../../core/api/api';
@@ -161,6 +161,22 @@ describe('FinanzenSeite', () => {
     const link = zeile(element, 'Haushaltskonto').querySelector<HTMLAnchorElement>('a.tippen')!;
     expect(link.getAttribute('href')).toBe('/finanzen/konten/haushalt');
     expect(link.getAttribute('aria-label')).toBe('Haushaltskonto öffnen');
+  });
+
+  it('bietet am Konto „…“ mit „Konto bearbeiten“ an (FÜ-11, KB-2)', async () => {
+    const { element, stabil } = await seite();
+    const navigieren = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const mehr = zeile(element, 'Haushaltskonto').querySelector<HTMLButtonElement>('.mehr')!;
+    expect(mehr.getAttribute('aria-label')).toBe('Aktionen für Haushaltskonto');
+    mehr.click();
+    await stabil();
+
+    const eintraege = [...element.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+    expect(eintraege.map((e) => text(e))).toEqual(['Konto bearbeiten']);
+    eintraege[0].click();
+    await stabil();
+    expect(navigieren).toHaveBeenCalledWith(['/finanzen', 'konten', 'haushalt', 'bearbeiten']);
+    expect(element.querySelector('[role="menu"]')).toBeNull();
   });
 
   it('meldet Titel und „Konto anlegen“ für die Kopfzeile', async () => {

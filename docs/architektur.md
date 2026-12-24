@@ -126,12 +126,12 @@ src/app/
     anmeldung/   login/, registrierung/ (Schritt 1), haushalt-einrichten/ (Schritt 2), anmelde-rahmen/
     einstellungen/ Einstellungen mit den Unterseiten profil/, waehrung/ und komponenten/
     rechtliches/ Impressum und Datenschutz, mit und ohne Session erreichbar
-    finanzen/    Finanzübersicht: oben Service, Routen und Pfade, darunter uebersicht/, konto-neu/ und
-                 konto-formular/ (auch für „Konto bearbeiten“)
+    finanzen/    Finanzübersicht: oben Service, Routen und Pfade, darunter uebersicht/, konto-neu/,
+                 konto-bearbeiten/ und konto-formular/ (für beide)
     start/       Startseite: kacheln.ts und die Platzhalter-Kacheln der Komponenten ohne eigene Kachel
     vertraege/   oben Service, Routen und Texte, darunter liste/, details/, formular/ und kachel/
   shared/      Bausteine für mehrere Features: Toasts, Dialoge, Chips, Format, Formular, Kopf- und Fußzeile,
-               Glocke, Herkunft, Hinweis-Box, Kachel, Nutzermenü, Seitenaktionen, Zurück-Link, Zustände …
+               Glocke, Herkunft, Hinweis-Box, Kachel, Nutzermenü, Seitenaktionen, Zeilenmenü, Zurück-Link, Zustände …
   shell/       Rahmen der angemeldeten Seiten: hauptmenue/ (Seitenleiste, Tab-Leiste), sitzung/ (Dialoge)
 src/styles.scss          Farb-Tokens (--app-*) und Grundstile
 src/styles/_masse.scss   Skalen für Schrift, Radien und Abstände

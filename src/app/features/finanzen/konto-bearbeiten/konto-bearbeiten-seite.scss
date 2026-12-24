@@ -1,0 +1,68 @@
+@use '../../../shared/formular/formular';
+@use '../../../shared/layout/eigene-leiste';
+@use '../../../shared/zustaende/zustaende';
+@use 'masse' as *;
+
+@include zustaende.laedt;
+@include formular.knopf-grundlage;
+@include formular.knopf-entfernen;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-5;
+  width: 100%;
+}
+
+// Ab 901 px schmal und mittig wie „Konto anlegen“; Titel und Pfad richten sich daran aus (Seitenaktion schmal).
+@media (min-width: 901px) {
+  :host {
+    max-width: 768px;
+    margin: 0 auto;
+  }
+}
+
+h1 {
+  margin: 0;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+@include eigene-leiste.eigene-leiste;
+
+// Baustein Karte, abgesetzt unter dem Formular (KB-5): links Titel und Satz, rechts der Knopf, schmal untereinander.
+.loeschen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $abstand-4 $abstand-6;
+  margin-top: $abstand-1;
+  padding: $abstand-5;
+  border: 1px solid var(--app-trenner);
+  border-radius: $radius-karte;
+  background: var(--app-flaeche);
+}
+
+.loeschen-text {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-1;
+
+  h2 {
+    margin: 0;
+    font-size: $schrift-abschnitt;
+    line-height: 1.3;
+    font-weight: 800;
+  }
+
+  p {
+    margin: 0;
+    font-size: $schrift-beschriftung;
+    line-height: 1.45;
+    color: var(--app-text-gedaempft);
+  }
+}
