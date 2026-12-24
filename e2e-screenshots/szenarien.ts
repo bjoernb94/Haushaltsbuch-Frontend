@@ -3,7 +3,9 @@ import type { DatenexportAntwort } from '../src/app/core/api/api';
 import { antwort, problem } from '../e2e/antwort';
 import {
   backendSimulieren,
+  BEISPIEL_BANKKONTEN,
   BEISPIEL_VERTRAEGE,
+  ERSTES_BANKKONTO,
   exportVersendet,
   glocke,
   nutzerKnopf,
@@ -65,7 +67,11 @@ async function meldungenSpeichern(page: Page) {
 }
 
 /** Angemeldet, alle Komponenten, Beispielverträge: Grundlage für Pfade ohne eigenes Szenario. */
-export const STANDARD_BACKEND: Backend = { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE };
+export const STANDARD_BACKEND: Backend = {
+  angemeldet: true,
+  vertraege: BEISPIEL_VERTRAEGE,
+  bankkonten: BEISPIEL_BANKKONTEN,
+};
 
 export const SZENARIEN: Record<string, Szenario> = {
   login: { beschreibung: 'Login ohne Sitzung', pfad: '/login', backend: {} },
@@ -466,6 +472,41 @@ export const SZENARIEN: Record<string, Szenario> = {
       await toasts(page).getByRole('alert').waitFor();
     },
   },
+  finanzen: {
+    beschreibung: 'Finanzübersicht: Konten je Bank',
+    pfad: '/finanzen',
+    ganzeSeite: true,
+  },
+  'finanzen-erstes-konto': {
+    beschreibung: 'Finanzübersicht mit dem ersten Konto, noch ohne Buchungen',
+    pfad: '/finanzen',
+    backend: { angemeldet: true, bankkonten: [ERSTES_BANKKONTO] },
+  },
+  'finanzen-leer': {
+    beschreibung: 'Finanzübersicht ohne Konten',
+    pfad: '/finanzen',
+    backend: { angemeldet: true },
+  },
+  'finanzen-laedt': {
+    beschreibung: 'Finanzübersicht lädt',
+    pfad: '/finanzen',
+    schritte: async (page) => {
+      await page.route('/api/finanzen/bankkonten', () => new Promise(() => undefined));
+      await page.reload();
+      await page.getByRole('status').getByText('Wird geladen …').waitFor();
+    },
+  },
+  'finanzen-ladefehler': {
+    beschreibung: 'Finanzübersicht lässt sich nicht laden',
+    pfad: '/finanzen',
+    schritte: async (page) => {
+      await page.route('/api/finanzen/bankkonten', (route) =>
+        problem(route, 500, 'INTERNER_FEHLER'),
+      );
+      await page.reload();
+      await page.getByRole('button', { name: 'Erneut versuchen' }).first().waitFor();
+    },
+  },
   'vertraege-leer': {
     beschreibung: 'Vertragsliste ohne Verträge',
     pfad: '/vertraege',
@@ -693,6 +734,11 @@ Object.assign(SZENARIEN, {
         await page.getByRole('menuitem', { name: 'Show details' }).waitFor();
       }
     },
+  },
+  'finanzen-englisch': {
+    beschreibung: 'Finanzübersicht auf Englisch',
+    pfad: '/finanzen',
+    backend: { ...ENGLISCH, bankkonten: [...BEISPIEL_BANKKONTEN, ERSTES_BANKKONTO] },
   },
   'vertraege-leer-englisch': {
     beschreibung: 'Vertragsliste ohne Verträge auf Englisch',

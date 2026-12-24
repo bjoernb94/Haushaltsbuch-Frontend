@@ -115,7 +115,6 @@ describe('Hauptmenue', () => {
       ]),
     );
     expect(status).toEqual({
-      Finanzübersicht: 'Demnächst verfügbar',
       Verträge: 'Ausgeschaltet',
       Versorgungsverträge: 'Demnächst verfügbar',
       Portfolio: 'Demnächst verfügbar',

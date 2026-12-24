@@ -1,0 +1,68 @@
+@use '../../../shared/formular/formular';
+@use '../../../shared/zustaende/zustaende';
+@use 'masse' as *;
+
+@include formular.knoepfe;
+@include zustaende.laedt;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-6;
+}
+
+h1 {
+  margin: 0;
+  font-size: $schrift-seitentitel;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+// Baustein Karte, Variante Liste: die Zeilen richten sich nach ihrer Breite.
+.karte {
+  container: konten / inline-size;
+  display: flex;
+  flex-direction: column;
+  padding: $abstand-2 $abstand-6;
+  border: 1px solid var(--app-trenner);
+  border-radius: $radius-karte;
+  background: var(--app-flaeche);
+}
+
+h2 {
+  margin: 0;
+  padding: $abstand-3 0;
+  min-width: 0;
+  font-size: $schrift-abschnitt;
+  line-height: 1.3;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+// Baustein Leerzustand.
+.leer {
+  padding-top: $abstand-10;
+  padding-bottom: $abstand-10;
+  align-items: center;
+  gap: $abstand-2;
+  text-align: center;
+
+  b {
+    font-size: $schrift-eingabe;
+    font-weight: 700;
+  }
+
+  span {
+    font-size: $schrift-text;
+    line-height: 1.45;
+    color: var(--app-text-gedaempft);
+  }
+
+  .knopf {
+    flex: none;
+    margin-top: $abstand-3;
+    gap: $abstand-2;
+    padding: 0 $abstand-6;
+  }
+}

@@ -60,6 +60,12 @@ export const routes: Routes = [
         loadChildren: () => import('./features/start/start.routes').then((m) => m.START_ROUTES),
       },
       {
+        path: 'finanzen',
+        canActivate: [bereichGuard('FINANZUEBERSICHT')],
+        loadChildren: () =>
+          import('./features/finanzen/finanzen.routes').then((m) => m.FINANZEN_ROUTES),
+      },
+      {
         path: 'vertraege',
         canActivate: [bereichGuard('VERTRAGSUEBERSICHT')],
         loadChildren: () =>

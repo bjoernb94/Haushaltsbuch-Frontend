@@ -34,7 +34,7 @@ test('mit Haushalt führt Schritt 2 zur Startseite', async ({ page }) => {
   await expect(page).toHaveURL(/\/start$/);
 });
 
-test('Komponenten heißen wie im Menü, Verträge vorausgewählt, Platzhalter mit Chip', async ({
+test('Komponenten heißen wie im Menü, verfügbare vorausgewählt, Platzhalter mit Chip', async ({
   page,
 }) => {
   await backendSimulieren(page, { angemeldet: true, haushalt: false });
@@ -45,11 +45,12 @@ test('Komponenten heißen wie im Menü, Verträge vorausgewählt, Platzhalter mi
   ).toBeVisible();
   const karten = page.getByRole('checkbox');
   await expect(karten).toHaveCount(4);
-  await expect(page.getByRole('checkbox', { name: /^Verträge/ })).toBeChecked();
-  await expect(page.getByRole('checkbox', { name: /^Verträge/ })).not.toHaveAccessibleName(
-    /Demnächst verfügbar/,
-  );
-  for (const name of ['Finanzübersicht', 'Versorgungsverträge', 'Portfolio']) {
+  for (const name of ['Finanzübersicht', 'Verträge']) {
+    const karte = page.getByRole('checkbox', { name: new RegExp(`^${name}`) });
+    await expect(karte).toBeChecked();
+    await expect(karte).not.toHaveAccessibleName(/Demnächst verfügbar/);
+  }
+  for (const name of ['Versorgungsverträge', 'Portfolio']) {
     const karte = page.getByRole('checkbox', { name: new RegExp(`^${name}`) });
     await expect(karte).not.toBeChecked();
     await expect(karte).toHaveAccessibleName(/Demnächst verfügbar/);
@@ -60,6 +61,7 @@ test('ohne Komponente: Fehler an der Auswahl, Fokus darauf', async ({ page }) =>
   await backendSimulieren(page, { angemeldet: true, haushalt: false });
   await page.goto('/haushalt-einrichten');
 
+  await page.getByRole('checkbox', { name: /^Finanzübersicht/ }).uncheck();
   await page.getByRole('checkbox', { name: /^Verträge/ }).uncheck();
   await einrichten(page).click();
 

@@ -68,6 +68,7 @@ flowchart TD
   shell["shell/"]
   features_anmeldung["features/anmeldung/"]
   features_einstellungen["features/einstellungen/"]
+  features_finanzen["features/finanzen/"]
   features_rechtliches["features/rechtliches/"]
   features_start["features/start/"]
   features_vertraege["features/vertraege/"]
@@ -76,6 +77,7 @@ flowchart TD
   app -.-> shell
   app -.-> features_anmeldung
   app -.-> features_einstellungen
+  app -.-> features_finanzen
   app -.-> features_rechtliches
   app -.-> features_start
   app -.-> features_vertraege
@@ -87,6 +89,8 @@ flowchart TD
   features_anmeldung --> core
   features_einstellungen --> shared
   features_einstellungen --> core
+  features_finanzen --> shared
+  features_finanzen --> core
   features_rechtliches --> shared
   features_rechtliches --> core
   features_start -.-> features_vertraege
@@ -122,7 +126,8 @@ src/app/
     anmeldung/   login/, registrierung/ (Schritt 1), haushalt-einrichten/ (Schritt 2), anmelde-rahmen/
     einstellungen/ Einstellungen mit den Unterseiten profil/, waehrung/ und komponenten/
     rechtliches/ Impressum und Datenschutz, mit und ohne Session erreichbar
-    start/       Startseite: kacheln.ts und die Platzhalter-Kacheln noch nicht verfügbarer Komponenten
+    finanzen/    Finanzübersicht: oben Service, Routen und Pfade, darunter uebersicht/
+    start/       Startseite: kacheln.ts und die Platzhalter-Kacheln der Komponenten ohne eigene Kachel
     vertraege/   oben Service, Routen und Texte, darunter liste/, details/, formular/ und kachel/
   shared/      Bausteine für mehrere Features: Toasts, Dialoge, Chips, Format, Formular, Kopf- und Fußzeile,
                Glocke, Herkunft, Hinweis-Box, Kachel, Nutzermenü, Seitenaktionen, Zurück-Link, Zustände …
@@ -365,7 +370,8 @@ Haushalt (`GET /api/haushalt`, ADR 0034) und setzt sie mit ihm zurück; der Zust
 
 - Die Navigation verlinkt nur gebuchte, verfügbare Bereiche (`verfuegbar` in `core/komponenten`); ausgeschaltete
   stehen ausgegraut als „Ausgeschaltet“ ohne Link da. Noch nicht verfügbare bleiben „Demnächst verfügbar“ (Menü)
-  und zeigen ihre Platzhalter-Kachel (Startseite), auch wenn sie ausgeschaltet sind. `bereichGuard` leitet alles
+  und zeigen ihre Platzhalter-Kachel (Startseite), auch wenn sie ausgeschaltet sind. Eine verfügbare Komponente
+  ohne eigene Kachel zeigt ihren Platzhalter nur gebucht, weiter als Beispiel markiert. `bereichGuard` leitet alles
   andere zur Startseite um.
 - Eine Komponente heißt überall wie im Hauptmenü (`titel` in `core/komponenten`, `komponenteTitel()`): beim
   Einrichten, auf der Startseite, in den Einstellungen und in Meldungen
@@ -385,8 +391,8 @@ Die Startseite kennt die Fachmodule nur über `features/start/kacheln.ts`: je Ko
 (`features/<modul>/kachel/`) im Rahmen `shared/kachel`, lädt ihre Daten selbst und hat Lade- und Fehlerzustand.
 Solange der Code der Kachel lädt, zeigt der Rahmen „Wird geladen …“, scheitert das Laden, die Hinweis-Box mit
 „Erneut versuchen“. Den dynamischen Import prüft `no-restricted-imports` nicht; er ist die einzige Verbindung
-zwischen Fachmodulen. Platzhalter-Kacheln noch nicht verfügbarer Komponenten liegen in `features/start/`, bis es ihr
-Fachmodul gibt.
+zwischen Fachmodulen. Platzhalter-Kacheln liegen in `features/start/`, bis ihr Fachmodul eine eigene Kachel hat; ist
+die Komponente schon verfügbar, hält `beispiel` am Rahmen sie als Beispiel markiert (heute die Finanzübersicht).
 
 ## Übersetzung
 

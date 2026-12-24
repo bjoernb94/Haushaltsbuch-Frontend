@@ -108,22 +108,18 @@ describe('HaushaltEinrichtenSeite', () => {
 
   it('nennt die Komponenten wie im Menü, wählt die verfügbaren vor und kennzeichnet die übrigen', () => {
     expect(titel()).toEqual(['Finanzübersicht', 'Verträge', 'Versorgungsverträge', 'Portfolio']);
-    expect(karten().map((k) => k.checked)).toEqual([false, true, false, false]);
+    expect(karten().map((k) => k.checked)).toEqual([true, true, false, false]);
     const chips = [...element.querySelectorAll('label.karte')].map(
       (l) => l.querySelector('app-chip')?.textContent?.trim() ?? null,
     );
-    expect(chips).toEqual([
-      'Demnächst verfügbar',
-      null,
-      'Demnächst verfügbar',
-      'Demnächst verfügbar',
-    ]);
+    expect(chips).toEqual([null, null, 'Demnächst verfügbar', 'Demnächst verfügbar']);
     expect(element.textContent).toContain(
       'Wähle die Währung und die Komponenten, die du nutzen möchtest.',
     );
   });
 
   it('verlangt mindestens eine Komponente, Fokus auf die Auswahl', async () => {
+    await komponenteWaehlen('Finanzübersicht');
     await komponenteWaehlen('Verträge');
     await absenden();
 
@@ -141,7 +137,9 @@ describe('HaushaltEinrichtenSeite', () => {
 
   it('prüft die Auswahl erst, wenn man sie verlässt, nicht zwischen den Karten', async () => {
     const [erste, zweite] = karten();
-    zweite.click(); // „Verträge“ abwählen: nichts mehr gewählt
+    // „Finanzübersicht“ und „Verträge“ abwählen: nichts mehr gewählt
+    erste.click();
+    zweite.click();
     zweite.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: erste }));
     await fixture.whenStable();
     expect(komponentenFehler()).toBeUndefined();
@@ -162,7 +160,7 @@ describe('HaushaltEinrichtenSeite', () => {
 
     expect(haushaltEinrichten).toHaveBeenCalledWith({
       waehrung: 'CHF',
-      komponenten: ['VERTRAGSUEBERSICHT', 'PORTFOLIO'],
+      komponenten: ['FINANZUEBERSICHT', 'VERTRAGSUEBERSICHT', 'PORTFOLIO'],
     });
     expect(knopf().disabled).toBe(true);
     expect(knopf().textContent?.trim()).toBe('Haushalt wird eingerichtet …');

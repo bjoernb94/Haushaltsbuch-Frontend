@@ -546,7 +546,7 @@ test.describe('Vertrag bearbeiten', () => {
       await expect(toasts(page).getByText('wurde gespeichert')).toBeVisible();
       await page
         .getByRole('navigation', { name: 'Hauptmenü' })
-        .getByRole('link', { name: 'Übersicht' })
+        .getByRole('link', { name: 'Übersicht', exact: true })
         .click();
       await expect(page).toHaveURL(/\/start$/);
       await expect(dialog(page)).toHaveCount(0);

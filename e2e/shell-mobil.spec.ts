@@ -181,7 +181,7 @@ test(
     await expect(page.getByRole('dialog', { name: 'Dein Konto' })).toBeVisible();
 
     const eintrag = (await hauptmenue(page)
-      .getByRole('link', { name: 'Übersicht' })
+      .getByRole('link', { name: 'Übersicht', exact: true })
       .boundingBox())!;
     await page.mouse.click(eintrag.x + eintrag.width / 2, eintrag.y + eintrag.height / 2);
 

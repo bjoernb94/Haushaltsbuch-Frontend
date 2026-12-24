@@ -1,0 +1,153 @@
+@use '../../../../shared/format/kuerzen';
+@use 'masse' as *;
+
+// Baustein Listenzeile wie die Zeilen der Verträge, ohne Menü (kommt mit „Konto bearbeiten“).
+
+:host {
+  display: block;
+
+  &:not(:first-of-type) .zeile {
+    border-top: 1px solid var(--app-trenner-innen);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+}
+
+// Über die Ränder der Karte hinaus, damit die Markierung beim Darüberfahren Luft hat.
+.zeile {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $abstand-3 $abstand-5;
+  margin: 0 -#{$abstand-3};
+  padding: $abstand-4 $abstand-3;
+  border-radius: $radius-feld;
+
+  @media (min-width: 901px) {
+    &:hover {
+      background-color: var(--app-zeile-hover);
+    }
+  }
+
+  @media (max-width: 900px) {
+    padding-right: $abstand-10;
+  }
+}
+
+// Die ganze Zeile ist der Link zum Konto.
+.tippen {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+
+  &:focus-visible {
+    outline: 3px solid var(--app-gruen-fokus-rand);
+    outline-offset: -3px;
+  }
+}
+
+.pfeil {
+  display: none;
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  color: var(--app-platzhalter);
+
+  @media (max-width: 900px) {
+    display: flex;
+  }
+}
+
+.angaben {
+  flex: 1 1 240px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-1;
+  overflow-wrap: anywhere;
+}
+
+.name,
+.betrag {
+  font-size: $schrift-eingabe;
+  font-weight: 800;
+}
+
+.name {
+  @include kuerzen.zeilen(2);
+}
+
+.meta {
+  @include kuerzen.zeilen(1);
+  font-size: $schrift-beschriftung;
+}
+
+.meta,
+.klein,
+.ohne {
+  color: var(--app-text-gedaempft);
+}
+
+// Mit Minuszeichen aus dem Format und Farbe, nie nur Farbe (FÜ-5).
+.negativ {
+  color: var(--app-ausgabe);
+}
+
+// Rechtsbündig mit Ziffern gleicher Breite, damit die Beträge untereinander stehen (Baustein Listenzeile).
+.kosten {
+  flex: 0 0 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: $abstand-halb;
+  text-align: right;
+}
+
+.betrag {
+  font-variant-numeric: tabular-nums;
+}
+
+.kosten-text {
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  gap: $abstand-halb;
+}
+
+.klein {
+  font-size: $schrift-hinweis;
+}
+
+// Kompakt, wenn Angaben und Betrag nicht nebeneinander passen: oben Name und Betrag, darunter Stand und Buchungen
+// von Hand über die ganze Breite. 460 px = Angaben 240 + Betrag 180 + Abstand und Ränder.
+@container konten (max-width: 460px) {
+  .zeile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    row-gap: $abstand-2;
+  }
+
+  .angaben {
+    grid-area: 1 / 1;
+  }
+
+  .kosten {
+    display: contents;
+  }
+
+  .betrag {
+    grid-area: 1 / 2;
+    white-space: nowrap;
+  }
+
+  .kosten-text {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    align-items: flex-start;
+    text-align: left;
+  }
+}

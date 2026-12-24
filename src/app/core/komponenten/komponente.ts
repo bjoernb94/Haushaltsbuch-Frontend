@@ -16,7 +16,7 @@ export const KOMPONENTEN: readonly {
     wert: 'FINANZUEBERSICHT',
     titel: 'gemeinsam.komponente.FINANZUEBERSICHT',
     text: 'gemeinsam.komponenteText.FINANZUEBERSICHT',
-    verfuegbar: false,
+    verfuegbar: true,
   },
   {
     wert: 'VERTRAGSUEBERSICHT',
