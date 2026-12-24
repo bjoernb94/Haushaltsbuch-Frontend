@@ -1,0 +1,41 @@
+<h1 class="nur-mobil">{{ 'seite.finanzen' | text }}</h1>
+
+@if (fehler(); as grund) {
+  <app-hinweis-box
+    [text]="('finanzen.ladefehler' | text) + ' ' + grund"
+    [aktionText]="'aktion.erneutVersuchen' | text"
+    (aktion)="laden()"
+  />
+} @else if (banken(); as banken) {
+  @for (bank of banken; track bank.bank.name) {
+    <section class="karte" [attr.aria-label]="bank.bank.name">
+      <h2>{{ bank.bank.name }}</h2>
+      @for (konto of bank.bankkonten; track konto.id) {
+        <app-konto-zeile [konto]="konto" />
+      }
+    </section>
+  } @empty {
+    <section class="karte leer" [attr.aria-label]="'finanzen.konten' | text">
+      <b>{{ 'finanzen.leer' | text }}</b>
+      <span>{{ 'finanzen.leerText' | text }}</span>
+      <a class="knopf knopf-primaer" [routerLink]="neu">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14"></path>
+          <path d="M5 12h14"></path>
+        </svg>
+        {{ 'finanzen.erstes' | text }}
+      </a>
+    </section>
+  }
+} @else {
+  <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
+}

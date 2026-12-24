@@ -36,7 +36,7 @@ test('Backend fällt während der Arbeit aus: Toast nach Aktionen, Grund bei Lad
   ausfall = 'keine-antwort';
   await page
     .getByRole('navigation', { name: 'Hauptmenü' })
-    .getByRole('link', { name: 'Übersicht' })
+    .getByRole('link', { name: 'Übersicht', exact: true })
     .click();
   const kachel = page.locator('app-vertrag-kachel');
   await expect(kachel.getByRole('alert')).toHaveText(

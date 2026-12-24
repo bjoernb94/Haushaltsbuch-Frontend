@@ -1,0 +1,49 @@
+<div class="zeile">
+  <a
+    class="tippen"
+    [routerLink]="pfad()"
+    [attr.aria-label]="'finanzen.konto.oeffnen' | text: { name: konto().name }"
+  ></a>
+  <div class="angaben">
+    <span class="name">{{ konto().name }}</span>
+    <span class="meta">{{ kontotyp() | text }}</span>
+  </div>
+  <div class="kosten">
+    <span class="sr-only">{{ 'finanzen.konto.kontostand' | text }}</span>
+    @if (konto().kontostand; as kontostand) {
+      <span class="betrag" [class.negativ]="negativ()">{{ kontostand | betrag }}</span>
+    } @else {
+      <span class="betrag ohne"
+        ><span aria-hidden="true">–</span
+        ><span class="sr-only">{{ 'finanzen.konto.keinKontostand' | text }}</span></span
+      >
+    }
+    <span class="kosten-text">
+      <!-- Nur Buchungen von Hand und noch kein Auszug: ein Kontostand, aber kein Stand. -->
+      @if (!konto().kontostand) {
+        <span class="klein">{{ 'finanzen.konto.ohneBuchungen' | text }}</span>
+      } @else if (konto().stand; as stand) {
+        <span class="klein">{{ 'finanzen.konto.stand' | text: { datum: (stand | datum) } }}</span>
+      }
+      @if (konto().buchungenVonHand) {
+        <span class="klein">{{
+          'finanzen.konto.vonHand' | text: { anzahl: konto().buchungenVonHand }
+        }}</span>
+      }
+    </span>
+  </div>
+  <span class="pfeil" aria-hidden="true">
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M9 6l6 6-6 6"></path>
+    </svg>
+  </span>
+</div>

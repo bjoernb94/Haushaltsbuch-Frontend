@@ -97,9 +97,9 @@ describe('StartSeite', () => {
     expect(element.querySelector('.kopf p')?.textContent).toBe('Dein Überblick für November 2026.');
   });
 
-  it('zeigt die Vertragskachel nur gebucht, noch nicht verfügbare Kacheln immer', async () => {
+  it('zeigt verfügbare Kacheln nur gebucht, noch nicht verfügbare immer', async () => {
     komponenten.set(['PORTFOLIO']);
-    expect(titel(await seite())).toEqual(['Finanzübersicht', 'Versorgungsverträge', 'Portfolio']);
+    expect(titel(await seite())).toEqual(['Versorgungsverträge', 'Portfolio']);
   });
 
   it('zeigt ohne geladene Komponenten keine Kachel', async () => {
@@ -148,14 +148,14 @@ describe('StartSeite', () => {
     komponenten.set(['PORTFOLIO']);
     const element = await seite();
     expect(element.querySelector('a')).toBeNull();
-    expect(element.querySelectorAll('.kopf app-chip').length).toBe(3);
+    expect(element.querySelectorAll('.kopf app-chip').length).toBe(2);
     expect(element.querySelector('.kopf app-chip')?.textContent).toBe('Demnächst verfügbar');
     for (const inhalt of element.querySelectorAll('.inhalt')) {
       expect(inhalt.getAttribute('aria-hidden')).toBe('true');
     }
   });
 
-  it('kennzeichnet die Werte noch nicht verfügbarer Kacheln als Beispiel', async () => {
+  it('kennzeichnet die Werte der Platzhalter als Beispiel, auch die der Finanzübersicht', async () => {
     komponenten.set([
       'FINANZUEBERSICHT',
       'VERSORGUNGSVERTRAEGE',
@@ -179,12 +179,7 @@ describe('StartSeite', () => {
       const fixture = TestBed.createComponent(StartSeite);
       fixture.detectChanges();
       const element = fixture.nativeElement as HTMLElement;
-      expect(titel(element)).toEqual([
-        'Finanzübersicht',
-        'Verträge',
-        'Versorgungsverträge',
-        'Portfolio',
-      ]);
+      expect(titel(element)).toEqual(['Verträge', 'Versorgungsverträge', 'Portfolio']);
       expect(element.querySelector('app-vertrag-kachel')).toBeNull();
       expect(element.querySelector('.laedt')?.textContent).toBe('Wird geladen …');
     });

@@ -83,6 +83,7 @@
         "positiv": "Der Wert muss größer als 0 sein.",
         "waehrungNichtMoeglich": "Diese Währung ist nicht möglich.",
         "waehrungWaehlen": "Bitte wähle eine Währung aus.",
+        "iban": "Diese IBAN ist ungültig. Bitte prüfe deine Eingabe.",
         "passwortEingeben": "Bitte gib dein Passwort ein.",
         "emailEingeben": "Bitte gib deine E-Mail-Adresse ein."
       }
@@ -545,6 +546,27 @@
       "laufzeitendeVorWiederaufnahme": "Das Laufzeitende liegt vor der Wiederaufnahme."
     }
   },
+  "finanzen": {
+    "ladefehler": "Deine Konten konnten nicht geladen werden.",
+    "konten": "Konten",
+    "leer": "Noch keine Konten",
+    "leerText": "Lege dein erstes Konto an. Danach importierst du deine Kontoauszüge.",
+    "erstes": "Erstes Konto anlegen",
+    "kontotyp": {
+      "GIROKONTO": "Girokonto",
+      "TAGESGELD": "Tagesgeld",
+      "FESTGELD": "Festgeld",
+      "SPARKONTO": "Sparkonto"
+    },
+    "konto": {
+      "oeffnen": "{name} öffnen",
+      "kontostand": "Kontostand",
+      "keinKontostand": "kein Kontostand",
+      "stand": "Stand: {datum}",
+      "ohneBuchungen": "Noch keine Buchungen",
+      "vonHand": "{anzahl, plural, one {+ {anzahl} Buchung von Hand} other {+ {anzahl} Buchungen von Hand}}"
+    }
+  },
   "einstellungen": {
     "spracheFormat": {
       "titel": "Sprache und Format",
@@ -626,7 +648,9 @@
     "impressum": "Impressum",
     "datenschutz": "Datenschutz",
     "vertragBearbeiten": "Vertrag bearbeiten",
-    "vertragWiederAufnehmen": "Vertrag wieder aufnehmen"
+    "vertragWiederAufnehmen": "Vertrag wieder aufnehmen",
+    "finanzen": "Finanzübersicht",
+    "kontoAnlegen": "Konto anlegen"
   },
   "navigation": {
     "hauptmenue": "Hauptmenü",

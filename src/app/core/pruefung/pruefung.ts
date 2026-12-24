@@ -120,6 +120,8 @@ const PRUEFER: Readonly<Record<RegelCode, (wert: unknown, parameter: Parameter) 
     typeof wert !== 'string' || (Array.isArray(p['sprachen']) && p['sprachen'].includes(wert)),
   ErlaubtesFormat: (wert, p) =>
     typeof wert !== 'string' || (Array.isArray(p['formate']) && p['formate'].includes(wert)),
+  // Prüfsumme und Länge prüft nur das Backend beim Speichern; den Feldfehler zeigt das Formular aus der Antwort.
+  Iban: () => true,
 };
 
 /** Verletzte Regeln eines Felds, in der Reihenfolge der OpenAPI. Texte mit x-bereinigt vorher bereinigt wie im Backend. */

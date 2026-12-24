@@ -74,6 +74,7 @@ const TEXTE: Readonly<Record<RegelCode, Regeltext>> = {
   // Ein Feldcode bedeutet app-weit dieselbe Regel, nicht nur bei Beträgen.
   Positive: (_p, text) => text('gemeinsam.fehler.feld.positiv'),
   ErlaubteWaehrung: (_p, text) => text('gemeinsam.fehler.feld.waehrungNichtMoeglich'),
+  Iban: (_p, text) => text('gemeinsam.fehler.feld.iban'),
   // Sprache und Format wählt man nur aus einer Liste.
   ErlaubteSprache: allgemein,
   ErlaubtesFormat: allgemein,

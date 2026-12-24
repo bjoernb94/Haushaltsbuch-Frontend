@@ -19,14 +19,14 @@ test('die Startseite hat wie alle Seiten die Seitenleiste, auf dem Handy die Tab
   await page.goto('/start');
   const hauptmenue = page.getByRole('navigation', { name: 'Hauptmenü' });
   await expect(hauptmenue).toBeVisible();
-  await expect(hauptmenue.getByRole('link', { name: 'Übersicht' })).toHaveAttribute(
+  await expect(hauptmenue.getByRole('link', { name: 'Übersicht', exact: true })).toHaveAttribute(
     'aria-current',
     'page',
   );
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(hauptmenue).toBeVisible();
-  await expect(hauptmenue.getByRole('link', { name: 'Übersicht' })).toHaveAttribute(
+  await expect(hauptmenue.getByRole('link', { name: 'Übersicht', exact: true })).toHaveAttribute(
     'aria-current',
     'page',
   );
@@ -41,10 +41,10 @@ test('Navigation führt zur Übersicht und markiert den aktiven Bereich', async 
     'page',
   );
 
-  await hauptmenue.getByRole('link', { name: 'Übersicht' }).click();
+  await hauptmenue.getByRole('link', { name: 'Übersicht', exact: true }).click();
 
   await expect(page).toHaveURL(/\/start$/);
-  await expect(hauptmenue.getByRole('link', { name: 'Übersicht' })).toHaveAttribute(
+  await expect(hauptmenue.getByRole('link', { name: 'Übersicht', exact: true })).toHaveAttribute(
     'aria-current',
     'page',
   );
@@ -98,9 +98,10 @@ test('ausgeschaltete Bereiche stehen gedimmt im Hauptmenü, ohne Link', async ({
   await page.goto('/start');
   const hauptmenue = page.getByRole('navigation', { name: 'Hauptmenü' });
   // Nur verfügbare Bereiche gelten als ausgeschaltet, die übrigen bleiben „Demnächst verfügbar“.
-  await expect(hauptmenue.getByText('Ausgeschaltet')).toHaveCount(1);
+  await expect(hauptmenue.getByText('Ausgeschaltet')).toHaveCount(2);
+  await expect(hauptmenue).toContainText(/Finanzen\s*Ausgeschaltet/);
   await expect(hauptmenue).toContainText(/Verträge\s*Ausgeschaltet/);
-  await expect(hauptmenue.getByText('Demnächst verfügbar')).toHaveCount(3);
+  await expect(hauptmenue.getByText('Demnächst verfügbar')).toHaveCount(2);
   await expect(hauptmenue.getByRole('link')).toHaveText(['Übersicht', 'Einstellungen']);
 });
 
