@@ -1,0 +1,68 @@
+// Eigene Leiste der Formularseiten bis 900 px („Neuer Vertrag“, „Konto anlegen“): links „Abbrechen“, in der Mitte
+// der Titel, rechts „Sichern“; statt Kopfzeile und Tab-Leiste (Seitenaktion `eigeneLeiste`). Ab 901 px fehlt
+// sie, dort tragen Kopfzeile und Fußleiste des Formulars Titel und Knöpfe.
+@use 'masse' as *;
+@use 'raender';
+
+@mixin eigene-leiste {
+  .leiste {
+    display: none;
+  }
+
+  @media (max-width: 900px) {
+    // Über die ganze Breite: hebt den Innenabstand von main auf.
+    .leiste {
+      position: sticky;
+      top: var(--app-streifen-hoehe, 0px);
+      z-index: 25;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: $abstand-1;
+      min-height: 52px;
+      box-sizing: border-box;
+      margin: -#{$abstand-8} (-(raender.$handy)) 0;
+      padding: calc(#{$abstand-1} + env(safe-area-inset-top)) $abstand-2 $abstand-1;
+      border-bottom: 1px solid var(--app-trenner);
+      background: var(--app-flaeche);
+
+      h1 {
+        max-width: 52vw;
+        overflow: hidden;
+        font-size: $schrift-abschnitt;
+        text-align: center;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
+    .leiste-knopf {
+      justify-self: start;
+      min-height: 44px;
+      padding: 0 $abstand-2;
+      border: 0;
+      border-radius: $radius-feld;
+      background: transparent;
+      color: var(--app-gruen);
+      font: inherit;
+      font-size: $schrift-eingabe;
+      font-weight: 600;
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 3px solid var(--app-gruen-fokus-rand);
+        outline-offset: -3px;
+      }
+
+      &:disabled {
+        color: var(--app-platzhalter);
+        cursor: default;
+      }
+    }
+
+    .sichern {
+      justify-self: end;
+      font-weight: 800;
+    }
+  }
+}

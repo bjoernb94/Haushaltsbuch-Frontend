@@ -152,6 +152,10 @@
         "ausgeschaltetText": "Deine Daten bleiben erhalten.",
         "einschaltenFehler": "{name} konnte nicht eingeschaltet werden.",
         "ausschaltenFehler": "{name} konnte nicht ausgeschaltet werden."
+      },
+      "bankkonto": {
+        "angelegt": "„{name}“ wurde angelegt.",
+        "speichernFehler": "Dein Konto konnte nicht gespeichert werden."
       }
     },
     "laedt": "Wird geladen …",
@@ -565,6 +569,38 @@
       "stand": "Stand: {datum}",
       "ohneBuchungen": "Noch keine Buchungen",
       "vonHand": "{anzahl, plural, one {+ {anzahl} Buchung von Hand} other {+ {anzahl} Buchungen von Hand}}"
+    },
+    "formular": {
+      "konto": "Konto",
+      "bank": "Bank",
+      "andereBank": "Andere Bank …",
+      "bankName": "Name der Bank",
+      "bankNameBeispiel": "z. B. Sparkasse Musterstadt",
+      "nichtLesbar": "Kontoauszüge dieser Bank können wir noch nicht lesen. Buchungen erfasst du von Hand.",
+      "name": "Kontoname",
+      "nameBeispiel": "z. B. Haushaltskonto",
+      "kontotyp": "Kontotyp",
+      "zinssatz": "Zinssatz pro Jahr",
+      "zinssatzBeispiel": "z. B. {beispiel}",
+      "zinssatzHinweis": "Nur für dich notiert, die App rechnet nicht damit.",
+      "waehrung": "Währung",
+      "iban": "IBAN",
+      "ibanBeispiel": "z. B. DE89 3704 0044 0532 0130 00",
+      "ibanHinweis": "Damit werden importierte Kontoauszüge automatisch diesem Konto zugeordnet.",
+      "speichern": "Konto speichern",
+      "fehler": {
+        "bank": "Bitte wähle eine Bank.",
+        "bankName": "Bitte gib den Namen der Bank ein.",
+        "bankInAuswahl": "Diese Bank kennen wir schon. Bitte wähle oben die {bank}.",
+        "name": "Bitte gib einen Kontonamen ein.",
+        "kontotyp": "Bitte wähle einen Kontotyp.",
+        "iban": "Bitte gib die IBAN ein.",
+        "ibanVergeben": "Diese IBAN hast du schon angelegt.",
+        "ibanAndererBank": "Diese IBAN gehört zu einer anderen Bank: {bank}. Bitte wähle sie oben aus.",
+        "ibanNichtVonBank": "Diese IBAN gehört nicht zu dieser Bank.",
+        "zinssatz": "Bitte gib einen gültigen Zinssatz ein, z. B. {beispiel}."
+      },
+      "ladefehler": "Das Formular konnte nicht geladen werden."
     }
   },
   "einstellungen": {

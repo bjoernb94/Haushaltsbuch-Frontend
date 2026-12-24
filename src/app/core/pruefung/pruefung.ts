@@ -120,9 +120,34 @@ const PRUEFER: Readonly<Record<RegelCode, (wert: unknown, parameter: Parameter) 
     typeof wert !== 'string' || (Array.isArray(p['sprachen']) && p['sprachen'].includes(wert)),
   ErlaubtesFormat: (wert, p) =>
     typeof wert !== 'string' || (Array.isArray(p['formate']) && p['formate'].includes(wert)),
-  // Prüfsumme und Länge prüft nur das Backend beim Speichern; den Feldfehler zeigt das Formular aus der Antwort.
-  Iban: () => true,
+  Iban: (wert) => typeof wert !== 'string' || ibanGueltig(wert),
 };
+
+/** Leerraum wie {@code \s} in Java (Backend {@code Ibans.bereinigt}), ohne die weiteren Zeichen von {@code \s} in JS. */
+const IBAN_LEERRAUM = /[ \t\n\v\f\r]+/g;
+const IBAN_FORM = /^[A-Z]{2}[0-9]{2}[A-Z0-9]{1,30}$/;
+const IBAN_DEUTSCH = /^DE[0-9]{20}$/;
+
+/**
+ * Ob eine IBAN gültig ist wie {@code Ibans.gueltig} im Backend (KA-4): Leerzeichen und Kleinbuchstaben erlaubt, Form,
+ * bei {@code DE} 22 Zeichen und die Prüfsumme (ISO 13616, Modulo 97). Ob sie zur Bank passt und im Haushalt frei ist,
+ * prüft nur das Backend beim Speichern.
+ */
+export function ibanGueltig(eingabe: string): boolean {
+  const iban = eingabe.replace(IBAN_LEERRAUM, '').toUpperCase();
+  if (!IBAN_FORM.test(iban) || (iban.startsWith('DE') && !IBAN_DEUTSCH.test(iban))) {
+    return false;
+  }
+  // A = 10 … Z = 35, Ziffern bleiben; der Rest stückweise, die Zahl wäre zu groß für number.
+  const ziffern = (iban.slice(4) + iban.slice(0, 4)).replace(/[A-Z]/g, (zeichen) =>
+    String(zeichen.charCodeAt(0) - 55),
+  );
+  let rest = 0;
+  for (const ziffer of ziffern) {
+    rest = (rest * 10 + Number(ziffer)) % 97;
+  }
+  return rest === 1;
+}
 
 /** Verletzte Regeln eines Felds, in der Reihenfolge der OpenAPI. Texte mit x-bereinigt vorher bereinigt wie im Backend. */
 export function feldPruefen(feld: Feldregeln, wert: unknown): Regel[] {

@@ -126,7 +126,8 @@ src/app/
     anmeldung/   login/, registrierung/ (Schritt 1), haushalt-einrichten/ (Schritt 2), anmelde-rahmen/
     einstellungen/ Einstellungen mit den Unterseiten profil/, waehrung/ und komponenten/
     rechtliches/ Impressum und Datenschutz, mit und ohne Session erreichbar
-    finanzen/    Finanzübersicht: oben Service, Routen und Pfade, darunter uebersicht/
+    finanzen/    Finanzübersicht: oben Service, Routen und Pfade, darunter uebersicht/, konto-neu/ und
+                 konto-formular/ (auch für „Konto bearbeiten“)
     start/       Startseite: kacheln.ts und die Platzhalter-Kacheln der Komponenten ohne eigene Kachel
     vertraege/   oben Service, Routen und Texte, darunter liste/, details/, formular/ und kachel/
   shared/      Bausteine für mehrere Features: Toasts, Dialoge, Chips, Format, Formular, Kopf- und Fußzeile,

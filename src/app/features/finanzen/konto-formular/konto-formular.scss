@@ -1,0 +1,115 @@
+@use '../../../shared/formular/formular';
+@use 'masse' as *;
+
+@include formular.knoepfe;
+@include formular.felder($hoehe: 52px);
+@include formular.einheit;
+@include formular.auswahl;
+@include formular.feldtexte;
+
+:host {
+  display: block;
+}
+
+// Baustein Karte wie „Neuer Vertrag“; bis 900 px ohne Karte (unten).
+.formular {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-6;
+  padding: $abstand-6 $abstand-5;
+  border: 1px solid var(--app-trenner);
+  border-radius: $radius-karte;
+  background: var(--app-flaeche);
+}
+
+.hinweis:focus {
+  outline: none;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-4;
+}
+
+legend {
+  float: left;
+  width: 100%;
+  margin-bottom: $abstand-1;
+  padding: 0;
+  font-size: $schrift-abschnitt;
+  font-weight: 800;
+}
+
+.raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  align-items: start;
+  gap: $abstand-4;
+}
+
+.feld {
+  min-width: 0;
+
+  input,
+  select {
+    width: 100%;
+  }
+}
+
+.optional {
+  font-weight: 500;
+  color: var(--app-text-gedaempft);
+}
+
+.aktionen {
+  flex-wrap: wrap-reverse;
+}
+
+// Wie „Neuer Vertrag“: beide gleich breit, so hoch wie die Felder.
+.knopf {
+  flex-basis: 180px;
+  height: 52px;
+}
+
+.knopf-abbrechen {
+  border-color: var(--app-rand);
+  background: var(--app-flaeche);
+  color: var(--app-text);
+
+  &:hover {
+    border-color: var(--app-text-gedaempft);
+  }
+}
+
+// Ab 901 px klebt die Fußleiste am unteren Rand und schließt die Karte ab, wie bei „Neuer Vertrag“.
+@media (min-width: 901px) {
+  .aktionen {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 0 (-$abstand-5) (-$abstand-6);
+    padding: $abstand-4 $abstand-5;
+    border-top: 1px solid var(--app-trenner);
+    border-radius: 0 0 $radius-karte $radius-karte;
+    background: var(--app-flaeche);
+  }
+}
+
+// Bis 900 px stehen Abbrechen und Sichern in der Kopfleiste der Seite, die Felder nutzen deren Ränder.
+@media (max-width: 900px) {
+  .aktionen {
+    display: none;
+  }
+
+  .formular {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+}

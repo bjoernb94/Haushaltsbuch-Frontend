@@ -5,6 +5,7 @@ type Schemas = components['schemas'];
 export type AnmeldungAnfrage = Schemas['AnmeldungAnfrage'];
 export type AnstehendeKuendigung = Schemas['AnstehendeKuendigung'];
 export type BankAntwort = Schemas['BankAntwort'];
+export type BankkontoAnfrage = Schemas['BankkontoAnfrage'];
 export type BankkontoAntwort = Schemas['BankkontoAntwort'];
 export type BankMitBankkontenAntwort = Schemas['BankMitBankkontenAntwort'];
 export type Betrag = Schemas['Betrag'];

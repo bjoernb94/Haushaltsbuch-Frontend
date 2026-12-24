@@ -1,0 +1,36 @@
+<!-- Bis 900 px statt Kopfzeile und Tab-Leiste; die Toasts stehen darunter. -->
+<div class="leiste" data-kopf>
+  <button type="button" class="leiste-knopf" (click)="zurueck()">
+    {{ 'aktion.abbrechen' | text }}
+  </button>
+  <h1>{{ 'seite.kontoAnlegen' | text }}</h1>
+  <button
+    type="submit"
+    class="leiste-knopf sichern"
+    [attr.form]="formularId"
+    [disabled]="!daten() || sendet()"
+    [attr.aria-busy]="sendet()"
+  >
+    {{ 'aktion.sichern' | text }}
+  </button>
+</div>
+
+@if (ladefehler(); as grund) {
+  <app-hinweis-box
+    [text]="('finanzen.formular.ladefehler' | text) + ' ' + grund"
+    [aktionText]="'aktion.erneutVersuchen' | text"
+    (aktion)="laden()"
+  />
+} @else if (daten(); as geladen) {
+  <app-konto-formular
+    [banken]="geladen.banken"
+    [vorgabeWaehrung]="geladen.waehrung"
+    [sendet]="sendet()"
+    [fehlerAntwort]="speicherfehler()"
+    [formularId]="formularId"
+    (speichern)="speichern($event)"
+    (abbrechen)="zurueck()"
+  />
+} @else {
+  <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
+}
