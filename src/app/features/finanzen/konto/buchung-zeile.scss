@@ -1,0 +1,55 @@
+@use 'masse' as *;
+
+// Zeile wie im Canvas (finanzen.css, pruef-zeile): Text links, Betrag rechts, Trennlinie darüber.
+:host {
+  display: flex;
+  align-items: center;
+  gap: $abstand-3 $abstand-5;
+  padding: $abstand-4 0;
+  border-top: 1px solid var(--app-trenner-innen);
+}
+
+.text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-1;
+  font-size: $schrift-beschriftung;
+  line-height: 1.45;
+  color: var(--app-text-gedaempft);
+  // Name und Verwendungszweck kommen von der Bank oder von Hand, auch als ein Wort ohne Leerzeichen.
+  overflow-wrap: anywhere;
+
+  b {
+    font-size: $schrift-eingabe;
+    line-height: 1.4;
+    font-weight: 800;
+    color: var(--app-text);
+  }
+}
+
+// Die Blase des Info-Knopfs hängt am Label.
+.label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: $abstand-1;
+}
+
+.betrag {
+  flex: none;
+  font-size: $schrift-eingabe;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--app-text);
+
+  &.einnahme {
+    color: var(--app-gruen);
+  }
+
+  &.ausgabe {
+    color: var(--app-ausgabe);
+  }
+}

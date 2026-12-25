@@ -2,9 +2,8 @@ import { Routes } from '@angular/router';
 import { ungespeichertGuard } from '../../core/ungespeichert/ungespeichert.guard';
 import { FinanzenSeite } from './uebersicht/finanzen-seite';
 
-// Pfade wie in finanzen-pfade.ts; „neu“ vor der Seite eines Kontos (kommt mit eigener Route), sonst nähme :id es als ID.
-// Die Formulare laden erst beim Öffnen (eigene Chunks). „Konto bearbeiten“ steht für sich, solange es die Seite des
-// Kontos nicht gibt (#350).
+// Pfade wie in finanzen-pfade.ts; „neu“ vor der Seite eines Kontos, sonst nähme :id es als ID. Seite des Kontos und
+// Formulare laden erst beim Öffnen (eigene Chunks).
 export const FINANZEN_ROUTES: Routes = [
   { path: '', component: FinanzenSeite, title: 'seite.finanzen' },
   {
@@ -12,6 +11,11 @@ export const FINANZEN_ROUTES: Routes = [
     loadComponent: () => import('./konto-neu/konto-neu-seite').then((m) => m.KontoNeuSeite),
     canDeactivate: [ungespeichertGuard],
     title: 'seite.kontoAnlegen',
+  },
+  {
+    path: 'konten/:id',
+    loadComponent: () => import('./konto/konto-seite').then((m) => m.KontoSeite),
+    title: 'seite.konto',
   },
   {
     path: 'konten/:id/bearbeiten',

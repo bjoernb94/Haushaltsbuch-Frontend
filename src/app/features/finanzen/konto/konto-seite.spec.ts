@@ -1,0 +1,266 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router, UrlTree } from '@angular/router';
+import { NEVER, Observable, of, throwError } from 'rxjs';
+import { BankkontoDetailsAntwort, BuchungslisteAntwort } from '../../../core/api/api';
+import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { Seitenaktionen } from '../../../shared/seitenaktionen/seitenaktionen';
+import { BankkontoService } from '../bankkonto.service';
+import { Buchungsfilter, BuchungService } from '../buchung.service';
+import { KONTO_DETAILS } from '../konto-formular/konto-testdaten';
+import { ANFANGSBESTAND, ERSTE_SEITE, OHNE_BUCHUNGEN, ZWEITE_SEITE } from './buchung-testdaten';
+import { SUCHE_VERZOEGERUNG } from './buchung-suche';
+import { KontoSeite } from './konto-seite';
+
+const melden = vi.fn();
+const warte = (ms = 0) => new Promise((fertig) => setTimeout(fertig, ms));
+
+function problem(status: number, code: string) {
+  return new HttpErrorResponse({ status, error: { code } });
+}
+
+type Liste = (id: string, filter?: Buchungsfilter) => Observable<BuchungslisteAntwort>;
+
+/** {@code warten}: Ohne Antwort hält die Resource eine offene Aufgabe, {@code whenStable()} käme nie zurück. */
+async function seite({
+  konto = {} as Partial<BankkontoDetailsAntwort>,
+  abrufen = vi.fn<(id: string) => Observable<BankkontoDetailsAntwort>>(() =>
+    of({ ...KONTO_DETAILS, ...konto }),
+  ),
+  auflisten = vi.fn<Liste>(() => of(ERSTE_SEITE)),
+  warten = true,
+} = {}) {
+  melden.mockClear();
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: BankkontoService, useValue: { abrufen } },
+      { provide: BuchungService, useValue: { auflisten } },
+      { provide: Benachrichtigungen, useValue: { melden } },
+    ],
+  });
+  const fixture = TestBed.createComponent(KontoSeite);
+  fixture.componentRef.setInput('id', KONTO_DETAILS.id);
+  if (warten) {
+    await fixture.whenStable();
+  } else {
+    fixture.detectChanges();
+  }
+  const el: HTMLElement = fixture.nativeElement;
+  const text = (element: Element | null | undefined) =>
+    element?.textContent?.replace(/\s+/g, ' ').trim();
+  const knopf = (beschriftung: string) =>
+    [...el.querySelectorAll('button')].find((b) => text(b) === beschriftung);
+  const suchen = async (eingabe: string) => {
+    const feld = el.querySelector<HTMLInputElement>('#buchung-suche')!;
+    feld.value = eingabe;
+    feld.dispatchEvent(new Event('input'));
+    await warte(SUCHE_VERZOEGERUNG + 50);
+    await fixture.whenStable();
+  };
+  return { fixture, el, text, knopf, suchen, abrufen, auflisten };
+}
+
+describe('KontoSeite', () => {
+  it('zeigt Bank und Kontotyp, Kontostand, Stand und die Buchungen nach Monaten (KO-1 bis KO-3)', async () => {
+    const { el, text, auflisten } = await seite();
+    expect(auflisten).toHaveBeenCalledWith('haushalt', {});
+    expect(text(el.querySelector('h1'))).toBe('Haushaltskonto');
+    expect(text(el.querySelector('.kopftext'))).toBe('ING · Girokonto');
+    const kennzahlen = [...el.querySelectorAll('.kennzahl')];
+    expect(
+      kennzahlen.map((k) => [text(k.querySelector('span')), text(k.querySelector('b'))]),
+    ).toEqual([
+      ['Kontostand', '2.480,50 €'],
+      ['Stand', '20.12.2026'],
+    ]);
+    const monate = [...el.querySelectorAll('section.karte')];
+    expect(monate.map((m) => text(m.querySelector('h2')))).toEqual([
+      'Dezember 2026',
+      'November 2026',
+    ]);
+    // Summe nur, wenn das Backend eine liefert (ab zwei Buchungen).
+    expect(text(monate[0].querySelector('.monat > span'))).toBe('Summe -126,30 €');
+    expect(monate[1].querySelector('.monat > span')).toBeNull();
+    expect(monate[0].querySelectorAll('app-buchung-zeile')).toHaveLength(2);
+  });
+
+  it('nennt den Zinssatz hinter dem Kontotyp und markiert ein privates Konto (KO-11)', async () => {
+    const { el, text } = await seite({ konto: { kontotyp: 'TAGESGELD', zinssatz: '2.25' } });
+    expect(text(el.querySelector('.kopftext'))).toBe('ING · Tagesgeld · 2,25 % pro Jahr');
+    expect([...el.querySelectorAll('.angaben app-chip')].map((c) => text(c))).toEqual([
+      'Nur für dich sichtbar',
+    ]);
+  });
+
+  it('bietet „Konto bearbeiten“ neben den Angaben und bis 900 px hinter „…“ an (KO-6)', async () => {
+    const { el } = await seite();
+    expect(el.querySelector('a.bearbeiten')!.getAttribute('href')).toBe(
+      '/finanzen/konten/haushalt/bearbeiten',
+    );
+    const aktionen = TestBed.inject(Seitenaktionen).aktionen();
+    expect(aktionen.titel).toBe('Haushaltskonto');
+    expect(aktionen.pfad).toMatchObject({ ziel: '/finanzen', text: 'Finanzübersicht' });
+    expect(aktionen.zurueck).toMatchObject({
+      ziel: '/finanzen',
+      label: 'Zurück zu Finanzübersicht',
+    });
+    expect(aktionen.neu).toBeUndefined();
+    expect(aktionen.mehr?.map((m) => m.text)).toEqual(['Konto bearbeiten']);
+    expect(TestBed.inject(Router).serializeUrl(aktionen.mehr![0].ziel as UrlTree)).toBe(
+      '/finanzen/konten/haushalt/bearbeiten',
+    );
+  });
+
+  it('zeigt das Konto eines anderen Mitglieds nur zum Ansehen, mit „Konto von …“ (HR-3)', async () => {
+    const { el, text } = await seite({
+      konto: { bearbeitbar: false, inhaberVorname: 'Erika', sichtbarFuerHaushalt: true },
+    });
+    expect([...el.querySelectorAll('.angaben app-chip')].map((c) => text(c))).toEqual([
+      'Konto von Erika',
+    ]);
+    expect(el.querySelector('a.bearbeiten')).toBeNull();
+    expect(TestBed.inject(Seitenaktionen).aktionen().mehr).toEqual([]);
+  });
+
+  it('zeigt ohne Buchungen den Leerzustand statt Kennzahlen und Suche (KO-7)', async () => {
+    const { el, text } = await seite({
+      konto: { kontostand: null, stand: null },
+      auflisten: vi.fn<Liste>(() => of(OHNE_BUCHUNGEN)),
+    });
+    expect(text(el.querySelector('.leer'))).toBe('Noch keine Buchungen');
+    expect(el.querySelector('.kennzahlen')).toBeNull();
+    expect(el.querySelector('#buchung-suche')).toBeNull();
+  });
+
+  it('zeigt „–“ ohne Kontoauszug, mit Text für Screenreader', async () => {
+    const { el, text } = await seite({ konto: { stand: null } });
+    const stand = el.querySelectorAll('.kennzahl b')[1];
+    expect(text(stand.querySelector('[aria-hidden="true"]'))).toBe('–');
+    expect(text(stand.querySelector('.sr-only'))).toBe('noch kein Kontoauszug');
+  });
+
+  it('zeigt den Anfangsbestand mit seinem Label', async () => {
+    const { el, text } = await seite({
+      auflisten: vi.fn<Liste>(() =>
+        of({
+          ...ERSTE_SEITE,
+          monate: [{ monat: '2026-11', summe: null, buchungen: [ANFANGSBESTAND] }],
+          naechsterMonat: null,
+        }),
+      ),
+    });
+    expect(text(el.querySelector('app-buchung-zeile b'))).toBe('Anfangsbestand');
+    expect(text(el.querySelector('app-buchung-zeile app-chip'))).toBe('automatisch berechnet');
+    expect(knopfFehlt(el, 'Ältere Buchungen anzeigen')).toBe(true);
+  });
+
+  it('lädt mit „Ältere Buchungen anzeigen“ ab dem nächsten Monat und hängt ihn an', async () => {
+    const auflisten = vi.fn<Liste>((_id, filter) => of(filter?.monat ? ZWEITE_SEITE : ERSTE_SEITE));
+    const { el, text, knopf, fixture } = await seite({ auflisten });
+    knopf('Ältere Buchungen anzeigen')!.click();
+    await fixture.whenStable();
+    expect(auflisten).toHaveBeenLastCalledWith('haushalt', { monat: '2026-10' });
+    expect([...el.querySelectorAll('section.karte h2')].map((h) => text(h))).toEqual([
+      'Dezember 2026',
+      'November 2026',
+      'Oktober 2026',
+    ]);
+    expect(knopf('Ältere Buchungen anzeigen')).toBeUndefined();
+    // Der Knopf ist fort: Der Fokus steht auf dem ersten neuen Monat.
+    await warte();
+    expect(document.activeElement?.id).toBe('monat-2026-10');
+  });
+
+  it('meldet einen Fehler beim Nachladen als Toast, die Liste bleibt', async () => {
+    const auflisten = vi.fn<Liste>((_id, filter) =>
+      filter?.monat ? throwError(() => problem(500, 'INTERNER_FEHLER')) : of(ERSTE_SEITE),
+    );
+    const { el, knopf, fixture } = await seite({ auflisten });
+    knopf('Ältere Buchungen anzeigen')!.click();
+    await fixture.whenStable();
+    expect(melden).toHaveBeenCalledWith(
+      expect.objectContaining({
+        art: 'fehler',
+        titel: { schluessel: 'gemeinsam.meldung.buchungen.aeltereFehler' },
+      }),
+    );
+    expect(el.querySelectorAll('section.karte')).toHaveLength(2);
+    expect(knopf('Ältere Buchungen anzeigen')).toBeDefined();
+  });
+
+  it('sucht verzögert nach Text, Betrag und Datum im Format des Nutzers (KO-5)', async () => {
+    const auflisten = vi.fn<Liste>((_id, filter) =>
+      of(filter?.suche ? { ...ZWEITE_SEITE, monate: [] } : ERSTE_SEITE),
+    );
+    const { el, text, suchen } = await seite({ auflisten });
+    expect(el.querySelector<HTMLInputElement>('#buchung-suche')!.placeholder).toBe(
+      'Suchen, z. B. Supermarkt oder 86,40',
+    );
+    await suchen('1.234,50');
+    expect(auflisten).toHaveBeenLastCalledWith('haushalt', {
+      suche: '1.234,50',
+      betrag: '1234.50',
+    });
+    expect(text(el.querySelector('.keine'))).toBe('Keine Buchung gefunden.');
+    // Kein Leerzustand und kein Nachladen bei einer Suche.
+    expect(el.querySelector('.leer')).toBeNull();
+    expect(el.querySelector('.kennzahlen')).not.toBeNull();
+    await suchen('');
+    expect(auflisten).toHaveBeenLastCalledWith('haushalt', {});
+    expect(el.querySelectorAll('section.karte')).toHaveLength(2);
+  });
+
+  it('fragt beim Tippen nicht nach jedem Zeichen', async () => {
+    const { el, auflisten, fixture } = await seite();
+    const feld = el.querySelector<HTMLInputElement>('#buchung-suche')!;
+    for (const eingabe of ['M', 'Mi', 'Mie', 'Miete']) {
+      feld.value = eingabe;
+      feld.dispatchEvent(new Event('input'));
+      await warte(20);
+    }
+    await warte(SUCHE_VERZOEGERUNG + 50);
+    await fixture.whenStable();
+    expect(auflisten).toHaveBeenCalledTimes(2);
+    expect(auflisten).toHaveBeenLastCalledWith('haushalt', { suche: 'Miete' });
+  });
+
+  it('zeigt beim Laden „Wird geladen …“', async () => {
+    const { el, text } = await seite({
+      abrufen: vi.fn(() => NEVER),
+      auflisten: vi.fn<Liste>(() => NEVER),
+      warten: false,
+    });
+    expect(text(el.querySelector('.laedt'))).toBe('Wird geladen …');
+    expect(TestBed.inject(Seitenaktionen).aktionen().titel).toBe('Konto');
+  });
+
+  it('zeigt einen Ladefehler mit „Erneut versuchen“ und lädt dann beides neu', async () => {
+    let fehler = true;
+    const auflisten = vi.fn<Liste>(() =>
+      fehler ? throwError(() => problem(500, 'INTERNER_FEHLER')) : of(ERSTE_SEITE),
+    );
+    const { el, text, knopf, fixture, abrufen } = await seite({ auflisten });
+    expect(text(el.querySelector('app-hinweis-box'))).toContain(
+      'Dein Konto konnte nicht geladen werden.',
+    );
+    fehler = false;
+    knopf('Erneut versuchen')!.click();
+    await fixture.whenStable();
+    expect(abrufen).toHaveBeenCalledTimes(2);
+    expect(el.querySelectorAll('section.karte')).toHaveLength(2);
+  });
+
+  it('führt bei einem gelöschten Konto zurück zur Finanzübersicht', async () => {
+    const abrufen = vi.fn(() => throwError(() => problem(404, 'NICHT_GEFUNDEN')));
+    const { el, text, knopf } = await seite({ abrufen });
+    const navigieren = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    expect(text(el.querySelector('app-hinweis-box'))).toContain('Dieses Konto gibt es nicht mehr.');
+    knopf('Zurück zu Finanzübersicht')!.click();
+    expect(navigieren).toHaveBeenCalledWith(['/finanzen']);
+  });
+});
+
+function knopfFehlt(el: HTMLElement, text: string): boolean {
+  return ![...el.querySelectorAll('button')].some((b) => b.textContent?.trim() === text);
+}

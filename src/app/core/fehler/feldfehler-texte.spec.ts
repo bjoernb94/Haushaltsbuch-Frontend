@@ -28,6 +28,7 @@ describe('feldfehlerText', () => {
       'Bitte gib ein Datum zwischen dem 01.01.1900 und dem 31.12.2199 ein.',
     ],
     ['Positive', {}, 'Der Wert muss größer als 0 sein.'],
+    ['OhneVorzeichen', {}, 'Bitte ohne Vorzeichen eingeben.'],
     ['ErlaubteWaehrung', { waehrungen: ['EUR'] }, 'Diese Währung ist nicht möglich.'],
     ['ErlaubteSprache', { sprachen: ['de', 'en'] }, 'Bitte prüfe diese Eingabe.'],
     ['ErlaubtesFormat', { formate: ['de-DE'] }, 'Bitte prüfe diese Eingabe.'],

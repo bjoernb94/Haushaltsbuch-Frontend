@@ -26,7 +26,12 @@ import { antwort, problem } from './antwort';
 import { finanzenSimulieren, SimuliertesKonto } from './finanzen-mock';
 import { HAUSHALT_WAEHRUNG, vertraegeSimulieren } from './vertraege-mock';
 
-export { BEISPIEL_BANKKONTEN, ERSTES_BANKKONTO } from './finanzen-mock';
+export {
+  BEISPIEL_BANKKONTEN,
+  ERSTES_BANKKONTO,
+  REISEKONTO_VON_ERIKA,
+  RUECKLAGEN_MIT_BUCHUNGEN,
+} from './finanzen-mock';
 export { BEISPIEL_VERTRAEGE, KATEGORIEN } from './vertraege-mock';
 
 const KEIN_EXPORT: DatenexportAntwort = {

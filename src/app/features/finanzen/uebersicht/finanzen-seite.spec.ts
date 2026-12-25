@@ -21,7 +21,9 @@ const KONTO: BankkontoAntwort = {
   iban: 'DE41500105170123456789',
   zinssatz: null,
   inhaberId: '0b7e5e8c-2a4f-4f39-9a51-6f0d2c7c1e2a',
+  inhaberVorname: null,
   sichtbarFuerHaushalt: false,
+  bearbeitbar: true,
   kontostand: { wert: '2480.5', waehrung: 'EUR' },
   stand: '2026-12-20',
   buchungenVonHand: 0,
@@ -177,6 +179,14 @@ describe('FinanzenSeite', () => {
     await stabil();
     expect(navigieren).toHaveBeenCalledWith(['/finanzen', 'konten', 'haushalt', 'bearbeiten']);
     expect(element.querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it('zeigt am Konto eines anderen Mitglieds kein „…“ (HR-3)', async () => {
+    auflisten.mockReturnValue(
+      of([{ bank: ING, bankkonten: [{ ...KONTO, bearbeitbar: false, inhaberVorname: 'Erika' }] }]),
+    );
+    const { element } = await seite();
+    expect(zeile(element, 'Haushaltskonto').querySelector('.mehr')).toBeNull();
   });
 
   it('meldet Titel und „Konto anlegen“ für die Kopfzeile', async () => {

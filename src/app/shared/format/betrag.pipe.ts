@@ -18,6 +18,18 @@ export function geldText(wert: Dezimal, waehrung: string, format: string): strin
   );
 }
 
+/**
+ * Wie {@link geldText}, aber mit Vorzeichen auch bei Einnahmen: „+3.450,00 €“, „-62,10 €“ (Buchungen und Monatssummen,
+ * KO-2, KO-3). Null ohne Vorzeichen.
+ */
+export function geldMitVorzeichenText(wert: Dezimal, waehrung: string, format: string): string {
+  return new Intl.NumberFormat(format, {
+    style: 'currency',
+    currency: waehrung,
+    signDisplay: 'exceptZero',
+  }).format(wert as Intl.StringNumericLiteral);
+}
+
 /** Zeichen der Währung im Format, z. B. „€“ als Einheit rechts in einem Betragsfeld. */
 export function waehrungZeichen(waehrung: string, format: string): string {
   return (

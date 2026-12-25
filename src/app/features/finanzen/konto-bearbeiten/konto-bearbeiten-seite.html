@@ -19,7 +19,7 @@
   <app-hinweis-box
     [text]="'gemeinsam.meldung.bankkonto.nichtGefunden' | text"
     [aktionText]="'aktion.zurueckZu' | text: { seite: ('seite.finanzen' | text) }"
-    (aktion)="zurueck()"
+    (aktion)="zurUebersicht()"
   />
 } @else if (ladefehler(); as grund) {
   <app-hinweis-box

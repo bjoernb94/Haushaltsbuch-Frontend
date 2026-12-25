@@ -98,6 +98,18 @@
         </a>
       }
     }
+    <!-- Bis 900 px weitere Aktionen der Seite hinter „…“, statt den Kopf mit Symbolen zu füllen. -->
+    @if (aktionen().mehr?.length) {
+      <app-zeilenmenue
+        #mehrMenue
+        [schmal]="true"
+        [label]="'gemeinsam.zeilenmenue.weitereAktionen' | text"
+      >
+        @for (eintrag of aktionen().mehr; track eintrag.text) {
+          <button appMenueEintrag (gewaehlt)="oeffnen(eintrag.ziel)">{{ eintrag.text }}</button>
+        }
+      </app-zeilenmenue>
+    }
   </div>
   @if (aktionen().neu && variante() === 'app' && angemeldet()) {
     <span class="trenner" aria-hidden="true"></span>

@@ -6,9 +6,17 @@ import type {
   BankkontoAntwort,
   BankkontoDetailsAntwort,
   BankMitBankkontenAntwort,
+  BuchungslisteAntwort,
   Feldfehler,
+  MonatsbuchungAntwort,
 } from '../src/app/core/api/api';
 import { antwort, problem } from './antwort';
+import {
+  BUCHUNGEN_HAUSHALT,
+  BUCHUNGEN_REISE,
+  BUCHUNGEN_RUECKLAGEN,
+  buchungsliste,
+} from './buchungen-mock';
 
 const ING: BankAntwort = { schluessel: 'ING', name: 'ING', lesbareFormate: [] };
 const DEUTSCHE_BANK: BankAntwort = {
@@ -23,16 +31,23 @@ const KONTO = {
   waehrung: 'EUR',
   zinssatz: null,
   inhaberId: '0b7e5e8c-2a4f-4f39-9a51-6f0d2c7c1e2a',
+  inhaberVorname: null,
   sichtbarFuerHaushalt: false,
+  bearbeitbar: true,
   buchungenVonHand: 0,
 } as const;
 
 /**
- * Ein Konto der Simulation: wie in der Liste, dazu was nur der Abruf eines Kontos liefert. Ohne Angabe ist nichts
- * gesperrt und es gibt keine Buchungen, wie im Backend vor Buchungen und Importen.
+ * Ein Konto der Simulation: wie in der Liste, dazu was nur der Abruf eines Kontos liefert, und seine Buchungen (neueste
+ * zuerst, mit Anfangsbestand). Ohne Angabe ist nichts gesperrt und es gibt keine Buchungen, wie im Backend vor
+ * Buchungen und Importen.
  */
 export type SimuliertesKonto = BankkontoAntwort &
-  Partial<Pick<BankkontoDetailsAntwort, 'waehrungAenderbar' | 'ibanAenderbar' | 'anzahlBuchungen'>>;
+  Partial<
+    Pick<BankkontoDetailsAntwort, 'waehrungAenderbar' | 'ibanAenderbar' | 'anzahlBuchungen'>
+  > & {
+    buchungen?: MonatsbuchungAntwort[];
+  };
 
 /** Wie das Backend: Die Liste hat die Angaben des Abrufs nicht. */
 function alsListe(konto: SimuliertesKonto): BankkontoAntwort {
@@ -40,20 +55,26 @@ function alsListe(konto: SimuliertesKonto): BankkontoAntwort {
   delete liste.waehrungAenderbar;
   delete liste.ibanAenderbar;
   delete liste.anzahlBuchungen;
+  delete liste.buchungen;
   return liste;
 }
 
 function alsDetails(konto: SimuliertesKonto): BankkontoDetailsAntwort {
+  const gespeichert = (konto.buchungen ?? []).filter((b) => b.richtung !== null);
   return {
     ...alsListe(konto),
     waehrungAenderbar: konto.waehrungAenderbar ?? true,
     ibanAenderbar: konto.ibanAenderbar ?? true,
-    anzahlBuchungen: konto.anzahlBuchungen ?? 0,
+    anzahlBuchungen: konto.anzahlBuchungen ?? gespeichert.length,
+    abgedeckteZeitraeume: [],
+    buchungsstand: 0,
+    eingegebenerKontostand: null,
+    ersterBuchungstag: gespeichert.at(-1)?.datum ?? null,
   };
 }
 
 /** Die Konten wie im Canvas „Finanzübersicht“ (Fassung „Allein im Haushalt“). */
-export const BEISPIEL_BANKKONTEN: BankkontoAntwort[] = [
+export const BEISPIEL_BANKKONTEN: SimuliertesKonto[] = [
   {
     ...KONTO,
     id: 'giro',
@@ -85,6 +106,7 @@ export const BEISPIEL_BANKKONTEN: BankkontoAntwort[] = [
     iban: 'DE41500105170123456789',
     kontostand: { wert: '2480.5', waehrung: 'EUR' },
     stand: '2026-12-20',
+    buchungen: BUCHUNGEN_HAUSHALT,
   },
   {
     ...KONTO,
@@ -108,6 +130,34 @@ export const ERSTES_BANKKONTO: BankkontoAntwort = {
   iban: 'DE75512108001245126199',
   kontostand: null,
   stand: null,
+};
+
+/** Tagesgeld mit Zinssatz, nur Buchungen von Hand und dem Anfangsbestand daraus (Artboard „KontoRuecklagen“). */
+export const RUECKLAGEN_MIT_BUCHUNGEN: SimuliertesKonto = {
+  ...ERSTES_BANKKONTO,
+  zinssatz: '2.25',
+  kontostand: { wert: '1528.62', waehrung: 'EUR' },
+  stand: null,
+  buchungenVonHand: 6,
+  buchungen: BUCHUNGEN_RUECKLAGEN,
+};
+
+/** Für den Haushalt sichtbares Konto von Erika: nur ansehen (HR-3, Artboard „KontoFremd“). */
+export const REISEKONTO_VON_ERIKA: SimuliertesKonto = {
+  ...KONTO,
+  id: 'reise',
+  bank: DEUTSCHE_BANK,
+  name: 'Reisekonto',
+  kontotyp: 'GIROKONTO',
+  waehrung: 'CHF',
+  iban: 'DE44500105175407324931',
+  inhaberId: '7c1d9a52-3e0b-4a7e-9f0e-2b6d8c4a1f33',
+  inhaberVorname: 'Erika',
+  sichtbarFuerHaushalt: true,
+  bearbeitbar: false,
+  kontostand: { wert: '1250', waehrung: 'CHF' },
+  stand: '2026-12-15',
+  buchungen: BUCHUNGEN_REISE,
 };
 
 /** Wie das Backend: Banken alphabetisch, darin die Konten nach Name. */
@@ -199,7 +249,8 @@ function nichtAenderbar(anfrage: BankkontoAenderung, konto: SimuliertesKonto): F
 
 /**
  * Simuliert {@code GET /api/finanzen/bankkonten}, {@code GET /api/finanzen/banken}, {@code POST},
- * {@code GET}, {@code PUT} und {@code DELETE /api/finanzen/bankkonten/{id}} (docs/api/finanzen.md im Backend).
+ * {@code GET}, {@code PUT} und {@code DELETE /api/finanzen/bankkonten/{id}} sowie
+ * {@code GET /api/finanzen/bankkonten/{id}/buchungen} (docs/api/finanzen.md im Backend).
  * Änderungen bleiben bis zum Ende des Tests; eine veraltete {@code version} gibt 409 {@code KONFLIKT}.
  */
 export async function finanzenSimulieren(
@@ -254,6 +305,25 @@ export async function finanzenSimulieren(
       status: 201,
       headers: { Location: `/api/finanzen/bankkonten/${neu.id}` },
     });
+  });
+  await page.route(/\/api\/finanzen\/bankkonten\/([^/?]+)\/buchungen(\?.*)?$/, (route) => {
+    const fehler = gesperrt(route);
+    if (fehler) {
+      return fehler;
+    }
+    const url = new URL(route.request().url());
+    const id = decodeURIComponent(url.pathname.split('/').at(-2)!);
+    const konto = konten.find((k) => k.id === id);
+    if (!konto) {
+      return problem(route, 404, 'NICHT_GEFUNDEN', 'Bank account not found.');
+    }
+    if (route.request().method() !== 'GET') {
+      return route.fallback();
+    }
+    const liste = buchungsliste(konto.buchungen ?? [], konto.waehrung, url.searchParams);
+    return liste
+      ? antwort<BuchungslisteAntwort>(route, liste)
+      : problem(route, 400, 'ANFRAGE_UNGUELTIG', 'Invalid query parameter.');
   });
   await page.route(/\/api\/finanzen\/bankkonten\/([^/?]+)(\?.*)?$/, (route) => {
     const fehler = gesperrt(route);

@@ -26,6 +26,7 @@ import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import { ChipSymbol, ChipTon } from '../../shared/chip/chip';
 import { geldText } from '../../shared/format/betrag.pipe';
 import { datumText } from '../../shared/format/datum.pipe';
+import { prozentText } from '../../shared/format/prozent';
 
 /** Was jede Anzeige braucht: Texte der Sprache, Datum und Beträge im Format. */
 export interface Darstellung {
@@ -395,17 +396,7 @@ export const INFO_RUNDUNG_DETAILS: Schluessel = 'vertrag.info.rundungDetails';
 /** Info an der Prognose; dort steht schon, dass es keine Abbuchung ist. */
 export const INFO_RUNDUNG_PROGNOSE: Schluessel = 'vertrag.info.rundungPrognose';
 
-/**
- * „33,3 %“ bzw. „33.3%“: Prozent wie vom Backend, das Zeichen steht wie das der Währung nach dem Format. Beim Anteil
- * höchstens eine Nachkommastelle, bei der Erhöhung zwei („2,75 %“).
- */
-export function prozentText(wert: Dezimal, format: string, stellen = 1): string {
-  return new Intl.NumberFormat(format, {
-    style: 'unit',
-    unit: 'percent',
-    maximumFractionDigits: stellen,
-  }).format(wert as Intl.StringNumericLiteral);
-}
+export { prozentText };
 
 /** „Jährlich um 2,5 %“, ohne Datum: {@code naechsteAm} ist nur der Anker im Rhythmus. */
 export function steigerungText(

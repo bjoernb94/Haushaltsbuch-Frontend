@@ -81,6 +81,7 @@
         "nachkommastellen": "{stellen, plural, one {At most {stellen} decimal place.} other {At most {stellen} decimal places.}}",
         "datumVonBis": "Please enter a date between {von} and {bis}.",
         "positiv": "The value must be greater than 0.",
+        "ohneVorzeichen": "Please enter it without a sign.",
         "waehrungNichtMoeglich": "This currency is not available.",
         "waehrungWaehlen": "Please select a currency.",
         "iban": "This IBAN is not valid. Please check your entry.",
@@ -163,6 +164,9 @@
         "konfliktBearbeiten": "The account has been changed in the meantime. Please check and edit it again.",
         "konfliktLoeschen": "The account has been changed in the meantime. Please check and delete it again.",
         "nichtGefunden": "This account no longer exists."
+      },
+      "buchungen": {
+        "aeltereFehler": "Older transactions could not be loaded."
       }
     },
     "laedt": "Loading …",
@@ -261,6 +265,11 @@
       "gekuendigtZum": "Cancelled, ends on {datum}",
       "wiederAb": "Resumes on {datum}",
       "wirdWiederAufgenommen": "Cancelled, will resume"
+    },
+    "buchungskennzeichen": {
+      "VON_HAND_ERFASST": "added manually",
+      "NOCH_NICHT_IM_AUSZUG": "not in a statement yet",
+      "AUTOMATISCH_BERECHNET": "calculated automatically"
     },
     "zeilenmenue": {
       "aktionenFuer": "Actions for {name}",
@@ -624,6 +633,28 @@
       "text": "Removes the account and its transactions from your household book. Nothing changes at your bank.",
       "frage": "Delete “{name}”?",
       "folge": "{anzahl, plural, =0 {The account will be permanently deleted.} one {The account and {zahl} transaction will be permanently deleted.} other {The account and {zahl} transactions will be permanently deleted.}}"
+    },
+    "kontoseite": {
+      "ladefehler": "Your account could not be loaded.",
+      "kopf": "{bank} · {kontotyp}",
+      "kopfMitZins": "{bank} · {kontotyp} · {zinssatz} per year",
+      "privat": "Only visible to you",
+      "kontoVon": "{vorname}’s account",
+      "stand": "As of",
+      "keinStand": "no bank statement yet",
+      "suche": "Search transactions",
+      "sucheBeispiel": "Search, e.g. supermarket or {betrag}",
+      "summe": "Total",
+      "mehr": "Show older transactions",
+      "keineTreffer": "No transaction found.",
+      "buchungen": "Transactions",
+      "datumZweck": "{datum} · {zweck}",
+      "anfangsbestand": "Opening balance",
+      "ausgleich": "Adjustment {monat}",
+      "info": {
+        "eingegebenerKontostand": "Calculated from the balance you entered. This is how much was in the account before the first transaction.",
+        "aeltereAuszuege": "If you import older statements, the amount adjusts. You can correct the balance under “Edit account”."
+      }
     }
   },
   "einstellungen": {
@@ -710,6 +741,7 @@
     "vertragWiederAufnehmen": "Resume contract",
     "finanzen": "Financial overview",
     "kontoAnlegen": "Add account",
+    "konto": "Account",
     "kontoBearbeiten": "Edit account"
   },
   "navigation": {

@@ -114,6 +114,8 @@ const PRUEFER: Readonly<Record<RegelCode, (wert: unknown, parameter: Parameter) 
     const d = dezimal(wert);
     return d === null || dezimalVergleichen(d, '0') > 0;
   },
+  // Wie im Backend: Das Vorzeichen bestimmt die Richtung, nicht der Betrag („-42“ gibt dazu Positive).
+  OhneVorzeichen: (wert) => typeof wert !== 'string' || !/^[-+]/.test(wert.trim()),
   ErlaubteWaehrung: (wert, p) =>
     typeof wert !== 'string' || (Array.isArray(p['waehrungen']) && p['waehrungen'].includes(wert)),
   ErlaubteSprache: (wert, p) =>

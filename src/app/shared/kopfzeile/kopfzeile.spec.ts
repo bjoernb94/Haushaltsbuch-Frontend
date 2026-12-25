@@ -177,6 +177,34 @@ describe('Kopfzeile', () => {
     expect(element.classList.contains('menue-offen')).toBe(false);
   });
 
+  it('zeigt weitere Aktionen hinter „…“, hebt sich solange und navigiert zum Eintrag', async () => {
+    const { fixture, element } = await kopfzeile(
+      {
+        titel: 'Haushaltskonto',
+        mehr: [{ text: 'Konto bearbeiten', ziel: '/finanzen/konten/a/bearbeiten' }],
+      },
+      'app',
+    );
+    const navigieren = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const mehr = element.querySelector<HTMLButtonElement>('app-zeilenmenue.schmal .mehr')!;
+    expect(mehr.getAttribute('aria-label')).toBe('Weitere Aktionen');
+    mehr.click();
+    await fixture.whenStable();
+    expect(element.classList.contains('menue-offen')).toBe(true);
+
+    const eintraege = [...element.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+    expect(eintraege.map((e) => e.textContent?.trim())).toEqual(['Konto bearbeiten']);
+    eintraege[0].click();
+    await fixture.whenStable();
+    expect(navigieren).toHaveBeenCalledWith('/finanzen/konten/a/bearbeiten');
+    expect(element.classList.contains('menue-offen')).toBe(false);
+  });
+
+  it('zeigt ohne weitere Aktionen kein „…“', async () => {
+    const { element } = await kopfzeile({ titel: 'Konto', mehr: [] }, 'app');
+    expect(element.querySelector('app-zeilenmenue')).toBeNull();
+  });
+
   it('zeigt die Hauptaktion außerhalb der Shell nur als „+“', async () => {
     const { element } = await kopfzeile({ neu: { ziel: '/x', text: 'Neu' } });
     expect(element.querySelector('a.plus')).not.toBeNull();

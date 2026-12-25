@@ -23,11 +23,15 @@ let letztesMenue = 0;
  * {@code <button appMenueEintrag>} hinein. Pfeiltasten, Pos1 und Ende wandern durch sie, Esc schließt und gibt den
  * Fokus an „…“ zurück, Tab verlässt das Menü. Ein Rechtsklick auf die Zeile öffnet es auch: Die Zeile leitet ihn an
  * {@link kontextmenue} weiter. Die Zeile muss {@code position: relative} haben, das Menü hängt an ihr.
+ *
+ * Mit {@code schmal} umgekehrt nur bis 900 px: „…“ rechts in der Kopfzeile für die weiteren Aktionen einer Seite
+ * (Seitenaktion {@code mehr}), das Menü hängt dann darunter, mit 44 px hohen Einträgen.
  */
 @Component({
   selector: 'app-zeilenmenue',
   imports: [TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.schmal]': 'schmal()' },
   templateUrl: './zeilenmenue.html',
   styleUrl: './zeilenmenue.scss',
 })
@@ -38,6 +42,8 @@ export class Zeilenmenue {
   readonly label = input.required<string>();
   /** Eine Anfrage zur Zeile läuft (z. B. Löschen): „…“ gesperrt und {@code aria-busy}. */
   readonly gesperrt = input(false);
+  /** Nur bis 900 px, in der Kopfzeile statt an einer Zeile. */
+  readonly schmal = input(false);
 
   protected readonly id = `zeilenmenue-${++letztesMenue}`;
   readonly offen = signal(false);

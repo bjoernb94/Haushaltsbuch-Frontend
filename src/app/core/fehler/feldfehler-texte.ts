@@ -73,6 +73,7 @@ const TEXTE: Readonly<Record<RegelCode, Regeltext>> = {
     text('gemeinsam.fehler.feld.datumVonBis', { von: datum(p['von'], f), bis: datum(p['bis'], f) }),
   // Ein Feldcode bedeutet app-weit dieselbe Regel, nicht nur bei Beträgen.
   Positive: (_p, text) => text('gemeinsam.fehler.feld.positiv'),
+  OhneVorzeichen: (_p, text) => text('gemeinsam.fehler.feld.ohneVorzeichen'),
   ErlaubteWaehrung: (_p, text) => text('gemeinsam.fehler.feld.waehrungNichtMoeglich'),
   Iban: (_p, text) => text('gemeinsam.fehler.feld.iban'),
   // Sprache und Format wählt man nur aus einer Liste.

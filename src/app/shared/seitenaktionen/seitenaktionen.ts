@@ -20,6 +20,12 @@ export interface Hauptaktion {
   taste?: string;
 }
 
+/** Eine weitere Aktion der Seite im Menü hinter „…“, z. B. „Konto bearbeiten“. */
+export interface Menueaktion {
+  ziel: string | UrlTree;
+  text: string;
+}
+
 /** Was eine Seite in der Kopfzeile anbietet. */
 export interface Aktionen {
   /** Ab 901 px der Seitentitel (die {@code h1}); bis 900 px trägt ihn die Seite selbst. */
@@ -30,6 +36,11 @@ export interface Aktionen {
   zurueck?: Seitenaktion;
   /** Ab 901 px kleiner Primärknopf rechts, bis 900 px „+“. */
   neu?: Hauptaktion;
+  /**
+   * Bis 900 px weitere Aktionen hinter „…“ rechts im Kopf, statt ihn mit Symbolen zu füllen; ab 901 px stehen sie
+   * auf der Seite selbst.
+   */
+  mehr?: readonly Menueaktion[];
   /** Die Seite bringt bis 900 px eine eigene Leiste mit; Kopf und Tab-Leiste entfallen dann. */
   eigeneLeiste?: boolean;
   /**
