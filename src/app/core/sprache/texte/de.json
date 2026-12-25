@@ -673,7 +673,8 @@
         "bearbeiten": "Bearbeiten",
         "name": "Name ändern",
         "bearbeitenLabel": "Bearbeiten: {name} vom {datum}",
-        "nameLabel": "Name ändern: {name} vom {datum}"
+        "nameLabel": "Name ändern: {name} vom {datum}",
+        "menueLabel": "Aktionen für {name} vom {datum}"
       }
     },
     "buchung": {

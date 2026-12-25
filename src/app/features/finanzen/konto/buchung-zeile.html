@@ -45,6 +45,23 @@
         <path d="M13.5 6.5l4 4"></path>
       </svg>
     </button>
+    <!-- Ab 901 px statt des Stifts; Löschen steht immer auch im Dialog, hier ist es die Abkürzung. -->
+    <app-zeilenmenue #menue [label]="menueLabel()">
+      <button appMenueEintrag (gewaehlt)="bearbeiten.emit()">
+        {{
+          (modus === 'hand'
+            ? 'finanzen.kontoseite.stift.bearbeiten'
+            : 'finanzen.kontoseite.stift.name'
+          ) | text
+        }}
+      </button>
+      @if (modus === 'hand' && buchung().loeschbar) {
+        <div class="menue-trenner" role="separator"></div>
+        <button appMenueEintrag [gefahr]="true" (gewaehlt)="loeschen.emit()">
+          {{ 'aktion.loeschen' | text }}
+        </button>
+      }
+    </app-zeilenmenue>
   } @else {
     <span class="stift" aria-hidden="true"></span>
   }

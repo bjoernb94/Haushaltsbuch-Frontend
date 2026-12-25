@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { Buchungskennzeichen, MonatsbuchungAntwort } from '../../../core/api/api';
 import { FormatZustand } from '../../../core/sprache/format-zustand';
 import { Schluessel } from '../../../core/sprache/schluessel';
@@ -9,6 +17,7 @@ import { geldMitVorzeichenText, geldText } from '../../../shared/format/betrag.p
 import { datumText } from '../../../shared/format/datum.pipe';
 import { monatText } from '../../../shared/format/monat';
 import { InfoKnopf } from '../../../shared/info-knopf/info-knopf';
+import { MenueEintrag, Zeilenmenue } from '../../../shared/zeilenmenue/zeilenmenue';
 import { modusVon } from '../buchung-dialog/buchung-werte';
 
 /** Label je Kennzeichen (KO-4): „noch nicht im Auszug“ gelb, berechnete blau, von Hand neutral. */
@@ -35,15 +44,17 @@ export function monatAus(iso: string): Date {
  * {@code kennzeichen}, rechts der Betrag mit Vorzeichen, Einnahmen grün, Ausgaben rot. Anfangsbestand und Ausgleich
  * benennt die SPA selbst; ihr Betrag steht ohne diese Farben, der Anfangsbestand ohne „+“, und das Label hat einen
  * Info-Knopf mit den Werten aus {@code berechnung}. Die Zeile selbst reagiert nicht auf Klicks (BU-1): Mit
- * {@link mitStift} steht rechts ein Stift, der {@link bearbeiten} meldet; bei Anfangsbestand und Ausgleich hält ein
- * leerer Platz die Beträge an einer Kante (BU-6).
+ * {@link mitStift} steht rechts bis 900 px ein Stift, der {@link bearbeiten} meldet; ab 901 px statt dessen „…“ mit
+ * dem Kontextmenü, auch per Rechtsklick: „Bearbeiten“ bzw. „Name ändern“ und bei löschbaren Buchungen „Löschen“
+ * ({@link loeschen}). Bei Anfangsbestand und Ausgleich hält ein leerer Platz die Beträge an einer Kante (BU-6).
  */
 @Component({
   selector: 'app-buchung-zeile',
-  imports: [Chip, InfoKnopf, TextPipe],
+  imports: [Chip, InfoKnopf, MenueEintrag, TextPipe, Zeilenmenue],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './buchung-zeile.html',
   styleUrl: './buchung-zeile.scss',
+  host: { '(contextmenu)': 'kontextmenue($event)' },
 })
 export class BuchungZeile {
   private readonly sprache = inject(SpracheZustand);
@@ -55,6 +66,9 @@ export class BuchungZeile {
   readonly mitStift = input(false);
 
   readonly bearbeiten = output();
+  readonly loeschen = output();
+
+  private readonly menue = viewChild<Zeilenmenue>('menue');
 
   /** Von Hand ganz, aus einem Auszug nur der Name, berechnete gar nicht ({@code null}). */
   protected readonly modus = computed(() => modusVon(this.buchung()));
@@ -68,6 +82,19 @@ export class BuchungZeile {
       { name: this.name(), datum: datumText(this.buchung().datum, this.format()) },
     ),
   );
+
+  /** „Aktionen für Konzertkarten vom 20.12.2026“: „…“ und das Menü. */
+  protected readonly menueLabel = computed(() =>
+    this.sprache.text('finanzen.kontoseite.stift.menueLabel', {
+      name: this.name(),
+      datum: datumText(this.buchung().datum, this.format()),
+    }),
+  );
+
+  /** Rechtsklick auf die Zeile wie „…“ (nur ab 901 px, sonst das Menü des Browsers). */
+  protected kontextmenue(event: MouseEvent): void {
+    this.menue()?.kontextmenue(event);
+  }
 
   protected readonly name = computed(() => {
     const b = this.buchung();

@@ -85,9 +85,17 @@ async function buchungErfassenOeffnen(page: Page) {
   await page.locator('dialog.sheet input').first().waitFor();
 }
 
-/** Der Stift einer Zeile öffnet „Buchung bearbeiten“ bzw. „Name ändern“. */
-async function buchungOeffnen(page: Page, label: string) {
-  await page.getByRole('button', { name: label }).click();
+/**
+ * Öffnet „Buchung bearbeiten“ bzw. „Name ändern“ ({@code eintrag}) für „Weihnachtsbaum vom 19.12.2026“: bis 900 px
+ * über den Stift, breit über „…“ an der Zeile.
+ */
+async function buchungOeffnen(page: Page, eintrag: 'Bearbeiten' | 'Name ändern', buchung: string) {
+  if ((page.viewportSize()?.width ?? 0) > 900) {
+    await page.getByRole('button', { name: `Aktionen für ${buchung}` }).click();
+    await page.getByRole('menuitem', { name: eintrag, exact: true }).click();
+  } else {
+    await page.getByRole('button', { name: `${eintrag}: ${buchung}` }).click();
+  }
   await page.locator('dialog.sheet input').first().waitFor();
 }
 
@@ -869,7 +877,8 @@ export const SZENARIEN: Record<string, Szenario> = {
     },
   },
   'buchung-erfasst': {
-    beschreibung: 'Nach dem Erfassen: Toast, die neue Buchung in der Liste, Fokus auf ihrem Stift',
+    beschreibung:
+      'Nach dem Erfassen: Toast, die neue Buchung in der Liste, Fokus auf ihrem Stift (breit auf „…“)',
     pfad: '/finanzen/konten/haushalt',
     schritte: async (page) => {
       await buchungErfassenOeffnen(page);
@@ -895,22 +904,49 @@ export const SZENARIEN: Record<string, Szenario> = {
       await toasts(page).getByText('konnte nicht gespeichert werden', { exact: false }).waitFor();
     },
   },
+  'buchung-menue': {
+    beschreibung:
+      'Menü an einer Buchung von Hand offen: „Bearbeiten“, „Löschen“ (nur Desktop; bis 900 px die Seite; buchung menue)',
+    pfad: '/finanzen/konten/haushalt',
+    schritte: async (page) => {
+      if ((page.viewportSize()?.width ?? 0) > 900) {
+        await page
+          .getByRole('button', { name: 'Aktionen für Weihnachtsbaum vom 19.12.2026' })
+          .click();
+        await page.getByRole('menuitem', { name: 'Löschen' }).waitFor();
+      }
+    },
+  },
+  'buchung-loeschen-menue': {
+    beschreibung:
+      'Rückfrage „Buchung löschen“ aus dem Menü an der Zeile, ohne Dialog darunter (nur Desktop)',
+    pfad: '/finanzen/konten/haushalt',
+    schritte: async (page) => {
+      if ((page.viewportSize()?.width ?? 0) > 900) {
+        await page
+          .getByRole('button', { name: 'Aktionen für Weihnachtsbaum vom 19.12.2026' })
+          .click();
+        await page.getByRole('menuitem', { name: 'Löschen' }).click();
+        await page.getByRole('dialog', { name: '„Weihnachtsbaum“ löschen?' }).waitFor();
+      }
+    },
+  },
   'buchung-bearbeiten': {
     beschreibung: '„Buchung bearbeiten“: von Hand, mit „Buchung löschen“ (buchung bearbeiten)',
     pfad: '/finanzen/konten/haushalt',
-    schritte: (page) => buchungOeffnen(page, 'Bearbeiten: Weihnachtsbaum vom 19.12.2026'),
+    schritte: (page) => buchungOeffnen(page, 'Bearbeiten', 'Weihnachtsbaum vom 19.12.2026'),
   },
   'buchung-name-aendern': {
     beschreibung: '„Name ändern“ bei einer Buchung aus dem Auszug (buchung importiert)',
     pfad: '/finanzen/konten/haushalt',
-    schritte: (page) => buchungOeffnen(page, 'Name ändern: Wocheneinkauf vom 14.12.2026'),
+    schritte: (page) => buchungOeffnen(page, 'Name ändern', 'Wocheneinkauf vom 14.12.2026'),
   },
   'buchung-loeschen-frage': {
     beschreibung:
       'Rückfrage „Buchung löschen“ mit dem Kontostand vorher und nachher (buchung loeschen)',
     pfad: '/finanzen/konten/haushalt',
     schritte: async (page) => {
-      await buchungOeffnen(page, 'Bearbeiten: Weihnachtsbaum vom 19.12.2026');
+      await buchungOeffnen(page, 'Bearbeiten', 'Weihnachtsbaum vom 19.12.2026');
       await page.locator('dialog.sheet .loeschen button').click();
       await page.getByRole('dialog', { name: '„Weihnachtsbaum“ löschen?' }).waitFor();
     },

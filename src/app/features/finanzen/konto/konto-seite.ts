@@ -39,6 +39,7 @@ import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { seitenaktionenMelden } from '../../../shared/seitenaktionen/seitenaktionen';
 import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import { BankkontoService } from '../bankkonto.service';
+import { BuchungLoeschen } from '../buchung-dialog/buchung-loeschen';
 import { BuchungService } from '../buchung.service';
 import { buchungErfassenPfad, kontoBearbeitenPfad } from '../finanzen-pfade';
 import { KONTOTYP_TEXT } from '../kontotyp-texte';
@@ -71,13 +72,15 @@ interface Monat {
  * nichts getippt wurde, und schickt die Eingabe als Text, Betrag und Datum ({@link buchungssuche}). Ein Konto eines
  * anderen Mitglieds ({@code bearbeitbar} {@code false}) ist nur zum Ansehen da, mit „Konto von …“, ohne „Buchung
  * erfassen“ und ohne Stifte. „Buchung erfassen“ (Hauptaktion) und der Stift an einer Buchung öffnen den Dialog als
- * Kind-Route ({@code BuchungDialog}); nach einer Änderung lädt die Seite Konto und Liste neu ({@link nachAenderung}).
+ * Kind-Route ({@code BuchungDialog}), ab 901 px „…“ an der Buchung mit denselben Aktionen; „Löschen“ dort fragt gleich
+ * auf der Seite ({@code BuchungLoeschen}). Nach einer Änderung lädt die Seite Konto und Liste neu ({@link nachAenderung}).
  * „Importieren“ kommt mit #352.
  */
 @Component({
   selector: 'app-konto-seite',
   imports: [
     BetragPipe,
+    BuchungLoeschen,
     BuchungZeile,
     Chip,
     DatumPipe,
@@ -360,7 +363,10 @@ export class KontoSeite {
       });
   }
 
-  /** Auf den Stift der Buchung, nach dem Löschen auf die Überschrift ihres Monats; die Zeile steht mittig. */
+  /**
+   * Auf den Stift der Buchung (ab 901 px ist er ausgeblendet, dann auf „…“ derselben Zeile), nach dem Löschen auf die
+   * Überschrift ihres Monats; die Zeile steht mittig.
+   */
   private fokusNachAenderung({ fokus }: Nachladeziel): void {
     afterNextRender(
       () => {
@@ -368,7 +374,13 @@ export class KontoSeite {
         const monat = fokus && 'monat' in fokus ? monatFuerFokus(fokus.monat, monate) : null;
         const id =
           fokus && 'buchung' in fokus ? `stift-${fokus.buchung}` : monat ? `monat-${monat}` : null;
-        const element = id ? document.getElementById(id) : null;
+        const ziel = id ? document.getElementById(id) : null;
+        const element =
+          ziel && getComputedStyle(ziel).display === 'none'
+            ? (ziel
+                .closest('app-buchung-zeile')
+                ?.querySelector<HTMLElement>('app-zeilenmenue .mehr') ?? ziel)
+            : ziel;
         element?.scrollIntoView({ block: 'center' });
         element?.focus({ preventScroll: true });
       },

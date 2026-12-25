@@ -16,11 +16,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder } from '@angular/forms';
 import { distinctUntilChanged, map } from 'rxjs';
-import {
-  BuchungAntwort,
-  BuchungLoeschvorschauAntwort,
-  MonatsbuchungAntwort,
-} from '../../../core/api/api';
+import { BuchungAntwort, MonatsbuchungAntwort } from '../../../core/api/api';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode, problemFelder } from '../../../core/fehler/problem';
@@ -28,7 +24,6 @@ import { FormatZustand } from '../../../core/sprache/format-zustand';
 import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
 import { TextPipe } from '../../../core/sprache/text.pipe';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
-import { BestaetigenDialog } from '../../../shared/bestaetigen-dialog/bestaetigen-dialog';
 import {
   fehlerFokussieren,
   Formularfehler,
@@ -38,6 +33,7 @@ import { BuchungService } from '../buchung.service';
 import { KontoNavigation } from '../konto/konto-navigation';
 import { KontoSeite } from '../konto/konto-seite';
 import { BuchungFelder, buchungGruppe } from './buchung-felder';
+import { BuchungLoeschen, LoeschenVeraltet } from './buchung-loeschen';
 import { buchungAnzeige } from './buchung-texte';
 import {
   aendernAnfrage,
@@ -67,7 +63,7 @@ import {
  */
 @Component({
   selector: 'app-buchung-dialog',
-  imports: [BestaetigenDialog, BuchungFelder, TextPipe],
+  imports: [BuchungFelder, BuchungLoeschen, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './buchung-dialog.html',
   styleUrl: './buchung-dialog.scss',
@@ -101,9 +97,10 @@ export class BuchungDialog {
   private readonly werte = signal<BuchungWerte>(this.formular.getRawValue());
 
   protected readonly sendet = signal(false);
-  protected readonly vorschauLaedt = signal(false);
-  protected readonly vorschau = signal<BuchungLoeschvorschauAntwort | null>(null);
-  protected readonly loescht = signal(false);
+  /** Vorschau und Löschen (BU-3) mit ihrer Rückfrage. */
+  protected readonly loeschen = viewChild.required(BuchungLoeschen);
+  protected readonly vorschauLaedt = computed(() => this.loeschen().vorschauLaedt());
+  protected readonly loescht = computed(() => this.loeschen().loescht());
   protected readonly beschaeftigt = computed(
     () => this.sendet() || this.vorschauLaedt() || this.loescht(),
   );
@@ -113,14 +110,13 @@ export class BuchungDialog {
     const konto = this.konto();
     return !!modus && !!konto && mitKontostandDavor(modus, konto);
   });
-  /** Titel, Beispiele, Hinweis BE-5, Angaben und Rückfrage (buchung-texte.ts). */
+  /** Titel, Beispiele, Hinweis BE-5 und Angaben (buchung-texte.ts). */
   protected readonly anzeige = buchungAnzeige({
     konto: this.konto,
     waehrung: this.seite.waehrung,
     modus: this.modus,
     buchung: this.buchung,
     datum: computed(() => this.werte().datum),
-    vorschau: this.vorschau,
   });
 
   private readonly fehler = new Formularfehler<BuchungFeld>({
@@ -252,56 +248,26 @@ export class BuchungDialog {
   /** „Buchung löschen“: erst die Beträge vom Backend, dann die Rückfrage (BU-3). */
   protected loeschenFragen(): void {
     const buchung = this.buchung();
-    if (!buchung?.id || this.beschaeftigt()) {
-      return;
+    if (buchung && !this.beschaeftigt()) {
+      this.loeschen().fragen(buchung);
     }
-    this.vorschauLaedt.set(true);
-    this.buchungen
-      .loeschvorschau(this.seite.id(), buchung.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (vorschau) => {
-          this.vorschauLaedt.set(false);
-          this.vorschau.set(vorschau);
-        },
-        error: (error: unknown) => {
-          this.vorschauLaedt.set(false);
-          this.loeschenFehler(buchung, error);
-        },
-      });
   }
 
-  /** „Ja“ in der Rückfrage löscht; „nein“ kommt auch beim Schließen nach der Antwort und ändert dann nichts. */
-  protected loeschAntwort(ja: boolean): void {
-    const buchung = this.buchung();
-    if (!ja || !buchung?.id) {
-      if (!this.loescht()) {
-        this.vorschau.set(null);
-      }
-      return;
+  protected geloescht(buchung: MonatsbuchungAntwort): void {
+    this.ungespeichert.vergessen();
+    this.seite.nachAenderung({ art: 'geloescht', buchung });
+    this.abbrechen();
+  }
+
+  /** 409: mit dem neuen Stand neu vorbelegen; 404: Die Buchung ist fort, der Dialog schließt. */
+  protected loeschenVeraltet(grund: LoeschenVeraltet): void {
+    this.ungespeichert.vergessen();
+    this.seite.nachAenderung({ art: 'veraltet' });
+    if (grund === 'weg') {
+      this.abbrechen();
+    } else {
+      this.neuBelegen = true;
     }
-    this.loescht.set(true);
-    this.buchungen
-      .loeschen(this.seite.id(), buchung.id, buchung.version ?? 0)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.ungespeichert.vergessen();
-          this.benachrichtigungen.melden({
-            art: 'erfolg',
-            titel: {
-              schluessel: 'gemeinsam.meldung.buchung.geloescht',
-              parameter: { name: buchung.name ?? '' },
-            },
-          });
-          this.seite.nachAenderung({ art: 'geloescht', buchung });
-          this.abbrechen();
-        },
-        error: (error: unknown) => {
-          this.loescht.set(false);
-          this.loeschenFehler(buchung, error);
-        },
-      });
   }
 
   private vorbelegen(buchung: MonatsbuchungAntwort | null): void {
@@ -349,7 +315,7 @@ export class BuchungDialog {
 
   private speichernFehler(werte: BuchungWerte, error: unknown): void {
     this.sendet.set(false);
-    if (this.veraltet(error, 'gemeinsam.meldung.buchung.konfliktBearbeiten')) {
+    if (this.veraltet(error)) {
       return;
     }
     // Die erste Buchung hat inzwischen jemand anders erfasst: Das Feld „Kontostand davor“ entfällt.
@@ -376,36 +342,19 @@ export class BuchungDialog {
     );
   }
 
-  private loeschenFehler(buchung: MonatsbuchungAntwort, error: unknown): void {
-    if (this.veraltet(error, 'gemeinsam.meldung.buchung.konfliktLoeschen')) {
-      this.vorschau.set(null);
-      return;
-    }
-    // Die Rückfrage bleibt offen, wenn sie schon steht; ein neuer Versuch geht von dort.
-    fehlerMelden(
-      this.benachrichtigungen,
-      {
-        schluessel: 'gemeinsam.meldung.buchung.loeschenFehler',
-        parameter: { name: buchung.name ?? '' },
-      },
-      error,
-    );
-  }
-
   /**
    * 409 (veraltet oder inzwischen aus einem Auszug): Eingaben verwerfen, neu laden und mit dem neuen Stand füllen,
    * Info-Toast. 404: Die Buchung ist fort, der Dialog schließt. {@code false} für jeden anderen Fehler.
    */
-  private veraltet(
-    error: unknown,
-    konflikt:
-      'gemeinsam.meldung.buchung.konfliktBearbeiten' | 'gemeinsam.meldung.buchung.konfliktLoeschen',
-  ): boolean {
+  private veraltet(error: unknown): boolean {
     switch (problemCode(error)) {
       case 'KONFLIKT':
       case 'AUS_KONTOAUSZUG':
         this.ungespeichert.vergessen();
-        this.benachrichtigungen.melden({ art: 'info', titel: { schluessel: konflikt } });
+        this.benachrichtigungen.melden({
+          art: 'info',
+          titel: { schluessel: 'gemeinsam.meldung.buchung.konfliktBearbeiten' },
+        });
         this.neuBelegen = true;
         this.seite.nachAenderung({ art: 'veraltet' });
         return true;

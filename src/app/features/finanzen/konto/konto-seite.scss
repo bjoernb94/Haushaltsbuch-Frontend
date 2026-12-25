@@ -153,9 +153,14 @@ h1 {
     }
   }
 
-  // Mit Stiften steht die Summe an der Kante der Beträge (Stift 44 px, 12 px davon im Rand, Layoutmaß wie im Canvas).
+  // Mit Stiften steht die Summe an der Kante der Beträge (Stift 44 px, 12 px davon im Rand, Layoutmaß wie im Canvas),
+  // ab 901 px vor „…“ (36 px und der Abstand der Zeile).
   &.mit-stift {
     padding-right: $abstand-10;
+
+    @media (min-width: 901px) {
+      padding-right: calc(36px + #{$abstand-5});
+    }
   }
 
   > span {

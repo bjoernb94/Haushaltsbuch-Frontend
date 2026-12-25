@@ -103,9 +103,44 @@ describe('BuchungZeile', () => {
     );
   });
 
-  it('hält beim Anfangsbestand die Stelle des Stifts frei, ohne Knopf', async () => {
+  it('bietet ab 901 px „…“ mit „Bearbeiten“ und abgesetzt „Löschen“, auch per Rechtsklick', async () => {
+    const { el, fixture } = await zeile(NICHT_IM_AUSZUG, 'EUR', true);
+    const bearbeiten = vi.fn();
+    const loeschen = vi.fn();
+    fixture.componentInstance.bearbeiten.subscribe(bearbeiten);
+    fixture.componentInstance.loeschen.subscribe(loeschen);
+    const mehr = el.querySelector<HTMLButtonElement>('app-zeilenmenue .mehr')!;
+    expect(mehr.getAttribute('aria-label')).toBe('Aktionen für Weihnachtsbaum vom 19.12.2026');
+
+    // Rechtsklick öffnet das Menü nur ab 901 px.
+    window.matchMedia = vi.fn().mockReturnValue({ matches: true });
+    el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+    const eintraege = () => [...el.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+    expect(eintraege().map((e) => e.textContent?.trim())).toEqual(['Bearbeiten', 'Löschen']);
+    expect(el.querySelector('[role="separator"]')).not.toBeNull();
+    eintraege()[1].click();
+    expect(loeschen).toHaveBeenCalledOnce();
+
+    mehr.click();
+    await fixture.whenStable();
+    eintraege()[0].click();
+    expect(bearbeiten).toHaveBeenCalledOnce();
+  });
+
+  it('bietet aus dem Auszug im Menü nur „Name ändern“', async () => {
+    const { el, fixture } = await zeile(AUSGABE, 'EUR', true);
+    el.querySelector<HTMLButtonElement>('app-zeilenmenue .mehr')!.click();
+    await fixture.whenStable();
+    expect([...el.querySelectorAll('[role="menuitem"]')].map((e) => e.textContent?.trim())).toEqual(
+      ['Name ändern'],
+    );
+  });
+
+  it('hält beim Anfangsbestand die Stelle des Stifts frei, ohne Knopf und Menü', async () => {
     const { el } = await zeile(ANFANGSBESTAND, 'EUR', true);
     expect(el.querySelector('button.stift')).toBeNull();
+    expect(el.querySelector('app-zeilenmenue')).toBeNull();
     expect(el.querySelector('[aria-hidden="true"].stift')).not.toBeNull();
   });
 });

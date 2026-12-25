@@ -223,6 +223,10 @@ alle anderen Maße stehen im Canvas.
 - **Menü an einer Listenzeile** („…“, Baustein Menü) ist `shared/zeilenmenue`: nur ab 901 px, dort auch per
   Rechtsklick auf die Zeile; Pfeiltasten, Pos1, Ende, Esc (Fokus zurück auf „…“) und Tab. Bis 900 px öffnet ein
   Tippen die Zeile, dort stehen alle Aktionen. Die Einträge legt die Zeile hinein (`button appMenueEintrag`).
+- **Wo „Löschen“ steht:** immer am Objekt selbst (Details, Dialog), damit es in jeder Breite erreichbar ist; breit
+  zusätzlich als Abkürzung im Menü der Zeile, abgesetzt als letzter Eintrag, mit derselben Rückfrage (Vertrag,
+  Buchung). Nimmt das Löschen viel mit (Konto mit allen Buchungen, Benutzerkonto), steht es nur abgesetzt in einer
+  eigenen Karte unter dem Formular und fehlt im Menü: Der Umweg schützt vor dem versehentlichen Klick.
 - **Weitere Aktionen im Kopf:** Bis 900 px stehen Aktionen, die breit auf der Seite selbst stehen (z.&nbsp;B. „Konto
   bearbeiten“), hinter „…“ rechts in der Kopfzeile, statt sie mit Symbolen zu füllen. Die Seite meldet sie als
   Seitenaktion `mehr`; die Kopfzeile nutzt dafür `shared/zeilenmenue` mit `schmal` (nur bis 900&nbsp;px, Einträge
@@ -344,10 +348,12 @@ bei „Konto bearbeiten“.
   bzw. „1,234.50“ wird `1234.50`, „18.12.2026“ `2026-12-18`, „12.2026“ `2026-12`. Ohne Jahr („18.12.“) bleibt es beim
   Text, denn das Backend sucht Daten nur ab dem Jahr.
 
-„Buchung erfassen“ (Hauptaktion im Kopf, `…/buchung-erfassen`) und „Buchung bearbeiten“ bzw. „Name ändern“ (Stift an
-der Zeile, `…/buchungen/:buchungId`) sind ein Dialog über der Seite des Kontos, als Kind-Routen mit
-`ungespeichertGuard`: breit in der Fenstermitte, schmal im Vollbild mit „Abbrechen | Titel | Sichern“, Schließen wie
-bei den Verträgen ([Verträge](#verträge)). Die Hauptaktion und die Stifte gibt es nur bei `bearbeitbar`.
+„Buchung erfassen“ (Hauptaktion im Kopf, `…/buchung-erfassen`) und „Buchung bearbeiten“ bzw. „Name ändern“
+(`…/buchungen/:buchungId`) sind ein Dialog über der Seite des Kontos, als Kind-Routen mit `ungespeichertGuard`: breit
+in der Fenstermitte, schmal im Vollbild mit „Abbrechen | Titel | Sichern“, Schließen wie bei den Verträgen
+([Verträge](#verträge)). Die Zeile selbst reagiert nicht auf Klicks; bis 900&nbsp;px öffnet ihr Stift den Dialog,
+breit „…“ an der Zeile (auch per Rechtsklick) mit „Bearbeiten“ bzw. „Name ändern“ und, wenn `loeschbar`, „Löschen“.
+Die Hauptaktion, die Stifte und die Menüs gibt es nur bei `bearbeitbar`.
 
 - Konto und Buchung kommen von der Seite; eine Buchung, die dort nicht geladen ist (geteilter Link), schließt den
   Dialog still. Was sich ändern lässt, sagen `angabenAenderbar`, `nameAenderbar` und `loeschbar`: von Hand alles,
@@ -358,11 +364,14 @@ bei den Verträgen ([Verträge](#verträge)). Die Hauptaktion und die Stifte gib
   (BE-6). Liegt das Datum in einem der `abgedeckteZeitraeume`, steht ein Hinweis darunter; speichern geht trotzdem
   (BE-5). Einheit und Beispiele folgen der Währung des Kontos.
 - „Buchung löschen“ holt erst die `loeschvorschau` und fragt dann mit dem Kontostand vorher und nachher (BU-3); ist es
-  die letzte Buchung, sagt die Rückfrage, dass das Konto danach keinen Kontostand hat.
+  die letzte Buchung, sagt die Rückfrage, dass das Konto danach keinen Kontostand hat. Im Dialog und aus dem Menü
+  dieselbe Rückfrage (`buchung-dialog/buchung-loeschen`); aus dem Menü steht sie direkt über der Seite, ohne den
+  Dialog darunter.
 - Nach dem Speichern lädt die Seite Konto und Liste neu. Nach dem Erfassen leert sie die Suche und lädt Seiten nach,
-  bis der Monat der neuen Buchung da ist, scrollt zu ihr und setzt den Fokus auf ihren Stift; erst wenn der Router
-  nach dem Schließen die alte Scrollposition hergestellt hat (`KontoNavigation.schliesst`). Nach Ändern und Löschen
-  bleiben alle geladenen Monate, der Fokus geht zurück an den Stift bzw. an die Überschrift des Monats.
+  bis der Monat der neuen Buchung da ist, scrollt zu ihr und setzt den Fokus auf ihren Stift (breit auf „…“); erst
+  wenn der Router nach dem Schließen die alte Scrollposition hergestellt hat (`KontoNavigation.schliesst`). Nach
+  Ändern und Löschen bleiben alle geladenen Monate, der Fokus geht zurück an Stift bzw. „…“ oder an die Überschrift
+  des Monats.
 - Fehler: Feldfehler am Feld, sonst ein Fehler-Toast; Dialog und Eingaben bleiben. 409 `KONFLIKT` oder
   `AUS_KONTOAUSZUG`: Info-Toast, die Seite lädt neu und der Dialog füllt sich mit dem neuen Stand (er bleibt offen).
   404: Info-Toast, der Dialog schließt. Hat inzwischen jemand die erste Buchung erfasst (`NichtAenderbar` an

@@ -105,6 +105,7 @@
             [waehrung]="waehrung()"
             [mitStift]="mitStift()"
             (bearbeiten)="bearbeiten(buchung)"
+            (loeschen)="loeschen.fragen(buchung)"
           />
         }
       </section>
@@ -130,5 +131,12 @@
   <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
 }
 
+<!-- „Löschen“ aus dem Menü an einer Buchung: die Rückfrage direkt auf der Seite, ohne den Dialog darunter. -->
+<app-buchung-loeschen
+  #loeschen
+  [kontoId]="id()"
+  (geloescht)="nachAenderung({ art: 'geloescht', buchung: $event })"
+  (veraltet)="nachAenderung({ art: 'veraltet' })"
+/>
 <!-- Dialog „Buchung erfassen“ und „Buchung bearbeiten“ (Kind-Routen) über der Seite. -->
 <router-outlet />
