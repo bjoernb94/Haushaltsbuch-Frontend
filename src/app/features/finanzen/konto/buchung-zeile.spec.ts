@@ -112,6 +112,8 @@ describe('BuchungZeile', () => {
     const mehr = el.querySelector<HTMLButtonElement>('app-zeilenmenue .mehr')!;
     expect(mehr.getAttribute('aria-label')).toBe('Aktionen für Weihnachtsbaum vom 19.12.2026');
 
+    // Rechtsklick öffnet das Menü nur ab 901 px.
+    window.matchMedia = vi.fn().mockReturnValue({ matches: true });
     el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     await fixture.whenStable();
     const eintraege = () => [...el.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
