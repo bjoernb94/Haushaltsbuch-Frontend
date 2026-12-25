@@ -673,7 +673,8 @@
         "bearbeiten": "Edit",
         "name": "Rename",
         "bearbeitenLabel": "Edit: {name} on {datum}",
-        "nameLabel": "Rename: {name} on {datum}"
+        "nameLabel": "Rename: {name} on {datum}",
+        "menueLabel": "Actions for {name} on {datum}"
       }
     },
     "buchung": {

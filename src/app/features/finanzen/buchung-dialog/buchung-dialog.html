@@ -89,14 +89,9 @@
     </div>
   </div>
 
-  <app-bestaetigen-dialog
-    [offen]="!!vorschau()"
-    [titel]="anzeige.loeschTitel()"
-    [text]="anzeige.loeschText()"
-    [neinText]="'aktion.abbrechen' | text"
-    [jaText]="'finanzen.buchung.loeschen' | text"
-    [sendetText]="'aktion.wirdGeloescht' | text"
-    [sendet]="loescht()"
-    (antwort)="loeschAntwort($event)"
+  <app-buchung-loeschen
+    [kontoId]="seite.id()"
+    (geloescht)="geloescht($event)"
+    (veraltet)="loeschenVeraltet($event)"
   />
 </dialog>

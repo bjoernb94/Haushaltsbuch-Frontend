@@ -20,6 +20,16 @@ const zeile = (page: Page, name: string) => page.locator('app-buchung-zeile', { 
 const fehlerAm = (box: ReturnType<typeof dialog>, label: string) =>
   box.getByLabel(label, { exact: true });
 
+/** Ab 901 px „…“ an der Zeile: „Aktionen für Weihnachtsbaum vom 19.12.2026“. */
+const mehr = (page: Page, buchung: string) =>
+  page.getByRole('button', { name: `Aktionen für ${buchung}` });
+
+/** Ein Eintrag im Menü an der Zeile, z. B. „Bearbeiten“ oder „Löschen“. */
+async function menue(page: Page, buchung: string, eintrag: string) {
+  await mehr(page, buchung).click();
+  await page.getByRole('menuitem', { name: eintrag, exact: true }).click();
+}
+
 async function oeffnen(page: Page, pfad: string, konten = BEISPIEL_BANKKONTEN) {
   await page.clock.setFixedTime(new Date('2026-12-22T10:00:00'));
   await backendSimulieren(page, { angemeldet: true, bankkonten: konten });
@@ -79,9 +89,7 @@ test.describe('Buchung', () => {
     await expect(kontostand(page)).toHaveText('1.208,00 €');
     await expect(zeile(page, 'Konzertkarten')).toContainText('-42,00 €');
     await expect(zeile(page, 'Anfangsbestand')).toContainText('1.250,00 €');
-    await expect(
-      page.getByRole('button', { name: 'Bearbeiten: Konzertkarten vom 22.12.2026' }),
-    ).toBeFocused();
+    await expect(mehr(page, 'Konzertkarten vom 22.12.2026')).toBeFocused();
 
     // Danach gibt es einen Kontostand: Die nächste Buchung fragt nicht mehr danach.
     await page.getByRole('link', { name: 'Buchung erfassen' }).click();
@@ -151,19 +159,18 @@ test.describe('Buchung', () => {
       'November 2026',
       'Oktober 2026',
     ]);
-    const stift = page.getByRole('button', { name: 'Bearbeiten: Flohmarkt vom 15.10.2026' });
-    await expect(stift).toBeFocused();
-    await expect(stift).toBeInViewport();
+    const knopf = mehr(page, 'Flohmarkt vom 15.10.2026');
+    await expect(knopf).toBeFocused();
+    await expect(knopf).toBeInViewport();
     await expect(zeile(page, 'Flohmarkt')).toContainText('+25,00 €');
     await expect(kontostand(page)).toHaveText('2.505,50 €');
   });
 
-  test('ändert eine Buchung von Hand und gibt den Fokus an ihren Stift zurück (BU-2)', async ({
+  test('ändert eine Buchung von Hand und gibt den Fokus an ihr „…“ zurück (BU-2)', async ({
     page,
   }) => {
     await oeffnen(page, HAUSHALTSKONTO);
-    const stift = page.getByRole('button', { name: 'Bearbeiten: Weihnachtsbaum vom 19.12.2026' });
-    await stift.click();
+    await menue(page, 'Weihnachtsbaum vom 19.12.2026', 'Bearbeiten');
 
     const box = dialog(page, 'Buchung bearbeiten');
     await expect(page).toHaveURL(/\/finanzen\/konten\/haushalt\/buchungen\/[^/]+$/);
@@ -200,16 +207,14 @@ test.describe('Buchung', () => {
     await expect(toasts(page).getByRole('status')).toContainText('„Tannenbaum“ wurde gespeichert.');
     await expect(zeile(page, 'Tannenbaum')).toContainText('-45,00 €');
     await expect(kontostand(page)).toHaveText('2.475,40 €');
-    await expect(
-      page.getByRole('button', { name: 'Bearbeiten: Tannenbaum vom 19.12.2026' }),
-    ).toBeFocused();
+    await expect(mehr(page, 'Tannenbaum vom 19.12.2026')).toBeFocused();
   });
 
   test('ändert bei einer Buchung aus dem Auszug nur den Namen und zeigt den der Bank (BU-4, BU-5)', async ({
     page,
   }) => {
     await oeffnen(page, HAUSHALTSKONTO);
-    await page.getByRole('button', { name: 'Name ändern: Wocheneinkauf vom 14.12.2026' }).click();
+    await menue(page, 'Wocheneinkauf vom 14.12.2026', 'Name ändern');
 
     const box = dialog(page, 'Name ändern');
     const name = box.getByLabel('Name', { exact: true });
@@ -254,7 +259,7 @@ test.describe('Buchung', () => {
 
   test('löscht nach Rückfrage mit dem Kontostand vorher und nachher (BU-3)', async ({ page }) => {
     await oeffnen(page, HAUSHALTSKONTO);
-    await page.getByRole('button', { name: 'Bearbeiten: Weihnachtsbaum vom 19.12.2026' }).click();
+    await menue(page, 'Weihnachtsbaum vom 19.12.2026', 'Bearbeiten');
     const box = dialog(page, 'Buchung bearbeiten');
     await box.getByRole('button', { name: 'Buchung löschen' }).click();
 
@@ -280,6 +285,37 @@ test.describe('Buchung', () => {
     await expect(page.getByRole('heading', { name: 'Dezember 2026' })).toBeFocused();
   });
 
+  test('löscht breit aus dem Menü an der Zeile mit derselben Rückfrage, ohne Dialog darunter', async ({
+    page,
+  }) => {
+    await oeffnen(page, HAUSHALTSKONTO);
+    // Rechtsklick auf die Zeile öffnet dasselbe Menü wie „…“; aus dem Auszug gibt es nur „Name ändern“.
+    await zeile(page, 'Wocheneinkauf').click({ button: 'right' });
+    await expect(page.getByRole('menuitem')).toHaveText(['Name ändern']);
+    await page.keyboard.press('Escape');
+    await expect(mehr(page, 'Wocheneinkauf vom 14.12.2026')).toBeFocused();
+
+    await menue(page, 'Weihnachtsbaum vom 19.12.2026', 'Löschen');
+    const frage = page.getByRole('dialog', { name: '„Weihnachtsbaum“ löschen?' });
+    await expect(frage).toContainText(
+      'Dein Kontostand ändert sich dadurch von 2.480,50 € auf 2.520,40 €. Das lässt sich nicht rückgängig machen.',
+    );
+    await expect(dialog(page, 'Buchung bearbeiten')).toHaveCount(0);
+    await frage.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(frage).toBeHidden();
+    await expect(mehr(page, 'Weihnachtsbaum vom 19.12.2026')).toBeFocused();
+
+    await menue(page, 'Weihnachtsbaum vom 19.12.2026', 'Löschen');
+    await frage.getByRole('button', { name: 'Buchung löschen' }).click();
+    await expect(frage).toBeHidden();
+    await expect(toasts(page).getByRole('status')).toContainText(
+      '„Weihnachtsbaum“ wurde gelöscht.',
+    );
+    await expect(zeile(page, 'Weihnachtsbaum')).toHaveCount(0);
+    await expect(kontostand(page)).toHaveText('2.520,40 €');
+    await expect(page).toHaveURL(/\/finanzen\/konten\/haushalt$/);
+  });
+
   test('nennt beim Löschen der letzten Buchung, dass es danach keinen Kontostand gibt', async ({
     page,
   }) => {
@@ -291,7 +327,7 @@ test.describe('Buchung', () => {
     await dialog(page).getByRole('button', { name: 'Buchung speichern' }).click();
     await expect(dialog(page)).toBeHidden();
 
-    await page.getByRole('button', { name: 'Bearbeiten: Kaffee vom 22.12.2026' }).click();
+    await menue(page, 'Kaffee vom 22.12.2026', 'Bearbeiten');
     await dialog(page, 'Buchung bearbeiten')
       .getByRole('button', { name: 'Buchung löschen' })
       .click();
@@ -330,7 +366,7 @@ test.describe('Buchung', () => {
         ? route.fulfill(problemAntwort(409, 'KONFLIKT'))
         : route.fallback(),
     );
-    await page.getByRole('button', { name: 'Bearbeiten: Weihnachtsbaum vom 19.12.2026' }).click();
+    await menue(page, 'Weihnachtsbaum vom 19.12.2026', 'Bearbeiten');
     const box = dialog(page, 'Buchung bearbeiten');
     await box.getByLabel('Name *').fill('Tannenbaum');
     await box.getByRole('button', { name: 'Buchung speichern' }).click();

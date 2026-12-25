@@ -1,7 +1,9 @@
 @use 'masse' as *;
 
-// Zeile wie im Canvas (finanzen.css, pruef-zeile): Text links, Betrag rechts, Trennlinie darüber.
+// Zeile wie im Canvas (finanzen.css, pruef-zeile): Text links, Betrag rechts, Trennlinie darüber. Das Kontextmenü
+// hängt an der Zeile.
 :host {
+  position: relative;
   display: flex;
   align-items: center;
   gap: $abstand-3 $abstand-5;
@@ -69,6 +71,31 @@
   border-radius: $radius-mittel;
   background: transparent;
   color: var(--app-text-gedaempft);
+}
+
+// Ab 901 px statt des Stifts „…“ (36 px, Zeilenmenü); der leere Platz berechneter Buchungen ist dann so breit.
+@media (min-width: 901px) {
+  button.stift {
+    display: none;
+  }
+
+  span.stift {
+    width: 36px;
+    margin: 0;
+  }
+}
+
+// Die Zeile hat keinen Innenabstand, „…“ steht an ihrer Kante; das Menü schließt bündig damit ab (wie im Canvas) und
+// verdeckt so „…“ der Zeilen darunter ganz statt halb.
+:host ::ng-deep .menue {
+  right: 0;
+}
+
+// Bis 900 px gibt es kein „…“; ohne das Element zählt auch kein Abstand dafür.
+@media (max-width: 900px) {
+  app-zeilenmenue {
+    display: none;
+  }
 }
 
 button.stift {

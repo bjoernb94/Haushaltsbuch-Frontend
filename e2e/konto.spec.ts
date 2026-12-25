@@ -159,7 +159,8 @@ test.describe('Konto', () => {
         await page.goto('/finanzen/konten/ruecklagen');
         const zeile = page.locator('app-buchung-zeile');
         await expect(zeile.locator('.betrag')).toBeInViewport();
-        // Der Stift ragt wie im Canvas in den Rand der Karte (größere Zielfläche), nicht über die Karte hinaus.
+        // Der Stift ragt wie im Canvas in den Rand der Karte (größere Zielfläche), nicht über die Karte hinaus;
+        // ab 901 px steht statt dessen „…“.
         const ueberstand = await zeile.evaluate((el) =>
           [...el.querySelectorAll('*')]
             .filter((kind) => !kind.closest('.stift'))
@@ -168,7 +169,9 @@ test.describe('Konto', () => {
             ),
         );
         expect(ueberstand).toBe(false);
-        const stift = (await zeile.locator('.stift').boundingBox())!;
+        const stift = (await zeile
+          .locator(breite <= 900 ? 'button.stift' : 'app-zeilenmenue .mehr')
+          .boundingBox())!;
         const karte = (await page.locator('section.karte').first().boundingBox())!;
         expect(stift.x + stift.width).toBeLessThanOrEqual(karte.x + karte.width);
         expect(

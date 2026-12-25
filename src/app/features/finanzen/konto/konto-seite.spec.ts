@@ -28,6 +28,7 @@ async function seite({
     of({ ...KONTO_DETAILS, ...konto }),
   ),
   auflisten = vi.fn<Liste>(() => of(ERSTE_SEITE)),
+  loeschen = {} as Partial<Pick<BuchungService, 'loeschvorschau' | 'loeschen'>>,
   warten = true,
 } = {}) {
   melden.mockClear();
@@ -35,7 +36,7 @@ async function seite({
     providers: [
       provideRouter([]),
       { provide: BankkontoService, useValue: { abrufen } },
-      { provide: BuchungService, useValue: { auflisten } },
+      { provide: BuchungService, useValue: { auflisten, ...loeschen } },
       { provide: Benachrichtigungen, useValue: { melden } },
     ],
   });
@@ -196,7 +197,7 @@ describe('KontoSeite', () => {
       Element.prototype.scrollIntoView = vi.fn();
     });
 
-    it('leert nach dem Erfassen die Suche, lädt bis zum Monat der Buchung und fokussiert ihren Stift', async () => {
+    it('leert nach dem Erfassen die Suche, lädt bis zum Monat der Buchung und fokussiert ihr „…“', async () => {
       const auflisten = vi.fn<Liste>((_id, filter) =>
         of(filter?.monat ? ZWEITE_SEITE : ERSTE_SEITE),
       );
@@ -215,7 +216,9 @@ describe('KontoSeite', () => {
       expect(auflisten.mock.calls.map(([, filter]) => filter)).toEqual([{}, { monat: '2026-10' }]);
       expect(fixture.nativeElement.querySelector('#buchung-suche').value).toBe('');
       expect(fixture.componentInstance.laedtNeu()).toBe(false);
-      expect(document.activeElement?.id).toBe('stift-b-4');
+      // Ab 901 px ist der Stift ausgeblendet; dann bekommt „…“ derselben Zeile den Fokus.
+      const zeile = fixture.nativeElement.querySelector('#stift-b-4').closest('app-buchung-zeile');
+      expect(document.activeElement).toBe(zeile.querySelector('app-zeilenmenue .mehr'));
       expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
       expect(fixture.componentInstance.buchung('b-4')?.name).toBe('Miete');
       expect(fixture.componentInstance.buchung('gibt-es-nicht')).toBeNull();
@@ -231,6 +234,48 @@ describe('KontoSeite', () => {
       await warte();
       await fixture.whenStable();
       expect(document.activeElement?.id).toBe('monat-2026-12');
+    });
+
+    it('löscht aus dem Menü an der Zeile nach der Rückfrage direkt auf der Seite (BU-3)', async () => {
+      HTMLDialogElement.prototype.showModal = function () {
+        this.open = true;
+      };
+      HTMLDialogElement.prototype.close = function () {
+        this.open = false;
+      };
+      const loeschen = vi.fn(() => of(undefined));
+      const loeschvorschau = vi.fn(() =>
+        of({
+          kontostandVorher: { wert: '-124.80', waehrung: 'EUR' },
+          kontostandNachher: { wert: '-82.80', waehrung: 'EUR' },
+        } as const),
+      );
+      const { el, fixture, abrufen } = await seite({ loeschen: { loeschvorschau, loeschen } });
+      const zeile = el.querySelector('#stift-b-3')!.closest('app-buchung-zeile')!;
+      zeile.querySelector<HTMLButtonElement>('app-zeilenmenue .mehr')!.click();
+      await fixture.whenStable();
+      [...zeile.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')]
+        .find((b) => b.textContent?.trim() === 'Löschen')!
+        .click();
+      await fixture.whenStable();
+      expect(loeschvorschau).toHaveBeenCalledWith('haushalt', 'b-3');
+
+      const frage = el.querySelector('app-buchung-loeschen dialog')!;
+      expect(frage.querySelector('h2')?.textContent?.trim()).toBe('„Weihnachtsbaum“ löschen?');
+      abrufen.mockClear();
+      [...frage.querySelectorAll('button')]
+        .find((b) => b.textContent?.trim() === 'Buchung löschen')!
+        .click();
+      await fixture.whenStable();
+      expect(loeschen).toHaveBeenCalledWith('haushalt', 'b-3', 0);
+      expect(melden).toHaveBeenCalledWith({
+        art: 'erfolg',
+        titel: {
+          schluessel: 'gemeinsam.meldung.buchung.geloescht',
+          parameter: { name: 'Weihnachtsbaum' },
+        },
+      });
+      expect(abrufen).toHaveBeenCalledOnce();
     });
 
     it('öffnet den Stift einer Zeile als Dialog über der Seite (BU-1)', async () => {

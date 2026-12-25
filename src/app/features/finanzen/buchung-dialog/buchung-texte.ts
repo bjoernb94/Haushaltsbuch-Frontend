@@ -74,12 +74,11 @@ export interface AnzeigeQuelle {
   modus: Signal<BuchungModus | null>;
   buchung: Signal<MonatsbuchungAntwort | null>;
   datum: Signal<string>;
-  vorschau: Signal<BuchungLoeschvorschauAntwort | null>;
 }
 
 /**
  * Die Texte des Dialogs als Signale, in Sprache und Format des Nutzers: Titel, Einheit und Beispiele in den
- * Betragsfeldern, Hinweis BE-5, die Angaben einer Buchung aus einem Auszug und die Rückfrage beim Löschen. Im
+ * Betragsfeldern, Hinweis BE-5 und die Angaben einer Buchung aus einem Auszug. Im
  * Injektionskontext aufrufen.
  */
 export function buchungAnzeige(q: AnzeigeQuelle) {
@@ -114,13 +113,6 @@ export function buchungAnzeige(q: AnzeigeQuelle) {
       return buchung && q.modus() === 'auszug'
         ? buchungAngaben(buchung, q.waehrung(), format(), text)
         : [];
-    }),
-    loeschTitel: computed(() =>
-      text('finanzen.buchung.loeschenFrage', { name: q.buchung()?.name ?? '' }),
-    ),
-    loeschText: computed(() => {
-      const vorschau = q.vorschau();
-      return vorschau ? buchungLoeschText(vorschau, format(), text) : '';
     }),
   };
 }
