@@ -24,15 +24,16 @@ import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { seitenaktionenMelden } from '../../../shared/seitenaktionen/seitenaktionen';
 import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import { BankkontoEingabe, BankkontoService } from '../bankkonto.service';
+import { kontoPfad } from '../finanzen-pfade';
 import { KontoFormular } from '../konto-formular/konto-formular';
 
-// Bis es die Seite des Kontos gibt (#350), führen Pfad, „Abbrechen“ und Speichern hierher statt zum Konto (KB-3).
+// Nach dem Löschen und wenn das Konto fort ist; Pfad, „Abbrechen“ und Speichern führen zum Konto (KB-3).
 const UEBERSICHT = '/finanzen';
 
 /**
  * „Konto bearbeiten“ (KB-1 bis KB-6, KB-8): das Formular aus „Konto anlegen“ mit den Angaben des Kontos, darunter
- * abgesetzt „Konto löschen“ mit Rückfrage (Name und Anzahl der Buchungen). Nach dem Speichern oder Löschen ein Toast
- * und zurück. 409 {@code KONFLIKT} verwirft die Eingaben und lädt neu (docs/oberflaeche.md „Konflikte“); ein Fehler
+ * abgesetzt „Konto löschen“ mit Rückfrage (Name und Anzahl der Buchungen). Nach dem Speichern ein Toast und zurück zum
+ * Konto, nach dem Löschen zur Übersicht. 409 {@code KONFLIKT} verwirft die Eingaben und lädt neu (docs/oberflaeche.md „Konflikte“); ein Fehler
  * beim Löschen lässt die Rückfrage offen. Bis 900 px mit eigener Leiste oben wie „Konto anlegen“.
  */
 @Component({
@@ -94,7 +95,11 @@ export class KontoBearbeitenSeite {
   constructor() {
     seitenaktionenMelden(() => ({
       titel: this.sprache.text('seite.kontoBearbeiten'),
-      pfad: { ziel: UEBERSICHT, label: null, text: this.sprache.text('seite.finanzen') },
+      pfad: {
+        ziel: this.router.createUrlTree(kontoPfad(this.id())),
+        label: null,
+        text: this.daten()?.konto.name ?? this.sprache.text('seite.konto'),
+      },
       eigeneLeiste: true,
       schmal: true,
     }));
@@ -153,7 +158,7 @@ export class KontoBearbeitenSeite {
               parameter: { name: konto.name },
             },
           });
-          this.zurueck();
+          this.zurUebersicht();
         },
         error: (error: unknown) => {
           this.loescht.set(false);
@@ -174,7 +179,13 @@ export class KontoBearbeitenSeite {
       });
   }
 
+  /** „Abbrechen“ und nach dem Speichern: zurück zum Konto. */
   protected zurueck(): void {
+    void this.router.navigate(kontoPfad(this.id()));
+  }
+
+  /** Nach dem Löschen und wenn das Konto fort ist. */
+  protected zurUebersicht(): void {
     void this.router.navigate([UEBERSICHT]);
   }
 
@@ -200,7 +211,7 @@ export class KontoBearbeitenSeite {
           art: 'info',
           titel: { schluessel: 'gemeinsam.meldung.bankkonto.nichtGefunden' },
         });
-        this.zurueck();
+        this.zurUebersicht();
         return true;
       default:
         return false;

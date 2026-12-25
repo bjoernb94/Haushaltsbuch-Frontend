@@ -451,7 +451,7 @@ Zahlen und Beträgen; es wechselt zur Laufzeit wie die Sprache. `LOCALE_ID` kann
   `geldText()`, `datumText()`, `zeitpunktText()` und Uhrzeiten, die Sprache für `monatText()`. Wörter und
   Währungsnamen kommen aus der Übersetzung (`gemeinsam.vergangen.*`, `gemeinsam.waehrung.*`), so wie im Design und in
   jedem Browser gleich.
-- **Prozent** wie Beträge nach dem Format, samt Zeichen: „2,5 %“, „2.5%“ (`prozentText()` der Verträge).
+- **Prozent** wie Beträge nach dem Format, samt Zeichen: „2,5 %“, „2.5%“ (`prozentText()` in `shared/format`).
 - **Datum nur in Ziffern** („17.12.2026“, „17/12/2026“, „12/17/2026“), auch mit Uhrzeit: Mittlere Stile von `Intl`
   enthalten im Englischen Monatsnamen („Dec 17, 2026“), die mit Sprache Deutsch falsch wären. `datumText()` liest
   und formatiert in UTC, damit kein Datum um einen Tag rutscht. Die Uhrzeit folgt dem Format (USA „3:26 PM“).

@@ -105,3 +105,43 @@
   margin: $abstand-1 $abstand-2;
   background: var(--app-trenner-innen);
 }
+
+// Kopfzeile bis 900 px (schmal): „…“ wie das „+“ daneben, das Menü rechtsbündig darunter.
+:host(.schmal) {
+  position: relative;
+
+  .mehr {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: $radius-pille;
+    background: transparent;
+    color: var(--app-gruen);
+
+    svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    &:hover {
+      background: var(--app-hover);
+    }
+
+    @media (min-width: 901px) {
+      display: none;
+    }
+
+    @media (max-width: 900px) {
+      display: inline-flex;
+    }
+  }
+
+  .menue {
+    top: calc(100% + #{$abstand-1});
+    right: 0;
+  }
+
+  ::ng-deep .menue-eintrag {
+    min-height: 44px; // Tippziel bis 900 px (Canvas: Rahmen, mehrMobil)
+  }
+}

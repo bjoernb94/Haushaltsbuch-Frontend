@@ -45,6 +45,9 @@ describe('Prüfregeln aus der OpenAPI', () => {
       'ErlaubteWaehrung',
       'NotNull',
     ]);
+    expect(PRUEFREGELN.BuchungAnfrage['betrag'].regeln.map(({ code }) => code)).toContain(
+      'OhneVorzeichen',
+    );
     expect(PRUEFREGELN.RegistrierungAnfrage['email'].bereinigt).toBe(true);
     expect(PRUEFREGELN.RegistrierungAnfrage['passwort'].bereinigt).toBeUndefined();
   });
@@ -178,6 +181,14 @@ describe('feldPruefen', () => {
     expect(vertrag('preise[].betrag', null)).toEqual(['NotNull']);
     expect(vertrag('waehrung', 'JPY')).toEqual(['ErlaubteWaehrung']);
     expect(vertrag('waehrung', 'ISK')).toEqual([]);
+  });
+
+  it('OhneVorzeichen wie im Backend: „-42“ meldet dazu Positive', () => {
+    const betrag = (wert: unknown) =>
+      feldPruefen(PRUEFREGELN.BuchungAnfrage['betrag'], wert).map(({ code }) => code);
+    expect(betrag('42.00')).toEqual([]);
+    expect(betrag('-42')).toEqual(['OhneVorzeichen', 'Positive']);
+    expect(betrag(null)).toEqual(['NotNull']);
   });
 
   it('ErlaubteSprache und ErlaubtesFormat', () => {

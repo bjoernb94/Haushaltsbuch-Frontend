@@ -10,6 +10,8 @@ import {
   glocke,
   nutzerKnopf,
   PASSWORT_KONTO_BLEIBT,
+  REISEKONTO_VON_ERIKA,
+  RUECKLAGEN_MIT_BUCHUNGEN,
   toasts,
 } from '../e2e/backend-mock';
 
@@ -707,12 +709,99 @@ export const SZENARIEN: Record<string, Szenario> = {
     },
   },
   'konto-gespeichert': {
-    beschreibung:
-      'Finanzübersicht nach „Konto bearbeiten“: Toast „… wurde gespeichert.“ (KontoGespeichert)',
+    beschreibung: 'Konto nach „Konto bearbeiten“: Toast „… wurde gespeichert.“ (KontoGespeichert)',
     pfad: KONTO_BEARBEITEN,
     schritte: async (page) => {
       await kontoBearbeitenSpeichern(page);
       await toasts(page).getByText('„Gemeinsames Konto“ wurde gespeichert.').waitFor();
+    },
+  },
+  konto: {
+    beschreibung: 'Konto mit Kennzahlen, Suche und Buchungen nach Monaten (Konto)',
+    pfad: '/finanzen/konten/haushalt',
+    ganzeSeite: true,
+  },
+  'konto-aeltere': {
+    beschreibung: 'Konto nach „Ältere Buchungen anzeigen“: Oktober angehängt, Fokus darauf',
+    pfad: '/finanzen/konten/haushalt',
+    schritte: async (page) => {
+      await page.getByRole('button', { name: 'Ältere Buchungen anzeigen' }).click();
+      await page.getByRole('heading', { name: 'Oktober 2026' }).waitFor();
+    },
+  },
+  'konto-ruecklagen': {
+    beschreibung:
+      'Tagesgeld mit Zinssatz, privat, nur Buchungen von Hand und Anfangsbestand mit offener Info (KontoRuecklagen)',
+    pfad: '/finanzen/konten/ruecklagen',
+    backend: { angemeldet: true, bankkonten: [RUECKLAGEN_MIT_BUCHUNGEN] },
+    schritte: async (page) => {
+      await page.getByRole('button', { name: 'Info zu Anfangsbestand' }).click();
+      await page.getByText('Berechnet aus dem Kontostand', { exact: false }).waitFor();
+    },
+  },
+  'konto-fremd': {
+    beschreibung: 'Konto von Erika, für den Haushalt sichtbar: nur ansehen (KontoFremd)',
+    pfad: '/finanzen/konten/reise',
+    backend: { angemeldet: true, bankkonten: [...BEISPIEL_BANKKONTEN, REISEKONTO_VON_ERIKA] },
+  },
+  'konto-leer': {
+    beschreibung:
+      'Konto ohne Buchungen: „Noch keine Buchungen“ ohne Kennzahlen und Suche (KontoLeer)',
+    pfad: '/finanzen/konten/ruecklagen',
+    backend: { angemeldet: true, bankkonten: [ERSTES_BANKKONTO] },
+  },
+  'konto-suche': {
+    beschreibung: 'Konto mit Suche nach „86,40“: alle Treffer, ohne „Ältere Buchungen anzeigen“',
+    pfad: '/finanzen/konten/haushalt',
+    schritte: async (page) => {
+      await page.getByRole('searchbox', { name: 'Buchungen suchen' }).fill('86,40');
+      await page.waitForResponse((r) => r.url().includes('betrag=86.40'));
+      await page
+        .getByRole('button', { name: 'Ältere Buchungen anzeigen' })
+        .waitFor({ state: 'hidden' });
+    },
+  },
+  'konto-keine-treffer': {
+    beschreibung: 'Konto mit Suche ohne Treffer: „Keine Buchung gefunden.“',
+    pfad: '/finanzen/konten/haushalt',
+    schritte: async (page) => {
+      await page.getByRole('searchbox', { name: 'Buchungen suchen' }).fill('Kino');
+      await page.getByText('Keine Buchung gefunden.').waitFor();
+    },
+  },
+  'konto-menue': {
+    beschreibung: 'Konto bis 900 px: „…“ im Kopf offen mit „Konto bearbeiten“ (KontoMobil)',
+    pfad: '/finanzen/konten/haushalt',
+    schritte: async (page) => {
+      if ((page.viewportSize()?.width ?? 0) <= 900) {
+        await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
+        await page.getByRole('menuitem', { name: 'Konto bearbeiten' }).waitFor();
+      }
+    },
+  },
+  'konto-laedt': {
+    beschreibung: 'Konto lädt (KontoLaedt)',
+    pfad: '/finanzen/konten/haushalt',
+    schritte: async (page) => {
+      await page.route(/\/buchungen(\?.*)?$/, () => new Promise(() => undefined));
+      await page.reload();
+      await page.getByRole('status').getByText('Wird geladen …').waitFor();
+    },
+  },
+  'konto-ladefehler': {
+    beschreibung: 'Konto lässt sich nicht laden (KontoLadefehler)',
+    pfad: '/finanzen/konten/haushalt',
+    schritte: async (page) => {
+      await page.route(/\/buchungen(\?.*)?$/, (route) => problem(route, 500, 'INTERNER_FEHLER'));
+      await page.reload();
+      await page.getByRole('button', { name: 'Erneut versuchen' }).first().waitFor();
+    },
+  },
+  'konto-nicht-gefunden': {
+    beschreibung: 'Konto, das es nicht mehr gibt: „Zurück zu Finanzübersicht“',
+    pfad: '/finanzen/konten/geloescht',
+    schritte: async (page) => {
+      await page.getByText('Dieses Konto gibt es nicht mehr.').waitFor();
     },
   },
   'finanzen-konto-geloescht': {

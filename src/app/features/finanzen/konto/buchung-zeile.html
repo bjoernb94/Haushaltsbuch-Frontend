@@ -1,0 +1,16 @@
+<div class="text">
+  <b>{{ name() }}</b>
+  <span>{{ unter() }}</span>
+  @if (label(); as label) {
+    <span class="label info-anker">
+      <app-chip [ton]="label.ton">{{ label.text | text }}</app-chip>
+      <app-info-knopf [beschriftung]="name()" [saetze]="info()" />
+    </span>
+  }
+</div>
+<span
+  class="betrag"
+  [class.einnahme]="richtung() === 'EINNAHME'"
+  [class.ausgabe]="richtung() === 'AUSGABE'"
+  >{{ betrag() }}</span
+>

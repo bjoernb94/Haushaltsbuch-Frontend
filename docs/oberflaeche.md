@@ -223,6 +223,10 @@ alle anderen Maße stehen im Canvas.
 - **Menü an einer Listenzeile** („…“, Baustein Menü) ist `shared/zeilenmenue`: nur ab 901 px, dort auch per
   Rechtsklick auf die Zeile; Pfeiltasten, Pos1, Ende, Esc (Fokus zurück auf „…“) und Tab. Bis 900 px öffnet ein
   Tippen die Zeile, dort stehen alle Aktionen. Die Einträge legt die Zeile hinein (`button appMenueEintrag`).
+- **Weitere Aktionen im Kopf:** Bis 900 px stehen Aktionen, die breit auf der Seite selbst stehen (z.&nbsp;B. „Konto
+  bearbeiten“), hinter „…“ rechts in der Kopfzeile, statt sie mit Symbolen zu füllen. Die Seite meldet sie als
+  Seitenaktion `mehr`; die Kopfzeile nutzt dafür `shared/zeilenmenue` mit `schmal` (nur bis 900&nbsp;px, Einträge
+  44&nbsp;px hoch).
 - **Scrollen:** Eine neue Seite beginnt oben ([Anwendungsstart](architektur.md#anwendungsstart)); Navigationen
   innerhalb einer Seite übergeben `scroll: 'manual'` ([Verträge](#verträge)).
 
@@ -319,9 +323,29 @@ Spalte mit klebender Fußleiste, schmal ohne Karte mit der Leiste „Abbrechen |
 - Den Zinssatz gibt es nur ohne Girokonto (KA-11); ist er ausgeblendet, wird er nicht gesendet.
 - Inhaber und Sichtbarkeit fehlen, solange ein Haushalt aus einer Person besteht (HR-9); das Backend setzt sie.
 
-„Konto bearbeiten“ (`/finanzen/konten/:id/bearbeiten`, breit über „…“ am Konto in der Übersicht) nutzt dasselbe
-Formular, ausgefüllt mit dem Abruf des Kontos (KB-1). Bis es die Seite des Kontos gibt (#350), führen Pfad,
-„Abbrechen“, Speichern und Löschen zur Finanzübersicht; schmal gibt es bis dahin keinen Zugang über die Oberfläche.
+Die Seite eines Kontos (`/finanzen/konten/:id`, ein Klick auf seine Zeile) lädt das Konto und die erste Seite seiner
+Buchungen getrennt; ein Fehler bei einem von beiden zeigt die Hinweis-Box, „Erneut versuchen“ lädt beide neu, 404 wie
+bei „Konto bearbeiten“.
+
+- Oben Bank, Kontotyp und Zinssatz (KO-11) mit den Labels „Nur für dich sichtbar“ und „Konto von …“
+  (`inhaberVorname`), daneben „Konto bearbeiten“, bis 900&nbsp;px hinter „…“ im Kopf. Ob der Nutzer es ändern darf,
+  sagt `bearbeitbar`; die SPA leitet das nicht aus `inhaberId` ab. Ohne das Recht fehlen „Konto bearbeiten“ und das
+  Menü am Konto in der Übersicht (HR-3).
+- Kennzahlen Kontostand und Stand, ohne Kontoauszug „–“; Einnahmen und Ausgaben folgen mit #358. Ohne Buchungen
+  stattdessen nur „Noch keine Buchungen“, ohne Suche (KO-7); den Import bietet er mit #352 an.
+- Die Buchungen kommen nach Monaten, wie das Backend sie liefert, mit seiner Summe. „Ältere Buchungen anzeigen“ hängt
+  ab `naechsterMonat` die nächste Seite an; danach steht der Fokus auf dem ersten neuen Monat, denn der Knopf kann
+  wegfallen. Ein Fehler dabei ist ein Toast, die Liste bleibt.
+- Labels je `kennzeichen`; Anfangsbestand und Ausgleich benennt die SPA selbst, ihr Betrag steht ohne die Farben von
+  Ein- und Ausgabe, der Info-Knopf am Label erklärt die Berechnung aus `berechnung`.
+- Die Suche fragt 300&nbsp;ms nach dem letzten Tastendruck (Leeren sofort) und schickt die Eingabe immer als `suche`,
+  dazu als `betrag` und `datum`, wenn sie sich im Format des Nutzers so lesen lässt (`buchung-suche.ts`): „1.234,50“
+  bzw. „1,234.50“ wird `1234.50`, „18.12.2026“ `2026-12-18`, „12.2026“ `2026-12`. Ohne Jahr („18.12.“) bleibt es beim
+  Text, denn das Backend sucht Daten nur ab dem Jahr.
+
+„Konto bearbeiten“ (`/finanzen/konten/:id/bearbeiten`, über die Seite des Kontos oder breit über „…“ am Konto in der
+Übersicht) nutzt dasselbe Formular, ausgefüllt mit dem Abruf des Kontos (KB-1). Pfad, „Abbrechen“ und Speichern
+führen zurück zum Konto (KB-3), Löschen zur Finanzübersicht.
 
 - Währung und IBAN stehen nur zum Lesen da, wenn das Backend sie sperrt (`waehrungAenderbar`, `ibanAenderbar`; KB-4,
   KB-8), mit dem Grund darunter; gesendet werden sie unverändert. Sperrt das Backend sie erst inzwischen, steht

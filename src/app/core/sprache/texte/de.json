@@ -81,6 +81,7 @@
         "nachkommastellen": "{stellen, plural, one {Höchstens {stellen} Nachkommastelle.} other {Höchstens {stellen} Nachkommastellen.}}",
         "datumVonBis": "Bitte gib ein Datum zwischen dem {von} und dem {bis} ein.",
         "positiv": "Der Wert muss größer als 0 sein.",
+        "ohneVorzeichen": "Bitte ohne Vorzeichen eingeben.",
         "waehrungNichtMoeglich": "Diese Währung ist nicht möglich.",
         "waehrungWaehlen": "Bitte wähle eine Währung aus.",
         "iban": "Diese IBAN ist ungültig. Bitte prüfe deine Eingabe.",
@@ -163,6 +164,9 @@
         "konfliktBearbeiten": "Das Konto wurde inzwischen geändert. Bitte prüfen und erneut bearbeiten.",
         "konfliktLoeschen": "Das Konto wurde inzwischen geändert. Bitte prüfen und erneut löschen.",
         "nichtGefunden": "Dieses Konto gibt es nicht mehr."
+      },
+      "buchungen": {
+        "aeltereFehler": "Ältere Buchungen konnten nicht geladen werden."
       }
     },
     "laedt": "Wird geladen …",
@@ -261,6 +265,11 @@
       "gekuendigtZum": "Gekündigt zum {datum}",
       "wiederAb": "Wieder ab {datum}",
       "wirdWiederAufgenommen": "Gekündigt, wird wieder aufgenommen"
+    },
+    "buchungskennzeichen": {
+      "VON_HAND_ERFASST": "von Hand erfasst",
+      "NOCH_NICHT_IM_AUSZUG": "noch nicht im Auszug",
+      "AUTOMATISCH_BERECHNET": "automatisch berechnet"
     },
     "zeilenmenue": {
       "aktionenFuer": "Aktionen für {name}",
@@ -624,6 +633,28 @@
       "text": "Entfernt das Konto und seine Buchungen aus deinem Haushaltsbuch. Bei deiner Bank ändert sich nichts.",
       "frage": "„{name}“ löschen?",
       "folge": "{anzahl, plural, =0 {Das Konto wird endgültig gelöscht.} one {Das Konto und {zahl} Buchung werden endgültig gelöscht.} other {Das Konto und {zahl} Buchungen werden endgültig gelöscht.}}"
+    },
+    "kontoseite": {
+      "ladefehler": "Dein Konto konnte nicht geladen werden.",
+      "kopf": "{bank} · {kontotyp}",
+      "kopfMitZins": "{bank} · {kontotyp} · {zinssatz} pro Jahr",
+      "privat": "Nur für dich sichtbar",
+      "kontoVon": "Konto von {vorname}",
+      "stand": "Stand",
+      "keinStand": "noch kein Kontoauszug",
+      "suche": "Buchungen suchen",
+      "sucheBeispiel": "Suchen, z. B. Supermarkt oder {betrag}",
+      "summe": "Summe",
+      "mehr": "Ältere Buchungen anzeigen",
+      "keineTreffer": "Keine Buchung gefunden.",
+      "buchungen": "Buchungen",
+      "datumZweck": "{datum} · {zweck}",
+      "anfangsbestand": "Anfangsbestand",
+      "ausgleich": "Ausgleich {monat}",
+      "info": {
+        "eingegebenerKontostand": "Berechnet aus dem Kontostand, den du eingegeben hast. So viel war vor der ersten Buchung auf dem Konto.",
+        "aeltereAuszuege": "Importierst du ältere Auszüge, passt sich der Betrag an. Den Kontostand korrigierst du unter „Konto bearbeiten“."
+      }
     }
   },
   "einstellungen": {
@@ -710,6 +741,7 @@
     "vertragWiederAufnehmen": "Vertrag wieder aufnehmen",
     "finanzen": "Finanzübersicht",
     "kontoAnlegen": "Konto anlegen",
+    "konto": "Konto",
     "kontoBearbeiten": "Konto bearbeiten"
   },
   "navigation": {

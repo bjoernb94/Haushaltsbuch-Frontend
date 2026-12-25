@@ -31,7 +31,7 @@ test.describe('Konto bearbeiten', () => {
     await expect(page.getByLabel('IBAN *')).toHaveValue('DE41 5001 0517 0123 4567 89');
   });
 
-  test('speichert: Toast, Finanzübersicht mit dem neuen Namen', async ({ page }) => {
+  test('speichert: Toast, zurück zum Konto mit dem neuen Namen (KB-3)', async ({ page }) => {
     await backendSimulieren(page, { angemeldet: true, bankkonten: BEISPIEL_BANKKONTEN });
     await page.goto(HAUSHALTSKONTO);
     await page.getByLabel('Kontoname *').fill('Gemeinsames Konto');
@@ -40,12 +40,9 @@ test.describe('Konto bearbeiten', () => {
     await speichern(page).click();
     expect((await anfrage).postDataJSON()).toMatchObject({ version: 0, name: 'Gemeinsames Konto' });
 
-    await expect(page).toHaveURL(/\/finanzen$/);
+    await expect(page).toHaveURL(/\/finanzen\/konten\/haushalt$/);
     await expect(toasts(page).getByText('„Gemeinsames Konto“ wurde gespeichert.')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'ING' }).locator('.name')).toHaveText([
-      'Gemeinsames Konto',
-      'Urlaubskasse',
-    ]);
+    await expect(page.getByRole('heading', { level: 1, name: 'Gemeinsames Konto' })).toBeVisible();
   });
 
   test('zeigt gesperrte Währung und IBAN nur zum Lesen (KB-4, KB-8)', async ({ page }) => {
@@ -62,7 +59,7 @@ test.describe('Konto bearbeiten', () => {
     ).toBeVisible();
 
     await speichern(page).click();
-    await expect(page).toHaveURL(/\/finanzen$/);
+    await expect(page).toHaveURL(/\/finanzen\/konten\/haushalt$/);
   });
 
   test('verwirft bei 409 die Eingaben und lädt den aktuellen Stand', async ({ page }) => {
@@ -127,7 +124,7 @@ test.describe('Konto bearbeiten', () => {
     await expect(speichern(page)).toBeHidden();
     await page.getByLabel('Kontoname *').fill('Gemeinsames Konto');
     await page.getByRole('button', { name: 'Sichern' }).click();
-    await expect(page).toHaveURL(/\/finanzen$/);
+    await expect(page).toHaveURL(/\/finanzen\/konten\/haushalt$/);
     await expect(toasts(page).getByText('„Gemeinsames Konto“ wurde gespeichert.')).toBeInViewport();
   });
 });

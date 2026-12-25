@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter, Router, UrlTree } from '@angular/router';
 import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import { BankkontoDetailsAntwort } from '../../../core/api/api';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
+import { Seitenaktionen } from '../../../shared/seitenaktionen/seitenaktionen';
 import { BankkontoService } from '../bankkonto.service';
 import { BANKEN, KONTO_DETAILS } from '../konto-formular/konto-testdaten';
 import { KontoBearbeitenSeite } from './konto-bearbeiten-seite';
@@ -162,7 +163,7 @@ describe('KontoBearbeitenSeite', () => {
   });
 
   describe('Speichern', () => {
-    it('sendet die Angaben mit der Version, meldet das Speichern und öffnet die Finanzübersicht', async () => {
+    it('sendet die Angaben mit der Version, meldet das Speichern und öffnet das Konto (KB-3)', async () => {
       const aendern = vi.fn(() => of({ ...KONTO_DETAILS, name: 'Gemeinsames Konto', version: 4 }));
       const { setzen, absenden, navigieren } = await erstellen({ aendern });
       await setzen('name', 'Gemeinsames Konto');
@@ -186,7 +187,7 @@ describe('KontoBearbeitenSeite', () => {
           parameter: { name: 'Gemeinsames Konto' },
         },
       });
-      expect(navigieren).toHaveBeenCalledWith(['/finanzen']);
+      expect(navigieren).toHaveBeenCalledWith(['/finanzen', 'konten', 'haushalt']);
       expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(false);
     });
 
@@ -268,13 +269,22 @@ describe('KontoBearbeitenSeite', () => {
       expect(navigieren).not.toHaveBeenCalled();
     });
 
-    it('„Abbrechen“ führt ohne Anfrage zur Finanzübersicht', async () => {
+    it('nennt im Pfad der Kopfzeile das Konto und führt dorthin (KB-3)', async () => {
+      await erstellen();
+      const pfad = TestBed.inject(Seitenaktionen).aktionen().pfad!;
+      expect(pfad.text).toBe('Haushaltskonto');
+      expect(TestBed.inject(Router).serializeUrl(pfad.ziel as UrlTree)).toBe(
+        '/finanzen/konten/haushalt',
+      );
+    });
+
+    it('„Abbrechen“ führt ohne Anfrage zurück zum Konto', async () => {
       const aendern = vi.fn();
       const { el, fixture, navigieren } = await erstellen({ aendern });
       el.querySelector<HTMLButtonElement>('form .knopf-abbrechen')!.click();
       await fixture.whenStable();
       expect(aendern).not.toHaveBeenCalled();
-      expect(navigieren).toHaveBeenCalledWith(['/finanzen']);
+      expect(navigieren).toHaveBeenCalledWith(['/finanzen', 'konten', 'haushalt']);
     });
   });
 

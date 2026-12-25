@@ -17,6 +17,7 @@ export type RegelCode =
   | 'Min'
   | 'NotEmpty'
   | 'NotNull'
+  | 'OhneVorzeichen'
   | 'PlausiblesDatum'
   | 'Positive'
   | 'Size';
@@ -26,6 +27,8 @@ export type Anfrage =
   | 'AnmeldungAnfrage'
   | 'BankkontoAenderung'
   | 'BankkontoAnfrage'
+  | 'BuchungAenderung'
+  | 'BuchungAnfrage'
   | 'HaushaltAnfrage'
   | 'HaushaltKomponentenAenderung'
   | 'HaushaltWaehrungAenderung'
@@ -74,6 +77,12 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
       regeln: [
         { code: 'Iban', parameter: {} },
         { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'kontostand': {
+      regeln: [
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
+        { code: 'Digits', parameter: {"fraction":2,"integer":17} },
       ],
     },
     'kontotyp': {
@@ -142,6 +151,84 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
         { code: 'DecimalMin', parameter: {"value":"0"} },
         { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":2,"integer":3} },
+      ],
+    },
+  },
+  BuchungAenderung: {
+    'betrag': {
+      regeln: [
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
+        { code: 'Digits', parameter: {"fraction":2,"integer":17} },
+        { code: 'NotNull', parameter: {} },
+        { code: 'OhneVorzeichen', parameter: {} },
+        { code: 'Positive', parameter: {} },
+      ],
+    },
+    'datum': {
+      regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
+        { code: 'NotNull', parameter: {} },
+        { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
+      ],
+    },
+    'name': { bereinigt: true,
+      regeln: [
+        { code: 'Size', parameter: {"max":200} },
+      ],
+    },
+    'richtung': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'version': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'verwendungszweck': { bereinigt: true,
+      regeln: [
+        { code: 'Size', parameter: {"max":500} },
+      ],
+    },
+  },
+  BuchungAnfrage: {
+    'betrag': {
+      regeln: [
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
+        { code: 'Digits', parameter: {"fraction":2,"integer":17} },
+        { code: 'NotNull', parameter: {} },
+        { code: 'OhneVorzeichen', parameter: {} },
+        { code: 'Positive', parameter: {} },
+      ],
+    },
+    'datum': {
+      regeln: [
+        { code: 'Datum', parameter: {"muster":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"} },
+        { code: 'NotNull', parameter: {} },
+        { code: 'PlausiblesDatum', parameter: {"bis":"2199-12-31","von":"1900-01-01"} },
+      ],
+    },
+    'kontostandDavor': {
+      regeln: [
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
+        { code: 'Digits', parameter: {"fraction":2,"integer":17} },
+      ],
+    },
+    'name': { bereinigt: true,
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+        { code: 'Size', parameter: {"max":200} },
+      ],
+    },
+    'richtung': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'verwendungszweck': { bereinigt: true,
+      regeln: [
+        { code: 'Size', parameter: {"max":500} },
       ],
     },
   },

@@ -69,6 +69,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/finanzen/bankkonten/{bankkontoId}/buchungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["buchungenAuflisten"];
+        put?: never;
+        post: operations["buchungAnlegen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["buchungAendern"];
+        post?: never;
+        delete: operations["buchungLoeschen"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}/loeschvorschau": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["buchungLoeschvorschau"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/finanzen/bankkonten/{id}": {
         parameters: {
             query?: never;
@@ -361,6 +409,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AbgedeckterZeitraumAntwort: {
+            /** Format: date */
+            bis: string;
+            /** Format: date */
+            von: string;
+        };
         AnmeldungAnfrage: {
             email: string;
             passwort: string;
@@ -391,6 +445,7 @@ export interface components {
             bankName?: string | null;
             bankSchluessel?: string | null;
             iban: string;
+            kontostand?: string | null;
             kontotyp: components["schemas"]["Kontotyp"];
             name: string;
             /** Format: int64 */
@@ -409,6 +464,7 @@ export interface components {
         };
         BankkontoAntwort: {
             bank: components["schemas"]["BankAntwort"];
+            bearbeitbar: boolean;
             /** Format: int32 */
             buchungenVonHand: number;
             iban: string;
@@ -416,6 +472,7 @@ export interface components {
             id: string;
             /** Format: uuid */
             inhaberId: string | null;
+            inhaberVorname: string | null;
             kontostand: components["schemas"]["Betrag"] | null;
             kontotyp: components["schemas"]["Kontotyp"];
             name: string;
@@ -428,17 +485,25 @@ export interface components {
             zinssatz: string | null;
         };
         BankkontoDetailsAntwort: {
+            abgedeckteZeitraeume: components["schemas"]["AbgedeckterZeitraumAntwort"][];
             /** Format: int64 */
             anzahlBuchungen: number;
             bank: components["schemas"]["BankAntwort"];
+            bearbeitbar: boolean;
             /** Format: int32 */
             buchungenVonHand: number;
+            /** Format: int64 */
+            buchungsstand: number;
+            eingegebenerKontostand: components["schemas"]["EingegebenerKontostandAntwort"] | null;
+            /** Format: date */
+            ersterBuchungstag: string | null;
             iban: string;
             ibanAenderbar: boolean;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
             inhaberId: string | null;
+            inhaberVorname: string | null;
             kontostand: components["schemas"]["Betrag"] | null;
             kontotyp: components["schemas"]["Kontotyp"];
             name: string;
@@ -451,10 +516,78 @@ export interface components {
             waehrungAenderbar: boolean;
             zinssatz: string | null;
         };
+        BerechneteBuchungAntwort: {
+            datei: string | null;
+            /** Format: date */
+            fehltBis: string | null;
+            /** Format: date */
+            fehltVon: string | null;
+            grund: components["schemas"]["Berechnungsgrund"];
+            saldoDanach: string | null;
+            saldoDavor: string | null;
+        };
+        /** @enum {string} */
+        Berechnungsgrund: "EINGEGEBENER_KONTOSTAND" | "AELTESTER_AUSZUG" | "FEHLENDE_AUSZUEGE" | "UNVOLLSTAENDIGER_AUSZUG";
         Betrag: {
             waehrung: components["schemas"]["Waehrung"];
             wert: string;
         };
+        BuchungAenderung: {
+            betrag: string;
+            /** Format: date */
+            datum: string;
+            name?: string | null;
+            richtung: components["schemas"]["Buchungsrichtung"];
+            /** Format: int64 */
+            version: number;
+            verwendungszweck?: string | null;
+        };
+        BuchungAnfrage: {
+            betrag: string;
+            /** Format: date */
+            datum: string;
+            kontostandDavor?: string | null;
+            name: string;
+            richtung: components["schemas"]["Buchungsrichtung"];
+            verwendungszweck?: string | null;
+        };
+        BuchungAntwort: {
+            /** Format: uuid */
+            bankkontoId: string;
+            betrag: string;
+            betragMitVorzeichen: string;
+            /** Format: date */
+            datum: string;
+            herkunft: components["schemas"]["Buchungsherkunft"];
+            /** Format: uuid */
+            id: string;
+            name: string;
+            nameLautBank: string | null;
+            richtung: components["schemas"]["Buchungsrichtung"];
+            /** Format: int64 */
+            version: number;
+            verwendungszweck: string | null;
+        };
+        BuchungLoeschvorschauAntwort: {
+            kontostandNachher: components["schemas"]["Betrag"] | null;
+            kontostandVorher: components["schemas"]["Betrag"];
+        };
+        /** @enum {string} */
+        Buchungsherkunft: "IMPORT" | "VON_HAND" | "ANFANGSBESTAND" | "AUSGLEICH";
+        /** @enum {string} */
+        Buchungskennzeichen: "VON_HAND_ERFASST" | "NOCH_NICHT_IM_AUSZUG" | "AUTOMATISCH_BERECHNET";
+        BuchungslisteAntwort: {
+            monate: components["schemas"]["BuchungsmonatAntwort"][];
+            naechsterMonat: string | null;
+            waehrung: components["schemas"]["Waehrung"];
+        };
+        BuchungsmonatAntwort: {
+            buchungen: components["schemas"]["MonatsbuchungAntwort"][];
+            monat: string;
+            summe: string | null;
+        };
+        /** @enum {string} */
+        Buchungsrichtung: "AUSGABE" | "EINNAHME";
         /** @enum {string} */
         Dateiformat: "CSV" | "PDF" | "CAMT_053";
         DatenexportAntwort: {
@@ -463,6 +596,11 @@ export interface components {
             /** Format: date-time */
             erneutMoeglichAb: string | null;
             status: components["schemas"]["Exportstatus"];
+        };
+        EingegebenerKontostandAntwort: {
+            betrag: string;
+            /** Format: date */
+            datum: string;
         };
         /** @enum {string} */
         Erhoehungsrhythmus: "VIERTELJAEHRLICH" | "HALBJAEHRLICH" | "JAEHRLICH" | "ZWEIJAEHRLICH" | "DREIJAEHRLICH";
@@ -522,6 +660,26 @@ export interface components {
         };
         /** @enum {string} */
         Kuendigungsart: "KUENDIGEN_BIS" | "MONATLICH_KUENDBAR" | "ENDET" | "KEINE_LAUFZEIT" | "NICHT_KUENDBAR" | "GEKUENDIGT" | "WIEDER_AB" | "BEENDET" | "STORNIERT";
+        MonatsbuchungAntwort: {
+            angabenAenderbar: boolean;
+            berechnung: components["schemas"]["BerechneteBuchungAntwort"] | null;
+            betrag: string;
+            betragMitVorzeichen: string;
+            /** Format: date */
+            datum: string;
+            herkunft: components["schemas"]["Buchungsherkunft"];
+            /** Format: uuid */
+            id: string | null;
+            kennzeichen: components["schemas"]["Buchungskennzeichen"] | null;
+            loeschbar: boolean;
+            name: string | null;
+            nameAenderbar: boolean;
+            nameLautBank: string | null;
+            richtung: components["schemas"]["Buchungsrichtung"] | null;
+            /** Format: int64 */
+            version: number | null;
+            verwendungszweck: string | null;
+        };
         NutzerFormatAenderung: {
             format: components["schemas"]["Format"];
             /** Format: int64 */
@@ -1167,6 +1325,20 @@ export interface operations {
                     };
                 };
             };
+            /** @description Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR. */
+            503: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEYCLOAK_NICHT_ERREICHBAR";
+                    };
+                };
+            };
         };
     };
     bankkontoAnlegen: {
@@ -1230,6 +1402,524 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "CSRF_TOKEN_UNGUELTIG" | "KEIN_ZUGRIFF";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    buchungenAuflisten: {
+        parameters: {
+            query?: {
+                monat?: string | null;
+                suche?: string | null;
+                betrag?: string | null;
+                datum?: string | null;
+            };
+            header?: never;
+            path: {
+                bankkontoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuchungslisteAntwort"];
+                };
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: KEIN_ZUGRIFF. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEIN_ZUGRIFF";
+                    };
+                };
+            };
+            /** @description Not Found: NICHT_GEFUNDEN. */
+            404: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    buchungAnlegen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bankkontoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuchungAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuchungAntwort"];
+                };
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF, NUR_FUER_INHABER. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG" | "KEIN_ZUGRIFF" | "NUR_FUER_INHABER";
+                    };
+                };
+            };
+            /** @description Not Found: NICHT_GEFUNDEN. */
+            404: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    buchungAendern: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bankkontoId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuchungAenderung"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuchungAntwort"];
+                };
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF, NUR_FUER_INHABER. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG" | "KEIN_ZUGRIFF" | "NUR_FUER_INHABER";
+                    };
+                };
+            };
+            /** @description Not Found: NICHT_GEFUNDEN. */
+            404: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
+                };
+            };
+            /** @description Conflict: KONFLIKT. */
+            409: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KONFLIKT";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    buchungLoeschen: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                bankkontoId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF, NUR_FUER_INHABER. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG" | "KEIN_ZUGRIFF" | "NUR_FUER_INHABER";
+                    };
+                };
+            };
+            /** @description Not Found: NICHT_GEFUNDEN. */
+            404: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
+                };
+            };
+            /** @description Conflict: AUS_KONTOAUSZUG, KONFLIKT. */
+            409: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "AUS_KONTOAUSZUG" | "KONFLIKT";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    buchungLoeschvorschau: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bankkontoId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuchungLoeschvorschauAntwort"];
+                };
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: KEIN_ZUGRIFF, NUR_FUER_INHABER. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEIN_ZUGRIFF" | "NUR_FUER_INHABER";
+                    };
+                };
+            };
+            /** @description Not Found: NICHT_GEFUNDEN. */
+            404: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
+                };
+            };
+            /** @description Conflict: AUS_KONTOAUSZUG. */
+            409: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "AUS_KONTOAUSZUG";
                     };
                 };
             };
@@ -1336,6 +2026,20 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+            /** @description Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR. */
+            503: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEYCLOAK_NICHT_ERREICHBAR";
                     };
                 };
             };

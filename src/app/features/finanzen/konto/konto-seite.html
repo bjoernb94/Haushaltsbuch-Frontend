@@ -1,0 +1,126 @@
+<h1 class="nur-mobil">{{ konto()?.name ?? ('seite.konto' | text) }}</h1>
+
+@if (nichtGefunden()) {
+  <app-hinweis-box
+    [text]="'gemeinsam.meldung.bankkonto.nichtGefunden' | text"
+    [aktionText]="'aktion.zurueckZu' | text: { seite: ('seite.finanzen' | text) }"
+    (aktion)="zurueck()"
+  />
+} @else if (fehler(); as grund) {
+  <app-hinweis-box
+    [text]="('finanzen.kontoseite.ladefehler' | text) + ' ' + grund"
+    [aktionText]="'aktion.erneutVersuchen' | text"
+    (aktion)="laden()"
+  />
+} @else if (konto() && seiten().length) {
+  @let k = konto()!;
+  <!-- Angaben zum Konto und daneben die Aktion dazu; im Kopf würde sie den Kontonamen kürzen (KO-6). -->
+  <div class="angaben">
+    <span class="kopftext">{{ kopfText() }}</span>
+    @if (!k.sichtbarFuerHaushalt) {
+      <app-chip ton="neutral">{{ 'finanzen.kontoseite.privat' | text }}</app-chip>
+    }
+    @if (k.inhaberVorname; as vorname) {
+      <app-chip ton="neutral">{{ 'finanzen.kontoseite.kontoVon' | text: { vorname } }}</app-chip>
+    }
+    @if (k.bearbeitbar) {
+      <a class="knopf knopf-sekundaer bearbeiten" [routerLink]="bearbeitenPfad()">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 20h4L19 9l-4-4L4 16z"></path>
+          <path d="M13.5 6.5l4 4"></path>
+        </svg>
+        {{ 'finanzen.konto.bearbeiten' | text }}
+      </a>
+    }
+  </div>
+
+  @if (leer()) {
+    <section class="karte leer" [attr.aria-label]="'finanzen.kontoseite.buchungen' | text">
+      <b>{{ 'finanzen.konto.ohneBuchungen' | text }}</b>
+    </section>
+  } @else {
+    <!-- Reine Kennzahlen ohne Aktionen; Einnahmen und Ausgaben kommen mit #358. -->
+    <div class="kennzahlen">
+      <div class="kennzahl">
+        <span>{{ 'finanzen.konto.kontostand' | text }}</span>
+        @if (k.kontostand; as kontostand) {
+          <b [class.negativ]="negativ()">{{ kontostand | betrag }}</b>
+        } @else {
+          <b
+            ><span aria-hidden="true">–</span
+            ><span class="sr-only">{{ 'finanzen.konto.keinKontostand' | text }}</span></b
+          >
+        }
+      </div>
+      <div class="kennzahl">
+        <span>{{ 'finanzen.kontoseite.stand' | text }}</span>
+        @if (k.stand; as stand) {
+          <b>{{ stand | datum }}</b>
+        } @else {
+          <b
+            ><span aria-hidden="true">–</span
+            ><span class="sr-only">{{ 'finanzen.kontoseite.keinStand' | text }}</span></b
+          >
+        }
+      </div>
+    </div>
+
+    <div class="suche">
+      <label class="sr-only" for="buchung-suche">{{ 'finanzen.kontoseite.suche' | text }}</label>
+      <input
+        id="buchung-suche"
+        type="search"
+        autocomplete="off"
+        [placeholder]="suchePlatzhalter()"
+        [value]="eingabe()"
+        (input)="suchen($event)"
+      />
+    </div>
+
+    <!-- Je Monat eine Karte wie die Banken der Finanzübersicht; Summe ab zwei Buchungen (KO-2). -->
+    @for (monat of monate(); track monat.id) {
+      <section class="karte" [attr.aria-labelledby]="monat.id">
+        <div class="monat">
+          <h2 [id]="monat.id" tabindex="-1">{{ monat.name }}</h2>
+          @if (monat.summe; as summe) {
+            <span
+              ><span class="sr-only">{{ 'finanzen.kontoseite.summe' | text }} </span
+              >{{ summe }}</span
+            >
+          }
+        </div>
+        @for (buchung of monat.antwort.buchungen; track $index) {
+          <app-buchung-zeile [buchung]="buchung" [waehrung]="seiten()[0].waehrung" />
+        }
+      </section>
+    } @empty {
+      <p class="keine" role="status">{{ 'finanzen.kontoseite.keineTreffer' | text }}</p>
+    }
+
+    @if (naechsterMonat()) {
+      <div class="mehr">
+        <button
+          type="button"
+          class="knopf knopf-sekundaer"
+          [attr.aria-disabled]="mehrLaedt()"
+          [attr.aria-busy]="mehrLaedt()"
+          (click)="mehrLaden()"
+        >
+          {{ (mehrLaedt() ? 'gemeinsam.laedt' : 'finanzen.kontoseite.mehr') | text }}
+        </button>
+      </div>
+    }
+  }
+} @else {
+  <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
+}

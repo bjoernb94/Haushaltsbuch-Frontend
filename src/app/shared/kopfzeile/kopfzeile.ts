@@ -10,13 +10,14 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink, UrlTree } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { Glocke } from '../glocke/glocke';
 import { Logo } from '../logo/logo';
 import { Nutzermenue } from '../nutzermenue/nutzermenue';
 import { Seitenaktionen } from '../seitenaktionen/seitenaktionen';
 import { Sprachwahl } from '../sprachwahl/sprachwahl';
+import { MenueEintrag, Zeilenmenue } from '../zeilenmenue/zeilenmenue';
 import { ZurueckLink } from '../zurueck-link/zurueck-link';
 import { TextPipe } from '../../core/sprache/text.pipe';
 
@@ -60,11 +61,21 @@ export function kopfAusrichten(
  * Seitenaktion {@code schmal}); auf Impressum und Datenschutz
  * ({@code einfach}) mit dem Logo am linken Rand. Mit Session am rechten Rand Glocke und Nutzermenü, auf
  * Impressum und Datenschutz ohne Session die Sprachwahl (erst, wenn feststeht, dass keine besteht). Bis
- * 900 px ohne Logo und Titel, dafür mit „Zurück“ und „+“.
+ * 900 px ohne Logo und Titel, dafür mit „Zurück“, „+“ und „…“ für weitere Aktionen der Seite.
  */
 @Component({
   selector: 'app-kopfzeile',
-  imports: [TextPipe, Glocke, Logo, Nutzermenue, RouterLink, Sprachwahl, ZurueckLink],
+  imports: [
+    TextPipe,
+    Glocke,
+    Logo,
+    MenueEintrag,
+    Nutzermenue,
+    RouterLink,
+    Sprachwahl,
+    ZurueckLink,
+    Zeilenmenue,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kopfzeile.html',
   styleUrl: './kopfzeile.scss',
@@ -89,8 +100,12 @@ export class Kopfzeile {
   );
   protected readonly glockeOffen = signal(false);
   protected readonly nutzerOffen = signal(false);
-  /** Center oder Nutzermenü offen: bis 900 px über die Tab-Leiste heben. */
-  protected readonly menueOffen = computed(() => this.glockeOffen() || this.nutzerOffen());
+  private readonly mehrMenue = viewChild<Zeilenmenue>('mehrMenue');
+  private readonly router = inject(Router);
+  /** Center, Nutzermenü oder „…“ offen: bis 900 px über die Tab-Leiste heben. */
+  protected readonly menueOffen = computed(
+    () => this.glockeOffen() || this.nutzerOffen() || !!this.mehrMenue()?.offen(),
+  );
   protected readonly ausrichtung = signal({ luecke: 0, getrennt: false });
   protected readonly halbeBreite = computed(() =>
     this.aktionen().schmal ? HALBE_BREITE_SCHMAL : HALBE_BREITE,
@@ -113,6 +128,10 @@ export class Kopfzeile {
       }
       this.messen();
     });
+  }
+
+  protected oeffnen(ziel: string | UrlTree): void {
+    void this.router.navigateByUrl(ziel);
   }
 
   private messen(): void {
