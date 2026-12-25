@@ -48,7 +48,8 @@ laeufe_suchen() {
   [ -z "$laeufe" ] && { echo '  (keine CI-Läufe zu diesem Commit)'; return; }
   while IFS=$'\t' read -r id workflow status ergebnis; do
     printf '  %-12s %-20s %s\n' "$id" "$workflow" "${ergebnis:-$status}"
-    [ "$ergebnis" = failure ] && fehlgeschlagen+=("$id")
+    # if statt &&: Als letzter Befehl der Schleife beendete ein falsches && das Skript (set -e).
+    if [ "$ergebnis" = failure ]; then fehlgeschlagen+=("$id"); fi
   done <<<"$laeufe"
 }
 
