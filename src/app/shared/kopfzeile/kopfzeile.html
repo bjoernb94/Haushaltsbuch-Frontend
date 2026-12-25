@@ -59,7 +59,13 @@
     }
     <span class="luecke"></span>
     @if (aktionen().neu; as neu) {
-      <a class="plus" [routerLink]="neu.ziel" [attr.aria-label]="neu.text">
+      <a
+        class="plus"
+        [routerLink]="neu.ziel"
+        [state]="neu.ueberDerSeite"
+        [scroll]="neu.ueberDerSeite ? 'manual' : undefined"
+        [attr.aria-label]="neu.text"
+      >
         <svg
           width="26"
           height="26"
@@ -78,6 +84,8 @@
         <a
           class="hauptaktion"
           [routerLink]="neu.ziel"
+          [state]="neu.ueberDerSeite"
+          [scroll]="neu.ueberDerSeite ? 'manual' : undefined"
           [attr.title]="neu.taste ? neu.text + ' (' + neu.taste.toUpperCase() + ')' : null"
           [attr.aria-keyshortcuts]="neu.taste ?? null"
         >

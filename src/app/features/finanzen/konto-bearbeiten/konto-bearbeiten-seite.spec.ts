@@ -179,6 +179,7 @@ describe('KontoBearbeitenSeite', () => {
         waehrung: 'EUR',
         iban: 'DE23 5001 0517 0000 1234 56',
         zinssatz: null,
+        kontostand: null,
       });
       expect(melden).toHaveBeenCalledWith({
         art: 'erfolg',
@@ -201,6 +202,44 @@ describe('KontoBearbeitenSeite', () => {
       expect(aendern).toHaveBeenCalledWith(
         'haushalt',
         expect.objectContaining({ waehrung: 'EUR', iban: 'DE23 5001 0517 0000 1234 56' }),
+      );
+    });
+
+    it('zeigt ohne eingegebenen Kontostand kein Feld dafür (KB-7)', async () => {
+      const { feld } = await erstellen();
+      expect(feld('kontostand')).toBeNull();
+    });
+
+    it('korrigiert einen eingegebenen Kontostand am festen Tag (KB-7)', async () => {
+      const aendern = vi.fn(() => of(KONTO_DETAILS));
+      const { el, feld, setzen, absenden } = await erstellen(
+        { aendern },
+        { eingegebenerKontostand: { datum: '2026-12-17', betrag: '1250.00' } },
+      );
+      const kontostand = feld('kontostand')!;
+      expect(el.querySelector(`label[for="${kontostand.id}"]`)?.textContent?.trim()).toBe(
+        'Kontostand am 17.12.2026 *',
+      );
+      expect(kontostand.value).toBe('1.250,00');
+      await setzen('kontostand', '-80,5');
+      await absenden();
+      expect(aendern).toHaveBeenCalledWith(
+        'haushalt',
+        expect.objectContaining({ kontostand: '-80.5', version: 3 }),
+      );
+    });
+
+    it('verlangt den eingegebenen Kontostand mit Beispiel im Format (KB-7)', async () => {
+      const aendern = vi.fn(() => of(KONTO_DETAILS));
+      const { el, feld, setzen, absenden } = await erstellen(
+        { aendern },
+        { eingegebenerKontostand: { datum: '2026-12-17', betrag: '1250.00' } },
+      );
+      await setzen('kontostand', '');
+      await absenden();
+      expect(aendern).not.toHaveBeenCalled();
+      expect(el.querySelector(`#${feld('kontostand')!.id}-fehler`)?.textContent?.trim()).toBe(
+        'Bitte gib den Kontostand ein, z. B. 1.250,00.',
       );
     });
 

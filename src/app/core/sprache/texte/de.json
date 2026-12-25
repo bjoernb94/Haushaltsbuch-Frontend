@@ -167,6 +167,17 @@
       },
       "buchungen": {
         "aeltereFehler": "Ältere Buchungen konnten nicht geladen werden."
+      },
+      "buchung": {
+        "erfasst": "„{name}“ wurde erfasst.",
+        "gespeichert": "„{name}“ wurde gespeichert.",
+        "geloescht": "„{name}“ wurde gelöscht.",
+        "speichernFehler": "„{name}“ konnte nicht gespeichert werden.",
+        "loeschenFehler": "„{name}“ konnte nicht gelöscht werden.",
+        "konfliktBearbeiten": "Die Buchung wurde inzwischen geändert. Bitte prüfen und erneut bearbeiten.",
+        "konfliktLoeschen": "Die Buchung wurde inzwischen geändert. Bitte prüfen und erneut löschen.",
+        "nichtGefunden": "Diese Buchung gibt es nicht mehr.",
+        "kontostandInzwischen": "Das Konto hat inzwischen einen Kontostand. Bitte prüfe deine Eingaben und speichere erneut."
       }
     },
     "laedt": "Wird geladen …",
@@ -623,7 +634,10 @@
       },
       "ladefehler": "Das Formular konnte nicht geladen werden.",
       "waehrungFest": "Lässt sich nicht mehr ändern, weil das Konto schon Buchungen hat.",
-      "ibanFest": "Lässt sich nicht mehr ändern, weil es schon Importe gibt."
+      "ibanFest": "Lässt sich nicht mehr ändern, weil es schon Importe gibt.",
+      "kontostand": "Kontostand",
+      "kontostandAm": "Kontostand am {datum}",
+      "kontostandHinweis": "Von dir eingegeben. Änderst du ihn, rechnet die App den Anfangsbestand neu."
     },
     "bearbeiten": {
       "ladefehler": "Das Konto konnte nicht geladen werden."
@@ -654,6 +668,46 @@
       "info": {
         "eingegebenerKontostand": "Berechnet aus dem Kontostand, den du eingegeben hast. So viel war vor der ersten Buchung auf dem Konto.",
         "aeltereAuszuege": "Importierst du ältere Auszüge, passt sich der Betrag an. Den Kontostand korrigierst du unter „Konto bearbeiten“."
+      },
+      "stift": {
+        "bearbeiten": "Bearbeiten",
+        "name": "Name ändern",
+        "bearbeitenLabel": "Bearbeiten: {name} vom {datum}",
+        "nameLabel": "Name ändern: {name} vom {datum}"
+      }
+    },
+    "buchung": {
+      "erfassen": "Buchung erfassen",
+      "bearbeiten": "Buchung bearbeiten",
+      "nameAendern": "Name ändern",
+      "konto": "{konto} · {bank}",
+      "art": "Art der Buchung",
+      "ausgabe": "Ausgabe",
+      "einnahme": "Einnahme",
+      "betrag": "Betrag",
+      "datum": "Datum",
+      "name": "Name",
+      "nameBeispiel": "z. B. Wocheneinkauf",
+      "verwendungszweck": "Verwendungszweck",
+      "kontostandDavor": "Kontostand vor dieser Buchung",
+      "kontostandHinweis": "Brauchen wir nur bei der ersten Buchung. Du findest ihn in deiner Banking-App.",
+      "imAuszug": "Bis {datum} sind deine Auszüge schon importiert. Steht die Buchung dort schon, brauchst du sie nicht zu erfassen.",
+      "imAuszugLoeschen": "Bis {datum} sind deine Auszüge schon importiert. Steht die Buchung dort schon, kannst du sie hier löschen.",
+      "nameLeer": "Leer lassen, um wieder den Namen der Bank zu zeigen.",
+      "nameLautBank": "Name laut Bank",
+      "ausAuszug": "Aus einem Kontoauszug importiert. Betrag und Datum lassen sich nicht ändern, damit der Kontostand zum Auszug passt.",
+      "speichern": "Buchung speichern",
+      "nameSpeichern": "Name speichern",
+      "loeschen": "Buchung löschen",
+      "loeschenFrage": "„{name}“ löschen?",
+      "loeschenFolge": "Dein Kontostand ändert sich dadurch von {vorher} auf {nachher}. Das lässt sich nicht rückgängig machen.",
+      "loeschenLetzte": "Danach hat das Konto keinen Kontostand mehr. Das lässt sich nicht rückgängig machen.",
+      "fehler": {
+        "kontostand": "Bitte gib den Kontostand ein, z. B. {beispiel}.",
+        "name": "Bitte gib einen Namen ein, z. B. Wocheneinkauf.",
+        "datum": "Bitte gib das Datum ein.",
+        "zukunft": "Das Datum liegt in der Zukunft.",
+        "vorErstemTag": "Bitte wähle ein Datum ab dem {datum}. Alles davor steckt schon im Anfangsbestand."
       }
     }
   },
@@ -742,7 +796,9 @@
     "finanzen": "Finanzübersicht",
     "kontoAnlegen": "Konto anlegen",
     "konto": "Konto",
-    "kontoBearbeiten": "Konto bearbeiten"
+    "kontoBearbeiten": "Konto bearbeiten",
+    "buchungErfassen": "Buchung erfassen",
+    "buchungBearbeiten": "Buchung bearbeiten"
   },
   "navigation": {
     "hauptmenue": "Hauptmenü",

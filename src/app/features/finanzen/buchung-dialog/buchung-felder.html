@@ -1,0 +1,181 @@
+<form
+  id="buchung-formular"
+  class="felder"
+  [formGroup]="formular()"
+  (ngSubmit)="absenden.emit()"
+  novalidate
+>
+  @if (hinweis(); as text) {
+    <div tabindex="-1" data-fehlerbox>
+      <app-hinweis-box [text]="text" />
+    </div>
+  }
+
+  @if (modus() === 'auszug') {
+    <div class="feld">
+      <label [for]="id('name')">{{ 'finanzen.buchung.name' | text }}</label>
+      <input
+        [id]="id('name')"
+        type="text"
+        autocomplete="off"
+        formControlName="name"
+        [placeholder]="buchung()?.nameLautBank ?? ''"
+        [attr.aria-invalid]="!!fehlerText('name')"
+        [attr.aria-describedby]="beschreibung('name', true)"
+      />
+      @if (fehlerText('name'); as text) {
+        <p class="feldfehler" [id]="id('name') + '-fehler'">{{ text }}</p>
+      }
+      <span class="feldhinweis" [id]="id('name') + '-hinweis'">{{
+        'finanzen.buchung.nameLeer' | text
+      }}</span>
+    </div>
+    <dl class="angaben">
+      @for (angabe of anzeige().angaben(); track angabe.name) {
+        <div>
+          <dt>{{ angabe.name }}</dt>
+          <dd>{{ angabe.wert }}</dd>
+        </div>
+      }
+    </dl>
+    <p class="erklaerung">{{ 'finanzen.buchung.ausAuszug' | text }}</p>
+  } @else {
+    <!-- Ausgabe oder Einnahme bestimmt allein die Auswahl, der Betrag hat kein Vorzeichen (BE-4). -->
+    <fieldset class="art">
+      <legend class="sr-only">{{ 'finanzen.buchung.art' | text }}</legend>
+      <label>
+        <input type="radio" formControlName="richtung" value="AUSGABE" />
+        <span>{{ 'finanzen.buchung.ausgabe' | text }}</span>
+      </label>
+      <label>
+        <input type="radio" formControlName="richtung" value="EINNAHME" />
+        <span>{{ 'finanzen.buchung.einnahme' | text }}</span>
+      </label>
+    </fieldset>
+
+    <div class="raster">
+      <div class="feld">
+        <label [for]="id('betrag')">{{ 'finanzen.buchung.betrag' | text }} *</label>
+        <div class="mit-einheit">
+          <input
+            [id]="id('betrag')"
+            type="text"
+            appZahl="betrag"
+            autocomplete="off"
+            [waehrung]="waehrung()"
+            [placeholder]="anzeige().betragPlatzhalter()"
+            formControlName="betrag"
+            [attr.aria-invalid]="!!fehlerText('betrag')"
+            [attr.aria-describedby]="beschreibung('betrag')"
+          />
+          <span class="einheit" aria-hidden="true">{{ anzeige().einheit() }}</span>
+        </div>
+        @if (fehlerText('betrag'); as text) {
+          <p class="feldfehler" [id]="id('betrag') + '-fehler'">{{ text }}</p>
+        }
+      </div>
+      <div class="feld">
+        <label [for]="id('datum')">{{ 'finanzen.buchung.datum' | text }} *</label>
+        <input
+          [id]="id('datum')"
+          type="date"
+          formControlName="datum"
+          [attr.aria-invalid]="!!fehlerText('datum')"
+          [attr.aria-describedby]="beschreibung('datum')"
+        />
+        @if (fehlerText('datum'); as text) {
+          <p class="feldfehler" [id]="id('datum') + '-fehler'">{{ text }}</p>
+        }
+      </div>
+    </div>
+
+    <!-- Die Buchung steht dort vielleicht schon: kein Fehler, nur ein Hinweis (BE-5). -->
+    @if (anzeige().imAuszug(); as text) {
+      <app-hinweis-box art="info" [text]="text" />
+    }
+
+    <div class="feld">
+      <label [for]="id('name')">{{ 'finanzen.buchung.name' | text }} *</label>
+      <input
+        [id]="id('name')"
+        type="text"
+        autocomplete="off"
+        formControlName="name"
+        [placeholder]="'finanzen.buchung.nameBeispiel' | text"
+        [attr.aria-invalid]="!!fehlerText('name')"
+        [attr.aria-describedby]="beschreibung('name')"
+      />
+      @if (fehlerText('name'); as text) {
+        <p class="feldfehler" [id]="id('name') + '-fehler'">{{ text }}</p>
+      }
+    </div>
+
+    <div class="feld">
+      <label [for]="id('verwendungszweck')"
+        >{{ 'finanzen.buchung.verwendungszweck' | text }}
+        <span class="optional">{{ 'gemeinsam.optional' | text }}</span></label
+      >
+      <input
+        [id]="id('verwendungszweck')"
+        type="text"
+        autocomplete="off"
+        formControlName="verwendungszweck"
+        [attr.aria-invalid]="!!fehlerText('verwendungszweck')"
+        [attr.aria-describedby]="beschreibung('verwendungszweck')"
+      />
+      @if (fehlerText('verwendungszweck'); as text) {
+        <p class="feldfehler" [id]="id('verwendungszweck') + '-fehler'">{{ text }}</p>
+      }
+    </div>
+
+    <!-- Nur bei der ersten Buchung: Ohne bekannten Kontostand gäbe es keinen Anfangsbestand (BE-6). -->
+    @if (erste()) {
+      <div class="feld">
+        <label [for]="id('kontostandDavor')"
+          >{{ 'finanzen.buchung.kontostandDavor' | text }} *</label
+        >
+        <div class="mit-einheit">
+          <input
+            [id]="id('kontostandDavor')"
+            type="text"
+            appZahl="betrag"
+            autocomplete="off"
+            [waehrung]="waehrung()"
+            [placeholder]="anzeige().kontostandPlatzhalter()"
+            formControlName="kontostandDavor"
+            [attr.aria-invalid]="!!fehlerText('kontostandDavor')"
+            [attr.aria-describedby]="beschreibung('kontostandDavor', true)"
+          />
+          <span class="einheit" aria-hidden="true">{{ anzeige().einheit() }}</span>
+        </div>
+        @if (fehlerText('kontostandDavor'); as text) {
+          <p class="feldfehler" [id]="id('kontostandDavor') + '-fehler'">{{ text }}</p>
+        }
+        <span class="feldhinweis" [id]="id('kontostandDavor') + '-hinweis'">{{
+          'finanzen.buchung.kontostandHinweis' | text
+        }}</span>
+      </div>
+    }
+  }
+
+  <div class="aktionen">
+    <button type="button" class="knopf knopf-abbrechen" (click)="abbrechen.emit()">
+      {{ 'aktion.abbrechen' | text }}
+    </button>
+    <button
+      type="submit"
+      class="knopf knopf-primaer"
+      [disabled]="sendet() || gesperrt()"
+      [attr.aria-busy]="sendet()"
+    >
+      @if (sendet()) {
+        {{ 'aktion.wirdGespeichert' | text }}
+      } @else {
+        {{
+          (modus() === 'auszug' ? 'finanzen.buchung.nameSpeichern' : 'finanzen.buchung.speichern')
+            | text
+        }}
+      }
+    </button>
+  </div>
+</form>

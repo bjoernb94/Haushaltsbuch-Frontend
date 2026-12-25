@@ -18,6 +18,7 @@ export const GUELTIGE_WERTE: KontoWerte = {
   zinssatz: '2.25',
   waehrung: 'EUR',
   iban: 'DE89 3704 0044 0532 0130 00',
+  kontostand: null,
 };
 
 /** „Haushaltskonto“ wie im Artboard „Konto bearbeiten“, nichts gesperrt; Tests ändern einzelne Angaben. */

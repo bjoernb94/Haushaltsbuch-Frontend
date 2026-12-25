@@ -53,3 +53,34 @@
     color: var(--app-ausgabe);
   }
 }
+
+// Stift am Ende jeder änderbaren Buchung (BU-1), 44 px Zielfläche, die 12 px in den Abstand ragt (Layoutmaß wie im
+// Canvas); bei berechneten Buchungen ein leerer Platz gleicher Breite.
+.stift {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: (-$abstand-1) (-$abstand-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: $radius-mittel;
+  background: transparent;
+  color: var(--app-text-gedaempft);
+}
+
+button.stift {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--app-hover);
+    color: var(--app-text);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--app-gruen-fokus-rand);
+    outline-offset: -3px;
+  }
+}

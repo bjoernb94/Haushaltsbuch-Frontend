@@ -93,7 +93,7 @@ describe('KontoSeite', () => {
     ]);
   });
 
-  it('bietet „Konto bearbeiten“ neben den Angaben und bis 900 px hinter „…“ an (KO-6)', async () => {
+  it('bietet „Buchung erfassen“ als Hauptaktion und „Konto bearbeiten“ neben den Angaben, bis 900 px hinter „…“ an (KO-6)', async () => {
     const { el } = await seite();
     expect(el.querySelector('a.bearbeiten')!.getAttribute('href')).toBe(
       '/finanzen/konten/haushalt/bearbeiten',
@@ -105,7 +105,11 @@ describe('KontoSeite', () => {
       ziel: '/finanzen',
       label: 'Zurück zu Finanzübersicht',
     });
-    expect(aktionen.neu).toBeUndefined();
+    expect(aktionen.neu?.text).toBe('Buchung erfassen');
+    expect(TestBed.inject(Router).serializeUrl(aktionen.neu!.ziel as UrlTree)).toBe(
+      '/finanzen/konten/haushalt/buchung-erfassen',
+    );
+    expect(aktionen.neu?.ueberDerSeite).toEqual({ intern: true });
     expect(aktionen.mehr?.map((m) => m.text)).toEqual(['Konto bearbeiten']);
     expect(TestBed.inject(Router).serializeUrl(aktionen.mehr![0].ziel as UrlTree)).toBe(
       '/finanzen/konten/haushalt/bearbeiten',
@@ -121,6 +125,7 @@ describe('KontoSeite', () => {
     ]);
     expect(el.querySelector('a.bearbeiten')).toBeNull();
     expect(TestBed.inject(Seitenaktionen).aktionen().mehr).toEqual([]);
+    expect(TestBed.inject(Seitenaktionen).aktionen().neu).toBeUndefined();
   });
 
   it('zeigt ohne Buchungen den Leerzustand statt Kennzahlen und Suche (KO-7)', async () => {
@@ -170,6 +175,82 @@ describe('KontoSeite', () => {
     // Der Knopf ist fort: Der Fokus steht auf dem ersten neuen Monat.
     await warte();
     expect(document.activeElement?.id).toBe('monat-2026-10');
+  });
+
+  describe('nach einer Änderung im Dialog', () => {
+    const neu = {
+      bankkontoId: 'haushalt',
+      id: 'b-4',
+      version: 0,
+      herkunft: 'VON_HAND',
+      richtung: 'AUSGABE',
+      betrag: '42.00',
+      betragMitVorzeichen: '-42.00',
+      datum: '2026-10-01',
+      name: 'Miete',
+      nameLautBank: null,
+      verwendungszweck: null,
+    } as const;
+
+    beforeEach(() => {
+      Element.prototype.scrollIntoView = vi.fn();
+    });
+
+    it('leert nach dem Erfassen die Suche, lädt bis zum Monat der Buchung und fokussiert ihren Stift', async () => {
+      const auflisten = vi.fn<Liste>((_id, filter) =>
+        of(filter?.monat ? ZWEITE_SEITE : ERSTE_SEITE),
+      );
+      const { fixture, suchen, abrufen } = await seite({ auflisten });
+      await suchen('miete');
+      abrufen.mockClear();
+      auflisten.mockClear();
+
+      fixture.componentInstance.nachAenderung({ art: 'erfasst', buchung: neu });
+      expect(fixture.componentInstance.laedtNeu()).toBe(true);
+      await fixture.whenStable();
+      await warte();
+      await fixture.whenStable();
+
+      expect(abrufen).toHaveBeenCalledOnce();
+      expect(auflisten.mock.calls.map(([, filter]) => filter)).toEqual([{}, { monat: '2026-10' }]);
+      expect(fixture.nativeElement.querySelector('#buchung-suche').value).toBe('');
+      expect(fixture.componentInstance.laedtNeu()).toBe(false);
+      expect(document.activeElement?.id).toBe('stift-b-4');
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+      expect(fixture.componentInstance.buchung('b-4')?.name).toBe('Miete');
+      expect(fixture.componentInstance.buchung('gibt-es-nicht')).toBeNull();
+    });
+
+    it('fokussiert nach dem Löschen die Überschrift des Monats', async () => {
+      const { fixture } = await seite();
+      fixture.componentInstance.nachAenderung({
+        art: 'geloescht',
+        buchung: { datum: '2026-12-19' },
+      });
+      await fixture.whenStable();
+      await warte();
+      await fixture.whenStable();
+      expect(document.activeElement?.id).toBe('monat-2026-12');
+    });
+
+    it('öffnet den Stift einer Zeile als Dialog über der Seite (BU-1)', async () => {
+      const { el, fixture } = await seite();
+      const navigieren = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      el.querySelector<HTMLButtonElement>('#stift-b-3')!.click();
+      await fixture.whenStable();
+      expect(navigieren).toHaveBeenCalledWith(
+        ['/finanzen', 'konten', 'haushalt', 'buchungen', 'b-3'],
+        {
+          scroll: 'manual',
+          state: { intern: true },
+        },
+      );
+    });
+
+    it('zeigt beim Konto eines anderen Mitglieds keine Stifte', async () => {
+      const { el } = await seite({ konto: { bearbeitbar: false } });
+      expect(el.querySelector('button.stift')).toBeNull();
+    });
   });
 
   it('meldet einen Fehler beim Nachladen als Toast, die Liste bleibt', async () => {

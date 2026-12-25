@@ -3,10 +3,11 @@ import { MonatsbuchungAntwort } from '../../../core/api/api';
 import { ANFANGSBESTAND, AUSGABE, EINNAHME, NICHT_IM_AUSZUG } from './buchung-testdaten';
 import { BuchungZeile } from './buchung-zeile';
 
-async function zeile(buchung: MonatsbuchungAntwort, waehrung = 'EUR') {
+async function zeile(buchung: MonatsbuchungAntwort, waehrung = 'EUR', mitStift = false) {
   const fixture = TestBed.createComponent(BuchungZeile);
   fixture.componentRef.setInput('buchung', buchung);
   fixture.componentRef.setInput('waehrung', waehrung);
+  fixture.componentRef.setInput('mitStift', mitStift);
   await fixture.whenStable();
   const el: HTMLElement = fixture.nativeElement;
   const text = (selektor: string) =>
@@ -78,5 +79,33 @@ describe('BuchungZeile', () => {
     expect(text('b')).toBe('Ausgleich November 2026');
     expect(text('.betrag')).toBe('-120,00 €');
     expect(el.querySelector('app-info-knopf button')).toBeNull();
+  });
+
+  it('hat ohne Bearbeiten keinen Stift', async () => {
+    const { el } = await zeile(NICHT_IM_AUSZUG);
+    expect(el.querySelector('.stift')).toBeNull();
+  });
+
+  it('bietet von Hand „Bearbeiten“, aus dem Auszug „Name ändern“ und meldet den Klick (BU-1)', async () => {
+    const { el, fixture } = await zeile(NICHT_IM_AUSZUG, 'EUR', true);
+    const bearbeiten = vi.fn();
+    fixture.componentInstance.bearbeiten.subscribe(bearbeiten);
+    const stift = el.querySelector<HTMLButtonElement>('button.stift')!;
+    expect(stift.id).toBe('stift-b-3');
+    expect(stift.getAttribute('aria-label')).toBe('Bearbeiten: Weihnachtsbaum vom 19.12.2026');
+    expect(stift.title).toBe('Bearbeiten');
+    stift.click();
+    expect(bearbeiten).toHaveBeenCalledOnce();
+
+    const auszug = await zeile(AUSGABE, 'EUR', true);
+    expect(auszug.el.querySelector('button.stift')!.getAttribute('aria-label')).toBe(
+      'Name ändern: Wocheneinkauf vom 14.12.2026',
+    );
+  });
+
+  it('hält beim Anfangsbestand die Stelle des Stifts frei, ohne Knopf', async () => {
+    const { el } = await zeile(ANFANGSBESTAND, 'EUR', true);
+    expect(el.querySelector('button.stift')).toBeNull();
+    expect(el.querySelector('[aria-hidden="true"].stift')).not.toBeNull();
   });
 });

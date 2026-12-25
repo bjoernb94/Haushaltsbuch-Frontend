@@ -90,7 +90,7 @@
     <!-- Je Monat eine Karte wie die Banken der Finanzübersicht; Summe ab zwei Buchungen (KO-2). -->
     @for (monat of monate(); track monat.id) {
       <section class="karte" [attr.aria-labelledby]="monat.id">
-        <div class="monat">
+        <div class="monat" [class.mit-stift]="mitStift()">
           <h2 [id]="monat.id" tabindex="-1">{{ monat.name }}</h2>
           @if (monat.summe; as summe) {
             <span
@@ -100,7 +100,12 @@
           }
         </div>
         @for (buchung of monat.antwort.buchungen; track $index) {
-          <app-buchung-zeile [buchung]="buchung" [waehrung]="seiten()[0].waehrung" />
+          <app-buchung-zeile
+            [buchung]="buchung"
+            [waehrung]="waehrung()"
+            [mitStift]="mitStift()"
+            (bearbeiten)="bearbeiten(buchung)"
+          />
         }
       </section>
     } @empty {
@@ -124,3 +129,6 @@
 } @else {
   <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
 }
+
+<!-- Dialog „Buchung erfassen“ und „Buchung bearbeiten“ (Kind-Routen) über der Seite. -->
+<router-outlet />

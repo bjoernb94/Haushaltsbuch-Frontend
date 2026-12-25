@@ -33,6 +33,8 @@ import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
 import { TextPipe } from '../../../core/sprache/text.pipe';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import { waehrungOptionen } from '../../../core/waehrung/waehrung';
+import { waehrungZeichen } from '../../../shared/format/betrag.pipe';
+import { datumText } from '../../../shared/format/datum.pipe';
 import { Zahleingabe } from '../../../shared/format/zahl-eingabe';
 import { Auswahl } from '../../../shared/formular/auswahl';
 import {
@@ -42,10 +44,11 @@ import {
 } from '../../../shared/formular/formularfehler';
 import { ZahlFeld } from '../../../shared/formular/zahl-feld';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
-import { BankkontoEingabe } from '../bankkonto.service';
+import { KontoEingabe } from '../bankkonto.service';
 import { KONTOTYP_TEXT } from '../kontotyp-texte';
 import { IbanFeld } from './iban-feld';
 import {
+  aenderungAus,
   ANDERE_BANK,
   anfrageAus,
   bankWert,
@@ -53,6 +56,7 @@ import {
   KontoFeld,
   kontoFehlerText,
   kontoPruefen,
+  kontostandBeispiel,
   KontoWerte,
   mitZinssatz,
   werteAusKonto,
@@ -75,7 +79,8 @@ let letztesFormular = 0;
  * Felder eines Bankkontos (KA-1 bis KA-12): Bank aus der Liste des Backends oder „Andere Bank …“ mit Textfeld,
  * Kontoname, Kontotyp, Zinssatz (nicht beim Girokonto), Währung (vorbelegt mit der des Haushalts) und IBAN in
  * Vierergruppen. Mit {@link konto} „Konto bearbeiten“ (KB-1): ausgefüllt mit dessen Angaben, Währung und IBAN nur
- * zum Lesen, wenn das Backend sie sperrt (KB-4, KB-8); kommt ein neuer Stand (nach 409), beginnt es neu damit. Inhaber und Sichtbarkeit fehlen, solange ein Haushalt aus einer Person besteht (HR-9). Fehler wie
+ * zum Lesen, wenn das Backend sie sperrt (KB-4, KB-8), und mit „Kontostand am …“, wenn der Nutzer ihn eingegeben hat
+ * (KB-7); kommt ein neuer Stand (nach 409), beginnt es neu damit. Inhaber und Sichtbarkeit fehlen, solange ein Haushalt aus einer Person besteht (HR-9). Fehler wie
  * in allen Formularen ({@link Formularfehler}); ohne Fehler meldet es {@link speichern}, das Speichern und die
  * Antwort liegen bei der Seite, die Fehler zurückgibt über {@link fehlerAntwort}.
  */
@@ -107,7 +112,7 @@ export class KontoFormular {
   /** Für einen Absende-Knopf außerhalb des Formulars ({@code form}-Attribut). */
   readonly formularId = input<string | null>(null);
 
-  readonly speichern = output<BankkontoEingabe>();
+  readonly speichern = output<KontoEingabe>();
   readonly abbrechen = output<void>();
 
   protected readonly idPrefix = `konto-${++letztesFormular}`;
@@ -125,6 +130,7 @@ export class KontoFormular {
     zinssatz: this.fb.control<Zahleingabe>(null),
     waehrung: this.fb.control<Waehrung | ''>(''),
     iban: '',
+    kontostand: this.fb.control<Zahleingabe>(null),
   });
 
   private ausgangswerte = '';
@@ -148,6 +154,24 @@ export class KontoFormular {
     return this.waehrungen().find((option) => option.wert === wert)?.text ?? wert;
   });
 
+  /** „Kontostand am 18.12.2026“, nur mit eingegebenem Kontostand (KB-7); der Tag steht fest. */
+  protected readonly kontostandText = computed(() => {
+    const eingegeben = this.konto()?.eingegebenerKontostand;
+    return eingegeben
+      ? this.sprache.text('finanzen.formular.kontostandAm', {
+          datum: datumText(eingegeben.datum, this.format()),
+        })
+      : null;
+  });
+  protected readonly kontostandPlatzhalter = computed(() =>
+    this.sprache.text('gemeinsam.zahl.beispiel', {
+      beispiel: kontostandBeispiel(this.format(), this.werte().waehrung),
+    }),
+  );
+  protected readonly einheit = computed(() =>
+    waehrungZeichen(this.werte().waehrung, this.format()),
+  );
+
   protected readonly mitBankName = computed(() => this.werte().bank === ANDERE_BANK);
   protected readonly mitZinssatz = computed(() => mitZinssatz(this.werte().kontotyp));
   /**
@@ -161,11 +185,15 @@ export class KontoFormular {
   });
 
   private readonly fehler = new Formularfehler<KontoFeld>({
-    pruefen: () => kontoPruefen(this.formular.getRawValue()),
+    pruefen: () => kontoPruefen(this.formular.getRawValue(), this.konto()),
     feld: (pfad) => formularFeld(pfad, this.formular.getRawValue()),
     text: (feld, fehler) =>
-      kontoFehlerText(feld, fehler, this.format(), (schluessel, platzhalter) =>
-        this.sprache.text(schluessel, platzhalter),
+      kontoFehlerText(
+        feld,
+        fehler,
+        this.format(),
+        (schluessel, platzhalter) => this.sprache.text(schluessel, platzhalter),
+        this.formular.controls.waehrung.value,
       ),
     format: this.format,
     uebersetzen: (schluessel, platzhalter) => this.sprache.text(schluessel, platzhalter),
@@ -254,7 +282,9 @@ export class KontoFormular {
       this.fehlerZeigen();
       return;
     }
-    this.speichern.emit(anfrageAus(this.formular.getRawValue()));
+    const werte = this.formular.getRawValue();
+    const konto = this.konto();
+    this.speichern.emit(konto ? aenderungAus(werte, konto) : anfrageAus(werte));
   }
 
   protected feldVerlassen(event: FocusEvent): void {

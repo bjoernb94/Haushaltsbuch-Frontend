@@ -167,6 +167,17 @@
       },
       "buchungen": {
         "aeltereFehler": "Older transactions could not be loaded."
+      },
+      "buchung": {
+        "erfasst": "“{name}” has been added.",
+        "gespeichert": "“{name}” has been saved.",
+        "geloescht": "“{name}” has been deleted.",
+        "speichernFehler": "“{name}” could not be saved.",
+        "loeschenFehler": "“{name}” could not be deleted.",
+        "konfliktBearbeiten": "The transaction has been changed in the meantime. Please check and edit it again.",
+        "konfliktLoeschen": "The transaction has been changed in the meantime. Please check and delete it again.",
+        "nichtGefunden": "This transaction no longer exists.",
+        "kontostandInzwischen": "The account now has a balance. Please check your entries and save again."
       }
     },
     "laedt": "Loading …",
@@ -623,7 +634,10 @@
       },
       "ladefehler": "The form could not be loaded.",
       "waehrungFest": "Can no longer be changed because the account already has transactions.",
-      "ibanFest": "Can no longer be changed because statements have already been imported."
+      "ibanFest": "Can no longer be changed because statements have already been imported.",
+      "kontostand": "Balance",
+      "kontostandAm": "Balance on {datum}",
+      "kontostandHinweis": "Entered by you. If you change it, the app recalculates the opening balance."
     },
     "bearbeiten": {
       "ladefehler": "The account could not be loaded."
@@ -654,6 +668,46 @@
       "info": {
         "eingegebenerKontostand": "Calculated from the balance you entered. This is how much was in the account before the first transaction.",
         "aeltereAuszuege": "If you import older statements, the amount adjusts. You can correct the balance under “Edit account”."
+      },
+      "stift": {
+        "bearbeiten": "Edit",
+        "name": "Rename",
+        "bearbeitenLabel": "Edit: {name} on {datum}",
+        "nameLabel": "Rename: {name} on {datum}"
+      }
+    },
+    "buchung": {
+      "erfassen": "Add transaction",
+      "bearbeiten": "Edit transaction",
+      "nameAendern": "Rename",
+      "konto": "{konto} · {bank}",
+      "art": "Type of transaction",
+      "ausgabe": "Expense",
+      "einnahme": "Income",
+      "betrag": "Amount",
+      "datum": "Date",
+      "name": "Name",
+      "nameBeispiel": "e.g. weekly shopping",
+      "verwendungszweck": "Reference",
+      "kontostandDavor": "Balance before this transaction",
+      "kontostandHinweis": "We only need it for the first transaction. You can find it in your banking app.",
+      "imAuszug": "Your statements up to {datum} have already been imported. If the transaction is already there, you don’t need to add it.",
+      "imAuszugLoeschen": "Your statements up to {datum} have already been imported. If the transaction is already there, you can delete it here.",
+      "nameLeer": "Leave empty to show the bank’s name again.",
+      "nameLautBank": "Name from the bank",
+      "ausAuszug": "Imported from a bank statement. Amount and date cannot be changed so that the balance matches the statement.",
+      "speichern": "Save transaction",
+      "nameSpeichern": "Save name",
+      "loeschen": "Delete transaction",
+      "loeschenFrage": "Delete “{name}”?",
+      "loeschenFolge": "Your balance will change from {vorher} to {nachher}. This cannot be undone.",
+      "loeschenLetzte": "The account will then have no balance. This cannot be undone.",
+      "fehler": {
+        "kontostand": "Please enter the balance, e.g. {beispiel}.",
+        "name": "Please enter a name, e.g. weekly shopping.",
+        "datum": "Please enter the date.",
+        "zukunft": "The date is in the future.",
+        "vorErstemTag": "Please choose a date from {datum}. Everything before that is already in the opening balance."
       }
     }
   },
@@ -742,7 +796,9 @@
     "finanzen": "Financial overview",
     "kontoAnlegen": "Add account",
     "konto": "Account",
-    "kontoBearbeiten": "Edit account"
+    "kontoBearbeiten": "Edit account",
+    "buchungErfassen": "Add transaction",
+    "buchungBearbeiten": "Edit transaction"
   },
   "navigation": {
     "hauptmenue": "Main menu",

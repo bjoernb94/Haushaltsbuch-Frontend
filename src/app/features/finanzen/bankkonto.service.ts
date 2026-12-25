@@ -9,12 +9,21 @@ import {
   BankkontoDetailsAntwort,
   BankMitBankkontenAntwort,
 } from '../../core/api/api';
+import { Dezimal } from '../../core/dezimal/dezimal';
 
 /** Die Anfrage zum Anlegen; was fehlt, ist {@code null}: Das Formular prüft vorher, das Backend in jedem Fall. */
 export type BankkontoEingabe = { [K in keyof BankkontoAnfrage]-?: BankkontoAnfrage[K] | null };
 
-/** Die Anfrage zum Ändern: die Eingabe wie beim Anlegen und die {@code version} des geladenen Kontos. */
-export type BankkontoAenderungEingabe = BankkontoEingabe & Pick<BankkontoAenderung, 'version'>;
+/**
+ * Die Anfrage zum Ändern: die Eingabe wie beim Anlegen, die {@code version} des geladenen Kontos und der eingegebene
+ * Kontostand (KB-7), {@code null} ohne.
+ */
+export type BankkontoAenderungEingabe = BankkontoEingabe &
+  Pick<BankkontoAenderung, 'version'> & { kontostand: Dezimal | null };
+
+/** Was das Formular meldet: beim Anlegen die Anfrage, beim Bearbeiten dazu der eingegebene Kontostand (KB-7). */
+export type KontoEingabe = BankkontoEingabe &
+  Partial<Pick<BankkontoAenderungEingabe, 'kontostand'>>;
 
 const BANKKONTEN_URL = '/api/finanzen/bankkonten';
 const BANKEN_URL = '/api/finanzen/banken';

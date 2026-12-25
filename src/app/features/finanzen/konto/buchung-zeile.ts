@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { Buchungskennzeichen, MonatsbuchungAntwort } from '../../../core/api/api';
 import { FormatZustand } from '../../../core/sprache/format-zustand';
 import { Schluessel } from '../../../core/sprache/schluessel';
@@ -9,6 +9,7 @@ import { geldMitVorzeichenText, geldText } from '../../../shared/format/betrag.p
 import { datumText } from '../../../shared/format/datum.pipe';
 import { monatText } from '../../../shared/format/monat';
 import { InfoKnopf } from '../../../shared/info-knopf/info-knopf';
+import { modusVon } from '../buchung-dialog/buchung-werte';
 
 /** Label je Kennzeichen (KO-4): „noch nicht im Auszug“ gelb, berechnete blau, von Hand neutral. */
 const KENNZEICHEN: Readonly<Record<Buchungskennzeichen, { text: Schluessel; ton: ChipTon }>> = {
@@ -33,8 +34,9 @@ export function monatAus(iso: string): Date {
  * Eine Buchung in der Karte ihres Monats (KO-3, KO-4): Name, darunter Datum und Verwendungszweck, das Label nach
  * {@code kennzeichen}, rechts der Betrag mit Vorzeichen, Einnahmen grün, Ausgaben rot. Anfangsbestand und Ausgleich
  * benennt die SPA selbst; ihr Betrag steht ohne diese Farben, der Anfangsbestand ohne „+“, und das Label hat einen
- * Info-Knopf mit den Werten aus {@code berechnung}. Die Zeile selbst reagiert nicht auf Klicks; der Stift zum
- * Bearbeiten kommt mit „Buchung erfassen“ (#351).
+ * Info-Knopf mit den Werten aus {@code berechnung}. Die Zeile selbst reagiert nicht auf Klicks (BU-1): Mit
+ * {@link mitStift} steht rechts ein Stift, der {@link bearbeiten} meldet; bei Anfangsbestand und Ausgleich hält ein
+ * leerer Platz die Beträge an einer Kante (BU-6).
  */
 @Component({
   selector: 'app-buchung-zeile',
@@ -49,6 +51,23 @@ export class BuchungZeile {
 
   readonly buchung = input.required<MonatsbuchungAntwort>();
   readonly waehrung = input.required<string>();
+  /** Das Konto ist bearbeitbar: Stift an jeder Buchung, die sich ändern lässt. */
+  readonly mitStift = input(false);
+
+  readonly bearbeiten = output();
+
+  /** Von Hand ganz, aus einem Auszug nur der Name, berechnete gar nicht ({@code null}). */
+  protected readonly modus = computed(() => modusVon(this.buchung()));
+
+  /** Name des Stifts für Screenreader, mit Name und Datum: „Bearbeiten: Konzertkarten vom 20.12.2026“. */
+  protected readonly stiftLabel = computed(() =>
+    this.sprache.text(
+      this.modus() === 'hand'
+        ? 'finanzen.kontoseite.stift.bearbeitenLabel'
+        : 'finanzen.kontoseite.stift.nameLabel',
+      { name: this.name(), datum: datumText(this.buchung().datum, this.format()) },
+    ),
+  );
 
   protected readonly name = computed(() => {
     const b = this.buchung();

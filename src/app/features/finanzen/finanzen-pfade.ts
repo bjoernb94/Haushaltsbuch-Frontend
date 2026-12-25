@@ -12,3 +12,13 @@ export function kontoPfad(id: string): string[] {
 export function kontoBearbeitenPfad(id: string): string[] {
   return [...kontoPfad(id), 'bearbeiten'];
 }
+
+/** „Buchung erfassen“ (BE-1): Dialog über der Seite des Kontos. */
+export function buchungErfassenPfad(id: string): string[] {
+  return [...kontoPfad(id), 'buchung-erfassen'];
+}
+
+/** Stift an einer Buchung (BU-1): derselbe Dialog zum Bearbeiten. */
+export function buchungPfad(id: string, buchungId: string): string[] {
+  return [...kontoPfad(id), 'buchungen', buchungId];
+}
