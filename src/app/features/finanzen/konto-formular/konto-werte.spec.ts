@@ -1,7 +1,8 @@
 import { Feldfehler } from '../../../core/api/api';
 import { Platzhalter } from '../../../core/sprache/schluessel';
-import { GUELTIGE_WERTE } from './konto-testdaten';
+import { GUELTIGE_WERTE, KONTO_DETAILS } from './konto-testdaten';
 import {
+  aenderungAus,
   ANDERE_BANK,
   anfrageAus,
   bankWert,
@@ -146,6 +147,53 @@ describe('Konto anlegen: Fehlertexte', () => {
     expect(fehlerText('name', { code: 'Size' })).toBeUndefined();
     expect(fehlerText('bank', { code: 'Size' })).toBeUndefined();
     expect(fehlerText('waehrung', { code: 'ErlaubteWaehrung' })).toBeUndefined();
+  });
+});
+
+describe('Konto bearbeiten: eingegebener Kontostand (KB-7)', () => {
+  const MIT_KONTOSTAND = {
+    ...KONTO_DETAILS,
+    eingegebenerKontostand: { datum: '2026-12-17', betrag: '1250.00' },
+  };
+  const codes = (fehler: Feldfehler[]) =>
+    fehler.filter((f) => f.feld === 'kontostand').map((f) => f.code);
+
+  it('sendet ihn nur, wenn es ihn gibt, sonst null', () => {
+    const w = werte({ kontostand: '-80.5' });
+    expect(aenderungAus(w, MIT_KONTOSTAND)).toMatchObject({ version: 3, kontostand: '-80.5' });
+    expect(aenderungAus(w, KONTO_DETAILS).kontostand).toBeNull();
+  });
+
+  it('verlangt ihn, liest ihn und prüft die Nachkommastellen der Währung', () => {
+    expect(codes(kontoPruefen(werte({ kontostand: null }), MIT_KONTOSTAND))).toEqual(['NotNull']);
+    expect(
+      codes(
+        kontoPruefen(werte({ kontostand: { lesefehler: 'unlesbar', text: 'x' } }), MIT_KONTOSTAND),
+      ),
+    ).toEqual(['Unlesbar']);
+    expect(codes(kontoPruefen(werte({ kontostand: '1.234' }), MIT_KONTOSTAND))).toEqual(['Digits']);
+    expect(
+      codes(kontoPruefen(werte({ kontostand: '1.5', waehrung: 'ISK' }), MIT_KONTOSTAND)),
+    ).toEqual(['Nachkommastellen']);
+    expect(codes(kontoPruefen(werte({ kontostand: null }), KONTO_DETAILS))).toEqual([]);
+  });
+
+  it('nennt im Fehler ein Beispiel in Format und Währung', () => {
+    const text_ = (fehler: Partial<Feldfehler>, waehrung = 'EUR') =>
+      kontoFehlerText(
+        'kontostand',
+        { feld: 'kontostand', code: '', parameter: {}, ...fehler },
+        'de-DE',
+        text,
+        waehrung,
+      );
+    expect(text_({ code: 'NotNull' })).toBe(
+      'finanzen.buchung.fehler.kontostand {"beispiel":"1.250,00"}',
+    );
+    expect(text_({ code: 'Digits' }, 'ISK')).toBe(
+      'finanzen.buchung.fehler.kontostand {"beispiel":"1.250"}',
+    );
+    expect(text_({ code: 'Nachkommastellen', parameter: { stellen: 2 } })).toBeUndefined();
   });
 });
 

@@ -1,0 +1,141 @@
+@use '../../../shared/formular/formular';
+@use 'masse' as *;
+
+// Felder des Dialogs „Buchung erfassen“ wie im Canvas (finanzen.css, buchung-*).
+
+@include formular.knoepfe;
+@include formular.knopf-abbrechen;
+@include formular.felder($hoehe: 52px);
+@include formular.einheit;
+@include formular.feldtexte;
+
+.felder {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-4;
+
+  [data-fehlerbox]:focus {
+    outline: none;
+  }
+}
+
+.feld {
+  min-width: 0;
+
+  input {
+    width: 100%;
+  }
+}
+
+.optional {
+  font-weight: 500;
+  color: var(--app-text-gedaempft);
+}
+
+// Ausgabe oder Einnahme als zwei gleich breite Flächen (Segment), die gewählte weiß mit grünem Rand.
+.art {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $abstand-1;
+  min-width: 0;
+  margin: 0;
+  padding: $abstand-1;
+  border: 0;
+  border-radius: $radius-karte;
+  background: var(--app-gruen-hell);
+
+  label {
+    position: relative;
+    display: block;
+    cursor: pointer;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px; // Zielfläche (Layoutmaß)
+    // Innerer Radius: 12 px außen minus 4 px Rand (der Canvas hat 9 px, nicht auf der Skala).
+    border-radius: $radius-mittel;
+    font-size: $schrift-text;
+    font-weight: 700;
+    color: var(--app-text-gedaempft);
+  }
+
+  input:checked + span {
+    background: var(--app-flaeche);
+    color: var(--app-text);
+    box-shadow: 0 0 0 1.5px var(--app-gruen);
+  }
+
+  input:focus-visible + span {
+    outline: 3px solid var(--app-gruen-fokus-rand);
+    outline-offset: 2px;
+  }
+}
+
+// Betrag und Datum nebeneinander, sobald beide 180 px haben (Layoutmaß wie im Canvas).
+.raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  align-items: start;
+  gap: $abstand-4;
+}
+
+// Buchung aus einem Auszug: was sich nicht ändern lässt, links die Beschriftung, rechts der Wert.
+.angaben {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-3;
+  margin: 0;
+  font-size: $schrift-text;
+  line-height: 1.45; // Zeilenhöhe wie im Design
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: $abstand-4;
+  }
+
+  dt {
+    flex: none;
+    color: var(--app-text-gedaempft);
+  }
+
+  dd {
+    min-width: 0;
+    margin: 0;
+    font-weight: 700;
+    text-align: right;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.erklaerung {
+  margin: 0;
+  font-size: $schrift-beschriftung;
+  line-height: 1.45; // Zeilenhöhe wie im Design
+  color: var(--app-text-gedaempft);
+}
+
+.aktionen {
+  padding-top: $abstand-1;
+}
+
+// Bis 900 px stehen „Abbrechen“ und „Sichern“ in der Leiste des Dialogs.
+@media (max-width: 900px) {
+  .aktionen {
+    display: none;
+  }
+}

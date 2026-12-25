@@ -2,6 +2,7 @@ import { components, operations } from './api.generated';
 
 type Schemas = components['schemas'];
 
+export type AbgedeckterZeitraumAntwort = Schemas['AbgedeckterZeitraumAntwort'];
 export type AnmeldungAnfrage = Schemas['AnmeldungAnfrage'];
 export type AnstehendeKuendigung = Schemas['AnstehendeKuendigung'];
 export type BankAntwort = Schemas['BankAntwort'];
@@ -13,8 +14,13 @@ export type BankMitBankkontenAntwort = Schemas['BankMitBankkontenAntwort'];
 export type BerechneteBuchungAntwort = Schemas['BerechneteBuchungAntwort'];
 export type Berechnungsgrund = Schemas['Berechnungsgrund'];
 export type Betrag = Schemas['Betrag'];
+export type BuchungAenderung = Schemas['BuchungAenderung'];
+export type BuchungAnfrage = Schemas['BuchungAnfrage'];
+export type BuchungAntwort = Schemas['BuchungAntwort'];
+export type BuchungLoeschvorschauAntwort = Schemas['BuchungLoeschvorschauAntwort'];
 export type Buchungsherkunft = Schemas['Buchungsherkunft'];
 export type Buchungskennzeichen = Schemas['Buchungskennzeichen'];
+export type Buchungsrichtung = Schemas['Buchungsrichtung'];
 export type BuchungslisteAntwort = Schemas['BuchungslisteAntwort'];
 export type BuchungsmonatAntwort = Schemas['BuchungsmonatAntwort'];
 export type DatenexportAntwort = Schemas['DatenexportAntwort'];

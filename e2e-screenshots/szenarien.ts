@@ -1,6 +1,7 @@
 import { Page } from '@playwright/test';
 import type { DatenexportAntwort } from '../src/app/core/api/api';
 import { antwort, problem } from '../e2e/antwort';
+import type { Ausnahme } from '../e2e/barrierefreiheit';
 import {
   backendSimulieren,
   BEISPIEL_BANKKONTEN,
@@ -28,6 +29,8 @@ export interface Szenario {
   schritte?: (page: Page) => Promise<void>;
   /** Die ganze Seite statt nur des sichtbaren Bereichs. */
   ganzeSeite?: boolean;
+  /** Bereiche, die axe in diesem Zustand nicht prüft: nur mit Begründung (e2e/barrierefreiheit.ts). */
+  ausnahmen?: Ausnahme[];
 }
 
 /** Öffnet die Sprachwahl (ohne Session: Login, Registrierung, Impressum, Datenschutz). */
@@ -74,6 +77,29 @@ const BANKKONTEN_MIT_BUCHUNGEN: NonNullable<Backend['bankkonten']> = [
 ];
 
 const KONTO_BEARBEITEN = '/finanzen/konten/haushalt/bearbeiten';
+
+/** „Buchung erfassen“ über die Kopfzeile, „heute“ fest der 22.12.2026 wie im Canvas. */
+async function buchungErfassenOeffnen(page: Page) {
+  await page.clock.setFixedTime(new Date('2026-12-22T10:00:00'));
+  await page.getByRole('link', { name: /^(Buchung erfassen|Add transaction)$/ }).click();
+  await page.locator('dialog.sheet input').first().waitFor();
+}
+
+/** Der Stift einer Zeile öffnet „Buchung bearbeiten“ bzw. „Name ändern“. */
+async function buchungOeffnen(page: Page, label: string) {
+  await page.getByRole('button', { name: label }).click();
+  await page.locator('dialog.sheet input').first().waitFor();
+}
+
+/** „Buchung speichern“, bis 900 px „Sichern“ in der Leiste. */
+async function buchungSpeichern(page: Page) {
+  await page
+    .locator('dialog.sheet')
+    .getByRole('button', { name: /^(Buchung speichern|Sichern)$/ })
+    .filter({ visible: true })
+    .first()
+    .click();
+}
 
 /** Bis 900 px sendet „Sichern“ in der Leiste. */
 async function kontoBearbeitenSpeichern(page: Page) {
@@ -634,6 +660,13 @@ export const SZENARIEN: Record<string, Szenario> = {
     backend: { angemeldet: true, bankkonten: BANKKONTEN_MIT_BUCHUNGEN },
     ganzeSeite: true,
   },
+  'konto-bearbeiten-kontostand': {
+    beschreibung:
+      '„Konto bearbeiten“ mit eingegebenem Kontostand zum Korrigieren (KontoBearbeitenPrivat, KB-7)',
+    pfad: '/finanzen/konten/ruecklagen/bearbeiten',
+    backend: { angemeldet: true, bankkonten: [RUECKLAGEN_MIT_BUCHUNGEN] },
+    ganzeSeite: true,
+  },
   'konto-bearbeiten-frei': {
     beschreibung: '„Konto bearbeiten“ ohne Buchungen und Importe: alle Felder änderbar',
     pfad: KONTO_BEARBEITEN,
@@ -734,6 +767,14 @@ export const SZENARIEN: Record<string, Szenario> = {
       'Tagesgeld mit Zinssatz, privat, nur Buchungen von Hand und Anfangsbestand mit offener Info (KontoRuecklagen)',
     pfad: '/finanzen/konten/ruecklagen',
     backend: { angemeldet: true, bankkonten: [RUECKLAGEN_MIT_BUCHUNGEN] },
+    ausnahmen: [
+      {
+        // Die offene Info scrollt ans Seitenende; der Stift der zweiten Zeile steht dann halb unter der klebenden
+        // Kopfzeile, axe misst nur den Rest. Scrollen gibt ihn frei, er selbst ist 44 × 44 px.
+        selektor: '[id="stift-2026-12-15-Umbuchung Reparatur"]',
+        begruendung: 'Stift halb unter der klebenden Kopfzeile, nur durch die Scrollposition',
+      },
+    ],
     schritte: async (page) => {
       await page.getByRole('button', { name: 'Info zu Anfangsbestand' }).click();
       await page.getByText('Berechnet aus dem Kontostand', { exact: false }).waitFor();
@@ -795,6 +836,83 @@ export const SZENARIEN: Record<string, Szenario> = {
       await page.route(/\/buchungen(\?.*)?$/, (route) => problem(route, 500, 'INTERNER_FEHLER'));
       await page.reload();
       await page.getByRole('button', { name: 'Erneut versuchen' }).first().waitFor();
+    },
+  },
+  'buchung-erfassen': {
+    beschreibung: 'Dialog „Buchung erfassen“: Ausgabe und heute vorbelegt (Konto, buchung offen)',
+    pfad: '/finanzen/konten/haushalt',
+    schritte: buchungErfassenOeffnen,
+  },
+  'buchung-erfassen-fehler': {
+    beschreibung: '„Buchung erfassen“ mit Fehlern an Betrag und Name (buchung fehler)',
+    pfad: '/finanzen/konten/haushalt',
+    schritte: async (page) => {
+      await buchungErfassenOeffnen(page);
+      await page.getByLabel('Betrag *').fill('12,3456');
+      await buchungSpeichern(page);
+      await page.getByText('Bitte prüfe die markierten Felder.').waitFor();
+    },
+  },
+  'buchung-erfassen-erste': {
+    beschreibung: 'Erste Buchung: fragt nach dem Kontostand davor (KontoLeer, buchung offen)',
+    pfad: '/finanzen/konten/ruecklagen',
+    backend: { angemeldet: true, bankkonten: [ERSTES_BANKKONTO] },
+    schritte: buchungErfassenOeffnen,
+  },
+  'buchung-erfassen-auszug': {
+    beschreibung: '„Buchung erfassen“ an einem Tag mit importiertem Auszug: Hinweis BE-5',
+    pfad: '/finanzen/konten/haushalt',
+    schritte: async (page) => {
+      await buchungErfassenOeffnen(page);
+      await page.getByLabel('Datum *').fill('2026-12-19');
+      await page.getByText('sind deine Auszüge schon importiert', { exact: false }).waitFor();
+    },
+  },
+  'buchung-erfasst': {
+    beschreibung: 'Nach dem Erfassen: Toast, die neue Buchung in der Liste, Fokus auf ihrem Stift',
+    pfad: '/finanzen/konten/haushalt',
+    schritte: async (page) => {
+      await buchungErfassenOeffnen(page);
+      await page.getByLabel('Betrag *').fill('42');
+      await page.getByLabel('Name *').fill('Konzertkarten');
+      await buchungSpeichern(page);
+      await toasts(page).getByText('„Konzertkarten“ wurde erfasst.').waitFor();
+    },
+  },
+  'buchung-serverfehler': {
+    beschreibung: '„Buchung erfassen“ nach einem Serverfehler: Toast, Dialog und Eingaben bleiben',
+    pfad: '/finanzen/konten/haushalt',
+    schritte: async (page) => {
+      await page.route('**/api/finanzen/bankkonten/haushalt/buchungen', (route) =>
+        route.request().method() === 'POST'
+          ? problem(route, 500, 'INTERNER_FEHLER')
+          : route.fallback(),
+      );
+      await buchungErfassenOeffnen(page);
+      await page.getByLabel('Betrag *').fill('42');
+      await page.getByLabel('Name *').fill('Konzertkarten');
+      await buchungSpeichern(page);
+      await toasts(page).getByText('konnte nicht gespeichert werden', { exact: false }).waitFor();
+    },
+  },
+  'buchung-bearbeiten': {
+    beschreibung: '„Buchung bearbeiten“: von Hand, mit „Buchung löschen“ (buchung bearbeiten)',
+    pfad: '/finanzen/konten/haushalt',
+    schritte: (page) => buchungOeffnen(page, 'Bearbeiten: Weihnachtsbaum vom 19.12.2026'),
+  },
+  'buchung-name-aendern': {
+    beschreibung: '„Name ändern“ bei einer Buchung aus dem Auszug (buchung importiert)',
+    pfad: '/finanzen/konten/haushalt',
+    schritte: (page) => buchungOeffnen(page, 'Name ändern: Wocheneinkauf vom 14.12.2026'),
+  },
+  'buchung-loeschen-frage': {
+    beschreibung:
+      'Rückfrage „Buchung löschen“ mit dem Kontostand vorher und nachher (buchung loeschen)',
+    pfad: '/finanzen/konten/haushalt',
+    schritte: async (page) => {
+      await buchungOeffnen(page, 'Bearbeiten: Weihnachtsbaum vom 19.12.2026');
+      await page.locator('dialog.sheet .loeschen button').click();
+      await page.getByRole('dialog', { name: '„Weihnachtsbaum“ löschen?' }).waitFor();
     },
   },
   'konto-nicht-gefunden': {
@@ -1078,6 +1196,16 @@ Object.assign(SZENARIEN, {
         .click();
       await page.getByText('Please check the highlighted fields.').waitFor();
     },
+  },
+  'buchung-erfassen-englisch': {
+    beschreibung: '„Add transaction“ auf Englisch, erste Buchung mit dem Kontostand davor',
+    pfad: '/finanzen/konten/ruecklagen',
+    backend: {
+      angemeldet: true,
+      bankkonten: [ERSTES_BANKKONTO],
+      konto: { sprache: 'en', format: 'en-GB' },
+    },
+    schritte: buchungErfassenOeffnen,
   },
   'konto-neu-fehler-englisch': {
     beschreibung: '„Konto anlegen“ auf Englisch leer abgesendet',

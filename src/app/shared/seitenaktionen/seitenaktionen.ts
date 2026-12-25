@@ -18,6 +18,11 @@ export interface Hauptaktion {
   text: string;
   /** Tastenkürzel, das die Seite selbst behandelt; nur für Tooltip und {@code aria-keyshortcuts}. */
   taste?: string;
+  /**
+   * Öffnet einen Dialog über der Seite (Kind-Route, z. B. „Buchung erfassen“): Navigations-State fürs Schließen,
+   * und die Seite bleibt, wo sie ist ({@code scroll: 'manual'}).
+   */
+  ueberDerSeite?: Readonly<Record<string, unknown>>;
 }
 
 /** Eine weitere Aktion der Seite im Menü hinter „…“, z. B. „Konto bearbeiten“. */

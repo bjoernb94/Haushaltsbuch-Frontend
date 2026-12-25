@@ -286,7 +286,8 @@ Vertrag (`/vertraege/neu`) ist eine eigene Seite.
 - Schließen geht im Verlauf zurück, wenn die Seite den Eintrag selbst geöffnet hat (Navigation-State `intern`),
   sonst ersetzt es ihn. So schließt der Zurück-Button, und geteilte Links funktionieren.
 - Esc, ein Klick daneben und der Zurück-Button schließen alle über die Route, damit `ungespeichertGuard` nachfragt.
-  Navigationen innerhalb der Seite übergeben `scroll: 'manual'`.
+  Navigationen innerhalb der Seite übergeben `scroll: 'manual'`. Die Stile des Sheets stehen in
+  `shared/layout/_sheet.scss`, auch für „Buchung erfassen“ ([Finanzübersicht](#finanzübersicht)).
 
 Beträge eines Vertrags stehen in seiner `waehrung`; Summen der Übersicht in der Währung des Haushalts, mit den
 Hinweisen zur Umrechnung ([Geld](entwicklung.md#geld)).
@@ -343,6 +344,30 @@ bei „Konto bearbeiten“.
   bzw. „1,234.50“ wird `1234.50`, „18.12.2026“ `2026-12-18`, „12.2026“ `2026-12`. Ohne Jahr („18.12.“) bleibt es beim
   Text, denn das Backend sucht Daten nur ab dem Jahr.
 
+„Buchung erfassen“ (Hauptaktion im Kopf, `…/buchung-erfassen`) und „Buchung bearbeiten“ bzw. „Name ändern“ (Stift an
+der Zeile, `…/buchungen/:buchungId`) sind ein Dialog über der Seite des Kontos, als Kind-Routen mit
+`ungespeichertGuard`: breit in der Fenstermitte, schmal im Vollbild mit „Abbrechen | Titel | Sichern“, Schließen wie
+bei den Verträgen ([Verträge](#verträge)). Die Hauptaktion und die Stifte gibt es nur bei `bearbeitbar`.
+
+- Konto und Buchung kommen von der Seite; eine Buchung, die dort nicht geladen ist (geteilter Link), schließt den
+  Dialog still. Was sich ändern lässt, sagen `angabenAenderbar`, `nameAenderbar` und `loeschbar`: von Hand alles,
+  aus einem Auszug nur der Name, mit „Name laut Bank“ als Platzhalter und darunter den übrigen Angaben; die übrigen
+  Felder gehen unverändert mit, ein leerer Name stellt den der Bank wieder her (BU-4, BU-5).
+- Vorbelegt sind Ausgabe und das heutige Datum des Browsers; die Grenzen (`DatumInZukunft`, `VorErstemBuchungstag`)
+  prüft nur das Backend (ADR 0010). Ohne `ersterBuchungstag` fragt die erste Buchung nach dem Kontostand davor
+  (BE-6). Liegt das Datum in einem der `abgedeckteZeitraeume`, steht ein Hinweis darunter; speichern geht trotzdem
+  (BE-5). Einheit und Beispiele folgen der Währung des Kontos.
+- „Buchung löschen“ holt erst die `loeschvorschau` und fragt dann mit dem Kontostand vorher und nachher (BU-3); ist es
+  die letzte Buchung, sagt die Rückfrage, dass das Konto danach keinen Kontostand hat.
+- Nach dem Speichern lädt die Seite Konto und Liste neu. Nach dem Erfassen leert sie die Suche und lädt Seiten nach,
+  bis der Monat der neuen Buchung da ist, scrollt zu ihr und setzt den Fokus auf ihren Stift; erst wenn der Router
+  nach dem Schließen die alte Scrollposition hergestellt hat (`KontoNavigation.schliesst`). Nach Ändern und Löschen
+  bleiben alle geladenen Monate, der Fokus geht zurück an den Stift bzw. an die Überschrift des Monats.
+- Fehler: Feldfehler am Feld, sonst ein Fehler-Toast; Dialog und Eingaben bleiben. 409 `KONFLIKT` oder
+  `AUS_KONTOAUSZUG`: Info-Toast, die Seite lädt neu und der Dialog füllt sich mit dem neuen Stand (er bleibt offen).
+  404: Info-Toast, der Dialog schließt. Hat inzwischen jemand die erste Buchung erfasst (`NichtAenderbar` an
+  `kontostandDavor`), entfällt das Feld nach einem Info-Toast.
+
 „Konto bearbeiten“ (`/finanzen/konten/:id/bearbeiten`, über die Seite des Kontos oder breit über „…“ am Konto in der
 Übersicht) nutzt dasselbe Formular, ausgefüllt mit dem Abruf des Kontos (KB-1). Pfad, „Abbrechen“ und Speichern
 führen zurück zum Konto (KB-3), Löschen zur Finanzübersicht.
@@ -350,6 +375,9 @@ führen zurück zum Konto (KB-3), Löschen zur Finanzübersicht.
 - Währung und IBAN stehen nur zum Lesen da, wenn das Backend sie sperrt (`waehrungAenderbar`, `ibanAenderbar`; KB-4,
   KB-8), mit dem Grund darunter; gesendet werden sie unverändert. Sperrt das Backend sie erst inzwischen, steht
   `NichtAenderbar` am Feld.
+- Hat der Nutzer den Kontostand eingegeben (`eingegebenerKontostand`), steht er im Abschnitt „Kontostand“ als „Kontostand
+  am …“ zum Korrigieren (KB-7); der Tag bleibt. Kommt er aus einem Kontoauszug, fehlt das Feld, und gesendet wird
+  `null`.
 - „Konto löschen“ steht abgesetzt in einer eigenen Karte unter dem Formular (KB-5). Die Rückfrage nennt Name und
   `anzahlBuchungen` (KB-6); „für alle in deinem Haushalt“ kommt erst mit gemeinsamen Konten. Ein Fehler lässt sie
   offen ([Dialoge](#layout-und-navigation)).

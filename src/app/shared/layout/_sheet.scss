@@ -1,7 +1,7 @@
-// Sheet über den Details (Bearbeiten, Wieder aufnehmen): bis 900 px Vollbild, das von unten hereinfährt,
-// mit der Leiste „Abbrechen | Titel | Sichern“ oben. Natives dialog; die Lage am Desktop legt jedes Sheet
-// selbst fest.
-@use '../../../shared/layout/raender';
+// Sheet über einer Seite (Vertrag bearbeiten, Wieder aufnehmen, Buchung erfassen): bis 900 px Vollbild, das von
+// unten hereinfährt, mit der Leiste „Abbrechen | Titel | Sichern“ oben. Natives dialog; die Lage am Desktop legt
+// jedes Sheet selbst fest.
+@use 'raender';
 @use 'masse' as *;
 
 @mixin vollbild {

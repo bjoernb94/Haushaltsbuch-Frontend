@@ -23,7 +23,7 @@ import { anzahlText } from '../../../shared/format/anzahl';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { seitenaktionenMelden } from '../../../shared/seitenaktionen/seitenaktionen';
 import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
-import { BankkontoEingabe, BankkontoService } from '../bankkonto.service';
+import { BankkontoService, KontoEingabe } from '../bankkonto.service';
 import { kontoPfad } from '../finanzen-pfade';
 import { KontoFormular } from '../konto-formular/konto-formular';
 
@@ -109,11 +109,15 @@ export class KontoBearbeitenSeite {
     this.ladung.reload();
   }
 
-  protected speichern(konto: BankkontoDetailsAntwort, eingabe: BankkontoEingabe): void {
+  protected speichern(konto: BankkontoDetailsAntwort, eingabe: KontoEingabe): void {
     this.sendet.set(true);
     this.speicherfehler.set(null);
     this.bankkonten
-      .aendern(konto.id, { ...eingabe, version: konto.version })
+      .aendern(konto.id, {
+        ...eingabe,
+        kontostand: eingabe.kontostand ?? null,
+        version: konto.version,
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (gespeichert) => {

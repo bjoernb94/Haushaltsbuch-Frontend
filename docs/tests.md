@@ -93,9 +93,11 @@ trägt den Tag `@a11y` und läuft nur im Projekt `chromium`, da axe in allen Bro
 
 Ein Verstoß wird behoben, nicht ausgenommen. Fehlt Kontrast, ändert sich zuerst die Farbe im Design System, dann
 `styles.scss` und die betroffenen Artboards (ADR 0020). Eine Ausnahme gilt nur für einen Selektor, nie für eine ganze
-Regel, und steht mit Begründung in `barrierefrei(page, ausnahmen)` bzw. in `IMMER` in `e2e/barrierefreiheit.ts`.
-Heute ist das nur der Beispielinhalt der Platzhalter-Kacheln (`.demnaechst .inhalt`): erfundene Zahlen,
-`aria-hidden` und als „Beispiel“ markiert, also reine Dekoration (WCAG 1.4.3).
+Regel, und steht mit Begründung in `barrierefrei(page, ausnahmen)`, im Feld `ausnahmen` eines Szenarios bzw. in
+`IMMER` in `e2e/barrierefreiheit.ts`. Überall gilt nur der Beispielinhalt der Platzhalter-Kacheln
+(`.demnaechst .inhalt`): erfundene Zahlen, `aria-hidden` und als „Beispiel“ markiert, also reine Dekoration
+(WCAG 1.4.3). Im Szenario `konto-ruecklagen` scrollt die offene Info ans Seitenende, ein Stift steht dann halb unter
+der klebenden Kopfzeile; axe misst nur den sichtbaren Rest, der Stift selbst ist 44&nbsp;×&nbsp;44&nbsp;px.
 
 ## Prüfung des Images
 

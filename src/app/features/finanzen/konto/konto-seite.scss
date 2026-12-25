@@ -153,6 +153,11 @@ h1 {
     }
   }
 
+  // Mit Stiften steht die Summe an der Kante der Beträge (Stift 44 px, 12 px davon im Rand, Layoutmaß wie im Canvas).
+  &.mit-stift {
+    padding-right: $abstand-10;
+  }
+
   > span {
     flex: none;
     font-size: $schrift-beschriftung;

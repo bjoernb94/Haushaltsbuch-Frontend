@@ -12,6 +12,14 @@ import type {
 } from '../src/app/core/api/api';
 import { antwort, problem } from './antwort';
 import {
+  buchungAendern,
+  buchungErfassen,
+  buchungLoeschen,
+  ersterBuchungstag,
+  kontostandKorrigieren,
+  loeschvorschau,
+} from './buchung-aendern-mock';
+import {
   BUCHUNGEN_HAUSHALT,
   BUCHUNGEN_REISE,
   BUCHUNGEN_RUECKLAGEN,
@@ -44,7 +52,15 @@ const KONTO = {
  */
 export type SimuliertesKonto = BankkontoAntwort &
   Partial<
-    Pick<BankkontoDetailsAntwort, 'waehrungAenderbar' | 'ibanAenderbar' | 'anzahlBuchungen'>
+    Pick<
+      BankkontoDetailsAntwort,
+      | 'waehrungAenderbar'
+      | 'ibanAenderbar'
+      | 'anzahlBuchungen'
+      | 'abgedeckteZeitraeume'
+      | 'buchungsstand'
+      | 'eingegebenerKontostand'
+    >
   > & {
     buchungen?: MonatsbuchungAntwort[];
   };
@@ -55,6 +71,9 @@ function alsListe(konto: SimuliertesKonto): BankkontoAntwort {
   delete liste.waehrungAenderbar;
   delete liste.ibanAenderbar;
   delete liste.anzahlBuchungen;
+  delete liste.abgedeckteZeitraeume;
+  delete liste.buchungsstand;
+  delete liste.eingegebenerKontostand;
   delete liste.buchungen;
   return liste;
 }
@@ -66,10 +85,10 @@ function alsDetails(konto: SimuliertesKonto): BankkontoDetailsAntwort {
     waehrungAenderbar: konto.waehrungAenderbar ?? true,
     ibanAenderbar: konto.ibanAenderbar ?? true,
     anzahlBuchungen: konto.anzahlBuchungen ?? gespeichert.length,
-    abgedeckteZeitraeume: [],
-    buchungsstand: 0,
-    eingegebenerKontostand: null,
-    ersterBuchungstag: gespeichert.at(-1)?.datum ?? null,
+    abgedeckteZeitraeume: konto.abgedeckteZeitraeume ?? [],
+    buchungsstand: konto.buchungsstand ?? 0,
+    eingegebenerKontostand: konto.eingegebenerKontostand ?? null,
+    ersterBuchungstag: ersterBuchungstag(konto),
   };
 }
 
@@ -106,6 +125,7 @@ export const BEISPIEL_BANKKONTEN: SimuliertesKonto[] = [
     iban: 'DE41500105170123456789',
     kontostand: { wert: '2480.5', waehrung: 'EUR' },
     stand: '2026-12-20',
+    abgedeckteZeitraeume: [{ von: '2026-10-01', bis: '2026-12-20' }],
     buchungen: BUCHUNGEN_HAUSHALT,
   },
   {
@@ -139,6 +159,7 @@ export const RUECKLAGEN_MIT_BUCHUNGEN: SimuliertesKonto = {
   kontostand: { wert: '1528.62', waehrung: 'EUR' },
   stand: null,
   buchungenVonHand: 6,
+  eingegebenerKontostand: { datum: '2026-11-30', betrag: '1000.00' },
   buchungen: BUCHUNGEN_RUECKLAGEN,
 };
 
@@ -250,7 +271,8 @@ function nichtAenderbar(anfrage: BankkontoAenderung, konto: SimuliertesKonto): F
 /**
  * Simuliert {@code GET /api/finanzen/bankkonten}, {@code GET /api/finanzen/banken}, {@code POST},
  * {@code GET}, {@code PUT} und {@code DELETE /api/finanzen/bankkonten/{id}} sowie
- * {@code GET /api/finanzen/bankkonten/{id}/buchungen} (docs/api/finanzen.md im Backend).
+ * {@code GET} und {@code POST /api/finanzen/bankkonten/{id}/buchungen}, {@code PUT} und {@code DELETE …/buchungen/{buchungId}}
+ * sowie ihre {@code loeschvorschau} (docs/api/finanzen.md im Backend, Simulation in buchung-aendern-mock.ts).
  * Änderungen bleiben bis zum Ende des Tests; eine veraltete {@code version} gibt 409 {@code KONFLIKT}.
  */
 export async function finanzenSimulieren(
@@ -258,8 +280,11 @@ export async function finanzenSimulieren(
   beispiel: SimuliertesKonto[],
   zugriff: () => 'ok' | 'abgemeldet' | 'nicht-gebucht',
 ) {
-  // Eine Kopie: Neue Konten bleiben in diesem Test.
-  const konten = [...beispiel];
+  // Eine Kopie, auch der Buchungen: Änderungen bleiben in diesem Test.
+  const konten: SimuliertesKonto[] = beispiel.map((k) => ({
+    ...k,
+    buchungen: k.buchungen && [...k.buchungen],
+  }));
   const gesperrt = (route: Route) => {
     const stand = zugriff();
     if (stand === 'abgemeldet') {
@@ -317,6 +342,9 @@ export async function finanzenSimulieren(
     if (!konto) {
       return problem(route, 404, 'NICHT_GEFUNDEN', 'Bank account not found.');
     }
+    if (route.request().method() === 'POST') {
+      return buchungErfassen(route, konto);
+    }
     if (route.request().method() !== 'GET') {
       return route.fallback();
     }
@@ -325,6 +353,32 @@ export async function finanzenSimulieren(
       ? antwort<BuchungslisteAntwort>(route, liste)
       : problem(route, 400, 'ANFRAGE_UNGUELTIG', 'Invalid query parameter.');
   });
+  await page.route(
+    /\/api\/finanzen\/bankkonten\/[^/?]+\/buchungen\/[^/?]+(\/loeschvorschau)?(\?.*)?$/,
+    (route) => {
+      const fehler = gesperrt(route);
+      if (fehler) {
+        return fehler;
+      }
+      const [, , kontoId, , buchungId, vorschau] = new URL(route.request().url()).pathname
+        .split('/')
+        .slice(2)
+        .map(decodeURIComponent);
+      const konto = konten.find((k) => k.id === kontoId);
+      const index = konto?.buchungen?.findIndex((b) => b.id === buchungId) ?? -1;
+      if (!konto || index < 0) {
+        return problem(route, 404, 'NICHT_GEFUNDEN', 'Booking not found.');
+      }
+      const methode = route.request().method();
+      if (vorschau) {
+        return loeschvorschau(route, konto, index);
+      }
+      if (methode === 'PUT') {
+        return buchungAendern(route, konto, index);
+      }
+      return methode === 'DELETE' ? buchungLoeschen(route, konto, index) : route.fallback();
+    },
+  );
   await page.route(/\/api\/finanzen\/bankkonten\/([^/?]+)(\?.*)?$/, (route) => {
     const fehler = gesperrt(route);
     if (fehler) {
@@ -361,9 +415,12 @@ export async function finanzenSimulieren(
     if (!felder.some((f) => f.feld === 'iban')) {
       felder.push(...kontoregeln(anfrage, bank, andere));
     }
+    const kontostand = kontostandKorrigieren(konto, anfrage.kontostand);
+    felder.push(...kontostand.felder);
     if (felder.length) {
       return problem(route, 400, 'VALIDIERUNG', 'Validation failed.', felder);
     }
+    kontostand.uebernehmen();
     const geaendert: SimuliertesKonto = {
       ...konto,
       version: konto.version + 1,

@@ -1,7 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { BuchungslisteAntwort } from '../../core/api/api';
+import {
+  BuchungAenderung,
+  BuchungAnfrage,
+  BuchungAntwort,
+  BuchungLoeschvorschauAntwort,
+  BuchungslisteAntwort,
+} from '../../core/api/api';
 
 /**
  * Was die Liste der Buchungen filtert (docs/api/finanzen.md im Backend, „Buchungen auflisten“). Ohne Angabe wird
@@ -17,6 +23,16 @@ export interface Buchungsfilter {
   datum?: string;
 }
 
+/** Die Anfrage zum Erfassen; was fehlt, ist {@code null}: Der Dialog prüft vorher, das Backend in jedem Fall. */
+export type BuchungEingabe = { [K in keyof BuchungAnfrage]-?: BuchungAnfrage[K] | null };
+
+/** Die Anfrage zum Ändern: wie beim Erfassen ohne {@code kontostandDavor}, dazu die {@code version}. */
+export type BuchungAenderungEingabe = {
+  [K in keyof BuchungAenderung]-?: K extends 'version'
+    ? BuchungAenderung[K]
+    : BuchungAenderung[K] | null;
+};
+
 /** Zugriff auf die Buchungen eines Kontos. Hält keine Daten (ADR 0018). */
 @Injectable({ providedIn: 'root' })
 export class BuchungService {
@@ -30,9 +46,46 @@ export class BuchungService {
     const params = Object.fromEntries(
       Object.entries(filter).filter((eintrag): eintrag is [string, string] => !!eintrag[1]),
     );
-    return this.http.get<BuchungslisteAntwort>(
-      `/api/finanzen/bankkonten/${bankkontoId}/buchungen`,
-      { params },
+    return this.http.get<BuchungslisteAntwort>(this.url(bankkontoId), { params });
+  }
+
+  /**
+   * Eine Buchung von Hand (BE-1 bis BE-7). Feldfehler bei {@code VALIDIERUNG}, auch gegen Konto und heute
+   * ({@code DatumInZukunft}, {@code VorErstemBuchungstag}, {@code kontostandDavor}); Konto eines anderen Mitglieds:
+   * 403 {@code NUR_FUER_INHABER}.
+   */
+  erfassen(bankkontoId: string, anfrage: BuchungEingabe): Observable<BuchungAntwort> {
+    return this.http.post<BuchungAntwort>(this.url(bankkontoId), anfrage);
+  }
+
+  /**
+   * Ändert eine Buchung (BU-2, BU-4): von Hand alles, aus einem Auszug nur den Namen. Veraltete {@code version}:
+   * 409 {@code KONFLIKT}; gelöscht: 404 {@code NICHT_GEFUNDEN}.
+   */
+  aendern(
+    bankkontoId: string,
+    id: string,
+    aenderung: BuchungAenderungEingabe,
+  ): Observable<BuchungAntwort> {
+    return this.http.put<BuchungAntwort>(`${this.url(bankkontoId)}/${id}`, aenderung);
+  }
+
+  /** Kontostand vorher und nachher für die Rückfrage (BU-3); ändert nichts. Fehler wie {@link loeschen}. */
+  loeschvorschau(bankkontoId: string, id: string): Observable<BuchungLoeschvorschauAntwort> {
+    return this.http.get<BuchungLoeschvorschauAntwort>(
+      `${this.url(bankkontoId)}/${id}/loeschvorschau`,
     );
+  }
+
+  /**
+   * Löscht eine Buchung von Hand (BU-3). Aus einem Auszug: 409 {@code AUS_KONTOAUSZUG}; veraltete {@code version}:
+   * 409 {@code KONFLIKT}.
+   */
+  loeschen(bankkontoId: string, id: string, version: number): Observable<void> {
+    return this.http.delete<void>(`${this.url(bankkontoId)}/${id}`, { params: { version } });
+  }
+
+  private url(bankkontoId: string): string {
+    return `/api/finanzen/bankkonten/${bankkontoId}/buchungen`;
   }
 }

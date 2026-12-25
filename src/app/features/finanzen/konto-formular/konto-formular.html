@@ -191,6 +191,38 @@
     </div>
   </fieldset>
 
+  <!-- Nur mit einem Kontostand, den der Nutzer eingegeben hat (KB-7); kommt er aus einem Auszug, fehlt das Feld. -->
+  @if (kontostandText(); as beschriftung) {
+    <fieldset class="abschnitt">
+      <legend>{{ 'finanzen.formular.kontostand' | text }}</legend>
+      <div class="raster raster-halb">
+        <div class="feld">
+          <label [for]="id('kontostand')">{{ beschriftung }} *</label>
+          <div class="mit-einheit">
+            <input
+              [id]="id('kontostand')"
+              type="text"
+              appZahl="betrag"
+              autocomplete="off"
+              [waehrung]="werte().waehrung"
+              [placeholder]="kontostandPlatzhalter()"
+              formControlName="kontostand"
+              [attr.aria-invalid]="!!fehlerText('kontostand')"
+              [attr.aria-describedby]="beschreibung('kontostand', true)"
+            />
+            <span class="einheit" aria-hidden="true">{{ einheit() }}</span>
+          </div>
+          @if (fehlerText('kontostand'); as text) {
+            <p class="feldfehler" [id]="id('kontostand') + '-fehler'">{{ text }}</p>
+          }
+          <span class="feldhinweis" [id]="id('kontostand') + '-hinweis'">{{
+            'finanzen.formular.kontostandHinweis' | text
+          }}</span>
+        </div>
+      </div>
+    </fieldset>
+  }
+
   <!-- Ab 901 px am unteren Rand klebend wie bei „Neuer Vertrag“; bis 900 px trägt die Kopfleiste „Sichern“. -->
   <div class="aktionen">
     <button class="knopf knopf-abbrechen" type="button" (click)="abbrechen.emit()">

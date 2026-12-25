@@ -52,7 +52,7 @@ describe('BankkontoService', () => {
     http.expectOne({ method: 'GET', url: '/api/finanzen/bankkonten/haushalt' }).flush({});
   });
 
-  it('ändert ein Konto mit seiner Version', () => {
+  it('ändert ein Konto mit seiner Version und dem eingegebenen Kontostand (KB-7)', () => {
     const aenderung = {
       version: 3,
       bankSchluessel: 'ING',
@@ -62,6 +62,7 @@ describe('BankkontoService', () => {
       waehrung: 'EUR',
       iban: 'DE41500105170123456789',
       zinssatz: null,
+      kontostand: '1250.5',
     } as const;
     service.aendern('haushalt', aenderung).subscribe();
     const anfrage = http.expectOne({ method: 'PUT', url: '/api/finanzen/bankkonten/haushalt' });

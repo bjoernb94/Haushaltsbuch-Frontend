@@ -46,11 +46,22 @@ legend {
   font-weight: 800;
 }
 
+// Weitere Abschnitte mit Linie darüber wie „Inhaber und Sichtbarkeit“ im Canvas.
+.abschnitt {
+  padding-top: $abstand-5;
+  border-top: 1px solid var(--app-trenner-innen);
+}
+
 .raster {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
   align-items: start;
   gap: $abstand-4;
+}
+
+// Ein Feld allein bleibt so breit wie eines in zwei Spalten (auto-fill wie im Canvas).
+.raster-halb {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
 }
 
 .feld {
