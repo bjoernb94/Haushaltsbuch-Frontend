@@ -124,6 +124,18 @@ describe('UploadFeld', () => {
     expect(entfernt).toEqual(['2']);
   });
 
+  it('klappt die Liste auf, wenn die Seite es verlangt, und bleibt danach offen', async () => {
+    const { el, setzen } = await feld({ zeilen: ZEILEN, anzahl: '1 Datei bereit' });
+    const umschalten = el.querySelector<HTMLButtonElement>('.umschalten')!;
+    expect(umschalten.getAttribute('aria-expanded')).toBe('false');
+    await setzen({ aufklappen: true });
+    expect(umschalten.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('#import-liste')).not.toBeNull();
+    // Ist der Fehler behoben, bleibt sie offen; zu nur mit „Ausblenden“.
+    await setzen({ aufklappen: false });
+    expect(umschalten.getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('zeigt den Fehler am Feld und fokussiert auf Wunsch „Dateien auswählen“', async () => {
     const { el, fixture, text } = await feld({ fehler: 'Bitte wähle mindestens eine Datei aus.' });
     expect(el.querySelector('.ablage')!.classList).toContain('fehler');

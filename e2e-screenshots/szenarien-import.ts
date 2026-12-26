@@ -5,7 +5,8 @@ import type { SimuliertesKonto } from '../e2e/finanzen-mock';
 import type { Szenario } from './szenarien';
 
 // „Kontoauszüge importieren“, Schritt 1 (#352), wie die Artboards FinanzenImport, ImportHochladen, ImportZuGross,
-// ImportUploadFehler, ImportOffen und ImportCsvFalschesKonto.
+// ImportUploadFehler, ImportOffen und ImportCsvFalschesKonto; die Seite des Imports (#353) wie ImportLesen,
+// ImportLesenFehler, ImportLesenDauert und KontoOffenerImport.
 
 const SCHRITT_1 = '/finanzen/importieren?konto=giro';
 
@@ -38,8 +39,23 @@ async function weiter(page: Page) {
     .click();
 }
 
-const mitImport = (offen: Pick<SimuliertesKonto, 'offenerImport' | 'importDateien'>) =>
-  BEISPIEL_BANKKONTEN.map((k) => (k.id === 'giro' ? { ...k, ...offen } : k));
+const mitImport = (
+  offen: Pick<SimuliertesKonto, 'offenerImport' | 'importDateien' | 'importFortschritt'>,
+) => BEISPIEL_BANKKONTEN.map((k) => (k.id === 'giro' ? { ...k, ...offen } : k));
+
+/** Ein Import mit 50 Auszügen, davon {@code gelesen} gelesen, der beim Abrufen nicht weiterkommt (ImportLesen). */
+const liest = (zustand: 'LESEN' | 'FEHLGESCHLAGEN' | 'PRUEFEN', gelesen = 12) =>
+  mitImport({
+    offenerImport: { id: 'offen', zustand },
+    importFortschritt: 0,
+    importDateien: Array.from({ length: 50 }, (_, i) => ({
+      id: `d${i}`,
+      name: `Kontoauszug_${2023 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}.pdf`,
+      groesse: 180 * 1024,
+      format: 'PDF' as const,
+      ergebnis: i < gelesen ? ('GELESEN' as const) : null,
+    })),
+  });
 
 export const IMPORT_SZENARIEN: Record<string, Szenario> = {
   import: {
@@ -141,9 +157,6 @@ export const IMPORT_SZENARIEN: Record<string, Szenario> = {
         ],
       }),
     },
-    schritte: async (page) => {
-      await page.getByRole('button', { name: 'Dateien anzeigen' }).click();
-    },
   },
   'import-bank-nicht-lesbar': {
     beschreibung: 'Konto einer Bank, deren Auszüge wir nicht lesen: Hinweis auf den Support',
@@ -158,14 +171,66 @@ export const IMPORT_SZENARIEN: Record<string, Szenario> = {
       await page.getByRole('dialog', { name: 'Import verwerfen?' }).waitFor();
     },
   },
-  'import-platzhalter': {
-    beschreibung:
-      'Nach „Weiter zur Vorschau“: Platzhalter, bis #353 Fortschritt und Vorschau bringt',
+  'import-lesen': {
+    beschreibung: 'Import wird gelesen: Konto, Balken und „12 von 50 Dateien“ (ImportLesen)',
     pfad: '/finanzen/importe/offen',
-    backend: {
-      angemeldet: true,
-      bankkonten: mitImport({ offenerImport: { id: 'offen', zustand: 'LESEN' } }),
+    backend: { angemeldet: true, bankkonten: liest('LESEN') },
+    schritte: async (page) => {
+      await page.getByText('12 von 50 Dateien', { exact: true }).waitFor();
     },
+  },
+  'import-lesen-abbrechen': {
+    beschreibung: 'Rückfrage „Import verwerfen?“ nach „Import abbrechen“ während des Lesens',
+    pfad: '/finanzen/importe/offen',
+    backend: { angemeldet: true, bankkonten: liest('LESEN') },
+    schritte: async (page) => {
+      await page.getByRole('button', { name: 'Import abbrechen' }).click();
+      await page.getByRole('dialog', { name: 'Import verwerfen?' }).waitFor();
+    },
+  },
+  'import-lesen-fehler': {
+    beschreibung: 'Lesen fehlgeschlagen: Fehler mit „Erneut versuchen“ (ImportLesenFehler)',
+    pfad: '/finanzen/importe/offen',
+    backend: { angemeldet: true, bankkonten: liest('FEHLGESCHLAGEN') },
+  },
+  'import-lesen-dauert': {
+    beschreibung: 'Nach 10 Minuten noch nicht gelesen: keine Abfrage mehr (ImportLesenDauert)',
+    pfad: '/finanzen/importe/offen',
+    backend: { angemeldet: true, bankkonten: liest('LESEN') },
+    schritte: async (page) => {
+      await page.clock.install();
+      await page.reload();
+      await page.getByText('12 von 50 Dateien', { exact: true }).waitFor();
+      await page.clock.runFor('10:00');
+      await page.getByText('Das Lesen dauert länger als erwartet.').waitFor();
+    },
+  },
+  'import-vorschau-folgt': {
+    beschreibung: 'Gelesen: Platzhalter, bis #354 die Vorschau bringt',
+    pfad: '/finanzen/importe/offen',
+    backend: { angemeldet: true, bankkonten: liest('PRUEFEN', 50) },
+  },
+  'import-ladefehler': {
+    beschreibung: 'Der Import lässt sich nicht laden: Fehler mit „Erneut versuchen“',
+    pfad: '/finanzen/importe/offen',
+    backend: { angemeldet: true, bankkonten: liest('LESEN') },
+    schritte: async (page) => {
+      await page.route(/\/api\/finanzen\/importe\/offen$/, (route) =>
+        problem(route, 500, 'INTERNER_FEHLER', 'Internal error.'),
+      );
+      await page.reload();
+      await page.getByRole('button', { name: 'Erneut versuchen' }).waitFor();
+    },
+  },
+  'konto-import-liest': {
+    beschreibung: 'Konto, dessen Import gelesen wird: Hinweis „Fortschritt ansehen“',
+    pfad: '/finanzen/konten/giro',
+    backend: { angemeldet: true, bankkonten: liest('LESEN') },
+  },
+  'konto-import-fehlgeschlagen': {
+    beschreibung: 'Konto, dessen Import nicht fertig wurde: Hinweis „Weiter“',
+    pfad: '/finanzen/konten/giro',
+    backend: { angemeldet: true, bankkonten: liest('FEHLGESCHLAGEN') },
   },
   'konto-offener-import': {
     beschreibung: 'Konto mit offenem Import: Hinweis „Weiter prüfen“ (KontoOffenerImport)',

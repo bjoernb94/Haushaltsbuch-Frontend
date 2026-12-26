@@ -109,7 +109,8 @@ Each rule is described, with its reason, in the linked file.
 - **Services hold no user or household data** (ADR 0018); the exceptions are listed only in
   `architektur.md#zustand`.
 - **Session** (ADR 0029): never call `/api/**` without user action (every request extends the session); never
-  redirect to Keycloak.
+  redirect to Keycloak. Only exception: the import page polls its import while it is read (ADR 0048,
+  `architektur.md#ablauf-der-sitzung`).
 - **API types** only from `core/api/api.ts`; never edit `*.generated.ts`, run `npm run api:typen` after a backend API
   change and commit the result. HTTP stays `HttpClient` with interceptors.
 - **Structure** (`entwicklung.md#konventionen`): no static import from one feature into another (start tiles only via

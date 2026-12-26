@@ -4,6 +4,7 @@ import {
   computed,
   ElementRef,
   input,
+  linkedSignal,
   output,
   signal,
   viewChild,
@@ -49,6 +50,11 @@ export class UploadFeld {
   readonly arten = input<string | null>(null);
   /** Satz zu den übersprungenen Dateien; ohne {@code null}. */
   readonly uebersprungen = input<string | null>(null);
+  /**
+   * Klappt die Liste auf, sobald es {@code true} wird, z. B. weil Dateien darin einen Fehler haben, den man nur dort
+   * beheben kann. Zu geht sie danach nur mit „Ausblenden“.
+   */
+  readonly aufklappen = input(false);
 
   /** Neu gezogene oder gewählte Dateien, ungeprüft. */
   readonly dateien = output<File[]>();
@@ -56,7 +62,10 @@ export class UploadFeld {
   readonly entfernen = output<string>();
 
   protected readonly zieht = signal(false);
-  protected readonly listeOffen = signal(false);
+  protected readonly listeOffen = linkedSignal<boolean, boolean>({
+    source: this.aufklappen,
+    computation: (auf, vorher) => auf || (vorher?.value ?? false),
+  });
   protected readonly listeId = computed(() => `${this.feldId()}-liste`);
 
   private readonly eingabe = viewChild.required<ElementRef<HTMLInputElement>>('eingabe');

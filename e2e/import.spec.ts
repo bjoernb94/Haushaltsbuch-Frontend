@@ -62,7 +62,7 @@ test.describe('Kontoauszüge importieren', () => {
     });
     await weiter(page);
     await expect(page).toHaveURL(/\/finanzen\/importe\/import-1$/);
-    await expect(page.getByText('Deine Kontoauszüge werden gelesen.')).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: 'Gelesene Dateien' })).toBeVisible();
     expect(hochgeladen).toHaveLength(2);
   });
 
@@ -204,7 +204,8 @@ test.describe('Kontoauszüge importieren', () => {
     await page.getByRole('banner').getByRole('link', { name: 'Kontoauszüge importieren' }).click();
     const box = page.getByText('„fremd.pdf“ gehört nicht zu „Mein Girokonto“.', { exact: false });
     await expect(box).toBeVisible();
-    await page.getByRole('button', { name: 'Dateien anzeigen' }).click();
+    // Aufgeklappt wie im Artboard ImportFalschesKonto: Die Datei lässt sich nur in der Liste entfernen.
+    await expect(page.getByRole('button', { name: 'Dateien ausblenden' })).toBeVisible();
     await page.getByRole('button', { name: 'fremd.pdf entfernen' }).click();
     await expect(box).toBeHidden();
     await weiter(page);

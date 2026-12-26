@@ -402,16 +402,32 @@ Finanzübersicht; ein einziges Konto ist immer vorbelegt.
   einmal. Ein Limit für die Summe zeigt sie nicht an, das meldet nur das Backend (100&nbsp;MB, `IMPORT_ZU_GROSS`).
 - Angelegt wird der Import erst mit „Weiter zur Vorschau“ (`import-ablauf.ts`): anlegen, entfernte Dateien löschen,
   die neuen einzeln hochladen (je eine Anfrage, so passt jede in die 11&nbsp;MB von nginx), dann `lesen` und weiter
-  zu `/finanzen/importe/:id` (bis #353 ein Platzhalter). Ist der Import schon gelesen und hat sich nichts geändert,
+  zu `/finanzen/importe/:id`, mit der Herkunft (Finanzübersicht oder Konto) im Router-State. Ist der Import schon gelesen und hat sich nichts geändert,
   entfällt `lesen`. Lehnt das Backend eine Datei ab (`DATEI_ZU_GROSS`, `DATEI_LEER`), wird sie markiert und der Rest
   geht weiter; jeder andere Fehler bricht mit Fehler-Toast ab, die Auswahl bleibt, und ein neuer Versuch lädt nur, was
   fehlt. `IMPORT_OFFEN`, `IMPORT_NICHT_AENDERBAR` und 404 sind ein Info-Toast, danach lädt die Seite neu.
 - Hat das gewählte Konto einen offenen Import in `HOCHLADEN` (oder kommt man mit `?import=` aus seiner Vorschau),
-  stehen seine Dateien im Feld, Dateien eines anderen Kontos (`ANDERES_KONTO`) oben und dazu die Box „… gehört nicht
-  zu …“; „Weiter“ geht erst, wenn sie entfernt sind (LE-4). In jedem anderen Zustand steht statt des Felds der
+  stehen seine Dateien im Feld, Dateien eines anderen Kontos (`ANDERES_KONTO`) oben in der aufgeklappten Liste (nur
+  dort lassen sie sich entfernen) und dazu die Box „… gehört nicht zu …“; „Weiter“ geht erst, wenn sie entfernt sind
+  (LE-4). In jedem anderen Zustand steht statt des Felds der
   Hinweis auf den Import.
 - Jeder Weg hinaus fragt, sobald eine Datei da ist („Import verwerfen?“, [Ungespeicherte
   Eingaben](#ungespeicherte-eingaben)); „Verwerfen“ löscht einen schon angelegten Import, vorher wird nichts gesendet.
+
+Die Seite eines Imports (`/finanzen/importe/:id`, `import-vorgang.ts`) folgt seinem Zustand; Pfad und „Import
+abbrechen“ führen zur Finanzübersicht, wenn er dort begann, sonst (auch über den Hinweis im Konto oder nach dem
+Neuladen) zum Konto.
+
+- `LESEN`: Konto, Balken und „12 von 50 Dateien“ (LE-1), abgefragt wie unter [Ablauf der
+  Sitzung](architektur.md#ablauf-der-sitzung) beschrieben. Wer die Seite verlässt, findet den Import über den Hinweis im
+  Konto wieder (LE-2); wer bleibt, sieht danach die Vorschau (bis #354 nur den Hinweis, dass sie folgt).
+- `FEHLGESCHLAGEN` und die abgelaufene Frist: Box mit „Erneut versuchen“; nach einem Fehlschlag liest das neu
+  (`lesen`, gelesene Dateien behalten ihr Ergebnis), nach der Frist fragt die Seite wieder ab. Ein Fehler beim Abruf
+  beendet die Abfrage mit dem Ladefehler.
+- `HOCHLADEN` (eine Datei eines anderen Kontos, LE-4) führt zu Schritt 1, `UEBERNOMMEN` zum Konto, 404 mit Info-Toast
+  zur Herkunft.
+- „Import abbrechen“ fragt wie „Abbrechen“ in der Vorschau nach („Import verwerfen?“), denn die hochgeladenen Dateien
+  gehen verloren (LE-3); danach ohne Toast zur Herkunft.
 
 „Konto bearbeiten“ (`/finanzen/konten/:id/bearbeiten`, über die Seite des Kontos oder breit über „…“ am Konto in der
 Übersicht) nutzt dasselbe Formular, ausgefüllt mit dem Abruf des Kontos (KB-1). Pfad, „Abbrechen“ und Speichern

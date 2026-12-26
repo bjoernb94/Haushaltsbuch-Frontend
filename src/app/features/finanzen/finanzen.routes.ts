@@ -22,7 +22,7 @@ export const FINANZEN_ROUTES: Routes = [
   },
   {
     path: 'importe/:id',
-    loadComponent: () => import('./import/import-platzhalter').then((m) => m.ImportPlatzhalter),
+    loadComponent: () => import('./import/import-vorgang').then((m) => m.ImportVorgang),
     title: 'seite.import',
   },
   {

@@ -778,7 +778,21 @@
         "nichtGefunden": "Diesen Import gibt es nicht mehr.",
         "verwerfenFehler": "Der Import konnte nicht verworfen werden."
       },
-      "platzhalter": "Deine Kontoauszüge werden gelesen. Die Vorschau folgt."
+      "platzhalter": "Deine Kontoauszüge sind gelesen. Die Vorschau folgt.",
+      "lesen": {
+        "titel": "Kontoauszüge werden gelesen",
+        "fortschrittLabel": "Fortschritt",
+        "balken": "Gelesene Dateien",
+        "fortschritt": "{gelesen} von {anzahl, plural, one {{gesamt} Datei} other {{gesamt} Dateien}}",
+        "hinweis": "Du kannst diese Seite verlassen. Die fertige Vorschau findest du danach im Konto. Bis du bestätigst, wird nichts importiert.",
+        "abbrechen": "Import abbrechen",
+        "fehlgeschlagen": "Deine Kontoauszüge konnten nicht gelesen werden. Importiert wurde nichts.",
+        "dauert": "Das Lesen dauert länger als erwartet.",
+        "ladefehler": "Deine Vorschau konnte nicht geladen werden.",
+        "fehler": "Das Lesen konnte nicht neu gestartet werden.",
+        "verwerfenText": "Deine Dateien und die Vorschau gehen verloren. Importiert wurde noch nichts.",
+        "wirdVerworfen": "Wird verworfen …"
+      }
     }
   },
   "einstellungen": {
