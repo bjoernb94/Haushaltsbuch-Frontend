@@ -146,6 +146,47 @@ describe('Kopfzeile', () => {
     expect(element.querySelector('.trenner')?.nextElementSibling?.classList).toContain('rechts');
   });
 
+  it('zeigt die zweite Aktion als kleinen Knopf mit Symbol, bis 900 px als Symbol', async () => {
+    const zweit = {
+      ziel: '/finanzen/importieren',
+      text: 'Importieren',
+      label: 'Kontoauszüge importieren',
+    };
+    const { element } = await kopfzeile(
+      {
+        titel: 'Finanzübersicht',
+        zweit,
+        neu: { ziel: '/finanzen/konten/neu', text: 'Konto anlegen' },
+      },
+      'app',
+    );
+    expect(element.classList).toContain('mit-zweit');
+    const knopf = element.querySelector('a.zweitaktion')!;
+    expect(knopf.getAttribute('href')).toBe('/finanzen/importieren');
+    expect(knopf.textContent?.trim()).toBe('Importieren');
+    expect(knopf.getAttribute('aria-label')).toBe('Kontoauszüge importieren');
+    const symbole = [...element.querySelectorAll('a.plus')];
+    expect(symbole.map((s) => s.getAttribute('aria-label'))).toEqual([
+      'Kontoauszüge importieren',
+      'Konto anlegen',
+    ]);
+  });
+
+  it('zeigt die zweite Aktion bis 900 px nicht als Symbol, wenn es „…“ gibt', async () => {
+    const zweit = { ziel: '/x', text: 'Importieren', label: 'Kontoauszüge importieren' };
+    const { element } = await kopfzeile(
+      { titel: 'Konto', zweit, mehr: [{ ziel: '/x', text: 'Kontoauszüge importieren' }] },
+      'app',
+    );
+    expect(element.querySelector('a.plus')).toBeNull();
+    expect(element.querySelector('a.zweitaktion')).not.toBeNull();
+  });
+
+  it('zeigt den Zusatz hinter dem Titel', async () => {
+    const { element } = await kopfzeile({ titel: 'Import', titelZusatz: 'Schritt 1 von 2' }, 'app');
+    expect(element.querySelector('h1 + .zusatz')?.textContent).toBe('Schritt 1 von 2');
+  });
+
   it('zeigt die Hauptaktion ohne Tastenkürzel ohne Tooltip', async () => {
     const { element } = await kopfzeile({ neu: { ziel: '/x', text: 'Neu' } }, 'app');
     const knopf = element.querySelector('a.hauptaktion')!;

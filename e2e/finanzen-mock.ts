@@ -11,6 +11,7 @@ import type {
   MonatsbuchungAntwort,
 } from '../src/app/core/api/api';
 import { antwort, problem } from './antwort';
+import { importeSimulieren, KontoMitImport } from './import-mock';
 import {
   buchungAendern,
   buchungErfassen,
@@ -27,10 +28,11 @@ import {
 } from './buchungen-mock';
 
 const ING: BankAntwort = { schluessel: 'ING', name: 'ING', lesbareFormate: [] };
+/** Die einzige lesbare Bank der Simulation, wie im Canvas (CSV und PDF). */
 const DEUTSCHE_BANK: BankAntwort = {
   schluessel: 'DEUTSCHE_BANK',
   name: 'Deutsche Bank',
-  lesbareFormate: [],
+  lesbareFormate: ['CSV', 'PDF'],
 };
 const FNZ: BankAntwort = { schluessel: 'FNZ', name: 'FNZ Bank', lesbareFormate: [] };
 
@@ -43,6 +45,7 @@ const KONTO = {
   sichtbarFuerHaushalt: false,
   bearbeitbar: true,
   buchungenVonHand: 0,
+  offenerImport: null,
 } as const;
 
 /**
@@ -61,7 +64,8 @@ export type SimuliertesKonto = BankkontoAntwort &
       | 'buchungsstand'
       | 'eingegebenerKontostand'
     >
-  > & {
+  > &
+  KontoMitImport & {
     buchungen?: MonatsbuchungAntwort[];
   };
 
@@ -75,6 +79,7 @@ function alsListe(konto: SimuliertesKonto): BankkontoAntwort {
   delete liste.buchungsstand;
   delete liste.eingegebenerKontostand;
   delete liste.buchungen;
+  delete liste.importDateien;
   return liste;
 }
 
@@ -272,7 +277,8 @@ function nichtAenderbar(anfrage: BankkontoAenderung, konto: SimuliertesKonto): F
  * Simuliert {@code GET /api/finanzen/bankkonten}, {@code GET /api/finanzen/banken}, {@code POST},
  * {@code GET}, {@code PUT} und {@code DELETE /api/finanzen/bankkonten/{id}} sowie
  * {@code GET} und {@code POST /api/finanzen/bankkonten/{id}/buchungen}, {@code PUT} und {@code DELETE …/buchungen/{buchungId}}
- * sowie ihre {@code loeschvorschau} (docs/api/finanzen.md im Backend, Simulation in buchung-aendern-mock.ts).
+ * sowie ihre {@code loeschvorschau} (docs/api/finanzen.md im Backend, Simulation in buchung-aendern-mock.ts) und den
+ * Kontoimport ({@link importeSimulieren}).
  * Änderungen bleiben bis zum Ende des Tests; eine veraltete {@code version} gibt 409 {@code KONFLIKT}.
  */
 export async function finanzenSimulieren(
@@ -434,4 +440,5 @@ export async function finanzenSimulieren(
     konten[index] = geaendert;
     return antwort<BankkontoDetailsAntwort>(route, alsDetails(geaendert));
   });
+  await importeSimulieren(page, konten, gesperrt);
 }

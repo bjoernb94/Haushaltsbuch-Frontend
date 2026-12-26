@@ -15,6 +15,17 @@ export const FINANZEN_ROUTES: Routes = [
     title: 'seite.kontoAnlegen',
   },
   {
+    path: 'importieren',
+    loadComponent: () => import('./import/import-seite').then((m) => m.ImportSeite),
+    canDeactivate: [ungespeichertGuard],
+    title: 'seite.kontoauszuegeImportieren',
+  },
+  {
+    path: 'importe/:id',
+    loadComponent: () => import('./import/import-platzhalter').then((m) => m.ImportPlatzhalter),
+    title: 'seite.import',
+  },
+  {
     path: 'konten/:id/bearbeiten',
     loadComponent: () =>
       import('./konto-bearbeiten/konto-bearbeiten-seite').then((m) => m.KontoBearbeitenSeite),

@@ -2,8 +2,8 @@
 @use '../../../shared/zustaende/zustaende';
 @use 'masse' as *;
 
-@include formular.knopf-grundlage;
-@include formular.knopf-sekundaer;
+// Grundlage, Primär (Leerzustand) und Sekundär (Konto bearbeiten).
+@include formular.knoepfe;
 @include zustaende.laedt;
 
 :host {
@@ -198,10 +198,24 @@ h1 {
   padding-top: $abstand-10;
   padding-bottom: $abstand-10;
   align-items: center;
+  gap: $abstand-2;
   text-align: center;
 
   b {
     font-size: $schrift-eingabe;
     font-weight: 700;
+  }
+
+  span {
+    font-size: $schrift-text;
+    line-height: 1.45; // Zeilenhöhe
+    color: var(--app-text-gedaempft);
+  }
+
+  .knopf {
+    flex: none;
+    margin-top: $abstand-3;
+    gap: $abstand-2;
+    padding: 0 $abstand-6;
   }
 }

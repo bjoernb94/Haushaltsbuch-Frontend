@@ -106,6 +106,10 @@ ungespeicherten Eingaben ab, bleiben sie: neu anmelden im Dialog
 ([Ablauf der Sitzung](architektur.md#ablauf-der-sitzung)). Beim Schließen des Tabs und beim Neuladen erscheint nur
 der Standarddialog des Browsers.
 
+Eine Seite kann eigene Texte für die Rückfrage melden (`Rueckfrage`, z.&nbsp;B. „Import verwerfen?“) und dazu
+`verworfen`, das nur nach „Verwerfen“ im Dialog läuft (so löscht Schritt 1 des Imports einen schon angelegten Import),
+nie nach `vergessen()`.
+
 Bricht die Rückfrage eine Navigation über den Zurück-Button ab, bleibt der Verlauf des Browsers stimmig
 ([Anwendungsstart](architektur.md#anwendungsstart)).
 
@@ -212,7 +216,10 @@ alle anderen Maße stehen im Canvas.
   `HAUPTMENUE_BEREICHE`, damit Unit-Tests „Mehr“ prüfen können. Auf dem Handy öffnet sich auch das Meldungscenter
   als Blatt von unten.
 - **Seitenaktionen:** Seiten melden Titel, Pfad, „Zurück“ und Hauptaktion mit `seitenaktionenMelden()`
-  (`shared/seitenaktionen`). Ihre eigene `h1` trägt die Klasse `nur-mobil`, so gibt es je Breite genau eine.
+  (`shared/seitenaktionen`). Optional ein `titelZusatz` hinter dem Titel („Schritt 1 von 2“, unter 1100&nbsp;px weg)
+  und eine zweite Aktion `zweit` („Importieren“): breit ein sekundärer kleiner Knopf mit Symbol links der
+  Hauptaktion, nur das Symbol, wenn der Kopf eng wird; schmal ein Symbol vor „+“, außer die Seite hat `mehr`, dann
+  steht sie dort als erster Eintrag. Ihre eigene `h1` trägt die Klasse `nur-mobil`, so gibt es je Breite genau eine.
   „Zurück“ und „+“ stehen nur schmal in der Kopfzeile, Titel, Pfad und Hauptaktion nur breit. Meldet eine Seite
   `eigeneLeiste` (Neuer Vertrag: Abbrechen | Sichern), bekommt sie schmal weder Kopfzeile noch Tab-Leiste.
 - **Dialoge** nutzen das Mixin `dialog` aus `src/styles/_dialog.scss` (natives `dialog`, schmal als Blatt von unten
@@ -337,7 +344,10 @@ bei „Konto bearbeiten“.
   sagt `bearbeitbar`; die SPA leitet das nicht aus `inhaberId` ab. Ohne das Recht fehlen „Konto bearbeiten“ und das
   Menü am Konto in der Übersicht (HR-3).
 - Kennzahlen Kontostand und Stand, ohne Kontoauszug „–“; Einnahmen und Ausgaben folgen mit #358. Ohne Buchungen
-  stattdessen nur „Noch keine Buchungen“, ohne Suche (KO-7); den Import bietet er mit #352 an.
+  stattdessen nur „Noch keine Buchungen“, ohne Suche (KO-7), mit „Kontoauszüge importieren“, wenn man es bearbeiten
+  darf.
+- Hat das Konto einen offenen Import, der gelesen wird oder gelesen ist (`offenerImport`: `LESEN`, `PRUEFEN`,
+  `FEHLGESCHLAGEN`), steht oben der Hinweis mit dem Weg zu ihm; „Importieren“ führt dann ebenfalls dorthin (LE-5).
 - Die Buchungen kommen nach Monaten, wie das Backend sie liefert, mit seiner Summe. „Ältere Buchungen anzeigen“ hängt
   ab `naechsterMonat` die nächste Seite an; danach steht der Fokus auf dem ersten neuen Monat, denn der Knopf kann
   wegfallen. Ein Fehler dabei ist ein Toast, die Liste bleibt.
@@ -376,6 +386,32 @@ Die Hauptaktion, die Stifte und die Menüs gibt es nur bei `bearbeitbar`.
   `AUS_KONTOAUSZUG`: Info-Toast, die Seite lädt neu und der Dialog füllt sich mit dem neuen Stand (er bleibt offen).
   404: Info-Toast, der Dialog schließt. Hat inzwischen jemand die erste Buchung erfasst (`NichtAenderbar` an
   `kontostandDavor`), entfällt das Feld nach einem Info-Toast.
+
+„Kontoauszüge importieren“, Schritt 1 (`/finanzen/importieren`), ist eine Seite wie „Konto anlegen“ (Karte mit
+klebender Fußleiste, schmal „Abbrechen | Importieren | Weiter“), mit „Schritt 1 von 2“ hinter dem Titel. Wege
+hinein: „Importieren“ im Kopf der Finanzübersicht (nur mit einem Konto, das man bearbeiten darf) und eines Kontos,
+„…“ an der Zeile des Kontos, der Leerzustand des Kontos und der Link im Toast nach „Konto anlegen“ (nur wenn die Bank
+`lesbareFormate` hat). `?konto=` belegt das Konto vor und ist die Herkunft für Pfad und „Abbrechen“, sonst die
+Finanzübersicht; ein einziges Konto ist immer vorbelegt.
+
+- Zur Wahl stehen nur Konten mit `bearbeitbar`. Formate, `accept` und Texte folgen den `lesbareFormate` der Bank;
+  ohne lesbares Format steht statt des Felds der Hinweis auf den Support (IM-11).
+- Das Upload-Feld (`shared/upload-feld`, Baustein des Design Systems) prüft nichts selbst. Die Seite überspringt
+  Dateien mit fremder Endung, über 10&nbsp;MB und leere (`import-dateien.ts`), zeigt sie als „übersprungen“ und lädt
+  sie nie hoch; `accept` filtert nur den Dialog vor, beim Ziehen gilt es nicht. Dieselbe Datei (Name und Größe) nur
+  einmal. Ein Limit für die Summe zeigt sie nicht an, das meldet nur das Backend (100&nbsp;MB, `IMPORT_ZU_GROSS`).
+- Angelegt wird der Import erst mit „Weiter zur Vorschau“ (`import-ablauf.ts`): anlegen, entfernte Dateien löschen,
+  die neuen einzeln hochladen (je eine Anfrage, so passt jede in die 11&nbsp;MB von nginx), dann `lesen` und weiter
+  zu `/finanzen/importe/:id` (bis #353 ein Platzhalter). Ist der Import schon gelesen und hat sich nichts geändert,
+  entfällt `lesen`. Lehnt das Backend eine Datei ab (`DATEI_ZU_GROSS`, `DATEI_LEER`), wird sie markiert und der Rest
+  geht weiter; jeder andere Fehler bricht mit Fehler-Toast ab, die Auswahl bleibt, und ein neuer Versuch lädt nur, was
+  fehlt. `IMPORT_OFFEN`, `IMPORT_NICHT_AENDERBAR` und 404 sind ein Info-Toast, danach lädt die Seite neu.
+- Hat das gewählte Konto einen offenen Import in `HOCHLADEN` (oder kommt man mit `?import=` aus seiner Vorschau),
+  stehen seine Dateien im Feld, Dateien eines anderen Kontos (`ANDERES_KONTO`) oben und dazu die Box „… gehört nicht
+  zu …“; „Weiter“ geht erst, wenn sie entfernt sind (LE-4). In jedem anderen Zustand steht statt des Felds der
+  Hinweis auf den Import.
+- Jeder Weg hinaus fragt, sobald eine Datei da ist („Import verwerfen?“, [Ungespeicherte
+  Eingaben](#ungespeicherte-eingaben)); „Verwerfen“ löscht einen schon angelegten Import, vorher wird nichts gesendet.
 
 „Konto bearbeiten“ (`/finanzen/konten/:id/bearbeiten`, über die Seite des Kontos oder breit über „…“ am Konto in der
 Übersicht) nutzt dasselbe Formular, ausgefüllt mit dem Abruf des Kontos (KB-1). Pfad, „Abbrechen“ und Speichern

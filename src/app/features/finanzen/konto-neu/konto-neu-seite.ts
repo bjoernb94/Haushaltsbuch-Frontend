@@ -11,13 +11,14 @@ import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { seitenaktionenMelden } from '../../../shared/seitenaktionen/seitenaktionen';
 import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import { BankkontoEingabe, BankkontoService } from '../bankkonto.service';
+import { IMPORTIEREN } from '../finanzen-pfade';
 import { KontoFormular } from '../konto-formular/konto-formular';
 
 const UEBERSICHT = '/finanzen';
 
 /**
  * „Konto anlegen“ (KA): lädt die Auswahl der Banken und die Währung des Haushalts, mit der das Formular „Währung“
- * vorbelegt. Nach dem Speichern ein Toast und zurück zur Finanzübersicht, die beim Öffnen neu lädt und das Konto
+ * vorbelegt. Nach dem Speichern ein Toast (mit „Kontoauszüge importieren“, wenn die Bank lesbar ist) und zurück zur Finanzübersicht, die beim Öffnen neu lädt und das Konto
  * zeigt. Schlägt das Speichern fehl, bleiben die Eingaben stehen. Bis 900 px mit eigener Leiste oben (Abbrechen,
  * Sichern) statt Kopfzeile und Tab-Leiste.
  */
@@ -79,6 +80,15 @@ export class KontoNeuSeite {
               schluessel: 'gemeinsam.meldung.bankkonto.angelegt',
               parameter: { name: konto.name },
             },
+            // Weiter zum Import, wenn sich die Auszüge der Bank lesen lassen; dann bleibt der Toast stehen.
+            ...(konto.bank.lesbareFormate.length && {
+              link: {
+                ziel: IMPORTIEREN,
+                abfrage: { konto: konto.id },
+                text: { schluessel: 'finanzen.konto.importieren' },
+              },
+              dauerhaft: true,
+            }),
           });
           void this.router.navigate([UEBERSICHT]);
         },

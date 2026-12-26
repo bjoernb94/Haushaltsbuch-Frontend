@@ -1,0 +1,127 @@
+<!-- Bis 900 px statt Kopfzeile und Tab-Leiste; die Toasts stehen darunter. -->
+<div class="leiste" data-kopf>
+  <button type="button" class="leiste-knopf" (click)="zurueck()">
+    {{ 'aktion.abbrechen' | text }}
+  </button>
+  <div class="leiste-titel">
+    <h1>{{ 'aktion.importieren' | text }}</h1>
+    <span>{{ 'finanzen.import.schritt' | text }}</span>
+  </div>
+  @if (mitFeld()) {
+    <button
+      type="submit"
+      class="leiste-knopf sichern"
+      [attr.form]="formularId"
+      [disabled]="!konten()"
+      [attr.aria-busy]="laedt()"
+    >
+      {{ 'finanzen.import.weiterKurz' | text }}
+    </button>
+  }
+</div>
+
+@if (ladefehler(); as grund) {
+  <app-hinweis-box
+    [text]="('finanzen.ladefehler' | text) + ' ' + grund"
+    [aktionText]="'aktion.erneutVersuchen' | text"
+    (aktion)="laden()"
+  />
+} @else if (konten(); as liste) {
+  <form
+    class="formular"
+    [id]="formularId"
+    [attr.aria-label]="'seite.kontoauszuegeImportieren' | text"
+    (submit)="$event.preventDefault(); absenden()"
+    novalidate
+  >
+    @if ((kontoFehler() || dateiFehler()) && !falschesKontoText()) {
+      <app-hinweis-box [text]="'gemeinsam.fehler.markierteFelder' | text" />
+    }
+    <!-- Eine Datei gehört laut IBAN zu einem anderen Konto: Der Import bleibt vor der Vorschau stehen, bis sie
+         entfernt ist. -->
+    @if (falschesKontoText(); as text) {
+      <app-hinweis-box [text]="text" />
+    }
+
+    <div class="feld">
+      <label for="import-konto">{{ 'finanzen.import.konto' | text }}</label>
+      <app-auswahl>
+        <select
+          #kontoFeld
+          id="import-konto"
+          [value]="kontoId() ?? ''"
+          [attr.aria-invalid]="!!kontoFehler()"
+          [attr.aria-describedby]="kontoFehler() ? 'import-konto-fehler' : null"
+          (change)="kontoWaehlen(kontoFeld)"
+        >
+          <option value="">{{ 'gemeinsam.bitteWaehlen' | text }}</option>
+          @for (konto of liste; track konto.id) {
+            <option [value]="konto.id" [selected]="konto.id === kontoId()">
+              {{ kontoOption(konto) }}
+            </option>
+          }
+        </select>
+      </app-auswahl>
+      @if (kontoFehler(); as fehler) {
+        <p class="feldfehler" id="import-konto-fehler">{{ fehler }}</p>
+      }
+    </div>
+
+    @if (fremdeBank()) {
+      <!-- Bank ohne Import: Hinweis statt Dateiauswahl. -->
+      <app-hinweis-box art="info">
+        {{ 'finanzen.import.bankNichtLesbar' | text }}
+        <a routerLink="/impressum" fragment="kontakt">{{ 'finanzen.import.support' | text }}</a>{{
+          'finanzen.import.bankNichtLesbarDanach' | text
+        }}
+      </app-hinweis-box>
+    } @else if (hinweis(); as offen) {
+      <!-- Das Konto hat einen offenen Import, der gelesen wird oder gelesen ist: dorthin statt neuer Dateien. -->
+      <app-hinweis-box art="info">
+        {{ offen.text | text }}
+        <a [routerLink]="offen.ziel">{{ offen.link | text }}</a>
+      </app-hinweis-box>
+    } @else if (importLadefehler(); as grund) {
+      <app-hinweis-box
+        [text]="('finanzen.import.ladefehler' | text) + ' ' + grund"
+        [aktionText]="'aktion.erneutVersuchen' | text"
+        (aktion)="importLaden()"
+      />
+    } @else if (importLaedt()) {
+      <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
+    } @else {
+      <app-upload-feld
+        feldId="import"
+        [beschriftung]="'finanzen.import.dateien' | text"
+        [formateText]="formateText()"
+        [accept]="accept()"
+        [fehler]="dateiFehler()"
+        [gesperrt]="laedt()"
+        [zeilen]="zeilen()"
+        [anzahl]="anzahl()"
+        [arten]="arten()"
+        [uebersprungen]="uebersprungen()"
+        (dateien)="dazu($event)"
+        (entfernen)="entfernen($event)"
+      />
+    }
+
+    <!-- Ab 901 px am unteren Rand klebend wie bei „Konto anlegen“; bis 900 px trägt die Kopfleiste „Weiter“. -->
+    <div class="aktionen">
+      <button class="knopf knopf-abbrechen" type="button" (click)="zurueck()">
+        {{ 'aktion.abbrechen' | text }}
+      </button>
+      @if (mitFeld()) {
+        <button class="knopf knopf-primaer" type="submit" [attr.aria-busy]="laedt()">
+          @if (laedt()) {
+            {{ laedtText() }}
+          } @else {
+            {{ 'finanzen.import.weiter' | text }}
+          }
+        </button>
+      }
+    </div>
+  </form>
+} @else {
+  <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
+}

@@ -65,6 +65,23 @@
     margin-left: 0;
   }
 
+  // Zwei Aktionen: Reicht der Platz neben dem Titel nicht, zeigt die zweite nur ihr Symbol.
+  :host(.mit-zweit) .seitenteil {
+    container: kopf / inline-size;
+  }
+
+  @container kopf (max-width: 520px) {
+    .zweitaktion {
+      // Quadratisch wie die Höhe des kleinen Knopfs.
+      width: 40px;
+      padding: 0;
+
+      span {
+        display: none;
+      }
+    }
+  }
+
   // Mit Abstand zur Glocke braucht es keinen Trennstrich.
   :host(.getrennt) .trenner {
     display: none;
@@ -113,6 +130,22 @@
   }
 }
 
+.zusatz {
+  flex: none;
+  margin-left: $abstand-2;
+  font-size: $schrift-beschriftung;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--app-text-gedaempft);
+}
+
+// Wird es eng, zuerst weg (Layoutmaß wie im Canvas); der Titel bleibt.
+@media (max-width: 1100px) {
+  .zusatz {
+    display: none;
+  }
+}
+
 .pfad {
   display: inline-flex;
   align-items: center;
@@ -135,7 +168,8 @@
 .pfad,
 .zurueck,
 .plus,
-.hauptaktion {
+.hauptaktion,
+.zweitaktion {
   &:focus-visible {
     outline: 3px solid var(--app-gruen-fokus-rand);
     outline-offset: 2px;
@@ -164,6 +198,35 @@
     border-color: var(--app-gruen-dunkel);
     background: var(--app-gruen-dunkel);
     color: var(--app-flaeche);
+  }
+
+  &:focus-visible {
+    border-radius: $radius-mittel;
+  }
+}
+
+// Knopf „sekundär, klein“ des Design Systems mit Symbol „hochladen“, links neben der Hauptaktion.
+.zweitaktion {
+  flex: none;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 0 $abstand-4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $abstand-2;
+  border: 1.5px solid var(--app-gruen);
+  border-radius: $radius-mittel;
+  background: var(--app-flaeche);
+  color: var(--app-gruen);
+  font-size: $schrift-text;
+  font-weight: 700;
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--app-gruen-dunkel);
+    background: var(--app-gruen-hell);
+    color: var(--app-gruen-dunkel);
   }
 
   &:focus-visible {
@@ -222,6 +285,7 @@
   .logo,
   .titel,
   .hauptaktion,
+  .zweitaktion,
   .trenner {
     display: none;
   }

@@ -52,6 +52,9 @@
       #menue
       [label]="'gemeinsam.zeilenmenue.aktionenFuer' | text: { name: konto().name }"
     >
+      <button appMenueEintrag (gewaehlt)="importieren()">
+        {{ 'finanzen.konto.importieren' | text }}
+      </button>
       <button appMenueEintrag (gewaehlt)="bearbeiten()">
         {{ 'finanzen.konto.bearbeiten' | text }}
       </button>

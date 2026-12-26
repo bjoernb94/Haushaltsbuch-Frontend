@@ -212,7 +212,9 @@ describe('KontoNeuSeite', () => {
 
   describe('Speichern', () => {
     it('sendet die Anfrage, meldet das Anlegen und öffnet die Finanzübersicht', async () => {
-      const anlegen = vi.fn().mockReturnValue(of({ id: 'k1', name: 'Rücklagen' }));
+      const anlegen = vi
+        .fn()
+        .mockReturnValue(of({ id: 'k1', name: 'Rücklagen', bank: { lesbareFormate: [] } }));
       const { ausfuellen, absenden, navigieren } = await erstellen({ anlegen });
       await ausfuellen();
       await absenden();
@@ -234,6 +236,30 @@ describe('KontoNeuSeite', () => {
       });
       expect(navigieren).toHaveBeenCalledWith(['/finanzen']);
       expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(false);
+    });
+
+    it('führt im Toast zum Import, wenn sich die Auszüge der Bank lesen lassen', async () => {
+      const anlegen = vi
+        .fn()
+        .mockReturnValue(
+          of({ id: 'k1', name: 'Rücklagen', bank: { lesbareFormate: ['CSV', 'PDF'] } }),
+        );
+      const { ausfuellen, absenden } = await erstellen({ anlegen });
+      await ausfuellen();
+      await absenden();
+      expect(melden).toHaveBeenCalledExactlyOnceWith({
+        art: 'erfolg',
+        titel: {
+          schluessel: 'gemeinsam.meldung.bankkonto.angelegt',
+          parameter: { name: 'Rücklagen' },
+        },
+        link: {
+          ziel: '/finanzen/importieren',
+          abfrage: { konto: 'k1' },
+          text: { schluessel: 'finanzen.konto.importieren' },
+        },
+        dauerhaft: true,
+      });
     });
 
     it('zeigt Feldfehler des Backends am richtigen Feld (KA-10, KA-12)', async () => {

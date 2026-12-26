@@ -10,6 +10,9 @@ server {
     # Nur die API, der Systemstatus, der Stand der Wechselkurse sowie Version und Umgebung; die Sicherheits-Header
     # dieser Antworten setzt das Backend.
     location ~ ^/(api(/|$)|actuator/(health/(systemstatus|wechselkurse)|info)$) {
+        # Kontoauszüge kommen einzeln, je höchstens 10 MB (wie spring.servlet.multipart im Backend: 11 MB mit dem
+        # Rest der Anfrage); ohne gilt 1 MB und nginx lehnt mit 413 ab, bevor das Backend es sieht.
+        client_max_body_size 11m;
         proxy_pass $backend;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
