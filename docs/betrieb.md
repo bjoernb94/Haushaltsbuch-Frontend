@@ -12,7 +12,10 @@ npm run image
 
 Das Image (`Containerfile`) baut die App und liefert sie mit nginx ohne Root-Rechte auf Port 8080
 aus. nginx leitet `/api`, `/actuator/health/systemstatus`, `/actuator/health/wechselkurse` und `/actuator/info` an `BACKEND_URL` weiter
-(Standard `http://backend:8080`), damit die Cookies beim selben Origin bleiben (ADR 0019). `npm run image` gibt
+(Standard `http://backend:8080`), damit die Cookies beim selben Origin bleiben (ADR 0019). Eine Anfrage darf bis
+11&nbsp;MB groß sein (`client_max_body_size`, wie `max-request-size` im Backend): Kontoauszüge gehen einzeln, je
+höchstens 10&nbsp;MB; `npm run image:pruefen` prüft das mit 10 und 12&nbsp;MB. Darüber antwortet nginx selbst mit 413,
+ohne Problem-JSON. `npm run image` gibt
 Commit und Build-Zeit als `--build-arg` (`COMMIT`, `BUILD_ZEIT`) mit; sie stehen später im
 Impressum. Ohne diese Angaben fehlen sie dort, die Version aus der `package.json` steht immer.
 

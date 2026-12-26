@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter, Router, UrlTree } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, throwError } from 'rxjs';
 import { BankkontoAntwort, BankMitBankkontenAntwort } from '../../../core/api/api';
@@ -27,6 +27,7 @@ const KONTO: BankkontoAntwort = {
   kontostand: { wert: '2480.5', waehrung: 'EUR' },
   stand: '2026-12-20',
   buchungenVonHand: 0,
+  offenerImport: null,
 };
 
 const BANKEN: BankMitBankkontenAntwort[] = [
@@ -165,20 +166,31 @@ describe('FinanzenSeite', () => {
     expect(link.getAttribute('aria-label')).toBe('Haushaltskonto öffnen');
   });
 
-  it('bietet am Konto „…“ mit „Konto bearbeiten“ an (FÜ-11, KB-2)', async () => {
+  it('bietet am Konto „…“ mit „Kontoauszüge importieren“ und „Konto bearbeiten“ an (IM-1, FÜ-11, KB-2)', async () => {
     const { element, stabil } = await seite();
-    const navigieren = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const router = TestBed.inject(Router);
+    const navigieren = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const navigierenUrl = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     const mehr = zeile(element, 'Haushaltskonto').querySelector<HTMLButtonElement>('.mehr')!;
     expect(mehr.getAttribute('aria-label')).toBe('Aktionen für Haushaltskonto');
     mehr.click();
     await stabil();
 
-    const eintraege = [...element.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
-    expect(eintraege.map((e) => text(e))).toEqual(['Konto bearbeiten']);
-    eintraege[0].click();
+    let eintraege = [...element.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+    expect(eintraege.map((e) => text(e))).toEqual(['Kontoauszüge importieren', 'Konto bearbeiten']);
+    eintraege[1].click();
     await stabil();
     expect(navigieren).toHaveBeenCalledWith(['/finanzen', 'konten', 'haushalt', 'bearbeiten']);
     expect(element.querySelector('[role="menu"]')).toBeNull();
+
+    mehr.click();
+    await stabil();
+    eintraege = [...element.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+    eintraege[0].click();
+    await stabil();
+    expect(router.serializeUrl(navigierenUrl.mock.calls[0][0] as UrlTree)).toBe(
+      '/finanzen/importieren?konto=haushalt',
+    );
   });
 
   it('zeigt am Konto eines anderen Mitglieds kein „…“ (HR-3)', async () => {
@@ -189,12 +201,26 @@ describe('FinanzenSeite', () => {
     expect(zeile(element, 'Haushaltskonto').querySelector('.mehr')).toBeNull();
   });
 
-  it('meldet Titel und „Konto anlegen“ für die Kopfzeile', async () => {
+  it('meldet Titel, „Konto anlegen“ und mit Konten „Importieren“ für die Kopfzeile', async () => {
     await seite();
-    expect(TestBed.inject(Seitenaktionen).aktionen()).toEqual({
+    const { zweit, ...aktionen } = TestBed.inject(Seitenaktionen).aktionen();
+    expect(aktionen).toEqual({
       titel: 'Finanzübersicht',
       neu: { ziel: '/finanzen/konten/neu', text: 'Konto anlegen' },
     });
+    expect(zweit?.text).toBe('Importieren');
+    expect(zweit?.label).toBe('Kontoauszüge importieren');
+    expect(TestBed.inject(Router).serializeUrl(zweit?.ziel as UrlTree)).toBe(
+      '/finanzen/importieren',
+    );
+  });
+
+  it('meldet ohne Konto, das man bearbeiten darf, kein „Importieren“', async () => {
+    auflisten.mockReturnValue(
+      of([{ bank: ING, bankkonten: [{ ...KONTO, bearbeitbar: false, inhaberVorname: 'Erika' }] }]),
+    );
+    await seite();
+    expect(TestBed.inject(Seitenaktionen).aktionen().zweit).toBeUndefined();
   });
 
   it('zeigt ohne Konten den Leerzustand mit „Erstes Konto anlegen“', async () => {

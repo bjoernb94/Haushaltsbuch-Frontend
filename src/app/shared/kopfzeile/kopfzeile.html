@@ -55,9 +55,64 @@
           </svg>
         }
         <h1>{{ titel }}</h1>
+        @if (aktionen().titelZusatz; as zusatz) {
+          <span class="zusatz">{{ zusatz }}</span>
+        }
       </div>
     }
     <span class="luecke"></span>
+    @if (aktionen().zweit; as zweit) {
+      <!-- Bis 900 px nur das Symbol, außer die Seite hat „…“: Dann steht die Aktion dort. -->
+      @if (!aktionen().mehr?.length) {
+        <a
+          class="plus"
+          [routerLink]="zweit.ziel"
+          [attr.aria-label]="zweit.label"
+          [title]="zweit.label"
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 15V4"></path>
+            <path d="M7.5 8.5L12 4l4.5 4.5"></path>
+            <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path>
+          </svg>
+        </a>
+      }
+      @if (variante() === 'app') {
+        <a
+          class="zweitaktion"
+          [routerLink]="zweit.ziel"
+          [attr.aria-label]="zweit.label"
+          [title]="zweit.label"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 15V4"></path>
+            <path d="M7.5 8.5L12 4l4.5 4.5"></path>
+            <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path>
+          </svg>
+          <span>{{ zweit.text }}</span>
+        </a>
+      }
+    }
     @if (aktionen().neu; as neu) {
       <a
         class="plus"

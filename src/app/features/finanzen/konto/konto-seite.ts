@@ -45,6 +45,7 @@ import { buchungErfassenPfad, kontoBearbeitenPfad } from '../finanzen-pfade';
 import { KONTOTYP_TEXT } from '../kontotyp-texte';
 import { buchungssuche, SUCHE_VERZOEGERUNG } from './buchung-suche';
 import { BuchungZeile, monatAus } from './buchung-zeile';
+import { importAktion, offenerImportHinweis } from './konto-import';
 import { KontoNavigation } from './konto-navigation';
 import {
   Aenderung,
@@ -74,7 +75,7 @@ interface Monat {
  * erfassen“ und ohne Stifte. „Buchung erfassen“ (Hauptaktion) und der Stift an einer Buchung öffnen den Dialog als
  * Kind-Route ({@code BuchungDialog}), ab 901 px „…“ an der Buchung mit denselben Aktionen; „Löschen“ dort fragt gleich
  * auf der Seite ({@code BuchungLoeschen}). Nach einer Änderung lädt die Seite Konto und Liste neu ({@link nachAenderung}).
- * „Importieren“ kommt mit #352.
+ * „Importieren“ ({@link importAktion}) und der Hinweis auf einen offenen Import kommen aus {@code konto-import.ts}.
  */
 @Component({
   selector: 'app-konto-seite',
@@ -201,6 +202,17 @@ export class KontoSeite {
     }),
   );
   protected readonly bearbeitenPfad = computed(() => kontoBearbeitenPfad(this.id()));
+  private readonly importieren = computed(() => {
+    const konto = this.konto();
+    return konto?.bearbeitbar
+      ? importAktion(this.router, this.sprache.text.bind(this.sprache), konto)
+      : null;
+  });
+  protected readonly importZiel = computed(() => this.importieren()?.zweit.ziel);
+  protected readonly offenerImport = computed(() => {
+    const konto = this.konto();
+    return konto ? offenerImportHinweis(this.router, konto) : null;
+  });
 
   constructor() {
     seitenaktionenMelden(() => {
@@ -220,8 +232,10 @@ export class KontoSeite {
               ueberDerSeite: this.navigation.state,
             }
           : undefined,
+        zweit: this.importieren()?.zweit,
         mehr: konto?.bearbeitbar
           ? [
+              this.importieren()!.mehr,
               {
                 text: this.sprache.text('finanzen.konto.bearbeiten'),
                 ziel: this.router.createUrlTree(kontoBearbeitenPfad(konto.id)),

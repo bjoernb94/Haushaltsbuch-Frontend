@@ -36,6 +36,33 @@ describe('UngespeicherteEingaben', () => {
     expect(eingaben.frageOffen()).toBe(false);
   });
 
+  it('fragt mit den Texten der Seite und ruft nur nach „Verwerfen“ ihr verworfen auf', async () => {
+    const verworfen = vi.fn();
+    eingaben.melden(true, {
+      titel: 'finanzen.import.verwerfen.titel',
+      text: 'finanzen.import.verwerfen.text',
+      verworfen,
+    });
+    expect(eingaben.rueckfrage()?.titel).toBe('finanzen.import.verwerfen.titel');
+    const nein = eingaben.bestaetigen();
+    eingaben.antworten(false);
+    await nein;
+    expect(verworfen).not.toHaveBeenCalled();
+    const ja = eingaben.bestaetigen();
+    eingaben.antworten(true);
+    await expect(ja).resolves.toBe(true);
+    expect(verworfen).toHaveBeenCalledOnce();
+  });
+
+  it('ruft verworfen nicht auf, wenn nur vergessen wird', () => {
+    const verworfen = vi.fn();
+    eingaben.melden(true, { titel: 'verwerfen.titel', text: 'verwerfen.text', verworfen });
+    eingaben.vergessen();
+    expect(verworfen).not.toHaveBeenCalled();
+    eingaben.melden(true);
+    expect(eingaben.rueckfrage()).toBeNull();
+  });
+
   it('stellt dieselbe Frage nur einmal', async () => {
     eingaben.melden(true);
     const erste = eingaben.bestaetigen();

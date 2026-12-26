@@ -61,7 +61,8 @@ export function kopfAusrichten(
  * Seitenaktion {@code schmal}); auf Impressum und Datenschutz
  * ({@code einfach}) mit dem Logo am linken Rand. Mit Session am rechten Rand Glocke und Nutzermenü, auf
  * Impressum und Datenschutz ohne Session die Sprachwahl (erst, wenn feststeht, dass keine besteht). Bis
- * 900 px ohne Logo und Titel, dafür mit „Zurück“, „+“ und „…“ für weitere Aktionen der Seite.
+ * 900 px ohne Logo und Titel, dafür mit „Zurück“, „+“ und „…“ für weitere Aktionen der Seite. Eine zweite Aktion
+ * (z. B. „Importieren“) steht links neben der Hauptaktion, bis 900 px als Symbol oder, wenn es „…“ gibt, dort.
  */
 @Component({
   selector: 'app-kopfzeile',
@@ -84,6 +85,7 @@ export function kopfAusrichten(
     // Die Toasts stehen darunter (shared/benachrichtigungen).
     'data-kopf': '',
     '[class.menue-offen]': 'menueOffen()',
+    '[class.mit-zweit]': '!!aktionen().zweit',
     '[class.getrennt]': 'ausrichtung().getrennt',
     '[style.--kopf-luecke.px]': 'ausrichtung().luecke',
     '[style.--kopf-halbe-breite.px]': 'halbeBreite()',

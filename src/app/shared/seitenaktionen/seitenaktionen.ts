@@ -25,6 +25,15 @@ export interface Hauptaktion {
   ueberDerSeite?: Readonly<Record<string, unknown>>;
 }
 
+/** Zweite Aktion links neben der Hauptaktion, z. B. „Importieren“. */
+export interface Zweitaktion {
+  ziel: string | UrlTree;
+  /** Ab 901 px Text des Knopfs, z. B. „Importieren“. */
+  text: string;
+  /** Ausführlicher Name für Tooltip und Screenreader, z. B. „Kontoauszüge importieren“; enthält {@code text}. */
+  label: string;
+}
+
 /** Eine weitere Aktion der Seite im Menü hinter „…“, z. B. „Konto bearbeiten“. */
 export interface Menueaktion {
   ziel: string | UrlTree;
@@ -35,12 +44,19 @@ export interface Menueaktion {
 export interface Aktionen {
   /** Ab 901 px der Seitentitel (die {@code h1}); bis 900 px trägt ihn die Seite selbst. */
   titel?: string;
+  /** Ab 901 px klein und gedämpft hinter dem Titel, z. B. „Schritt 1 von 2“. */
+  titelZusatz?: string;
   /** Ab 901 px die übergeordnete Seite vor dem Titel, z. B. „Einstellungen ›“. */
   pfad?: Seitenaktion & { text: string };
   /** Bis 900 px links im Kopf, statt „Zurück“ im Inhalt. */
   zurueck?: Seitenaktion;
   /** Ab 901 px kleiner Primärknopf rechts, bis 900 px „+“. */
   neu?: Hauptaktion;
+  /**
+   * Ab 901 px sekundärer kleiner Knopf mit Symbol „hochladen“ links neben der Hauptaktion (wird es eng, nur das
+   * Symbol), bis 900 px nur das Symbol; gibt es {@code mehr}, steht sie bis 900 px stattdessen dort.
+   */
+  zweit?: Zweitaktion;
   /**
    * Bis 900 px weitere Aktionen hinter „…“ rechts im Kopf, statt ihn mit Symbolen zu füllen; ab 901 px stehen sie
    * auf der Seite selbst.

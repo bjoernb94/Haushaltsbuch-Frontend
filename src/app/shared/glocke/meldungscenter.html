@@ -96,6 +96,7 @@
                   class="link"
                   [routerLink]="link.ziel"
                   [fragment]="link.abschnitt"
+                  [queryParams]="link.abfrage"
                   (click)="oeffnen(eintrag)"
                   >{{ link.text | nachricht }}</a
                 >

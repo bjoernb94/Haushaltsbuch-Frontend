@@ -69,7 +69,9 @@ export function pruefregelnErzeugen(openapi) {
   const anfragen = new Set();
   for (const pfad of Object.values(openapi.paths)) {
     for (const operation of Object.values(pfad)) {
-      for (const inhalt of Object.values(operation?.requestBody?.content ?? {})) {
+      for (const [art, inhalt] of Object.entries(operation?.requestBody?.content ?? {})) {
+        // Ein Datei-Upload (Kontoauszüge) hat keine Felder mit Regeln, nur den Teil mit der Datei.
+        if (art === 'multipart/form-data') continue;
         const name = verweis(inhalt.schema);
         if (!name) throw new Error('Request-Body ohne Verweis auf ein Schema');
         anfragen.add(name);

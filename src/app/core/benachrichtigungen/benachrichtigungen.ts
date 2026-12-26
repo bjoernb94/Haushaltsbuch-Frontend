@@ -13,9 +13,15 @@ export interface Meldung {
   text?: Nachricht;
   /**
    * Optionaler Link, z. B. „Vertrag ansehen“; ihm zu folgen markiert die Meldung als gelesen. {@code abschnitt} ist
-   * das Fragment der Seite (z. B. {@code kontakt} im Impressum).
+   * das Fragment der Seite (z. B. {@code kontakt} im Impressum), {@code abfrage} ihre Query-Parameter (z. B. das Konto,
+   * in das „Kontoauszüge importieren“ führt).
    */
-  link?: { ziel: string; text: Nachricht; abschnitt?: string };
+  link?: {
+    ziel: string;
+    text: Nachricht;
+    abschnitt?: string;
+    abfrage?: Readonly<Record<string, string>>;
+  };
   /** Bleibt wie ein Fehler stehen, bis man sie schließt. */
   dauerhaft?: boolean;
 }

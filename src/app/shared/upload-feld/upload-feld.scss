@@ -1,0 +1,202 @@
+@use 'masse' as *;
+@use '../formular/formular';
+
+@include formular.knopf-grundlage;
+@include formular.knopf-sekundaer;
+@include formular.feldtexte;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-6;
+  min-width: 0;
+}
+
+.feld {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-2;
+}
+
+.beschriftung {
+  font-size: $schrift-beschriftung;
+  font-weight: 700;
+}
+
+.symbol {
+  flex: none;
+  color: var(--app-text-gedaempft);
+}
+
+// Die Ablage: gestrichelt, Inhalt mittig untereinander.
+.ablage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $abstand-3;
+  box-sizing: border-box;
+  padding: $abstand-6 $abstand-4;
+  border: 1.5px dashed var(--app-rand);
+  border-radius: $radius-karte;
+  background: var(--app-details-grund);
+  text-align: center;
+
+  &.aktiv {
+    border-color: var(--app-gruen);
+    background: var(--app-gruen-hell);
+  }
+
+  &.fehler {
+    border-color: var(--app-fehler);
+  }
+
+  .knopf {
+    flex: none;
+    padding: 0 $abstand-5;
+  }
+}
+
+.ziehen {
+  font-size: $schrift-text;
+}
+
+.formate {
+  font-size: $schrift-beschriftung;
+  line-height: 1.45; // Zeilenhöhe
+  color: var(--app-text-gedaempft);
+}
+
+.dateien {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-2;
+}
+
+.summe,
+.liste li {
+  display: flex;
+  align-items: center;
+  gap: $abstand-3;
+  padding: $abstand-2 $abstand-2 $abstand-2 $abstand-4;
+}
+
+.summe,
+.liste {
+  border: 1px solid var(--app-trenner-innen);
+  border-radius: $radius-karte;
+}
+
+.text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-halb;
+  text-align: left;
+
+  b {
+    font-size: $schrift-text;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span {
+    font-size: $schrift-hinweis;
+    color: var(--app-text-gedaempft);
+  }
+}
+
+.grund,
+.text .grund {
+  margin: 0;
+  font-size: $schrift-hinweis;
+  font-weight: 600;
+  color: var(--app-fehler-text);
+}
+
+// Knopf „Text“ des Design Systems.
+.umschalten {
+  flex: none;
+  min-height: 44px;
+  padding: 0 $abstand-3;
+  border: 0;
+  border-radius: $radius-mittel;
+  background: none;
+  color: var(--app-gruen);
+  font: inherit;
+  font-size: $schrift-text;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--app-hover);
+  }
+}
+
+.liste {
+  // Layoutmaß: ab 901 px scrollt die Liste in sich, damit die Seite kurz bleibt.
+  max-height: 360px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    border-top: 1px solid var(--app-trenner-innen);
+  }
+}
+
+.weg {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: $radius-mittel;
+  background: transparent;
+  color: var(--app-text-gedaempft);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--app-hover);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.umschalten,
+.weg,
+.liste {
+  &:focus-visible {
+    outline: 3px solid var(--app-gruen-fokus-rand);
+    outline-offset: 2px;
+  }
+}
+
+.liste:focus-visible {
+  outline-offset: -3px;
+}
+
+// Bis 900 px kein Ziehen, und die ganze Seite scrollt.
+@media (max-width: 900px) {
+  .ziehen {
+    display: none;
+  }
+
+  .liste {
+    max-height: none;
+  }
+
+  .ablage,
+  .summe,
+  .liste {
+    background: var(--app-flaeche);
+  }
+}

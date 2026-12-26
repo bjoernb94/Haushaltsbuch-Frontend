@@ -186,6 +186,25 @@ test.describe('Weiterleitung ans Backend', () => {
     });
   });
 
+  // Kontoauszüge: je Datei bis 10 MB (IM-10), eine Anfrage je Datei; mehr lehnt nginx selbst ab.
+  test('ein Kontoauszug mit 10 MB geht ans Backend, einer mit 12 MB nicht', async ({ request }) => {
+    const MB = 1024 * 1024;
+    const pfad = '/api/finanzen/importe/1/dateien';
+    const datei = (groesse: number) => ({
+      multipart: {
+        datei: { name: 'auszug.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(groesse) },
+      },
+    });
+
+    const antwort = await request.post(pfad, datei(10 * MB));
+    expect(antwort.headers()['x-backend-attrappe']).toBe('ja');
+    expect((await antwort.json()).bytes).toBeGreaterThan(10 * MB);
+
+    const zuGross = await request.post(pfad, datei(12 * MB));
+    expect(zuGross.status()).toBe(413);
+    expect(zuGross.headers()['x-backend-attrappe']).toBeUndefined();
+  });
+
   test('der Systemstatus geht ans Backend', async ({ request }) => {
     const antwort = await request.get('/actuator/health/systemstatus');
     expect(antwort.headers()['x-backend-attrappe']).toBe('ja');

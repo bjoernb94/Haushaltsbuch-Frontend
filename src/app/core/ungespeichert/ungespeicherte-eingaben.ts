@@ -1,4 +1,16 @@
 import { DestroyRef, DOCUMENT, inject, Injectable, signal } from '@angular/core';
+import { Schluessel } from '../sprache/schluessel';
+
+/**
+ * Eigene Texte der Rückfrage, z. B. „Import verwerfen?“; ohne fragt der Dialog nach ungespeicherten Eingaben.
+ * {@code verworfen} läuft, wenn jemand im Dialog „Verwerfen“ wählt, z. B. um den angelegten Import zu löschen; nie
+ * ohne diese Antwort (etwa wenn die Sitzung endet).
+ */
+export interface Rueckfrage {
+  titel: Schluessel;
+  text: Schluessel;
+  verworfen?: () => void;
+}
 
 /**
  * Weiß, ob ein offenes Formular ungespeicherte Eingaben hat, und fragt vor dem Verlassen nach. Hält
@@ -8,12 +20,15 @@ import { DestroyRef, DOCUMENT, inject, Injectable, signal } from '@angular/core'
 export class UngespeicherteEingaben {
   private readonly _vorhanden = signal(false);
   private readonly _frageOffen = signal(false);
+  private readonly _rueckfrage = signal<Rueckfrage | null>(null);
 
   private offeneFrage: Promise<boolean> | null = null;
   private antwort: ((verwerfen: boolean) => void) | null = null;
 
   readonly vorhanden = this._vorhanden.asReadonly();
   readonly frageOffen = this._frageOffen.asReadonly();
+  /** Texte der Seite für die Rückfrage, {@code null} für die allgemeinen. */
+  readonly rueckfrage = this._rueckfrage.asReadonly();
 
   constructor() {
     // Tab schließen oder neu laden: Hier geht nur der Standarddialog des Browsers.
@@ -28,8 +43,10 @@ export class UngespeicherteEingaben {
     inject(DestroyRef).onDestroy(() => fenster?.removeEventListener('beforeunload', verlassen));
   }
 
-  melden(vorhanden: boolean): void {
+  /** Mit {@code rueckfrage} fragt der Dialog mit den Texten der Seite; jede Meldung ohne setzt sie zurück. */
+  melden(vorhanden: boolean, rueckfrage: Rueckfrage | null = null): void {
     this._vorhanden.set(vorhanden);
+    this._rueckfrage.set(rueckfrage);
   }
 
   /** Darf es weitergehen? Ohne ungespeicherte Eingaben sofort, sonst nach der Antwort im Dialog. */
@@ -54,6 +71,7 @@ export class UngespeicherteEingaben {
     this._frageOffen.set(false);
     if (verwerfen) {
       this._vorhanden.set(false);
+      this._rueckfrage()?.verworfen?.();
     }
     antwort(verwerfen);
   }

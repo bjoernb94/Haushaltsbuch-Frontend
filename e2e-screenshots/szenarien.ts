@@ -16,6 +16,8 @@ import {
   toasts,
 } from '../e2e/backend-mock';
 
+import { IMPORT_SZENARIEN } from './szenarien-import';
+
 type Backend = NonNullable<Parameters<typeof backendSimulieren>[1]>;
 
 /**
@@ -1040,6 +1042,9 @@ export const SZENARIEN: Record<string, Szenario> = {
     },
   },
 };
+
+// Kontoauszüge importieren (#352) in eigener Datei, damit diese überschaubar bleibt.
+Object.assign(SZENARIEN, IMPORT_SZENARIEN);
 
 /** Angemeldet mit einem englischen Konto. */
 const ENGLISCH: Szenario['backend'] = {

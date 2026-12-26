@@ -24,6 +24,7 @@
               class="link"
               [routerLink]="link.ziel"
               [fragment]="link.abschnitt"
+              [queryParams]="link.abfrage"
               (click)="benachrichtigungen.schliessen(toast.id)"
               >{{ link.text | nachricht }}</a
             >

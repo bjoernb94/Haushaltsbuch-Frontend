@@ -1,0 +1,129 @@
+@use '../../../shared/formular/formular';
+@use '../../../shared/layout/eigene-leiste';
+@use '../../../shared/zustaende/zustaende';
+@use 'masse' as *;
+
+@include zustaende.laedt;
+@include formular.knoepfe;
+@include formular.knopf-abbrechen;
+@include formular.auswahl;
+@include formular.feldtexte;
+@include eigene-leiste.eigene-leiste;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-5;
+  width: 100%;
+}
+
+// Ab 901 px schmal und mittig wie „Konto anlegen“ (Seitenaktion schmal).
+@media (min-width: 901px) {
+  :host {
+    max-width: 768px;
+    margin: 0 auto;
+  }
+}
+
+h1 {
+  margin: 0;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+// Titel der eigenen Leiste mit „Schritt 1 von 2“ darunter.
+.leiste-titel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  span {
+    font-size: $schrift-klein;
+    line-height: 16px; // Zeilenhöhe
+    font-weight: 700;
+    color: var(--app-text-gedaempft);
+  }
+}
+
+// Baustein Karte wie „Konto anlegen“; bis 900 px ohne Karte (unten).
+.formular {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-6;
+  padding: $abstand-6 $abstand-5;
+  border: 1px solid var(--app-trenner);
+  border-radius: $radius-karte;
+  background: var(--app-flaeche);
+}
+
+// Nur das Feld „Konto“: wie `formular.felder` mit 52 px, ohne die Regeln für Eingabe und Textbereich (Budget).
+.feld {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-2;
+
+  label {
+    font-size: $schrift-beschriftung;
+    font-weight: 700;
+  }
+
+  select {
+    width: 100%;
+    height: 52px;
+    box-sizing: border-box;
+    border-radius: $radius-feld;
+    border: 1.5px solid var(--app-rand);
+    background: var(--app-flaeche);
+    font: inherit;
+    font-size: $schrift-eingabe;
+    color: var(--app-text);
+
+    &[aria-invalid='true'] {
+      border-color: var(--app-fehler);
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--app-gruen);
+      box-shadow: 0 0 0 3px var(--app-gruen-fokus);
+    }
+  }
+}
+
+.aktionen {
+  flex-wrap: wrap-reverse;
+}
+
+.knopf {
+  flex-basis: 180px;
+  height: 52px;
+}
+
+@media (min-width: 901px) {
+  .aktionen {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 0 (-$abstand-5) (-$abstand-6);
+    padding: $abstand-4 $abstand-5;
+    border-top: 1px solid var(--app-trenner);
+    border-radius: 0 0 $radius-karte $radius-karte;
+    background: var(--app-flaeche);
+  }
+}
+
+@media (max-width: 900px) {
+  .aktionen {
+    display: none;
+  }
+
+  .formular {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+}

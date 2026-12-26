@@ -17,7 +17,8 @@
     "bearbeiten": "Edit",
     "loeschen": "Delete",
     "wirdGeloescht": "Deleting …",
-    "rueckgaengig": "Undo"
+    "rueckgaengig": "Undo",
+    "importieren": "Import"
   },
   "gemeinsam": {
     "vergangen": {
@@ -285,6 +286,18 @@
     "zeilenmenue": {
       "aktionenFuer": "Actions for {name}",
       "weitereAktionen": "More actions"
+    },
+    "upload": {
+      "ziehen": "Drag files here or",
+      "waehlen": "Choose files",
+      "anzeigen": "Show",
+      "ausblenden": "Hide",
+      "anzeigenLabel": "Show files",
+      "ausblendenLabel": "Hide files",
+      "liste": "Selected files",
+      "entfernenLabel": "Remove {name}",
+      "kb": "{zahl} KB",
+      "mb": "{zahl} MB"
     }
   },
   "meldungscenter": {
@@ -598,7 +611,8 @@
       "stand": "As of {datum}",
       "ohneBuchungen": "No transactions yet",
       "vonHand": "{anzahl, plural, one {+ {anzahl} manual transaction} other {+ {anzahl} manual transactions}}",
-      "bearbeiten": "Edit account"
+      "bearbeiten": "Edit account",
+      "importieren": "Import bank statements"
     },
     "formular": {
       "konto": "Account",
@@ -675,7 +689,8 @@
         "bearbeitenLabel": "Edit: {name} on {datum}",
         "nameLabel": "Rename: {name} on {datum}",
         "menueLabel": "Actions for {name} on {datum}"
-      }
+      },
+      "leerText": "Import your bank statements. They turn into transactions and a balance."
     },
     "buchung": {
       "erfassen": "Add transaction",
@@ -710,6 +725,60 @@
         "zukunft": "The date is in the future.",
         "vorErstemTag": "Please choose a date from {datum}. Everything before that is already in the opening balance."
       }
+    },
+    "offenerImport": {
+      "lesen": "Your bank statements are still being read.",
+      "lesenLink": "View progress",
+      "pruefen": "Your last import is still waiting for your confirmation.",
+      "pruefenLink": "Continue reviewing",
+      "fehlgeschlagen": "Your last import is not finished yet.",
+      "fehlgeschlagenLink": "Continue"
+    },
+    "import": {
+      "schritt": "Step 1 of 2",
+      "konto": "Account",
+      "kontoOption": "{name} · {bank}",
+      "dateien": "Bank statements",
+      "formate": "{formate}, any number of files, up to 10 MB each",
+      "formateOhneKonto": "Any number of files, up to 10 MB each",
+      "bereit": "{anzahl, plural, =0 {No file ready} one {{zahl} file ready} other {{zahl} files ready}}",
+      "arten": "{arten} · {groesse}",
+      "info": "{art} · {groesse}",
+      "uebersprungen": "{anzahl, plural, one {{zahl} file is skipped} other {{zahl} files are skipped}}. Possible are {formate} up to 10 MB.",
+      "uebersprungenNamen": "{anzahl, plural, one {{zahl} file is skipped} other {{zahl} files are skipped}}: {namen}. Possible are {formate} up to 10 MB.",
+      "grund": {
+        "format": "Format not supported, will be skipped.",
+        "zuGross": "Larger than 10 MB, will be skipped.",
+        "leer": "The file is empty, will be skipped.",
+        "anderesKonto": "Belongs to another account according to its IBAN."
+      },
+      "falschesKonto": "{anzahl, plural, one {“{datei}” does not belong to “{konto}”. Remove the file and start the import again.} other {{zahl} files do not belong to “{konto}”. Remove them and start the import again.}} Nothing has been imported.",
+      "fehler": {
+        "konto": "Please choose an account.",
+        "anderesKonto": "Please first remove the files that belong to another account.",
+        "dateien": "Please choose at least one file in {formate} format."
+      },
+      "bankNichtLesbar": "We cannot read bank statements from this bank yet. You can record transactions in the account by hand. If you need the import, write to",
+      "support": "support",
+      "bankNichtLesbarDanach": ".",
+      "weiter": "Continue to preview",
+      "weiterKurz": "Next",
+      "laedt": "{zahl} of {gesamt} uploaded …",
+      "ladefehler": "The import could not be loaded.",
+      "verwerfen": {
+        "titel": "Discard import?",
+        "text": "Your selected files will be lost. Nothing has been imported yet."
+      },
+      "meldung": {
+        "hochladenFehler": "Your files could not be uploaded.",
+        "zuGross": "Together they are larger than 100 MB. Remove some and import them afterwards in a second round.",
+        "nichtErreichbar": "The server cannot be reached right now. Your selection is kept, please try again later.",
+        "offen": "This account already has an open import.",
+        "nichtAenderbar": "The import is being read and can no longer be changed.",
+        "nichtGefunden": "This import no longer exists.",
+        "verwerfenFehler": "The import could not be discarded."
+      },
+      "platzhalter": "Your bank statements are being read. The preview follows."
     }
   },
   "einstellungen": {
@@ -799,7 +868,9 @@
     "konto": "Account",
     "kontoBearbeiten": "Edit account",
     "buchungErfassen": "Add transaction",
-    "buchungBearbeiten": "Edit transaction"
+    "buchungBearbeiten": "Edit transaction",
+    "kontoauszuegeImportieren": "Import bank statements",
+    "import": "Import"
   },
   "navigation": {
     "hauptmenue": "Main menu",

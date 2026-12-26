@@ -38,6 +38,7 @@ export const KONTO_DETAILS: BankkontoDetailsAntwort = {
   kontostand: { wert: '2480.5', waehrung: 'EUR' },
   stand: '2026-12-20',
   buchungenVonHand: 0,
+  offenerImport: null,
   waehrungAenderbar: true,
   ibanAenderbar: true,
   anzahlBuchungen: 1213,

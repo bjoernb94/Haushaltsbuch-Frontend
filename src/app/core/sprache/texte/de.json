@@ -17,7 +17,8 @@
     "bearbeiten": "Bearbeiten",
     "loeschen": "Löschen",
     "wirdGeloescht": "Wird gelöscht …",
-    "rueckgaengig": "Rückgängig"
+    "rueckgaengig": "Rückgängig",
+    "importieren": "Importieren"
   },
   "gemeinsam": {
     "vergangen": {
@@ -285,6 +286,18 @@
     "zeilenmenue": {
       "aktionenFuer": "Aktionen für {name}",
       "weitereAktionen": "Weitere Aktionen"
+    },
+    "upload": {
+      "ziehen": "Dateien hierher ziehen oder",
+      "waehlen": "Dateien auswählen",
+      "anzeigen": "Anzeigen",
+      "ausblenden": "Ausblenden",
+      "anzeigenLabel": "Dateien anzeigen",
+      "ausblendenLabel": "Dateien ausblenden",
+      "liste": "Ausgewählte Dateien",
+      "entfernenLabel": "{name} entfernen",
+      "kb": "{zahl} KB",
+      "mb": "{zahl} MB"
     }
   },
   "meldungscenter": {
@@ -598,7 +611,8 @@
       "stand": "Stand: {datum}",
       "ohneBuchungen": "Noch keine Buchungen",
       "vonHand": "{anzahl, plural, one {+ {anzahl} Buchung von Hand} other {+ {anzahl} Buchungen von Hand}}",
-      "bearbeiten": "Konto bearbeiten"
+      "bearbeiten": "Konto bearbeiten",
+      "importieren": "Kontoauszüge importieren"
     },
     "formular": {
       "konto": "Konto",
@@ -675,7 +689,8 @@
         "bearbeitenLabel": "Bearbeiten: {name} vom {datum}",
         "nameLabel": "Name ändern: {name} vom {datum}",
         "menueLabel": "Aktionen für {name} vom {datum}"
-      }
+      },
+      "leerText": "Importiere deine Kontoauszüge. Daraus entstehen Buchungen und Kontostand."
     },
     "buchung": {
       "erfassen": "Buchung erfassen",
@@ -710,6 +725,60 @@
         "zukunft": "Das Datum liegt in der Zukunft.",
         "vorErstemTag": "Bitte wähle ein Datum ab dem {datum}. Alles davor steckt schon im Anfangsbestand."
       }
+    },
+    "offenerImport": {
+      "lesen": "Deine Kontoauszüge werden noch gelesen.",
+      "lesenLink": "Fortschritt ansehen",
+      "pruefen": "Dein letzter Import wartet noch auf deine Bestätigung.",
+      "pruefenLink": "Weiter prüfen",
+      "fehlgeschlagen": "Dein letzter Import ist noch nicht fertig.",
+      "fehlgeschlagenLink": "Weiter"
+    },
+    "import": {
+      "schritt": "Schritt 1 von 2",
+      "konto": "Konto",
+      "kontoOption": "{name} · {bank}",
+      "dateien": "Kontoauszüge",
+      "formate": "{formate}, beliebig viele Dateien, je höchstens 10 MB",
+      "formateOhneKonto": "Beliebig viele Dateien, je höchstens 10 MB",
+      "bereit": "{anzahl, plural, =0 {Keine Datei bereit} one {{zahl} Datei bereit} other {{zahl} Dateien bereit}}",
+      "arten": "{arten} · {groesse}",
+      "info": "{art} · {groesse}",
+      "uebersprungen": "{anzahl, plural, one {{zahl} Datei wird übersprungen} other {{zahl} Dateien werden übersprungen}}. Möglich sind {formate} bis 10 MB.",
+      "uebersprungenNamen": "{anzahl, plural, one {{zahl} Datei wird übersprungen} other {{zahl} Dateien werden übersprungen}}: {namen}. Möglich sind {formate} bis 10 MB.",
+      "grund": {
+        "format": "Format nicht unterstützt, wird übersprungen.",
+        "zuGross": "Größer als 10 MB, wird übersprungen.",
+        "leer": "Die Datei ist leer, wird übersprungen.",
+        "anderesKonto": "Gehört laut IBAN zu einem anderen Konto."
+      },
+      "falschesKonto": "{anzahl, plural, one {„{datei}“ gehört nicht zu „{konto}“. Entferne die Datei und starte den Import noch einmal.} other {{zahl} Dateien gehören nicht zu „{konto}“. Entferne sie und starte den Import noch einmal.}} Importiert wurde nichts.",
+      "fehler": {
+        "konto": "Bitte wähle ein Konto.",
+        "anderesKonto": "Bitte entferne zuerst die Dateien, die zu einem anderen Konto gehören.",
+        "dateien": "Bitte wähle mindestens eine Datei im Format {formate} aus."
+      },
+      "bankNichtLesbar": "Kontoauszüge dieser Bank können wir noch nicht lesen. Buchungen kannst du im Konto von Hand erfassen. Brauchst du den Import, schreib dem",
+      "support": "Support",
+      "bankNichtLesbarDanach": ".",
+      "weiter": "Weiter zur Vorschau",
+      "weiterKurz": "Weiter",
+      "laedt": "{zahl} von {gesamt} hochgeladen …",
+      "ladefehler": "Der Import konnte nicht geladen werden.",
+      "verwerfen": {
+        "titel": "Import verwerfen?",
+        "text": "Deine ausgewählten Dateien gehen verloren. Importiert wurde noch nichts."
+      },
+      "meldung": {
+        "hochladenFehler": "Deine Dateien konnten nicht hochgeladen werden.",
+        "zuGross": "Zusammen sind sie größer als 100 MB. Entferne einige und importiere sie danach in einem zweiten Durchgang.",
+        "nichtErreichbar": "Der Server ist gerade nicht erreichbar. Deine Auswahl bleibt erhalten, versuche es später erneut.",
+        "offen": "Für dieses Konto gibt es schon einen offenen Import.",
+        "nichtAenderbar": "Der Import wird gerade gelesen und lässt sich nicht mehr ändern.",
+        "nichtGefunden": "Diesen Import gibt es nicht mehr.",
+        "verwerfenFehler": "Der Import konnte nicht verworfen werden."
+      },
+      "platzhalter": "Deine Kontoauszüge werden gelesen. Die Vorschau folgt."
     }
   },
   "einstellungen": {
@@ -799,7 +868,9 @@
     "konto": "Konto",
     "kontoBearbeiten": "Konto bearbeiten",
     "buchungErfassen": "Buchung erfassen",
-    "buchungBearbeiten": "Buchung bearbeiten"
+    "buchungBearbeiten": "Buchung bearbeiten",
+    "kontoauszuegeImportieren": "Kontoauszüge importieren",
+    "import": "Import"
   },
   "navigation": {
     "hauptmenue": "Hauptmenü",

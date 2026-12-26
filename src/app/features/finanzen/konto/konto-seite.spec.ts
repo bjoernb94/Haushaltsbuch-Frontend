@@ -111,9 +111,19 @@ describe('KontoSeite', () => {
       '/finanzen/konten/haushalt/buchung-erfassen',
     );
     expect(aktionen.neu?.ueberDerSeite).toEqual({ intern: true });
-    expect(aktionen.mehr?.map((m) => m.text)).toEqual(['Konto bearbeiten']);
-    expect(TestBed.inject(Router).serializeUrl(aktionen.mehr![0].ziel as UrlTree)).toBe(
+    expect(aktionen.mehr?.map((m) => m.text)).toEqual([
+      'Kontoauszüge importieren',
+      'Konto bearbeiten',
+    ]);
+    expect(TestBed.inject(Router).serializeUrl(aktionen.mehr![1].ziel as UrlTree)).toBe(
       '/finanzen/konten/haushalt/bearbeiten',
+    );
+    expect(aktionen.zweit).toMatchObject({
+      text: 'Importieren',
+      label: 'Kontoauszüge importieren',
+    });
+    expect(TestBed.inject(Router).serializeUrl(aktionen.zweit!.ziel as UrlTree)).toBe(
+      '/finanzen/importieren?konto=haushalt',
     );
   });
 
@@ -126,6 +136,7 @@ describe('KontoSeite', () => {
     ]);
     expect(el.querySelector('a.bearbeiten')).toBeNull();
     expect(TestBed.inject(Seitenaktionen).aktionen().mehr).toEqual([]);
+    expect(TestBed.inject(Seitenaktionen).aktionen().zweit).toBeUndefined();
     expect(TestBed.inject(Seitenaktionen).aktionen().neu).toBeUndefined();
   });
 
@@ -134,9 +145,44 @@ describe('KontoSeite', () => {
       konto: { kontostand: null, stand: null },
       auflisten: vi.fn<Liste>(() => of(OHNE_BUCHUNGEN)),
     });
-    expect(text(el.querySelector('.leer'))).toBe('Noch keine Buchungen');
+    const leer = el.querySelector('.leer')!;
+    expect(text(leer.querySelector('b'))).toBe('Noch keine Buchungen');
+    expect(text(leer.querySelector('span'))).toBe(
+      'Importiere deine Kontoauszüge. Daraus entstehen Buchungen und Kontostand.',
+    );
+    const importieren = leer.querySelector('a')!;
+    expect(text(importieren)).toBe('Kontoauszüge importieren');
+    expect(importieren.getAttribute('href')).toBe('/finanzen/importieren?konto=haushalt');
     expect(el.querySelector('.kennzahlen')).toBeNull();
     expect(el.querySelector('#buchung-suche')).toBeNull();
+  });
+
+  it('führt mit offenem Import zu ihm, mit Hinweis je Zustand (LE-5)', async () => {
+    const { el, text } = await seite({
+      konto: { offenerImport: { id: 'i1', zustand: 'PRUEFEN' } },
+    });
+    const hinweis = el.querySelector('app-hinweis-box')!;
+    expect(text(hinweis)).toBe(
+      'Dein letzter Import wartet noch auf deine Bestätigung. Weiter prüfen',
+    );
+    expect(hinweis.querySelector('a')!.getAttribute('href')).toBe('/finanzen/importe/i1');
+    const { zweit, mehr } = TestBed.inject(Seitenaktionen).aktionen();
+    expect(TestBed.inject(Router).serializeUrl(zweit!.ziel as UrlTree)).toBe(
+      '/finanzen/importe/i1',
+    );
+    expect(TestBed.inject(Router).serializeUrl(mehr![0].ziel as UrlTree)).toBe(
+      '/finanzen/importe/i1',
+    );
+  });
+
+  it('zeigt keinen Hinweis, solange der offene Import auf Dateien wartet', async () => {
+    const { el } = await seite({ konto: { offenerImport: { id: 'i1', zustand: 'HOCHLADEN' } } });
+    expect(el.querySelector('app-hinweis-box')).toBeNull();
+    expect(
+      TestBed.inject(Router).serializeUrl(
+        TestBed.inject(Seitenaktionen).aktionen().zweit!.ziel as UrlTree,
+      ),
+    ).toBe('/finanzen/importieren?konto=haushalt');
   });
 
   it('zeigt „–“ ohne Kontoauszug, mit Text für Screenreader', async () => {
