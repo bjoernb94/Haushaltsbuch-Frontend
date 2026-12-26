@@ -26,9 +26,17 @@ export function buchungPfad(id: string, buchungId: string): string[] {
   return [...kontoPfad(id), 'buchungen', buchungId];
 }
 
-/** Ein Import (Vorschau und Fortschritt, mit #353); Ziel nach „Weiter zur Vorschau“ und der Hinweise auf ihn. */
+/** Ein Import (Fortschritt, danach die Vorschau); Ziel nach „Weiter zur Vorschau“ und der Hinweise auf ihn. */
 export function importPfad(id: string): string[] {
   return ['/finanzen', 'importe', id];
+}
+
+/**
+ * Router-State für {@link importPfad} nach „Weiter zur Vorschau“: Begann der Import in der Finanzübersicht, führen
+ * Pfad und „Import abbrechen“ dorthin zurück. Ohne (Hinweis im Konto, neu geladen) zum Konto des Imports.
+ */
+export interface ImportHerkunft {
+  importAusUebersicht?: boolean;
 }
 
 /** Schritt 1 von „Kontoauszüge importieren“; {@code ?konto=} belegt das Konto vor. */

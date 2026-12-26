@@ -778,7 +778,21 @@
         "nichtGefunden": "This import no longer exists.",
         "verwerfenFehler": "The import could not be discarded."
       },
-      "platzhalter": "Your bank statements are being read. The preview follows."
+      "platzhalter": "Your bank statements have been read. The preview follows.",
+      "lesen": {
+        "titel": "Reading bank statements",
+        "fortschrittLabel": "Progress",
+        "balken": "Files read",
+        "fortschritt": "{gelesen} of {anzahl, plural, one {{gesamt} file} other {{gesamt} files}}",
+        "hinweis": "You can leave this page. You will find the finished preview in the account afterwards. Nothing is imported until you confirm.",
+        "abbrechen": "Cancel import",
+        "fehlgeschlagen": "Your bank statements could not be read. Nothing was imported.",
+        "dauert": "Reading is taking longer than expected.",
+        "ladefehler": "Your preview could not be loaded.",
+        "fehler": "Reading could not be restarted.",
+        "verwerfenText": "Your files and the preview will be lost. Nothing has been imported yet.",
+        "wirdVerworfen": "Discarding …"
+      }
     }
   },
   "einstellungen": {

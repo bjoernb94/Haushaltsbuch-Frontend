@@ -65,6 +65,9 @@ const IMPORT: KontoimportAntwort = {
 
 const datei = (name: string, groesse = 10) => new File([new Uint8Array(groesse)], name);
 
+/** Ohne {@code konto} begann der Import in der Finanzübersicht; dorthin führt „Import abbrechen“ zurück. */
+const AUS_UEBERSICHT = { state: { importAusUebersicht: true } };
+
 const problem = (status: number, code: string) =>
   throwError(() => new HttpErrorResponse({ status, error: { code } }));
 
@@ -207,7 +210,7 @@ describe('ImportSeite', () => {
     // Nichts geändert: gleich weiter, ohne neu zu lesen.
     await absenden();
     expect(service.lesen).not.toHaveBeenCalled();
-    expect(navigieren).toHaveBeenCalledWith(['/finanzen', 'importe', 'i1']);
+    expect(navigieren).toHaveBeenCalledWith(['/finanzen', 'importe', 'i1'], AUS_UEBERSICHT);
   });
 
   it('nimmt Dateien auf, überspringt falsche und fragt vor dem Verlassen nach (IM-4, IM-10)', async () => {
@@ -250,8 +253,17 @@ describe('ImportSeite', () => {
       ['i1', 'b.csv'],
     ]);
     expect(service.lesen).toHaveBeenCalledWith('i1');
-    expect(navigieren).toHaveBeenCalledWith(['/finanzen', 'importe', 'i1']);
+    expect(navigieren).toHaveBeenCalledWith(['/finanzen', 'importe', 'i1'], AUS_UEBERSICHT);
     expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(false);
+  });
+
+  it('gibt der Seite des Imports das Konto als Herkunft mit', async () => {
+    const { dazu, absenden, navigieren } = await erstellen({ eingaben: { konto: 'giro' } });
+    await dazu(datei('a.pdf'));
+    await absenden();
+    expect(navigieren).toHaveBeenCalledWith(['/finanzen', 'importe', 'i1'], {
+      state: { importAusUebersicht: false },
+    });
   });
 
   it('meldet über 100 MB und lädt beim neuen Versuch nur, was fehlt (IM-12)', async () => {
@@ -276,7 +288,7 @@ describe('ImportSeite', () => {
     await absenden();
     expect(service.anlegen).toHaveBeenCalledOnce();
     expect(hochladen.mock.calls.map(([, d]) => d.name)).toEqual(['a.pdf', 'b.pdf', 'b.pdf']);
-    expect(navigieren).toHaveBeenCalledWith(['/finanzen', 'importe', 'i1']);
+    expect(navigieren).toHaveBeenCalledWith(['/finanzen', 'importe', 'i1'], AUS_UEBERSICHT);
   });
 
   it('meldet, wenn der Server fehlt, dass die Auswahl erhalten bleibt', async () => {
@@ -382,6 +394,8 @@ describe('ImportSeite', () => {
     expect(text(el.querySelector('app-hinweis-box'))).toBe(
       '„fremd.pdf“ gehört nicht zu „Mein Girokonto“. Entferne die Datei und starte den Import noch einmal. Importiert wurde nichts.',
     );
+    // Die Liste ist offen, damit man die Datei gleich entfernen kann (ImportFalschesKonto).
+    expect(el.querySelector('#import-liste')).not.toBeNull();
     await absenden();
     expect(text(el.querySelector('app-upload-feld .feldfehler'))).toBe(
       'Bitte entferne zuerst die Dateien, die zu einem anderen Konto gehören.',
@@ -394,7 +408,7 @@ describe('ImportSeite', () => {
     await absenden();
     expect(service.entfernen).toHaveBeenCalledWith('i1', 'd1');
     expect(service.lesen).toHaveBeenCalledWith('i1');
-    expect(navigieren).toHaveBeenCalledWith(['/finanzen', 'importe', 'i1']);
+    expect(navigieren).toHaveBeenCalledWith(['/finanzen', 'importe', 'i1'], AUS_UEBERSICHT);
   });
 
   it('bleibt beim Feld, wenn das Backend alle Dateien ablehnt', async () => {

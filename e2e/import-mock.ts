@@ -8,8 +8,14 @@ import { antwort, problem } from './antwort';
 
 const MB = 1024 * 1024;
 
-/** Ein Konto mit seinem offenen Import, wie ihn die Simulation hält; die Dateien stehen nur hier, nicht in der Liste. */
-export type KontoMitImport = BankkontoAntwort & { importDateien?: KontoimportDateiAntwort[] };
+/**
+ * Ein Konto mit seinem offenen Import, wie ihn die Simulation hält; die Dateien stehen nur hier, nicht in der Liste.
+ * {@code importFortschritt}: so viele Dateien liest jeder Abruf in {@code LESEN} (Standard 1, 0 bleibt stehen).
+ */
+export type KontoMitImport = BankkontoAntwort & {
+  importDateien?: KontoimportDateiAntwort[];
+  importFortschritt?: number;
+};
 
 /**
  * Name und Größe der Datei aus einem multipart-Body mit dem Teil {@code datei}. WebKit gibt Playwright den Inhalt der
@@ -37,8 +43,10 @@ function format(name: string): KontoimportDateiAntwort['format'] {
  * Simuliert den Kontoimport (docs/api/finanzen.md im Backend, Abschnitt Kontoimport): Anlegen am Konto, Abruf,
  * Dateien hochladen (über 10 MB {@code DATEI_ZU_GROSS}, zusammen über 100 MB
  * {@code IMPORT_ZU_GROSS}) und entfernen, Lesen und Verwerfen. Ein Konto mit {@code offenerImport} bringt seinen Import
- * mit ({@code importDateien}). Lesen antwortet mit {@code LESEN}; eine Datei mit „fremd“ im Namen gehört laut IBAN zu
- * einem anderen Konto ({@code ANDERES_KONTO}), danach steht der Import wieder in {@code HOCHLADEN}.
+ * mit ({@code importDateien}). Lesen antwortet mit {@code LESEN}; wie der Job im Hintergrund liest danach jeder Abruf
+ * die nächste Datei ({@code importFortschritt}), dann {@code PRUEFEN}. Eine Datei mit „fremd“ im Namen gehört laut IBAN
+ * zu einem anderen Konto ({@code ANDERES_KONTO}), danach steht der Import wieder in {@code HOCHLADEN}; an einer mit
+ * „stoerung“ scheitert das Lesen einmal ({@code FEHLGESCHLAGEN}), ein neues Lesen geht dort weiter.
  */
 export async function importeSimulieren(
   page: Page,
@@ -60,6 +68,27 @@ export async function importeSimulieren(
     }
   }
   let nummer = 0;
+  const gestoert = new Set<string>();
+  /** Liest wie der Job im Hintergrund weiter, wenn der Import abgerufen wird. */
+  const weiterLesen = (eintrag: KontoimportAntwort) => {
+    const konto = konten.find((k) => k.id === eintrag.bankkontoId);
+    for (let n = konto?.importFortschritt ?? 1; n > 0; n--) {
+      const d = eintrag.dateien.find((x) => !x.ergebnis);
+      if (!d) {
+        break;
+      }
+      if (d.name.includes('stoerung') && !gestoert.has(d.id)) {
+        gestoert.add(d.id);
+        zustand(eintrag, 'FEHLGESCHLAGEN');
+        return;
+      }
+      d.ergebnis = d.name.includes('fremd') ? 'ANDERES_KONTO' : 'GELESEN';
+      d.format ??= 'PDF';
+    }
+    const fertig = eintrag.dateien.every((d) => d.ergebnis);
+    const fremd = eintrag.dateien.some((d) => d.ergebnis === 'ANDERES_KONTO');
+    zustand(eintrag, !fertig ? 'LESEN' : fremd ? 'HOCHLADEN' : 'PRUEFEN');
+  };
   const zustand = (eintrag: KontoimportAntwort, neu: KontoimportAntwort['zustand']) => {
     eintrag.zustand = neu;
     eintrag.dateienGesamt = eintrag.dateien.length;
@@ -123,6 +152,9 @@ export async function importeSimulieren(
         }
         return route.fulfill({ status: 204 });
       }
+      if (eintrag.zustand === 'LESEN') {
+        weiterLesen(eintrag);
+      }
       return antwort<KontoimportAntwort>(route, eintrag);
     }
     if (teil === 'lesen') {
@@ -133,16 +165,7 @@ export async function importeSimulieren(
         return problem(route, 409, 'IMPORT_NICHT_AENDERBAR', 'Import cannot be changed.');
       }
       zustand(eintrag, 'LESEN');
-      const gelesen = { ...eintrag, dateien: eintrag.dateien.map((d) => ({ ...d })) };
-      // Wie im Hintergrund fertig gelesen: Eine Datei eines anderen Kontos hält den Import in HOCHLADEN (LE-4).
-      const fremd = eintrag.dateien.filter((d) => d.name.includes('fremd'));
-      if (fremd.length) {
-        for (const d of fremd) {
-          d.ergebnis = 'ANDERES_KONTO';
-        }
-        zustand(eintrag, 'HOCHLADEN');
-      }
-      return antwort<KontoimportAntwort>(route, gelesen);
+      return antwort<KontoimportAntwort>(route, eintrag);
     }
     if (!aenderbar) {
       return problem(route, 409, 'IMPORT_NICHT_AENDERBAR', 'Import cannot be changed.');

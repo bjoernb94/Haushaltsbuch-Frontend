@@ -26,7 +26,7 @@ import { seitenaktionenMelden } from '../../../shared/seitenaktionen/seitenaktio
 import { UploadFeld } from '../../../shared/upload-feld/upload-feld';
 import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import { BankkontoService } from '../bankkonto.service';
-import { importPfad, kontoPfad } from '../finanzen-pfade';
+import { ImportHerkunft, importPfad, kontoPfad } from '../finanzen-pfade';
 import { ablaufen } from './import-ablauf';
 import {
   ALLE_FORMATE,
@@ -215,8 +215,11 @@ export class ImportSeite {
   protected readonly mitFeld = computed(() => !this.fremdeBank() && !this.hinweis());
 
   /** Pfad und „Abbrechen“: zum Konto, von dem man kam, sonst zur Finanzübersicht. */
+  private readonly herkunftKonto = computed(() =>
+    this.konten()?.find((k) => k.id === this.konto()),
+  );
   protected readonly herkunft = computed(() => {
-    const konto = this.konten()?.find((k) => k.id === this.konto());
+    const konto = this.herkunftKonto();
     return konto
       ? { ziel: kontoPfad(konto.id), text: konto.name }
       : { ziel: [UEBERSICHT], text: this.sprache.text('seite.finanzen') };
@@ -350,7 +353,8 @@ export class ImportSeite {
         }
         this.fertigGemeldet.set(true);
         this.ungespeichert.vergessen();
-        void this.router.navigate(importPfad(ausgang.importId));
+        const herkunft: ImportHerkunft = { importAusUebersicht: !this.herkunftKonto() };
+        void this.router.navigate(importPfad(ausgang.importId), { state: herkunft });
       },
       (error: unknown) => {
         this.laedt.set(false);

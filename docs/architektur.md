@@ -287,6 +287,13 @@ Wie lange eine Sitzung hält, was sie verlängert und welche Header die Restzeit
 `/api/**` die Sitzung verlängert, macht die SPA **keine `/api/**`-Abfragen ohne Zutun des Nutzers** (kein
 regelmäßiges Nachladen); `/actuator/**` verlängert nichts.
 
+Die einzige Ausnahme ist die Seite eines Kontoimports
+([ADR 0048](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/entscheidungen/0048-fortschritt-des-kontoimports-abfragen.md)):
+Solange der Import `LESEN` ist, ruft sie ihn alle 2&nbsp;Sekunden ab (`import-abfrage.ts`), nur solange sie offen
+und sichtbar ist (im Hintergrund-Tab nicht, beim Zurückkommen sofort) und höchstens 10&nbsp;Minuten lang; danach
+steht „Das Lesen dauert länger als erwartet.“ mit „Erneut versuchen“. Der Nutzer wartet dort vor dem Bildschirm, die
+Sitzung bleibt so lange offen. Jede weitere Abfrage im Hintergrund braucht eine eigene Entscheidung.
+
 `Sitzung` (`core/sitzung`) rechnet mit Zeitstempeln (stimmt auch nach dem Standby), die Uhr läuft in der Shell
 (Login, Impressum und Datenschutz warnen nicht):
 

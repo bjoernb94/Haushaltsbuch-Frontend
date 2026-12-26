@@ -1,0 +1,98 @@
+@if (ladefehler(); as grund) {
+  <h1 class="nur-mobil">{{ 'seite.import' | text }}</h1>
+  <app-hinweis-box
+    [text]="('finanzen.import.lesen.ladefehler' | text) + ' ' + grund"
+    [aktionText]="'aktion.erneutVersuchen' | text"
+    (aktion)="laden()"
+  />
+  <div>
+    <button type="button" class="knopf knopf-abbrechen" (click)="abbrechen()">
+      {{ 'finanzen.import.lesen.abbrechen' | text }}
+    </button>
+  </div>
+} @else {
+  @switch (ansicht()) {
+    @case ('laedt') {
+      <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
+    }
+    @case ('liest') {
+      @let f = fortschritt()!;
+      <!-- Das Lesen läuft im Backend weiter, auch wenn man die Seite verlässt (LE-2). -->
+      <h1 class="nur-mobil">{{ 'finanzen.import.lesen.titel' | text }}</h1>
+      <section class="karte" [attr.aria-label]="'finanzen.import.lesen.fortschrittLabel' | text">
+        <h2>{{ kontoText() }}</h2>
+        <div class="fortschritt">
+          <div
+            class="balken"
+            role="progressbar"
+            [attr.aria-label]="'finanzen.import.lesen.balken' | text"
+            aria-valuemin="0"
+            [attr.aria-valuemax]="f.gesamt"
+            [attr.aria-valuenow]="f.gelesen"
+            [attr.aria-valuetext]="f.text"
+          >
+            <div class="balken-fuellung" [style.width.%]="f.prozent"></div>
+          </div>
+          <span class="stand" role="status">{{ f.text }}</span>
+        </div>
+        <p class="hinweis">{{ 'finanzen.import.lesen.hinweis' | text }}</p>
+        <div>
+          <button type="button" class="knopf knopf-abbrechen" (click)="abbrechen()">
+            {{ 'finanzen.import.lesen.abbrechen' | text }}
+          </button>
+        </div>
+      </section>
+    }
+    @case ('pruefen') {
+      <!-- Bis #354 die Vorschau bringt. -->
+      <h1 class="nur-mobil">{{ 'seite.import' | text }}</h1>
+      <app-hinweis-box art="info" [text]="'finanzen.import.platzhalter' | text" />
+    }
+    @default {
+      <!-- Lesen fehlgeschlagen oder nach Ablauf der Frist noch nicht fertig: Die Dateien liegen noch im Backend. -->
+      <h1 class="nur-mobil">
+        {{
+          (ansicht() === 'dauert'
+            ? 'finanzen.import.lesen.titel'
+            : 'seite.kontoauszuegeImportieren'
+          ) | text
+        }}
+      </h1>
+      @if (kontoText()) {
+        <p class="konto">
+          <b>{{ kontoText() }}</b>
+        </p>
+      }
+      @if (ansicht() === 'dauert') {
+        <app-hinweis-box
+          art="info"
+          [text]="'finanzen.import.lesen.dauert' | text"
+          [aktionText]="'aktion.erneutVersuchen' | text"
+          (aktion)="laden()"
+        />
+      } @else {
+        <app-hinweis-box
+          [text]="'finanzen.import.lesen.fehlgeschlagen' | text"
+          [aktionText]="'aktion.erneutVersuchen' | text"
+          (aktion)="erneutLesen()"
+        />
+      }
+      <div>
+        <button type="button" class="knopf knopf-abbrechen" (click)="abbrechen()">
+          {{ 'finanzen.import.lesen.abbrechen' | text }}
+        </button>
+      </div>
+    }
+  }
+}
+
+<app-bestaetigen-dialog
+  [offen]="frage()"
+  [titel]="'finanzen.import.verwerfen.titel' | text"
+  [text]="'finanzen.import.lesen.verwerfenText' | text"
+  [neinText]="'aktion.abbrechen' | text"
+  [jaText]="'verwerfen.ja' | text"
+  [sendetText]="'finanzen.import.lesen.wirdVerworfen' | text"
+  [sendet]="verwirft()"
+  (antwort)="antwort($event)"
+/>
