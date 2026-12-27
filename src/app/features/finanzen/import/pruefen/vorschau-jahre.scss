@@ -64,7 +64,8 @@
 
 .dateien {
   margin: 0;
-  padding: 0 0 $abstand-3 30px; // eingerückt bis hinter den Pfeil (Layoutmaß)
+  // Eingerückt bis hinter den Pfeil (18 px) und seinen Abstand.
+  padding: 0 0 $abstand-3 calc(18px + #{$abstand-3});
   list-style: none;
   font-size: $schrift-beschriftung;
   line-height: 1.45;
