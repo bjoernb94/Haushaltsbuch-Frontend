@@ -13,20 +13,20 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { map, of } from 'rxjs';
-import { BankkontoAntwort, KontoimportDateiAntwort } from '../../../core/api/api';
-import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
-import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
-import { FormatZustand } from '../../../core/sprache/format-zustand';
-import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
-import { TextPipe } from '../../../core/sprache/text.pipe';
-import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
-import { Auswahl } from '../../../shared/formular/auswahl';
-import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
-import { seitenaktionenMelden } from '../../../shared/seitenaktionen/seitenaktionen';
-import { UploadFeld } from '../../../shared/upload-feld/upload-feld';
-import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
-import { BankkontoService } from '../bankkonto.service';
-import { ImportHerkunft, importPfad, kontoPfad } from '../finanzen-pfade';
+import { BankkontoAntwort, KontoimportDateiAntwort } from '../../../../core/api/api';
+import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
+import { fehlerMelden } from '../../../../core/fehler/allgemeiner-fehler';
+import { FormatZustand } from '../../../../core/sprache/format-zustand';
+import { SpracheZustand } from '../../../../core/sprache/sprache-zustand';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
+import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
+import { Auswahl } from '../../../../shared/formular/auswahl';
+import { HinweisBox } from '../../../../shared/hinweis-box/hinweis-box';
+import { seitenaktionenMelden } from '../../../../shared/seitenaktionen/seitenaktionen';
+import { UploadFeld } from '../../../../shared/upload-feld/upload-feld';
+import { geladen, ladefehler } from '../../../../shared/zustaende/ladezustand';
+import { BankkontoService } from '../../bankkonto.service';
+import { ImportHerkunft, importPfad, kontoPfad } from '../../finanzen-pfade';
 import { ablaufen } from './import-ablauf';
 import {
   ALLE_FORMATE,
@@ -39,9 +39,9 @@ import {
   sortiert,
   vomBackend,
 } from './import-dateien';
-import { importFehlerMelden, istGelesen, OFFEN_TEXT } from './import-meldungen';
+import { importFehlerMelden, istGelesen, OFFEN_TEXT } from '../import-meldungen';
 import * as texte from './import-texte';
-import { KontoimportService } from './kontoimport.service';
+import { KontoimportService } from '../kontoimport.service';
 
 const UEBERSICHT = '/finanzen';
 

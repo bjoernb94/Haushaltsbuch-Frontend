@@ -1,4 +1,4 @@
-import { Dateiformat, KontoimportDateiAntwort } from '../../../core/api/api';
+import { Dateiformat, KontoimportDateiAntwort } from '../../../../core/api/api';
 
 /** Höchstens 10 MB je Datei (IM-10), wie im Backend in MiB. Die Prüfung hier dient nur der Bedienung. */
 export const HOECHSTENS_BYTE = 10 * 1024 * 1024;

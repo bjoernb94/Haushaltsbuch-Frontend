@@ -1,4 +1,4 @@
-import { KontoimportDateiAntwort } from '../../../core/api/api';
+import { KontoimportDateiAntwort } from '../../../../core/api/api';
 import {
   bereit,
   dazu,

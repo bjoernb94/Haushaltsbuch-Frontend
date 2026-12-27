@@ -11,22 +11,22 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
-import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
-import { problemCode } from '../../../core/fehler/problem';
-import { FormatZustand } from '../../../core/sprache/format-zustand';
-import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
-import { TextPipe } from '../../../core/sprache/text.pipe';
-import { BestaetigenDialog } from '../../../shared/bestaetigen-dialog/bestaetigen-dialog';
-import { anzahlText } from '../../../shared/format/anzahl';
-import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
-import { seitenaktionenMelden } from '../../../shared/seitenaktionen/seitenaktionen';
-import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
-import { BankkontoService } from '../bankkonto.service';
-import { IMPORTIEREN, ImportHerkunft, kontoPfad } from '../finanzen-pfade';
+import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
+import { fehlerMelden } from '../../../../core/fehler/allgemeiner-fehler';
+import { problemCode } from '../../../../core/fehler/problem';
+import { FormatZustand } from '../../../../core/sprache/format-zustand';
+import { SpracheZustand } from '../../../../core/sprache/sprache-zustand';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
+import { BestaetigenDialog } from '../../../../shared/bestaetigen-dialog/bestaetigen-dialog';
+import { anzahlText } from '../../../../shared/format/anzahl';
+import { HinweisBox } from '../../../../shared/hinweis-box/hinweis-box';
+import { seitenaktionenMelden } from '../../../../shared/seitenaktionen/seitenaktionen';
+import { geladen, ladefehler } from '../../../../shared/zustaende/ladezustand';
+import { BankkontoService } from '../../bankkonto.service';
+import { IMPORTIEREN, ImportHerkunft, kontoPfad } from '../../finanzen-pfade';
 import { abfragen, sichtbarkeit } from './import-abfrage';
-import { ImportVorschau } from './import-vorschau';
-import { KontoimportService } from './kontoimport.service';
+import { ImportVorschau } from '../pruefen/import-vorschau';
+import { KontoimportService } from '../kontoimport.service';
 
 const UEBERSICHT = '/finanzen';
 

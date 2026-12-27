@@ -5,7 +5,7 @@ import {
   VORSCHAU,
   VORSCHAU_KLEIN,
   VORSCHAU_UNLESBAR,
-} from '../src/app/features/finanzen/import/vorschau-testdaten';
+} from '../src/app/features/finanzen/import/pruefen/vorschau-testdaten';
 import { backendSimulieren, BEISPIEL_BANKKONTEN, toasts } from './backend-mock';
 import type { SimuliertesKonto } from './finanzen-mock';
 

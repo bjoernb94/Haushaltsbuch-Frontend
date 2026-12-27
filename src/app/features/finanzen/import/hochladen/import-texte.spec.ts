@@ -1,4 +1,4 @@
-import { testText } from '../../../core/sprache/sprache-testdaten';
+import { testText } from '../../../../core/sprache/sprache-testdaten';
 import { dazu, vomBackend } from './import-dateien';
 import {
   anzahlBereit,

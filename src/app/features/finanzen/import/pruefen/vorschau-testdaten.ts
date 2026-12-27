@@ -1,4 +1,4 @@
-import { KontoimportVorschauAntwort, KontostandfrageAntwort } from '../../../core/api/api';
+import { KontoimportVorschauAntwort, KontostandfrageAntwort } from '../../../../core/api/api';
 
 // Vorschauen wie in den Artboards „Import prüfen“, für die Specs der Vorschau und ihrer Texte.
 

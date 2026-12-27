@@ -16,13 +16,13 @@ export const FINANZEN_ROUTES: Routes = [
   },
   {
     path: 'importieren',
-    loadComponent: () => import('./import/import-seite').then((m) => m.ImportSeite),
+    loadComponent: () => import('./import/hochladen/import-seite').then((m) => m.ImportSeite),
     canDeactivate: [ungespeichertGuard],
     title: 'seite.kontoauszuegeImportieren',
   },
   {
     path: 'importe/:id',
-    loadComponent: () => import('./import/import-vorgang').then((m) => m.ImportVorgang),
+    loadComponent: () => import('./import/vorgang/import-vorgang').then((m) => m.ImportVorgang),
     title: 'seite.import',
   },
   {

@@ -1,5 +1,5 @@
 import { BehaviorSubject, of, Subscription, throwError } from 'rxjs';
-import { Importzustand, KontoimportAntwort } from '../../../core/api/api';
+import { Importzustand, KontoimportAntwort } from '../../../../core/api/api';
 import { Abfrage, abfragen, FRIST_MS, sichtbarkeit, TAKT_MS } from './import-abfrage';
 
 const IMPORT: KontoimportAntwort = {

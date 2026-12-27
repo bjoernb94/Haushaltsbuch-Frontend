@@ -1,5 +1,5 @@
-import { ErgaenzteBuchungAntwort } from '../../../core/api/api';
-import { testText } from '../../../core/sprache/sprache-testdaten';
+import { ErgaenzteBuchungAntwort } from '../../../../core/api/api';
+import { testText } from '../../../../core/sprache/sprache-testdaten';
 import { VORSCHAU, VORSCHAU_KLEIN, VORSCHAU_UNLESBAR } from './vorschau-testdaten';
 import {
   auffaellig,

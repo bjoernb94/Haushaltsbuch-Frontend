@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
-import { TextPipe } from '../../../core/sprache/text.pipe';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
 import { Jahr } from './vorschau-texte';
 
 /**

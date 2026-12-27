@@ -2,11 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
-import { KontoimportVorschauAntwort } from '../../../core/api/api';
-import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
-import { KONTO_DETAILS } from '../konto-formular/konto-testdaten';
+import { KontoimportVorschauAntwort } from '../../../../core/api/api';
+import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
+import { KONTO_DETAILS } from '../../konto-formular/konto-testdaten';
 import { ImportVorschau } from './import-vorschau';
-import { KontoimportService } from './kontoimport.service';
+import { KontoimportService } from '../kontoimport.service';
 import {
   FRAGE,
   VERGLEICH,

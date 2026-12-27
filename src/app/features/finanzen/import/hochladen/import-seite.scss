@@ -1,6 +1,6 @@
-@use '../../../shared/formular/formular';
-@use '../../../shared/layout/eigene-leiste';
-@use '../../../shared/zustaende/zustaende';
+@use '../../../../shared/formular/formular';
+@use '../../../../shared/layout/eigene-leiste';
+@use '../../../../shared/zustaende/zustaende';
 @use 'masse' as *;
 
 @include zustaende.laedt;

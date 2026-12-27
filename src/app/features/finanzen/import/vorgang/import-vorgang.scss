@@ -1,6 +1,6 @@
 @use 'masse' as *;
-@use '../../../shared/formular/formular';
-@use '../../../shared/zustaende/zustaende';
+@use '../../../../shared/formular/formular';
+@use '../../../../shared/zustaende/zustaende';
 
 @include zustaende.laedt;
 @include formular.knopf-grundlage;

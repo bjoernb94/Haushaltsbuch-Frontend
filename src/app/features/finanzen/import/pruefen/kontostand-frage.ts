@@ -17,24 +17,24 @@ import {
   KontoimportEntscheidungen,
   Kontostandantwort,
   KontostandfrageAntwort,
-} from '../../../core/api/api';
-import { anfragePruefen, nachkommastellenPruefen } from '../../../core/pruefung/pruefung';
-import { FormatZustand } from '../../../core/sprache/format-zustand';
-import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
-import { TextPipe } from '../../../core/sprache/text.pipe';
-import { Chip } from '../../../shared/chip/chip';
-import { geldText, waehrungZeichen } from '../../../shared/format/betrag.pipe';
-import { datumText } from '../../../shared/format/datum.pipe';
+} from '../../../../core/api/api';
+import { anfragePruefen, nachkommastellenPruefen } from '../../../../core/pruefung/pruefung';
+import { FormatZustand } from '../../../../core/sprache/format-zustand';
+import { SpracheZustand } from '../../../../core/sprache/sprache-zustand';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
+import { Chip } from '../../../../shared/chip/chip';
+import { geldText, waehrungZeichen } from '../../../../shared/format/betrag.pipe';
+import { datumText } from '../../../../shared/format/datum.pipe';
 import {
   betragStellen,
   istLesefehler,
   Zahleingabe,
   zahlEingabeText,
   zahlWert,
-} from '../../../shared/format/zahl-eingabe';
-import { fehlerFokussieren, Formularfehler } from '../../../shared/formular/formularfehler';
-import { betragFehlerText, lesefehlerPruefen } from '../../../shared/formular/zahl-fehler';
-import { ZahlFeld } from '../../../shared/formular/zahl-feld';
+} from '../../../../shared/format/zahl-eingabe';
+import { fehlerFokussieren, Formularfehler } from '../../../../shared/formular/formularfehler';
+import { betragFehlerText, lesefehlerPruefen } from '../../../../shared/formular/zahl-fehler';
+import { ZahlFeld } from '../../../../shared/formular/zahl-feld';
 
 type Feld = 'kontostandBetrag' | 'kontostandAntwort';
 

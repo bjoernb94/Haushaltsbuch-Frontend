@@ -20,25 +20,25 @@ import {
   KontoimportEntscheidungen,
   KontoimportUebernahmeAntwort,
   KontoimportVorschauAntwort,
-} from '../../../core/api/api';
-import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
-import { Nachricht } from '../../../core/benachrichtigungen/nachricht';
-import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
-import { fehlerSchluessel } from '../../../core/fehler/fehler-text';
-import { problemCode } from '../../../core/fehler/problem';
-import { FormatZustand } from '../../../core/sprache/format-zustand';
-import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
-import { TextPipe } from '../../../core/sprache/text.pipe';
-import { InfoTitel } from '../../../shared/info-knopf/info-titel';
-import { anzahlText } from '../../../shared/format/anzahl';
-import { geldText } from '../../../shared/format/betrag.pipe';
-import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
-import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
-import { IMPORTIEREN, kontoPfad } from '../finanzen-pfade';
+} from '../../../../core/api/api';
+import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
+import { Nachricht } from '../../../../core/benachrichtigungen/nachricht';
+import { fehlerMelden } from '../../../../core/fehler/allgemeiner-fehler';
+import { fehlerSchluessel } from '../../../../core/fehler/fehler-text';
+import { problemCode } from '../../../../core/fehler/problem';
+import { FormatZustand } from '../../../../core/sprache/format-zustand';
+import { SpracheZustand } from '../../../../core/sprache/sprache-zustand';
+import { TextPipe } from '../../../../core/sprache/text.pipe';
+import { InfoTitel } from '../../../../shared/info-knopf/info-titel';
+import { anzahlText } from '../../../../shared/format/anzahl';
+import { geldText } from '../../../../shared/format/betrag.pipe';
+import { HinweisBox } from '../../../../shared/hinweis-box/hinweis-box';
+import { geladen, ladefehler } from '../../../../shared/zustaende/ladezustand';
+import { IMPORTIEREN, kontoPfad } from '../../finanzen-pfade';
 import { KontostandFrage } from './kontostand-frage';
 import { VorschauJahre } from './vorschau-jahre';
 import { VorschauListe } from './vorschau-liste';
-import { KontoimportService } from './kontoimport.service';
+import { KontoimportService } from '../kontoimport.service';
 import {
   auffaellig,
   dateienText,

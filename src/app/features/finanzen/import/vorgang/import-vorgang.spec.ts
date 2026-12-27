@@ -3,15 +3,15 @@ import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
-import { KontoimportAntwort } from '../../../core/api/api';
-import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
-import { Seitenaktionen } from '../../../shared/seitenaktionen/seitenaktionen';
-import { BankkontoService } from '../bankkonto.service';
-import { KONTO_DETAILS } from '../konto-formular/konto-testdaten';
+import { KontoimportAntwort } from '../../../../core/api/api';
+import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
+import { Seitenaktionen } from '../../../../shared/seitenaktionen/seitenaktionen';
+import { BankkontoService } from '../../bankkonto.service';
+import { KONTO_DETAILS } from '../../konto-formular/konto-testdaten';
 import { FRIST_MS, TAKT_MS } from './import-abfrage';
 import { ImportVorgang } from './import-vorgang';
-import { KontoimportService } from './kontoimport.service';
-import { VORSCHAU } from './vorschau-testdaten';
+import { KontoimportService } from '../kontoimport.service';
+import { VORSCHAU } from '../pruefen/vorschau-testdaten';
 
 const melden = vi.fn();
 beforeEach(() => {

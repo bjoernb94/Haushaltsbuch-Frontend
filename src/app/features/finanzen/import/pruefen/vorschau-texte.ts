@@ -3,12 +3,12 @@ import {
   Dateiergebnis,
   ErgaenzteBuchungAntwort,
   KontoimportVorschauAntwort,
-} from '../../../core/api/api';
-import { Schluessel, TextFunktion } from '../../../core/sprache/schluessel';
-import { anzahlText } from '../../../shared/format/anzahl';
-import { geldMitVorzeichenText, geldText } from '../../../shared/format/betrag.pipe';
-import { datumText } from '../../../shared/format/datum.pipe';
-import { monatAus, monatText } from '../../../shared/format/monat';
+} from '../../../../core/api/api';
+import { Schluessel, TextFunktion } from '../../../../core/sprache/schluessel';
+import { anzahlText } from '../../../../shared/format/anzahl';
+import { geldMitVorzeichenText, geldText } from '../../../../shared/format/betrag.pipe';
+import { datumText } from '../../../../shared/format/datum.pipe';
+import { monatAus, monatText } from '../../../../shared/format/monat';
 
 // Texte der Vorschau („Import prüfen“) aus der Antwort des Backends. Hier wird nur formatiert und ausgewählt, nichts
 // gerechnet (ADR 0010): Beträge, Zeiträume und Zahlen kommen fertig aus der Vorschau.

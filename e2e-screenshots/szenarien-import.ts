@@ -7,7 +7,7 @@ import {
   VORSCHAU,
   VORSCHAU_KLEIN,
   VORSCHAU_UNLESBAR,
-} from '../src/app/features/finanzen/import/vorschau-testdaten';
+} from '../src/app/features/finanzen/import/pruefen/vorschau-testdaten';
 import type { SimuliertesKonto } from '../e2e/finanzen-mock';
 import type { Szenario } from './szenarien';
 

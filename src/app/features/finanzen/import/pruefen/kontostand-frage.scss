@@ -1,5 +1,5 @@
 @use 'masse' as *;
-@use '../../../shared/formular/formular';
+@use '../../../../shared/formular/formular';
 @use 'pruefen';
 
 @include pruefen.karte;
