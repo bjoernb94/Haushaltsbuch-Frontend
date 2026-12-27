@@ -1,0 +1,90 @@
+@use 'masse' as *;
+@use 'pruefen';
+
+@include pruefen.karte;
+@include pruefen.liste;
+
+// Gelesene Dateien je Jahr, aufklappbar.
+.jahr {
+  border-top: 1px solid var(--app-trenner-innen);
+}
+
+.jahr-knopf {
+  display: flex;
+  align-items: center;
+  gap: $abstand-3;
+  width: 100%;
+  min-height: 52px; // Zeilenhöhe im Canvas
+  padding: 0;
+  border: 0;
+  border-radius: $radius-mittel;
+  background: transparent;
+  font: inherit;
+  font-size: $schrift-text;
+  text-align: left;
+  color: var(--app-text);
+  cursor: pointer;
+
+  b {
+    font-size: $schrift-eingabe;
+    font-weight: 800;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--app-gruen-fokus-rand);
+    outline-offset: -3px;
+  }
+
+  @media (min-width: 901px) {
+    &:hover {
+      background: var(--app-zeile-hover);
+    }
+  }
+}
+
+.jahr-info {
+  font-size: $schrift-beschriftung;
+  color: var(--app-text-gedaempft);
+}
+
+.jahr-zahl {
+  margin-left: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pfeil {
+  display: flex;
+  color: var(--app-text-gedaempft);
+
+  &.auf {
+    transform: rotate(90deg);
+  }
+}
+
+.dateien {
+  margin: 0;
+  // Eingerückt bis hinter den Pfeil (18 px) und seinen Abstand.
+  padding: 0 0 $abstand-3 calc(18px + #{$abstand-3});
+  list-style: none;
+  font-size: $schrift-beschriftung;
+  line-height: 1.45;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: $abstand-3;
+    padding: $abstand-2 0;
+  }
+
+  .name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .info {
+    flex: none;
+    color: var(--app-text-gedaempft);
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -778,7 +778,6 @@
         "nichtGefunden": "Diesen Import gibt es nicht mehr.",
         "verwerfenFehler": "Der Import konnte nicht verworfen werden."
       },
-      "platzhalter": "Deine Kontoauszüge sind gelesen. Die Vorschau folgt.",
       "lesen": {
         "titel": "Kontoauszüge werden gelesen",
         "fortschrittLabel": "Fortschritt",
@@ -792,6 +791,112 @@
         "fehler": "Das Lesen konnte nicht neu gestartet werden.",
         "verwerfenText": "Deine Dateien und die Vorschau gehen verloren. Importiert wurde noch nichts.",
         "wirdVerworfen": "Wird verworfen …"
+      },
+      "pruefen": {
+        "titel": "Import prüfen",
+        "schritt": "Schritt 2 von 2",
+        "dateien": "{anzahl, plural, one {{zahl} Datei} other {{zahl} Dateien}}",
+        "dateienVon": "{gelesen} von {anzahl, plural, one {{gesamt} Datei} other {{gesamt} Dateien}}",
+        "veraltet": "Dein Konto hat sich inzwischen geändert. Wir haben die Vorschau neu berechnet, bitte prüfe sie noch einmal. Importiert wurde noch nichts.",
+        "unlesbar": "Keine deiner Dateien lässt sich importieren.",
+        "kennzahl": {
+          "neu": "Neue Buchungen",
+          "vorhanden": "Schon vorhanden",
+          "vorhandenInfo": "Diese Buchungen gibt es schon. Sie werden nicht noch einmal angelegt.",
+          "zeitraum": "Zeitraum",
+          "zeitraumVonBis": "{von} – {bis}",
+          "danach": "Kontostand danach",
+          "offen": "Noch offen",
+          "keinWert": "Keine Angabe"
+        },
+        "frage": {
+          "beschriftung": "Kontostand ergänzen",
+          "titel": "Wie viel Geld war auf dem Konto?",
+          "text": "In deinen Dateien steht kein Kontostand. Du findest ihn in deiner Banking-App.",
+          "feld": "Kontostand am {datum}",
+          "platzhalter": "z. B. {beispiel}",
+          "fehlt": "Bitte gib den Kontostand ein, z. B. {beispiel}."
+        },
+        "vergleich": {
+          "beschriftung": "Kontostand vergleichen",
+          "titel": "Waren am {datum} {betrag} auf dem Konto?",
+          "luecke": "Daten vom {von} bis {bis} fehlen",
+          "textLuecke": "In der neuesten Datei steht kein Kontostand, deshalb können wir nicht erkennen, was in dieser Zeit passiert ist. Vergleiche den Betrag bitte mit deiner Banking-App.",
+          "text": "In der neuesten Datei steht kein Kontostand. Vergleiche den Betrag bitte mit deiner Banking-App.",
+          "frage": "Stimmt der Kontostand?",
+          "ja": "Ja, der Betrag stimmt",
+          "nein": "Nein, in der Banking-App steht etwas anderes",
+          "waehlen": "Bitte wähle eine Antwort."
+        },
+        "ausgelassen": {
+          "titel": "{anzahl, plural, one {{zahl} Datei wird ausgelassen} other {{zahl} Dateien werden ausgelassen}}",
+          "fehltDeshalb": "Daten vom {von} bis {bis} fehlen deshalb.",
+          "NICHT_LESBAR": "{datei} lässt sich nicht lesen",
+          "ZU_UMFANGREICH": "{datei} ist zu umfangreich",
+          "PASSWORT": "{datei} ist mit einem Passwort geschützt",
+          "UNBEKANNTES_FORMAT": "{datei} ist kein Kontoauszug von {bank}",
+          "ANDERE_WAEHRUNG": "{datei} ist in einer anderen Währung als das Konto",
+          "ANDERES_KONTO": "{datei} gehört zu einem anderen Konto",
+          "tipp": {
+            "NICHT_LESBAR": "Vielleicht hilft es, den Auszug bei deiner Bank neu herunterzuladen.",
+            "ZU_UMFANGREICH": "Teile die Datei auf oder exportiere einen kürzeren Zeitraum.",
+            "PASSWORT": "Entferne den Schutz und wähle die Datei noch einmal aus.",
+            "UNBEKANNTES_FORMAT": "Wähle einen Kontoauszug oder eine Umsatzanzeige von {bank} aus.",
+            "ANDERE_WAEHRUNG": "Importiere die Datei in ein Konto in ihrer Währung.",
+            "ANDERES_KONTO": "Importiere die Datei in das Konto, zu dem sie gehört."
+          },
+          "kurz": {
+            "NICHT_LESBAR": "nicht lesbar",
+            "ZU_UMFANGREICH": "zu umfangreich",
+            "PASSWORT": "mit Passwort",
+            "UNBEKANNTES_FORMAT": "kein Kontoauszug",
+            "ANDERE_WAEHRUNG": "andere Währung",
+            "ANDERES_KONTO": "anderes Konto"
+          }
+        },
+        "unvollstaendig": {
+          "titel": "{anzahl, plural, one {Bei {zahl} Datei fehlen vielleicht Buchungen} other {Bei {zahl} Dateien fehlen vielleicht Buchungen}}",
+          "zeile": "In {datei} konnten wir nicht alle Buchungen lesen",
+          "ausgleich": "Ein Ausgleich über {betrag} hält deinen Kontostand richtig.",
+          "ausgleichOffen": "Ein Ausgleich hält deinen Kontostand richtig."
+        },
+        "ergaenzt": {
+          "titel": "Automatisch ergänzt",
+          "satz": {
+            "allgemein": "Damit dein Kontostand trotz der fehlenden Auszüge stimmt. Importierst du sie später, verschwindet der Ausgleich. Als Einnahme oder Ausgabe zählt hier nichts.",
+            "erste": "Alles, was vor der ersten Buchung auf dem Konto war. Zählt nicht als Einnahme.",
+            "aelter": "Diese Buchungen sind älter als alle bisherigen, deshalb beginnt dein Konto jetzt früher. Der heutige Kontostand bleibt gleich.",
+            "vergleich": "Damit dein Kontostand mit deiner Banking-App übereinstimmt. Importierst du die fehlenden Auszüge später, passt sich der Ausgleich an. Als Einnahme oder Ausgabe zählt er nicht.",
+            "unvollstaendig": "Damit dein Kontostand trotz der nicht gelesenen Buchungen stimmt. Als Einnahme oder Ausgabe zählt er nicht."
+          },
+          "anfangsbestand": "Anfangsbestand",
+          "ausgleich": "Ausgleich {monat}",
+          "offen": "Noch offen",
+          "bisher": "Am {datum}, bisher {betrag} am {bisherDatum}",
+          "aeltesterAuszug": "Am {datum}, aus deinem ältesten Auszug",
+          "eingegeben": "Am {datum}, berechnet aus deinem Kontostand von {betrag}",
+          "eingegebenOffen": "Am {datum}, wird aus deinem Kontostand berechnet",
+          "fehlend": "Daten vom {von} bis {bis} fehlen. Davor {davor}, danach {danach}",
+          "luecke": "Daten vom {von} bis {bis} fehlen",
+          "vergleich": "Unterschied zum Kontostand in deiner Banking-App",
+          "unvollstaendig": "Nicht alle Buchungen aus {datei} gelesen"
+        },
+        "jahre": {
+          "titel": "Gelesene Dateien",
+          "ohneJahr": "Ohne Zeitraum",
+          "buchungen": "{anzahl, plural, one {{zahl} Buchung} other {{zahl} Buchungen}}"
+        },
+        "importieren": "{anzahl, plural, one {{zahl} Buchung importieren} other {{zahl} Buchungen importieren}}",
+        "importierenKurz": "Importieren",
+        "wirdImportiert": "Wird importiert …",
+        "meldung": {
+          "importiert": "{anzahl, plural, one {{zahl} Buchung wurde importiert.} other {{zahl} Buchungen wurden importiert.}}",
+          "ausgelassen": "{anzahl, plural, one {{zahl} Datei wurde ausgelassen.} other {{zahl} Dateien wurden ausgelassen.}}",
+          "fehler": "Deine Buchungen konnten nicht importiert werden.",
+          "nichtErreichbar": "Der Server ist gerade nicht erreichbar. Deine Vorschau bleibt erhalten, versuche es später erneut.",
+          "speichernFehler": "Deine Angabe zum Kontostand konnte nicht gespeichert werden.",
+          "keineNeuen": "Keine neuen Buchungen. Alles aus deinen Dateien ist schon im Konto."
+        }
       }
     }
   },

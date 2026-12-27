@@ -43,6 +43,8 @@ const abrufeZaehlen = (page: Page) => {
 };
 
 const stand = (page: Page) => page.locator('.stand');
+/** Die Vorschau („Import prüfen“) steht da. */
+const vorschau = (page: Page) => page.getByRole('heading', { name: 'Gelesene Dateien' });
 const balken = (page: Page) => page.getByRole('progressbar', { name: 'Gelesene Dateien' });
 
 test.describe('Import wird gelesen', () => {
@@ -56,9 +58,7 @@ test.describe('Import wird gelesen', () => {
     ).toBeVisible();
     await expect(balken(page)).toHaveAttribute('aria-valuemax', '3');
     await expect(stand(page)).toHaveText(/^[23] von 3 Dateien$/);
-    await expect(
-      page.getByText('Deine Kontoauszüge sind gelesen. Die Vorschau folgt.'),
-    ).toBeVisible();
+    await expect(vorschau(page)).toBeVisible();
     await expect(balken(page)).toBeHidden();
   });
 
@@ -125,9 +125,7 @@ test.describe('Import wird gelesen', () => {
       page.getByText('Dein letzter Import wartet noch auf deine Bestätigung.'),
     ).toBeVisible();
     await page.getByRole('link', { name: 'Weiter prüfen' }).click();
-    await expect(
-      page.getByText('Deine Kontoauszüge sind gelesen. Die Vorschau folgt.'),
-    ).toBeVisible();
+    await expect(vorschau(page)).toBeVisible();
     await page.waitForTimeout(3_000);
     expect(abrufe).toHaveLength(1);
   });
@@ -152,9 +150,7 @@ test.describe('Import wird gelesen', () => {
     await expect(fehler).toBeVisible();
 
     await page.getByRole('button', { name: 'Erneut versuchen' }).click();
-    await expect(
-      page.getByText('Deine Kontoauszüge sind gelesen. Die Vorschau folgt.'),
-    ).toBeVisible();
+    await expect(vorschau(page)).toBeVisible();
   });
 
   test('fragt vor „Import abbrechen“ nach und kehrt zum Konto zurück (LE-3)', async ({ page }) => {

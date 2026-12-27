@@ -65,7 +65,7 @@
     align-items: center;
     justify-content: center;
     min-height: 44px; // Zielfläche (Layoutmaß)
-    // Innerer Radius: 12 px außen minus 4 px Rand (der Canvas hat 9 px, nicht auf der Skala).
+    // Innerer Radius: 12 px außen minus 4 px Rand.
     border-radius: $radius-mittel;
     font-size: $schrift-text;
     font-weight: 700;

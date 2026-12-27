@@ -1,8 +1,8 @@
-import { Dateiformat } from '../../../core/api/api';
-import { Schluessel, TextFunktion } from '../../../core/sprache/schluessel';
-import { anzahlText } from '../../../shared/format/anzahl';
-import { dateigroesse } from '../../../shared/format/dateigroesse';
-import { UploadZeile } from '../../../shared/upload-feld/upload-feld';
+import { Dateiformat } from '../../../../core/api/api';
+import { Schluessel, TextFunktion } from '../../../../core/sprache/schluessel';
+import { anzahlText } from '../../../../shared/format/anzahl';
+import { dateigroesse } from '../../../../shared/format/dateigroesse';
+import { UploadZeile } from '../../../../shared/upload-feld/upload-feld';
 import { bereit, endung, endungen, Grund, ImportDatei, uebersprungen } from './import-dateien';
 
 /** Was die Texte brauchen: Übersetzung, Format für Zahlen und Sprache für Aufzählungen. */

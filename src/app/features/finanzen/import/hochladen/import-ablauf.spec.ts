@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { Ablauf, ablaufen } from './import-ablauf';
-import { KontoimportService } from './kontoimport.service';
+import { KontoimportService } from '../kontoimport.service';
 
 const problem = (status: number, code: string) =>
   throwError(() => new HttpErrorResponse({ status, error: { code } }));

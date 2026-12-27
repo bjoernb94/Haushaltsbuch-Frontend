@@ -7,14 +7,14 @@ import {
   BankkontoAntwort,
   BankMitBankkontenAntwort,
   KontoimportAntwort,
-} from '../../../core/api/api';
-import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
-import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
-import { Seitenaktionen } from '../../../shared/seitenaktionen/seitenaktionen';
-import { UploadFeld } from '../../../shared/upload-feld/upload-feld';
-import { BankkontoService } from '../bankkonto.service';
+} from '../../../../core/api/api';
+import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
+import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
+import { Seitenaktionen } from '../../../../shared/seitenaktionen/seitenaktionen';
+import { UploadFeld } from '../../../../shared/upload-feld/upload-feld';
+import { BankkontoService } from '../../bankkonto.service';
 import { ImportSeite } from './import-seite';
-import { KontoimportService } from './kontoimport.service';
+import { KontoimportService } from '../kontoimport.service';
 
 const melden = vi.fn();
 beforeEach(() => melden.mockClear());

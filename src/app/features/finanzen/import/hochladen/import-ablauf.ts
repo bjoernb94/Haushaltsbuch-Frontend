@@ -1,8 +1,8 @@
 import { firstValueFrom } from 'rxjs';
-import { Importzustand, KontoimportDateiAntwort } from '../../../core/api/api';
-import { problemCode } from '../../../core/fehler/problem';
+import { Importzustand, KontoimportDateiAntwort } from '../../../../core/api/api';
+import { problemCode } from '../../../../core/fehler/problem';
 import { Grund } from './import-dateien';
-import { KontoimportService } from './kontoimport.service';
+import { KontoimportService } from '../kontoimport.service';
 
 /** Was „Weiter zur Vorschau“ tun soll und wohin es meldet. */
 export interface Ablauf {

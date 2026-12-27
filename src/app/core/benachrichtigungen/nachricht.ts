@@ -14,6 +14,8 @@ export type NachrichtParameter =
   /** Uhrzeit eines Zeitpunkts (ISO mit Zeitzone), angezeigt in der Zeitzone des Browsers. */
   | { typ: 'uhrzeit'; wert: string }
   | { typ: 'betrag'; wert: Dezimal; waehrung: string }
+  /** Anzahl mit Tausendertrennern nach dem Format („1.210“); für ICU-{@code plural} die rohe Zahl daneben. */
+  | { typ: 'anzahl'; wert: number }
   /** Selbst ein Text der Übersetzung, z. B. der Name einer Komponente oder Währung. */
   | { typ: 'text'; schluessel: Schluessel };
 
@@ -50,6 +52,8 @@ function istParameter(wert: unknown): wert is NachrichtParameter {
         typeof wert['waehrung'] === 'string' &&
         /^[A-Z]{3}$/.test(wert['waehrung'])
       );
+    case 'anzahl':
+      return Number.isInteger(wert['wert']);
     case 'text':
       return typeof wert['schluessel'] === 'string' && istSchluessel(wert['schluessel']);
     default:

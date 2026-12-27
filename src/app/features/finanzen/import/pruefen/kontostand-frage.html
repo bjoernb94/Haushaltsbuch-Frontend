@@ -1,0 +1,89 @@
+<section
+  class="karte"
+  [attr.aria-label]="
+    (vergleich()
+      ? 'finanzen.import.pruefen.vergleich.beschriftung'
+      : 'finanzen.import.pruefen.frage.beschriftung'
+    ) | text
+  "
+  [formGroup]="formular"
+>
+  <div class="kopf">
+    @if (vergleich()) {
+      <h2>
+        {{
+          'finanzen.import.pruefen.vergleich.titel' | text: { datum: datum(), betrag: berechnet() }
+        }}
+      </h2>
+      @if (luecke(); as text) {
+        <span class="chip-zeile"
+          ><app-chip ton="warnung" symbol="warnung">{{ text }}</app-chip></span
+        >
+      }
+      <p>
+        {{
+          (luecke()
+            ? 'finanzen.import.pruefen.vergleich.textLuecke'
+            : 'finanzen.import.pruefen.vergleich.text'
+          ) | text
+        }}
+      </p>
+    } @else {
+      <h2>{{ 'finanzen.import.pruefen.frage.titel' | text }}</h2>
+      <p>{{ 'finanzen.import.pruefen.frage.text' | text }}</p>
+    }
+  </div>
+
+  @if (vergleich()) {
+    <fieldset class="wahl">
+      <legend class="sr-only">{{ 'finanzen.import.pruefen.vergleich.frage' | text }}</legend>
+      <label
+        ><input
+          type="radio"
+          formControlName="antwort"
+          value="JA"
+          [attr.aria-invalid]="!!fehlerText('kontostandAntwort')"
+          [attr.aria-describedby]="
+            fehlerText('kontostandAntwort') ? 'kontostand-wahl-fehler' : null
+          "
+        />{{ 'finanzen.import.pruefen.vergleich.ja' | text }}</label
+      >
+      <label
+        ><input type="radio" formControlName="antwort" value="NEIN" />{{
+          'finanzen.import.pruefen.vergleich.nein' | text
+        }}</label
+      >
+    </fieldset>
+    @if (fehlerText('kontostandAntwort'); as text) {
+      <p class="feldfehler" id="kontostand-wahl-fehler">{{ text }}</p>
+    }
+  }
+
+  @if (mitFeld()) {
+    <div class="feld">
+      <label for="kontostand-betrag"
+        >{{ 'finanzen.import.pruefen.frage.feld' | text: { datum: datum() } }} *</label
+      >
+      <div class="mit-einheit">
+        <input
+          id="kontostand-betrag"
+          type="text"
+          appZahl="betrag"
+          autocomplete="off"
+          [waehrung]="waehrung()"
+          [placeholder]="platzhalter()"
+          formControlName="betrag"
+          [attr.aria-invalid]="!!fehlerText('kontostandBetrag')"
+          [attr.aria-describedby]="
+            fehlerText('kontostandBetrag') ? 'kontostand-betrag-fehler' : null
+          "
+          (blur)="verlassen()"
+        />
+        <span class="einheit" aria-hidden="true">{{ einheit() }}</span>
+      </div>
+      @if (fehlerText('kontostandBetrag'); as text) {
+        <p class="feldfehler" id="kontostand-betrag-fehler">{{ text }}</p>
+      }
+    </div>
+  }
+</section>

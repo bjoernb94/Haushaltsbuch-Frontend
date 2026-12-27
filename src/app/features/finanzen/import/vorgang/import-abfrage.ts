@@ -13,7 +13,7 @@ import {
   takeWhile,
   timer,
 } from 'rxjs';
-import { KontoimportAntwort } from '../../../core/api/api';
+import { KontoimportAntwort } from '../../../../core/api/api';
 
 /** Abstand der Abfragen, wie der Job im Backend liest (ADR 0048). */
 export const TAKT_MS = 2_000;

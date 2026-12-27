@@ -1,0 +1,137 @@
+@if (ladefehler(); as grund) {
+  <!-- Wie im Canvas „Ladefehler“: Die Dateien liegen noch im Backend, „Erneut versuchen“ lädt die Vorschau neu. -->
+  <h1 class="nur-mobil">{{ 'finanzen.import.pruefen.titel' | text }}</h1>
+  <p class="konto">
+    <b>{{
+      'finanzen.import.kontoOption' | text: { name: konto().name, bank: konto().bank.name }
+    }}</b>
+  </p>
+  <app-hinweis-box
+    [text]="('finanzen.import.lesen.ladefehler' | text) + ' ' + grund"
+    [aktionText]="'aktion.erneutVersuchen' | text"
+    (aktion)="laden()"
+  />
+  <div>
+    <button type="button" class="knopf knopf-abbrechen eng" (click)="abbrechen.emit()">
+      {{ 'finanzen.import.lesen.abbrechen' | text }}
+    </button>
+  </div>
+} @else if (ansicht(); as a) {
+  <!-- Bis 900 px statt Kopfzeile und Tab-Leiste; „Abbrechen“ gibt es dort über „Zurück“ in Schritt 1 (PR-9). -->
+  <div class="leiste" data-kopf>
+    <a class="leiste-knopf" [routerLink]="zurueck()">{{ 'aktion.zurueck' | text }}</a>
+    <div class="leiste-titel">
+      <h1>{{ 'finanzen.import.pruefen.titel' | text }}</h1>
+      <span>{{ 'finanzen.import.pruefen.schritt' | text }}</span>
+    </div>
+    @if (a.mitImport) {
+      <button
+        type="button"
+        class="leiste-knopf sichern"
+        [attr.aria-busy]="sendet()"
+        (click)="importieren()"
+      >
+        {{ 'finanzen.import.pruefen.importierenKurz' | text }}
+      </button>
+    }
+  </div>
+
+  @if (veraltet()) {
+    <div data-veraltet tabindex="-1">
+      <app-hinweis-box art="info" [text]="'finanzen.import.pruefen.veraltet' | text" />
+    </div>
+  }
+  <p class="konto">
+    <b>{{
+      'finanzen.import.kontoOption' | text: { name: konto().name, bank: konto().bank.name }
+    }}</b>
+    · {{ a.dateien }}
+  </p>
+  @if (a.lesbar && !a.mitImport) {
+    <!-- Nur Dubletten: kein „Importieren“, die Vorschau bleibt zum Ansehen (Canvas „nichtsNeu“). -->
+    <app-hinweis-box art="info" [text]="'finanzen.import.pruefen.meldung.keineNeuen' | text" />
+  }
+  @if (!a.lesbar) {
+    <app-hinweis-box [text]="'finanzen.import.pruefen.unlesbar' | text" />
+  } @else {
+    @let k = a.kennzahlen;
+    <div class="kennzahlen">
+      <div class="kennzahl">
+        <span>{{ 'finanzen.import.pruefen.kennzahl.neu' | text }}</span>
+        &ngsp;<b>{{ k.neu }}</b>
+      </div>
+      <div class="kennzahl info-anker">
+        <span
+          ><app-info-titel
+            [titel]="'finanzen.import.pruefen.kennzahl.vorhanden' | text"
+            [saetze]="k.vorhandenInfo"
+        /></span>
+        &ngsp;<b>{{ k.vorhanden }}</b>
+      </div>
+      <div class="kennzahl">
+        <span>{{ 'finanzen.import.pruefen.kennzahl.zeitraum' | text }}</span>
+        &ngsp;<b>{{ k.zeitraum }}</b>
+      </div>
+      <div class="kennzahl">
+        <span>{{ 'finanzen.import.pruefen.kennzahl.danach' | text }}</span>&ngsp;
+        @if (k.danach) {
+          <b>{{ k.danach }}</b>
+        } @else if (a.v.kontostand) {
+          <b>{{ 'finanzen.import.pruefen.kennzahl.offen' | text }}</b>
+        } @else {
+          <b
+            ><span aria-hidden="true">–</span
+            ><span class="sr-only">{{
+              'finanzen.import.pruefen.kennzahl.keinWert' | text
+            }}</span></b
+          >
+        }
+      </div>
+    </div>
+
+    <!-- Immer in dieser Reihenfolge, jeder Bereich nur, wenn es ihn gibt (Kommentar im Canvas). -->
+    @if (a.v.kontostand; as frage) {
+      <app-kontostand-frage
+        [frage]="frage"
+        [waehrung]="konto().waehrung"
+        (geaendert)="geaendert()"
+      />
+    }
+  }
+
+  @for (g of a.auffaellig; track g.titel) {
+    <app-vorschau-liste [titel]="g.titel" [zeilen]="g.zeilen" warnung />
+  }
+
+  @if (a.lesbar) {
+    @if (a.ergaenzt.length) {
+      <app-vorschau-liste
+        [titel]="'finanzen.import.pruefen.ergaenzt.titel' | text"
+        [satz]="a.ergaenztSatz"
+        [zeilen]="a.ergaenzt"
+      />
+    }
+
+    <app-vorschau-jahre [jahre]="a.jahre" />
+  }
+
+  <!-- Ab 901 px am unteren Rand klebend; bis 900 px trägt die Leiste „Zurück“ und „Importieren“. -->
+  <div class="fuss">
+    <button type="button" class="knopf knopf-abbrechen eng links" (click)="abbrechen.emit()">
+      {{ 'aktion.abbrechen' | text }}
+    </button>
+    <a class="knopf knopf-sekundaer eng" [routerLink]="zurueck()">{{ 'aktion.zurueck' | text }}</a>
+    @if (a.mitImport) {
+      <button
+        type="button"
+        class="knopf knopf-primaer eng"
+        [attr.aria-busy]="sendet()"
+        (click)="importieren()"
+      >
+        {{ sendet() ? ('finanzen.import.pruefen.wirdImportiert' | text) : a.importText }}
+      </button>
+    }
+  </div>
+} @else {
+  <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
+}

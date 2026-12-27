@@ -3,14 +3,15 @@ import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
-import { KontoimportAntwort } from '../../../core/api/api';
-import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
-import { Seitenaktionen } from '../../../shared/seitenaktionen/seitenaktionen';
-import { BankkontoService } from '../bankkonto.service';
-import { KONTO_DETAILS } from '../konto-formular/konto-testdaten';
+import { KontoimportAntwort } from '../../../../core/api/api';
+import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
+import { Seitenaktionen } from '../../../../shared/seitenaktionen/seitenaktionen';
+import { BankkontoService } from '../../bankkonto.service';
+import { KONTO_DETAILS } from '../../konto-formular/konto-testdaten';
 import { FRIST_MS, TAKT_MS } from './import-abfrage';
 import { ImportVorgang } from './import-vorgang';
-import { KontoimportService } from './kontoimport.service';
+import { KontoimportService } from '../kontoimport.service';
+import { VORSCHAU } from '../pruefen/vorschau-testdaten';
 
 const melden = vi.fn();
 beforeEach(() => {
@@ -66,6 +67,7 @@ async function erstellen({
     abrufen,
     lesen: vi.fn(() => of({ ...LESEN })),
     verwerfen: vi.fn(() => of(undefined)),
+    vorschau: vi.fn(() => of(VORSCHAU)),
   };
   // Ersetzte Methoden ohne vi.fn() prüft kein Test über mock.
   const service = { ...standard, ...importe } as typeof standard;
@@ -127,7 +129,7 @@ describe('ImportVorgang', () => {
   });
 
   it('fragt weiter ab und zeigt danach die Vorschau', async () => {
-    const { el, text, stabil, service } = await erstellen({
+    const { el, stabil, service } = await erstellen({
       antworten: [LESEN, { ...LESEN, zustand: 'PRUEFEN', dateienGelesen: 50 }],
       uhr: true,
     });
@@ -135,10 +137,11 @@ describe('ImportVorgang', () => {
     await stabil(TAKT_MS);
     expect(service.abrufen).toHaveBeenCalledTimes(2);
     expect(el.querySelector('[role="progressbar"]')).toBeNull();
-    expect(text(el.querySelector('app-hinweis-box'))).toBe(
-      'Deine Kontoauszüge sind gelesen. Die Vorschau folgt.',
-    );
-    expect(TestBed.inject(Seitenaktionen).aktionen()?.titel).toBe('Import');
+    expect(el.querySelector('app-import-vorschau .kennzahlen')).not.toBeNull();
+    const aktionen = TestBed.inject(Seitenaktionen).aktionen();
+    expect(aktionen?.titel).toBe('Import prüfen');
+    expect(aktionen?.titelZusatz).toBe('Schritt 2 von 2');
+    expect(aktionen?.eigeneLeiste).toBe(true);
     await stabil(10 * TAKT_MS);
     expect(service.abrufen).toHaveBeenCalledTimes(2);
   });

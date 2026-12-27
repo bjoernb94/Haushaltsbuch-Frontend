@@ -20,6 +20,7 @@ export type RegelCode =
   | 'OhneVorzeichen'
   | 'PlausiblesDatum'
   | 'Positive'
+  | 'PositiveOrZero'
   | 'Size';
 
 /** Anfrage (Schema eines Request-Bodys) mit Feldregeln. */
@@ -33,6 +34,8 @@ export type Anfrage =
   | 'HaushaltKomponentenAenderung'
   | 'HaushaltWaehrungAenderung'
   | 'KontoLoeschungAnfrage'
+  | 'KontoimportEntscheidungen'
+  | 'KontoimportUebernahme'
   | 'NutzerFormatAenderung'
   | 'NutzerSpracheAenderung'
   | 'RegistrierungAnfrage'
@@ -274,6 +277,79 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     'passwort': {
       regeln: [
         { code: 'NotEmpty', parameter: {} },
+      ],
+    },
+  },
+  KontoimportEntscheidungen: {
+    'dateien[].dateiId': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'dateien[].einzeln[].auswahl': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'dateien[].einzeln[].position': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+        { code: 'PositiveOrZero', parameter: {} },
+      ],
+    },
+    'kontostandBetrag': {
+      regeln: [
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
+        { code: 'Digits', parameter: {"fraction":2,"integer":17} },
+      ],
+    },
+    'nichtGefunden[].auswahl': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'nichtGefunden[].buchungId': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+  },
+  KontoimportUebernahme: {
+    'buchungsstand': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'dateien[].dateiId': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'dateien[].einzeln[].auswahl': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'dateien[].einzeln[].position': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+        { code: 'PositiveOrZero', parameter: {} },
+      ],
+    },
+    'kontostandBetrag': {
+      regeln: [
+        { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
+        { code: 'Digits', parameter: {"fraction":2,"integer":17} },
+      ],
+    },
+    'nichtGefunden[].auswahl': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'nichtGefunden[].buchungId': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
       ],
     },
   },

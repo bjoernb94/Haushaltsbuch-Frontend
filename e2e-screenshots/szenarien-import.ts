@@ -1,12 +1,19 @@
 import { Page } from '@playwright/test';
 import { problem } from '../e2e/antwort';
 import { BEISPIEL_BANKKONTEN, toasts } from '../e2e/backend-mock';
+import type { KontoimportVorschauAntwort } from '../src/app/core/api/api';
+import {
+  VERGLEICH,
+  VORSCHAU,
+  VORSCHAU_KLEIN,
+  VORSCHAU_UNLESBAR,
+} from '../src/app/features/finanzen/import/pruefen/vorschau-testdaten';
 import type { SimuliertesKonto } from '../e2e/finanzen-mock';
 import type { Szenario } from './szenarien';
 
 // „Kontoauszüge importieren“, Schritt 1 (#352), wie die Artboards FinanzenImport, ImportHochladen, ImportZuGross,
 // ImportUploadFehler, ImportOffen und ImportCsvFalschesKonto; die Seite des Imports (#353) wie ImportLesen,
-// ImportLesenFehler, ImportLesenDauert und KontoOffenerImport.
+// ImportLesenFehler, ImportLesenDauert und KontoOffenerImport; „Import prüfen“ (#354) wie ImportPruefen*.
 
 const SCHRITT_1 = '/finanzen/importieren?konto=giro';
 
@@ -39,9 +46,8 @@ async function weiter(page: Page) {
     .click();
 }
 
-const mitImport = (
-  offen: Pick<SimuliertesKonto, 'offenerImport' | 'importDateien' | 'importFortschritt'>,
-) => BEISPIEL_BANKKONTEN.map((k) => (k.id === 'giro' ? { ...k, ...offen } : k));
+const mitImport = (offen: Partial<SimuliertesKonto>) =>
+  BEISPIEL_BANKKONTEN.map((k) => (k.id === 'giro' ? { ...k, ...offen } : k));
 
 /** Ein Import mit 50 Auszügen, davon {@code gelesen} gelesen, der beim Abrufen nicht weiterkommt (ImportLesen). */
 const liest = (zustand: 'LESEN' | 'FEHLGESCHLAGEN' | 'PRUEFEN', gelesen = 12) =>
@@ -56,6 +62,24 @@ const liest = (zustand: 'LESEN' | 'FEHLGESCHLAGEN' | 'PRUEFEN', gelesen = 12) =>
       ergebnis: i < gelesen ? ('GELESEN' as const) : null,
     })),
   });
+
+/** Ein gelesener Import mit der Vorschau {@code vorschau} (Artboards ImportPruefen*). */
+const pruefen = (vorschau: KontoimportVorschauAntwort, mehr: Partial<SimuliertesKonto> = {}) =>
+  mitImport({
+    offenerImport: { id: 'offen', zustand: 'PRUEFEN' },
+    importDateien: [],
+    importVorschau: structuredClone({ ...vorschau, id: 'offen' }),
+    ...mehr,
+  });
+
+/** „1.210 Buchungen importieren“ ab 901 px, bis 900 px „Importieren“ in der Leiste. */
+async function importieren(page: Page) {
+  await page
+    .getByRole('button', { name: /^(.* importieren|Importieren)$/ })
+    .filter({ visible: true })
+    .first()
+    .click();
+}
 
 export const IMPORT_SZENARIEN: Record<string, Szenario> = {
   import: {
@@ -205,10 +229,74 @@ export const IMPORT_SZENARIEN: Record<string, Szenario> = {
       await page.getByText('Das Lesen dauert länger als erwartet.').waitFor();
     },
   },
-  'import-vorschau-folgt': {
-    beschreibung: 'Gelesen: Platzhalter, bis #354 die Vorschau bringt',
+  'import-pruefen': {
+    beschreibung: 'Import prüfen: ausgelassene Dateien, Ergänztes, Jahre (ImportPruefen)',
     pfad: '/finanzen/importe/offen',
-    backend: { angemeldet: true, bankkonten: liest('PRUEFEN', 50) },
+    backend: { angemeldet: true, bankkonten: pruefen(VORSCHAU) },
+    ganzeSeite: true,
+  },
+  'import-pruefen-klein': {
+    beschreibung:
+      'Import prüfen: eine CSV ohne Saldo fragt nach dem Kontostand (ImportPruefenKlein)',
+    pfad: '/finanzen/importe/offen',
+    backend: { angemeldet: true, bankkonten: pruefen(VORSCHAU_KLEIN) },
+    ganzeSeite: true,
+  },
+  'import-pruefen-fehlt': {
+    beschreibung: 'Import prüfen: „Importieren“ ohne Kontostand zeigt den Fehler am Feld',
+    pfad: '/finanzen/importe/offen',
+    backend: { angemeldet: true, bankkonten: pruefen(VORSCHAU_KLEIN) },
+    schritte: async (page) => {
+      await importieren(page);
+      await page.getByText('Bitte gib den Kontostand ein, z. B. 1.250,00.').waitFor();
+    },
+  },
+  'import-pruefen-kontrolle': {
+    beschreibung:
+      'Import prüfen: Kontostand vergleichen, Lücke vor der neuen Datei (ImportPruefenKontrolle)',
+    pfad: '/finanzen/importe/offen',
+    backend: {
+      angemeldet: true,
+      bankkonten: pruefen({ ...VORSCHAU_KLEIN, kontostand: VERGLEICH, ergaenzt: [] }),
+    },
+    ganzeSeite: true,
+  },
+  'import-pruefen-unlesbar': {
+    beschreibung: 'Import prüfen: keine Datei lesbar, nur „Zurück“ (ImportPruefenUnlesbar)',
+    pfad: '/finanzen/importe/offen',
+    backend: { angemeldet: true, bankkonten: pruefen(VORSCHAU_UNLESBAR) },
+  },
+  'import-pruefen-veraltet': {
+    beschreibung: 'Import prüfen: Konto inzwischen geändert, neue Vorschau mit Info-Box (PR-12)',
+    pfad: '/finanzen/importe/offen',
+    backend: { angemeldet: true, bankkonten: pruefen(VORSCHAU, { importVeraltet: true }) },
+    schritte: async (page) => {
+      await importieren(page);
+      await page.getByText('Dein Konto hat sich inzwischen geändert.', { exact: false }).waitFor();
+    },
+  },
+  'import-pruefen-serverfehler': {
+    beschreibung: 'Import prüfen: Server nicht erreichbar beim Import, Toast, Vorschau bleibt',
+    pfad: '/finanzen/importe/offen',
+    backend: { angemeldet: true, bankkonten: pruefen(VORSCHAU) },
+    schritte: async (page) => {
+      await page.getByRole('heading', { name: 'Gelesene Dateien' }).waitFor();
+      await page.route(/\/uebernahme$/, (route) => route.abort());
+      await importieren(page);
+      await toasts(page).getByText('Deine Buchungen konnten nicht importiert werden.').waitFor();
+    },
+  },
+  'import-pruefen-ladefehler': {
+    beschreibung: 'Import prüfen: Vorschau lässt sich nicht laden, „Erneut versuchen“',
+    pfad: '/finanzen/importe/offen',
+    backend: { angemeldet: true, bankkonten: pruefen(VORSCHAU) },
+    schritte: async (page) => {
+      await page.route(/\/vorschau$/, (route) =>
+        problem(route, 500, 'INTERNER_FEHLER', 'Internal error.'),
+      );
+      await page.reload();
+      await page.getByRole('button', { name: 'Erneut versuchen' }).waitFor();
+    },
   },
   'import-ladefehler': {
     beschreibung: 'Der Import lässt sich nicht laden: Fehler mit „Erneut versuchen“',

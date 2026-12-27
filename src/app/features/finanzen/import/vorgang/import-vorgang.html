@@ -44,9 +44,14 @@
       </section>
     }
     @case ('pruefen') {
-      <!-- Bis #354 die Vorschau bringt. -->
-      <h1 class="nur-mobil">{{ 'seite.import' | text }}</h1>
-      <app-hinweis-box art="info" [text]="'finanzen.import.platzhalter' | text" />
+      <app-import-vorschau
+        [id]="id()"
+        [konto]="konto()!"
+        [ausUebersicht]="ausUebersicht"
+        (abbrechen)="abbrechen()"
+        (veraendert)="importNeuLaden()"
+        (bereit)="vorschauBereit.set($event)"
+      />
     }
     @default {
       <!-- Lesen fehlgeschlagen oder nach Ablauf der Frist noch nicht fertig: Die Dateien liegen noch im Backend. -->

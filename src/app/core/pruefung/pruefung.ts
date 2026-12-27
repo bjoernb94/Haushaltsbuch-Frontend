@@ -95,6 +95,7 @@ const PRUEFER: Readonly<Record<RegelCode, (wert: unknown, parameter: Parameter) 
     new RegExp(p['regexp'], 'u').test(wert),
   Min: (wert, p) => (zahl(wert) ?? Infinity) >= grenze(p, 'value')!,
   Max: (wert, p) => (zahl(wert) ?? -Infinity) <= grenze(p, 'value')!,
+  PositiveOrZero: (wert) => (zahl(wert) ?? 0) >= 0,
   DecimalMin: (wert, p) => grenzePruefen(wert, p, (vergleich) => vergleich >= 0),
   DecimalMax: (wert, p) => grenzePruefen(wert, p, (vergleich) => vergleich <= 0),
   Digits: (wert, p) => {

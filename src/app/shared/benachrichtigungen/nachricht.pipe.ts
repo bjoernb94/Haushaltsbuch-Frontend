@@ -2,6 +2,7 @@ import { inject, Pipe, PipeTransform } from '@angular/core';
 import { Nachricht, NachrichtParameter } from '../../core/benachrichtigungen/nachricht';
 import { FormatZustand } from '../../core/sprache/format-zustand';
 import { SpracheZustand } from '../../core/sprache/sprache-zustand';
+import { anzahlText } from '../format/anzahl';
 import { geldText } from '../format/betrag.pipe';
 import { datumText } from '../format/datum.pipe';
 import { uhrzeitText } from '../format/zeitpunkt';
@@ -37,6 +38,8 @@ export class NachrichtPipe implements PipeTransform {
         return uhrzeitText(wert.wert, this.format());
       case 'betrag':
         return geldText(wert.wert, wert.waehrung, this.format());
+      case 'anzahl':
+        return anzahlText(wert.wert, this.format());
       case 'text':
         return this.sprache.text(wert.schluessel);
     }

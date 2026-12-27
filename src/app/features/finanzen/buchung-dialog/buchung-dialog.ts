@@ -306,7 +306,8 @@ export class BuchungDialog {
           modus === 'neu'
             ? 'gemeinsam.meldung.buchung.erfasst'
             : 'gemeinsam.meldung.buchung.gespeichert',
-        parameter: { name: buchung.name },
+        // Eine importierte Buchung kann ohne Namen sein (z. B. Zinsen); dann der laut Bank.
+        parameter: { name: buchung.name ?? buchung.nameLautBank ?? '' },
       },
     });
     this.seite.nachAenderung({ art: modus === 'neu' ? 'erfasst' : 'geaendert', buchung });
