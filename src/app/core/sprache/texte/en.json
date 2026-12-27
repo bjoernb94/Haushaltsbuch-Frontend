@@ -778,7 +778,6 @@
         "nichtGefunden": "This import no longer exists.",
         "verwerfenFehler": "The import could not be discarded."
       },
-      "platzhalter": "Your bank statements have been read. The preview follows.",
       "lesen": {
         "titel": "Reading bank statements",
         "fortschrittLabel": "Progress",
@@ -792,6 +791,112 @@
         "fehler": "Reading could not be restarted.",
         "verwerfenText": "Your files and the preview will be lost. Nothing has been imported yet.",
         "wirdVerworfen": "Discarding …"
+      },
+      "pruefen": {
+        "titel": "Review import",
+        "schritt": "Step 2 of 2",
+        "dateien": "{anzahl, plural, one {{zahl} file} other {{zahl} files}}",
+        "dateienVon": "{gelesen} of {anzahl, plural, one {{gesamt} file} other {{gesamt} files}}",
+        "veraltet": "Your account has changed in the meantime. We recalculated the preview, please review it again. Nothing has been imported yet.",
+        "unlesbar": "None of your files can be imported.",
+        "kennzahl": {
+          "neu": "New transactions",
+          "vorhanden": "Already there",
+          "vorhandenInfo": "These transactions already exist. They won't be created again.",
+          "zeitraum": "Period",
+          "zeitraumVonBis": "{von} – {bis}",
+          "danach": "Balance afterwards",
+          "offen": "Still open",
+          "keinWert": "Not available"
+        },
+        "frage": {
+          "beschriftung": "Add balance",
+          "titel": "How much money was in the account?",
+          "text": "Your files don't contain a balance. You'll find it in your banking app.",
+          "feld": "Balance on {datum}",
+          "platzhalter": "e.g. {beispiel}",
+          "fehlt": "Please enter the balance, e.g. {beispiel}."
+        },
+        "vergleich": {
+          "beschriftung": "Compare balance",
+          "titel": "Was {betrag} in the account on {datum}?",
+          "luecke": "Data from {von} to {bis} is missing",
+          "textLuecke": "The newest file doesn't contain a balance, so we can't tell what happened during this time. Please compare the amount with your banking app.",
+          "text": "The newest file doesn't contain a balance. Please compare the amount with your banking app.",
+          "frage": "Is the balance correct?",
+          "ja": "Yes, the amount is correct",
+          "nein": "No, my banking app shows something else",
+          "waehlen": "Please choose an answer."
+        },
+        "ausgelassen": {
+          "titel": "{anzahl, plural, one {{zahl} file is skipped} other {{zahl} files are skipped}}",
+          "fehltDeshalb": "Data from {von} to {bis} is missing because of this.",
+          "NICHT_LESBAR": "{datei} can't be read",
+          "ZU_UMFANGREICH": "{datei} is too large",
+          "PASSWORT": "{datei} is password protected",
+          "UNBEKANNTES_FORMAT": "{datei} is not a statement from {bank}",
+          "ANDERE_WAEHRUNG": "{datei} is in a different currency than the account",
+          "ANDERES_KONTO": "{datei} belongs to another account",
+          "tipp": {
+            "NICHT_LESBAR": "Downloading the statement from your bank again might help.",
+            "ZU_UMFANGREICH": "Split the file or export a shorter period.",
+            "PASSWORT": "Remove the protection and choose the file again.",
+            "UNBEKANNTES_FORMAT": "Choose a statement or transaction list from {bank}.",
+            "ANDERE_WAEHRUNG": "Import the file into an account in its currency.",
+            "ANDERES_KONTO": "Import the file into the account it belongs to."
+          },
+          "kurz": {
+            "NICHT_LESBAR": "can't be read",
+            "ZU_UMFANGREICH": "too large",
+            "PASSWORT": "password protected",
+            "UNBEKANNTES_FORMAT": "not a statement",
+            "ANDERE_WAEHRUNG": "different currency",
+            "ANDERES_KONTO": "other account"
+          }
+        },
+        "unvollstaendig": {
+          "titel": "{anzahl, plural, one {Transactions may be missing in {zahl} file} other {Transactions may be missing in {zahl} files}}",
+          "zeile": "We couldn't read all transactions in {datei}",
+          "ausgleich": "An adjustment of {betrag} keeps your balance correct.",
+          "ausgleichOffen": "An adjustment keeps your balance correct."
+        },
+        "ergaenzt": {
+          "titel": "Added automatically",
+          "satz": {
+            "allgemein": "So your balance is correct despite the missing statements. If you import them later, the adjustment disappears. Nothing here counts as income or expense.",
+            "erste": "Everything that was in the account before the first transaction. Doesn't count as income.",
+            "aelter": "These transactions are older than all previous ones, so your account now starts earlier. Today's balance stays the same.",
+            "vergleich": "So your balance matches your banking app. If you import the missing statements later, the adjustment changes. It doesn't count as income or expense.",
+            "unvollstaendig": "So your balance is correct despite the transactions that couldn't be read. It doesn't count as income or expense."
+          },
+          "anfangsbestand": "Opening balance",
+          "ausgleich": "Adjustment {monat}",
+          "offen": "Still open",
+          "bisher": "On {datum}, previously {betrag} on {bisherDatum}",
+          "aeltesterAuszug": "On {datum}, from your oldest statement",
+          "eingegeben": "On {datum}, calculated from your balance of {betrag}",
+          "eingegebenOffen": "On {datum}, will be calculated from your balance",
+          "fehlend": "Data from {von} to {bis} is missing. Before {davor}, after {danach}",
+          "luecke": "Data from {von} to {bis} is missing",
+          "vergleich": "Difference to the balance in your banking app",
+          "unvollstaendig": "Not all transactions read from {datei}"
+        },
+        "jahre": {
+          "titel": "Files read",
+          "ohneJahr": "No period",
+          "buchungen": "{anzahl, plural, one {{zahl} transaction} other {{zahl} transactions}}"
+        },
+        "importieren": "{anzahl, plural, one {Import {zahl} transaction} other {Import {zahl} transactions}}",
+        "importierenKurz": "Import",
+        "wirdImportiert": "Importing …",
+        "meldung": {
+          "importiert": "{anzahl, plural, one {{zahl} transaction was imported.} other {{zahl} transactions were imported.}}",
+          "ausgelassen": "{anzahl, plural, one {{zahl} file was skipped.} other {{zahl} files were skipped.}}",
+          "fehler": "Your transactions couldn't be imported.",
+          "nichtErreichbar": "The server can't be reached right now. Your preview is kept, please try again later.",
+          "speichernFehler": "Your balance entry couldn't be saved.",
+          "keineNeuen": "No new transactions. Everything in your files is already in the account."
+        }
       }
     }
   },

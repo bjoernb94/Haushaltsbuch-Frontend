@@ -25,20 +25,21 @@ import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import { BankkontoService } from '../bankkonto.service';
 import { IMPORTIEREN, ImportHerkunft, kontoPfad } from '../finanzen-pfade';
 import { abfragen, sichtbarkeit } from './import-abfrage';
+import { ImportVorschau } from './import-vorschau';
 import { KontoimportService } from './kontoimport.service';
 
 const UEBERSICHT = '/finanzen';
 
 /**
  * Seite eines Imports (LE-1 bis LE-3): Solange gelesen wird, Konto, Balken und „12 von 50 Dateien“, abgefragt mit
- * {@link abfragen}. Danach die Vorschau (bis #354 nur der Hinweis, dass sie folgt). {@code FEHLGESCHLAGEN} und die
+ * {@link abfragen}. Danach die Vorschau ({@link ImportVorschau}, „Import prüfen“). {@code FEHLGESCHLAGEN} und die
  * abgelaufene Frist zeigen „Erneut versuchen“; wartet der Import wieder aufs Hochladen (eine Datei eines anderen
  * Kontos, LE-4), geht es zu Schritt 1. „Import abbrechen“ fragt nach, verwirft und führt zur Herkunft
  * ({@link ImportHerkunft}).
  */
 @Component({
   selector: 'app-import-vorgang',
-  imports: [BestaetigenDialog, HinweisBox, TextPipe],
+  imports: [BestaetigenDialog, HinweisBox, ImportVorschau, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './import-vorgang.html',
   styleUrl: './import-vorgang.scss',
@@ -55,7 +56,7 @@ export class ImportVorgang {
   /** ID des Imports (Pfad). */
   readonly id = input.required<string>();
 
-  private readonly ausUebersicht =
+  protected readonly ausUebersicht =
     (inject(Location).getState() as ImportHerkunft | null)?.importAusUebersicht === true;
 
   /** Nach „Import abbrechen“: keine Abfrage mehr, auch keine, die den gelöschten Import nicht mehr fände. */
@@ -89,12 +90,17 @@ export class ImportVorgang {
     if (stand.dauert) {
       return 'dauert';
     }
-    const zustand = stand.import.zustand;
-    return zustand === 'LESEN'
-      ? 'liest'
-      : zustand === 'FEHLGESCHLAGEN'
-        ? 'fehlgeschlagen'
-        : 'pruefen';
+    // HOCHLADEN und UEBERNOMMEN führen gleich weiter (unten); bis dahin lädt die Seite.
+    switch (stand.import.zustand) {
+      case 'LESEN':
+        return 'liest';
+      case 'FEHLGESCHLAGEN':
+        return 'fehlgeschlagen';
+      case 'PRUEFEN':
+        return 'pruefen';
+      default:
+        return 'laedt';
+    }
   });
 
   protected readonly kontoText = computed(() => {
@@ -135,6 +141,9 @@ export class ImportVorgang {
       : { ziel: kontoPfad(konto.id), text: konto.name };
   });
 
+  /** Die Vorschau steht da: Schritt 2 von 2, bis 900 px mit ihrer eigenen Leiste. */
+  protected readonly vorschauBereit = signal(false);
+
   protected readonly frage = signal(false);
   protected readonly verwirft = signal(false);
   private sendet = false;
@@ -144,16 +153,21 @@ export class ImportVorgang {
       const ansicht = this.ansicht();
       const herkunft = this.herkunft();
       const ziel = this.router.createUrlTree(herkunft.ziel);
+      const bereit = ansicht === 'pruefen' && this.vorschauBereit();
       return {
         titel: this.sprache.text(
           ansicht === 'liest' || ansicht === 'dauert'
             ? 'finanzen.import.lesen.titel'
             : ansicht === 'fehlgeschlagen'
               ? 'seite.kontoauszuegeImportieren'
-              : 'seite.import',
+              : ansicht === 'pruefen'
+                ? 'finanzen.import.pruefen.titel'
+                : 'seite.import',
         ),
+        ...(bereit ? { titelZusatz: this.sprache.text('finanzen.import.pruefen.schritt') } : {}),
         pfad: { ziel, label: null, text: herkunft.text },
         zurueck: { ziel, label: null, text: herkunft.text },
+        eigeneLeiste: bereit,
       };
     });
     // Wieder in HOCHLADEN (eine Datei eines anderen Kontos, LE-4) zu Schritt 1, übernommen ins Konto.
@@ -195,6 +209,12 @@ export class ImportVorgang {
     if (!kontoFehlt || this.importFehler()) {
       this.ladung.reload();
     }
+  }
+
+  /** Die Vorschau meldet, dass der Import nicht mehr zu prüfen ist: neu laden, die Seite folgt seinem Zustand. */
+  protected importNeuLaden(): void {
+    this.vorschauBereit.set(false);
+    this.ladung.reload();
   }
 
   /** „Erneut versuchen“ nach {@code FEHLGESCHLAGEN}: Gelesene Dateien behalten ihr Ergebnis. */

@@ -257,6 +257,7 @@ describe('Benachrichtigungen', () => {
         mitParameter({ name: { typ: 'datum', wert: '2026-12-17' } }),
         mitParameter({ name: { typ: 'uhrzeit', wert: '2026-12-17T10:00:00.000Z' } }),
         mitParameter({ name: { typ: 'betrag', wert: '-1234.50', waehrung: 'EUR' } }),
+        mitParameter({ name: { typ: 'anzahl', wert: 1210 } }),
         mitParameter({ name: { typ: 'text', schluessel: 'gemeinsam.komponente.PORTFOLIO' } }),
       ];
       const schlecht = [
@@ -281,6 +282,8 @@ describe('Benachrichtigungen', () => {
         mitParameter({ name: { typ: 'uhrzeit', wert: 5 } }),
         mitParameter({ name: { typ: 'betrag', wert: '1,5', waehrung: 'EUR' } }),
         mitParameter({ name: { typ: 'betrag', wert: '1.5' } }),
+        mitParameter({ name: { typ: 'anzahl', wert: '1210' } }),
+        mitParameter({ name: { typ: 'anzahl', wert: 1.5 } }),
         mitParameter({ name: { typ: 'text', schluessel: 'gibt.es.nicht' } }),
       ];
       sessionStorage.setItem(

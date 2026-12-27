@@ -15,7 +15,7 @@ import { TextPipe } from '../../../core/sprache/text.pipe';
 import { Chip, ChipTon } from '../../../shared/chip/chip';
 import { geldMitVorzeichenText, geldText } from '../../../shared/format/betrag.pipe';
 import { datumText } from '../../../shared/format/datum.pipe';
-import { monatText } from '../../../shared/format/monat';
+import { monatAus, monatText } from '../../../shared/format/monat';
 import { InfoKnopf } from '../../../shared/info-knopf/info-knopf';
 import { MenueEintrag, Zeilenmenue } from '../../../shared/zeilenmenue/zeilenmenue';
 import { modusVon } from '../buchung-dialog/buchung-werte';
@@ -32,12 +32,6 @@ const KENNZEICHEN: Readonly<Record<Buchungskennzeichen, { text: Schluessel; ton:
     ton: 'info',
   },
 };
-
-/** Ein ISO-Monat oder -Tag als Datum am ersten des Monats, für {@link monatText} (lokale Zeit wie dort). */
-export function monatAus(iso: string): Date {
-  const [jahr, monat] = iso.split('-').map(Number);
-  return new Date(jahr, monat - 1, 1);
-}
 
 /**
  * Eine Buchung in der Karte ihres Monats (KO-3, KO-4): Name, darunter Datum und Verwendungszweck, das Label nach

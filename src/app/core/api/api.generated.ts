@@ -197,6 +197,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/finanzen/importe/{id}/entscheidungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["kontoimportEntscheidungenSpeichern"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/finanzen/importe/{id}/lesen": {
         parameters: {
             query?: never;
@@ -207,6 +223,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["kontoimportLesen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finanzen/importe/{id}/uebernahme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["kontoimportUebernehmen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finanzen/importe/{id}/vorschau": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["kontoimportVorschauAbrufen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finanzen/importe/{id}/vorschau/dateien/{dateiId}/dubletten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["kontoimportDublettenAbrufen"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -512,6 +576,16 @@ export interface components {
             /** Format: date */
             zum: string;
         };
+        AusgelasseneDateiAntwort: {
+            /** Format: date */
+            fehltBis: string | null;
+            /** Format: date */
+            fehltVon: string | null;
+            grund: components["schemas"]["Dateiergebnis"];
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         BankAntwort: {
             lesbareFormate: components["schemas"]["Dateiformat"][];
             name: string;
@@ -586,6 +660,7 @@ export interface components {
             inhaberId: string | null;
             inhaberVorname: string | null;
             kontostand: components["schemas"]["Betrag"] | null;
+            kontostandLautAuszug: components["schemas"]["KontostandLautAuszugAntwort"] | null;
             kontotyp: components["schemas"]["Kontotyp"];
             name: string;
             offenerImport: components["schemas"]["OffenerImportAntwort"] | null;
@@ -643,7 +718,7 @@ export interface components {
             herkunft: components["schemas"]["Buchungsherkunft"];
             /** Format: uuid */
             id: string;
-            name: string;
+            name: string | null;
             nameLautBank: string | null;
             richtung: components["schemas"]["Buchungsrichtung"];
             /** Format: int64 */
@@ -671,9 +746,20 @@ export interface components {
         /** @enum {string} */
         Buchungsrichtung: "AUSGABE" | "EINNAHME";
         /** @enum {string} */
+        Dateiauswahl: "ZUSAMMENFUEHREN" | "BEIDE_BEHALTEN" | "AUSLASSEN";
+        /** @enum {string} */
         Dateiergebnis: "GELESEN" | "NICHT_LESBAR" | "ZU_UMFANGREICH" | "PASSWORT" | "ANDERE_WAEHRUNG" | "UNBEKANNTES_FORMAT" | "ANDERES_KONTO";
         /** @enum {string} */
         Dateiformat: "CSV" | "PDF" | "CAMT_053";
+        DateijahrAntwort: {
+            /** Format: int32 */
+            buchungen: number;
+            /** Format: int32 */
+            dateien: number;
+            eintraege: components["schemas"]["JahresdateiAntwort"][];
+            /** Format: int32 */
+            jahr: number | null;
+        };
         DatenexportAntwort: {
             /** Format: date-time */
             angefordertAm: string | null;
@@ -681,10 +767,67 @@ export interface components {
             erneutMoeglichAb: string | null;
             status: components["schemas"]["Exportstatus"];
         };
+        DubletteAntwort: {
+            auswahl: components["schemas"]["Dublettenauswahl"];
+            betrag: string;
+            /** Format: date */
+            datum: string;
+            gegenstueck: components["schemas"]["DublettenGegenstueckAntwort"];
+            nameLautBank: string | null;
+            /** Format: int32 */
+            position: number;
+            treffer: components["schemas"]["Treffer"];
+            verwendungszweck: string | null;
+        };
+        DublettenGegenstueckAntwort: {
+            /** Format: uuid */
+            buchungId: string | null;
+            /** Format: uuid */
+            dateiId: string | null;
+            dateiname: string | null;
+            /** Format: date */
+            datum: string;
+            herkunft: components["schemas"]["Buchungsherkunft"] | null;
+            name: string | null;
+            nameLautBank: string | null;
+            /** Format: int32 */
+            position: number | null;
+            verwendungszweck: string | null;
+        };
+        /** @enum {string} */
+        Dublettenauswahl: "ZUSAMMENFUEHREN" | "BEIDE_BEHALTEN";
+        DublettendateiAntwort: {
+            auswahl: components["schemas"]["Dateiauswahl"];
+            /** Format: int32 */
+            buchungen: number;
+            /** Format: int32 */
+            dubletten: number;
+            einzeln: components["schemas"]["DubletteneinzelauswahlAntwort"][];
+            einzelnGewaehlt: boolean;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            nurDubletten: boolean;
+        };
+        DubletteneinzelauswahlAntwort: {
+            auswahl: components["schemas"]["Dublettenauswahl"];
+            /** Format: int32 */
+            position: number;
+        };
         EingegebenerKontostandAntwort: {
             betrag: string;
             /** Format: date */
             datum: string;
+        };
+        ErgaenzteBuchungAntwort: {
+            berechnung: components["schemas"]["BerechneteBuchungAntwort"];
+            betrag: string | null;
+            bisherBetrag: string | null;
+            /** Format: date */
+            bisherDatum: string | null;
+            /** Format: date */
+            datum: string;
+            herkunft: components["schemas"]["Buchungsherkunft"];
         };
         /** @enum {string} */
         Erhoehungsrhythmus: "VIERTELJAEHRLICH" | "HALBJAEHRLICH" | "JAEHRLICH" | "ZWEIJAEHRLICH" | "DREIJAEHRLICH";
@@ -724,6 +867,14 @@ export interface components {
         };
         /** @enum {string} */
         Importzustand: "HOCHLADEN" | "LESEN" | "PRUEFEN" | "FEHLGESCHLAGEN" | "UEBERNOMMEN";
+        JahresdateiAntwort: {
+            /** Format: int32 */
+            buchungen: number;
+            ergebnis: components["schemas"]["Dateiergebnis"];
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         /** @enum {string} */
         Komponente: "FINANZUEBERSICHT" | "VERTRAGSUEBERSICHT" | "VERSORGUNGSVERTRAEGE" | "PORTFOLIO";
         KontoLoeschungAnfrage: {
@@ -753,6 +904,107 @@ export interface components {
             id: string;
             name: string;
         };
+        KontoimportDateiEntscheidung: {
+            auswahl?: components["schemas"]["Dateiauswahl"] | null;
+            /** Format: uuid */
+            dateiId: string;
+            einzeln?: components["schemas"]["KontoimportDublettenEntscheidung"][] | null;
+        };
+        KontoimportDublettenAntwort: {
+            /** Format: uuid */
+            dateiId: string;
+            dubletten: components["schemas"]["DubletteAntwort"][];
+            name: string;
+        };
+        KontoimportDublettenEntscheidung: {
+            auswahl: components["schemas"]["Dublettenauswahl"];
+            /** Format: int32 */
+            position: number;
+        };
+        KontoimportEntscheidungen: {
+            dateien?: components["schemas"]["KontoimportDateiEntscheidung"][] | null;
+            kontostandAntwort?: components["schemas"]["Kontostandantwort"] | null;
+            kontostandBetrag?: string | null;
+            nichtGefunden?: components["schemas"]["KontoimportNichtGefundenEntscheidung"][] | null;
+        };
+        KontoimportNichtGefundenEntscheidung: {
+            auswahl: components["schemas"]["NichtGefundenAuswahl"];
+            /** Format: uuid */
+            buchungId: string;
+        };
+        KontoimportUebernahme: {
+            /** Format: int64 */
+            buchungsstand: number;
+            dateien?: components["schemas"]["KontoimportDateiEntscheidung"][] | null;
+            kontostandAntwort?: components["schemas"]["Kontostandantwort"] | null;
+            kontostandBetrag?: string | null;
+            nichtGefunden?: components["schemas"]["KontoimportNichtGefundenEntscheidung"][] | null;
+        };
+        KontoimportUebernahmeAntwort: {
+            /** Format: int32 */
+            ausgelassen: number;
+            /** Format: uuid */
+            bankkontoId: string;
+            /** Format: int32 */
+            buchungen: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            nurDubletten: number;
+        };
+        KontoimportVorschauAntwort: {
+            ausgelassen: components["schemas"]["AusgelasseneDateiAntwort"][];
+            /** Format: uuid */
+            bankkontoId: string;
+            /** Format: date */
+            bis: string | null;
+            /** Format: int64 */
+            buchungsstand: number;
+            /** Format: int32 */
+            dateienGelesen: number;
+            /** Format: int32 */
+            dateienGesamt: number;
+            dubletten: components["schemas"]["DublettendateiAntwort"][];
+            ergaenzt: components["schemas"]["ErgaenzteBuchungAntwort"][];
+            /** Format: uuid */
+            id: string;
+            jahre: components["schemas"]["DateijahrAntwort"][];
+            kontostand: components["schemas"]["KontostandfrageAntwort"] | null;
+            kontostandDanach: string | null;
+            kontostandLautAuszug: string | null;
+            /** Format: int32 */
+            neueBuchungen: number;
+            nichtGefunden: components["schemas"]["NichtGefundeneBuchungAntwort"][];
+            /** Format: int32 */
+            schonVorhanden: number;
+            /** Format: date */
+            stand: string | null;
+            /** Format: date */
+            von: string | null;
+        };
+        KontostandLautAuszugAntwort: {
+            betrag: string;
+            /** Format: date */
+            datum: string;
+        };
+        /** @enum {string} */
+        Kontostandantwort: "JA" | "NEIN";
+        KontostandfrageAntwort: {
+            antwort: components["schemas"]["Kontostandantwort"] | null;
+            antwortPflicht: boolean;
+            art: components["schemas"]["Kontostandfrageart"];
+            beantwortet: boolean;
+            berechnet: string | null;
+            betrag: string | null;
+            /** Format: date */
+            datum: string;
+            /** Format: date */
+            fehltBis: string | null;
+            /** Format: date */
+            fehltVon: string | null;
+        };
+        /** @enum {string} */
+        Kontostandfrageart: "FRAGE" | "VERGLEICH";
         /** @enum {string} */
         Kontotyp: "GIROKONTO" | "TAGESGELD" | "FESTGELD" | "SPARKONTO";
         Kuendigung: {
@@ -785,6 +1037,18 @@ export interface components {
             richtung: components["schemas"]["Buchungsrichtung"] | null;
             /** Format: int64 */
             version: number | null;
+            verwendungszweck: string | null;
+        };
+        /** @enum {string} */
+        NichtGefundenAuswahl: "BEHALTEN" | "LOESCHEN";
+        NichtGefundeneBuchungAntwort: {
+            auswahl: components["schemas"]["NichtGefundenAuswahl"];
+            betrag: string;
+            /** Format: date */
+            datum: string;
+            /** Format: uuid */
+            id: string;
+            name: string | null;
             verwendungszweck: string | null;
         };
         NutzerFormatAenderung: {
@@ -868,6 +1132,8 @@ export interface components {
         Sprache: "de" | "en";
         /** @enum {string} */
         Steigerungsart: "PROZENT" | "BETRAG";
+        /** @enum {string} */
+        Treffer: "EINDEUTIG" | "UNSICHER_VON_HAND" | "UNSICHER_SCHON_IMPORTIERT";
         /** @enum {string} */
         Unterbrechungsart: "KUENDIGUNG";
         /** @enum {string} */
@@ -2907,6 +3173,116 @@ export interface operations {
             };
         };
     };
+    kontoimportEntscheidungenSpeichern: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KontoimportEntscheidungen"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KontoimportVorschauAntwort"];
+                };
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF, NUR_FUER_INHABER. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG" | "KEIN_ZUGRIFF" | "NUR_FUER_INHABER";
+                    };
+                };
+            };
+            /** @description Not Found: NICHT_GEFUNDEN. */
+            404: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
+                };
+            };
+            /** @description Conflict: IMPORT_NICHT_AENDERBAR. */
+            409: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "IMPORT_NICHT_AENDERBAR";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
     kontoimportLesen: {
         parameters: {
             query?: never;
@@ -2994,6 +3370,329 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "IMPORT_NICHT_AENDERBAR" | "IMPORT_OHNE_DATEIEN";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    kontoimportUebernehmen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KontoimportUebernahme"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KontoimportUebernahmeAntwort"];
+                };
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF, NUR_FUER_INHABER. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG" | "KEIN_ZUGRIFF" | "NUR_FUER_INHABER";
+                    };
+                };
+            };
+            /** @description Not Found: NICHT_GEFUNDEN. */
+            404: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
+                };
+            };
+            /** @description Conflict: IMPORT_NICHT_AENDERBAR, KEINE_NEUEN_BUCHUNGEN, VORSCHAU_VERALTET. */
+            409: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "IMPORT_NICHT_AENDERBAR" | "KEINE_NEUEN_BUCHUNGEN" | "VORSCHAU_VERALTET";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    kontoimportVorschauAbrufen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KontoimportVorschauAntwort"];
+                };
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: KEIN_ZUGRIFF, NUR_FUER_INHABER. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEIN_ZUGRIFF" | "NUR_FUER_INHABER";
+                    };
+                };
+            };
+            /** @description Not Found: NICHT_GEFUNDEN. */
+            404: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
+                };
+            };
+            /** @description Conflict: IMPORT_NICHT_AENDERBAR. */
+            409: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "IMPORT_NICHT_AENDERBAR";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    kontoimportDublettenAbrufen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                dateiId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KontoimportDublettenAntwort"];
+                };
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: KEIN_ZUGRIFF, NUR_FUER_INHABER. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEIN_ZUGRIFF" | "NUR_FUER_INHABER";
+                    };
+                };
+            };
+            /** @description Not Found: NICHT_GEFUNDEN. */
+            404: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
+                };
+            };
+            /** @description Conflict: IMPORT_NICHT_AENDERBAR. */
+            409: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "IMPORT_NICHT_AENDERBAR";
                     };
                 };
             };

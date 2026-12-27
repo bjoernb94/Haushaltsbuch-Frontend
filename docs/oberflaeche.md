@@ -90,7 +90,8 @@ und erneut speichern.“). Eingaben zusammenzuführen hieße, fachlich zu entsch
 Die `version` des Haushalts gilt für Währung und Komponenten zusammen (ADR 0034), deshalb nennen deren Texte den
 Haushalt. Ausnahme ist die Seite Komponenten: Sie speichert jeden Schalter sofort, es gibt also keine Eingaben zu
 verwerfen; sie zeigt eine Info-Box über der Liste, damit sichtbar bleibt, warum die Schalter anders stehen als
-geklickt ([Einstellungen](#einstellungen)).
+geklickt ([Einstellungen](#einstellungen)). Ebenso „Import prüfen“ bei `VORSCHAU_VERALTET`: Die Zahlen ändern sich
+unter der Hand, die Info-Box sagt warum und dass noch nichts importiert ist ([Finanzübersicht](#finanzübersicht)).
 
 Beim Anlegen gibt es keine `version` und keinen Stand zum Neuladen. 409 heißt dort, dass jemand gleichzeitig
 dasselbe angelegt hat; die Seite zeigt das wie den passenden Feldfehler und lässt die Eingaben stehen (z.&nbsp;B.
@@ -420,7 +421,7 @@ Neuladen) zum Konto.
 
 - `LESEN`: Konto, Balken und „12 von 50 Dateien“ (LE-1), abgefragt wie unter [Ablauf der
   Sitzung](architektur.md#ablauf-der-sitzung) beschrieben. Wer die Seite verlässt, findet den Import über den Hinweis im
-  Konto wieder (LE-2); wer bleibt, sieht danach die Vorschau (bis #354 nur den Hinweis, dass sie folgt).
+  Konto wieder (LE-2); wer bleibt, sieht danach die Vorschau.
 - `FEHLGESCHLAGEN` und die abgelaufene Frist: Box mit „Erneut versuchen“; nach einem Fehlschlag liest das neu
   (`lesen`, gelesene Dateien behalten ihr Ergebnis), nach der Frist fragt die Seite wieder ab. Ein Fehler beim Abruf
   beendet die Abfrage mit dem Ladefehler.
@@ -428,6 +429,23 @@ Neuladen) zum Konto.
   zur Herkunft.
 - „Import abbrechen“ fragt wie „Abbrechen“ in der Vorschau nach („Import verwerfen?“), denn die hochgeladenen Dateien
   gehen verloren (LE-3); danach ohne Toast zur Herkunft.
+- `PRUEFEN`: „Import prüfen“, Schritt 2 von 2 (`import-vorschau.ts`), ganz aus `GET …/vorschau`. Breit klebt unten
+  „Abbrechen | Zurück | 1.210 Buchungen importieren“, schmal trägt die Seite ihre eigene Leiste „Zurück | Importieren“
+  (erst wenn die Vorschau geladen ist, vorher Kopf und Tab-Leiste wie sonst). „Zurück“ führt zu Schritt 1 mit
+  `?import=` und, wenn der Import nicht in der Finanzübersicht begann, `?konto=` (PR-8).
+- Bereiche in fester Reihenfolge, jeder nur, wenn es ihn gibt: Kennzahlen, Kontostand-Frage oder -Vergleich,
+  ausgelassene Dateien und solche mit abweichendem Endsaldo, „Automatisch ergänzt“, „Gelesene Dateien“ nach Jahren
+  (ein einziges Jahr aufgeklappt). Die Texte baut `vorschau-texte.ts` aus Codes und Werten; die SPA rechnet nichts.
+  Ohne lesbare Datei nur die Fehler-Box und die Gründe, ohne neue Buchungen eine Info-Box und kein „Importieren“.
+- Die Antwort zum Kontostand geht 500&nbsp;ms nach der letzten Änderung (beim Verlassen sofort) als
+  `PUT …/entscheidungen` ans Backend; „Kontostand danach“ und „Automatisch ergänzt“ kommen aus dessen Antwort. Ein Betrag,
+  der sich nicht lesen lässt, geht nicht hinaus. Beim Vergleich ohne Pflicht ist „Ja“ vorgewählt, gesendet wird es erst,
+  wenn der Nutzer es wählt. Dubletten und nicht gefundene Buchungen gehen bis #355 unverändert zurück.
+- „Importieren“ prüft zuerst die Kontostand-Frage (Fehler am Feld, Fokus dorthin), sendet dann `POST …/uebernahme` mit
+  `buchungsstand` und allen Entscheidungen und führt zum Konto mit dauerhaftem Erfolgs-Toast (PR-7).
+  `VORSCHAU_VERALTET` lädt neu und zeigt die Info-Box (PR-12), `KEINE_NEUEN_BUCHUNGEN` einen Info-Toast und lädt neu,
+  `IMPORT_NICHT_AENDERBAR` und 404 lassen die Seite dem Zustand des Imports folgen. Ohne Server ein dauerhafter
+  Fehler-Toast, die Vorschau bleibt.
 
 „Konto bearbeiten“ (`/finanzen/konten/:id/bearbeiten`, über die Seite des Kontos oder breit über „…“ am Konto in der
 Übersicht) nutzt dasselbe Formular, ausgefüllt mit dem Abruf des Kontos (KB-1). Pfad, „Abbrechen“ und Speichern

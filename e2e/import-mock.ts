@@ -5,6 +5,7 @@ import type {
   KontoimportDateiAntwort,
 } from '../src/app/core/api/api';
 import { antwort, problem } from './antwort';
+import { vorschauSimulieren, VorschauVomKonto } from './import-vorschau-mock';
 
 const MB = 1024 * 1024;
 
@@ -12,10 +13,11 @@ const MB = 1024 * 1024;
  * Ein Konto mit seinem offenen Import, wie ihn die Simulation hält; die Dateien stehen nur hier, nicht in der Liste.
  * {@code importFortschritt}: so viele Dateien liest jeder Abruf in {@code LESEN} (Standard 1, 0 bleibt stehen).
  */
-export type KontoMitImport = BankkontoAntwort & {
-  importDateien?: KontoimportDateiAntwort[];
-  importFortschritt?: number;
-};
+export type KontoMitImport = BankkontoAntwort &
+  VorschauVomKonto & {
+    importDateien?: KontoimportDateiAntwort[];
+    importFortschritt?: number;
+  };
 
 /**
  * Name und Größe der Datei aus einem multipart-Body mit dem Teil {@code datei}. WebKit gibt Playwright den Inhalt der
@@ -46,7 +48,8 @@ function format(name: string): KontoimportDateiAntwort['format'] {
  * mit ({@code importDateien}). Lesen antwortet mit {@code LESEN}; wie der Job im Hintergrund liest danach jeder Abruf
  * die nächste Datei ({@code importFortschritt}), dann {@code PRUEFEN}. Eine Datei mit „fremd“ im Namen gehört laut IBAN
  * zu einem anderen Konto ({@code ANDERES_KONTO}), danach steht der Import wieder in {@code HOCHLADEN}; an einer mit
- * „stoerung“ scheitert das Lesen einmal ({@code FEHLGESCHLAGEN}), ein neues Lesen geht dort weiter.
+ * „stoerung“ scheitert das Lesen einmal ({@code FEHLGESCHLAGEN}), ein neues Lesen geht dort weiter. Vorschau und
+ * Übernahme: {@link vorschauSimulieren}.
  */
 export async function importeSimulieren(
   page: Page,
@@ -128,7 +131,9 @@ export async function importeSimulieren(
     return antwort<KontoimportAntwort>(route, neu, { status: 201 });
   });
 
-  await page.route(/\/api\/finanzen\/importe\/[^/?]+(\/(dateien(\/[^/?]+)?|lesen))?$/, (route) => {
+  const pfad =
+    /\/api\/finanzen\/importe\/[^/?]+(\/(dateien(\/[^/?]+)?|lesen|vorschau|entscheidungen|uebernahme))?$/;
+  await page.route(pfad, (route) => {
     const fehler = gesperrt(route);
     if (fehler) {
       return fehler;
@@ -140,6 +145,10 @@ export async function importeSimulieren(
     const eintrag = importe.get(id);
     if (!eintrag) {
       return problem(route, 404, 'NICHT_GEFUNDEN', 'Import not found.');
+    }
+    if (teil === 'vorschau' || teil === 'entscheidungen' || teil === 'uebernahme') {
+      const konto = konten.find((k) => k.id === eintrag.bankkontoId);
+      return vorschauSimulieren(route, teil, eintrag, konto, (neu) => zustand(eintrag, neu));
     }
     const methode = route.request().method();
     const aenderbar = eintrag.zustand !== 'LESEN' && eintrag.zustand !== 'UEBERNOMMEN';

@@ -41,4 +41,23 @@ describe('KontoimportService', () => {
     service.verwerfen('i1').subscribe();
     http.expectOne({ method: 'DELETE', url: '/api/finanzen/importe/i1' }).flush(null);
   });
+
+  it('ruft die Vorschau ab, speichert Entscheidungen und übernimmt', () => {
+    service.vorschau('i1').subscribe();
+    http.expectOne({ method: 'GET', url: '/api/finanzen/importe/i1/vorschau' }).flush({});
+    service.entscheidungenSpeichern('i1', { kontostandBetrag: '1528.62' }).subscribe();
+    const speichern = http.expectOne({
+      method: 'PUT',
+      url: '/api/finanzen/importe/i1/entscheidungen',
+    });
+    expect(speichern.request.body).toEqual({ kontostandBetrag: '1528.62' });
+    speichern.flush({});
+    service.uebernehmen('i1', { buchungsstand: 4 }).subscribe();
+    const uebernahme = http.expectOne({
+      method: 'POST',
+      url: '/api/finanzen/importe/i1/uebernahme',
+    });
+    expect(uebernahme.request.body).toEqual({ buchungsstand: 4 });
+    uebernahme.flush({});
+  });
 });

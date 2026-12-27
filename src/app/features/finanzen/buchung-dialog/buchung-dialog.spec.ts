@@ -291,6 +291,25 @@ describe('BuchungDialog: bearbeiten', () => {
     });
   });
 
+  it('nennt im Toast den Namen laut Bank, wenn die Buchung keinen eigenen hat', async () => {
+    for (const [antwort, name] of [
+      [{ ...ANTWORT, name: null, nameLautBank: 'ZINSEN' }, 'ZINSEN'],
+      [{ ...ANTWORT, name: null, nameLautBank: null }, ''],
+    ] as const) {
+      TestBed.resetTestingModule();
+      melden.mockClear();
+      const { absenden } = await dialog({
+        buchungId: 'b-3',
+        service: { aendern: vi.fn(() => of(antwort)) },
+      });
+      await absenden();
+      expect(melden).toHaveBeenCalledWith({
+        art: 'erfolg',
+        titel: { schluessel: 'gemeinsam.meldung.buchung.gespeichert', parameter: { name } },
+      });
+    }
+  });
+
   it('ändert bei einer Buchung aus dem Auszug nur den Namen und zeigt die übrigen Angaben (BU-4, BU-5)', async () => {
     const { feld, text, el } = await dialog({ buchungId: 'b-1' });
     expect(text('h2')).toBe('Name ändern');

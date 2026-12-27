@@ -1,0 +1,19 @@
+@use 'masse' as *;
+@use '../../../shared/formular/formular';
+@use 'pruefen';
+
+@include pruefen.karte;
+@include pruefen.wahl;
+@include formular.felder;
+@include formular.einheit;
+@include formular.feldtexte;
+
+.chip-zeile {
+  display: flex;
+  padding: $abstand-1 0;
+}
+
+// Das Feld so breit wie im Canvas.
+.feld {
+  max-width: 360px; // Layoutmaß
+}

@@ -32,7 +32,7 @@ import { TextPipe } from '../../../core/sprache/text.pipe';
 import { Chip } from '../../../shared/chip/chip';
 import { BetragPipe, geldMitVorzeichenText } from '../../../shared/format/betrag.pipe';
 import { DatumPipe } from '../../../shared/format/datum.pipe';
-import { monatText } from '../../../shared/format/monat';
+import { monatAus, monatText } from '../../../shared/format/monat';
 import { prozentText } from '../../../shared/format/prozent';
 import { zahlEingabeText } from '../../../shared/format/zahl-eingabe';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
@@ -44,7 +44,7 @@ import { BuchungService } from '../buchung.service';
 import { buchungErfassenPfad, kontoBearbeitenPfad } from '../finanzen-pfade';
 import { KONTOTYP_TEXT } from '../kontotyp-texte';
 import { buchungssuche, SUCHE_VERZOEGERUNG } from './buchung-suche';
-import { BuchungZeile, monatAus } from './buchung-zeile';
+import { BuchungZeile } from './buchung-zeile';
 import { importAktion, offenerImportHinweis } from './konto-import';
 import { KontoNavigation } from './konto-navigation';
 import {

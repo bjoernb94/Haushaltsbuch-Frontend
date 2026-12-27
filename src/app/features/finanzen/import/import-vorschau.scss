@@ -1,0 +1,90 @@
+@use 'masse' as *;
+@use '../../../shared/formular/formular';
+@use '../../../shared/layout/eigene-leiste';
+@use '../../../shared/layout/kennzahlen';
+@use '../../../shared/zustaende/zustaende';
+
+@include zustaende.laedt;
+@include formular.knoepfe;
+@include formular.knopf-abbrechen;
+@include eigene-leiste.eigene-leiste;
+@include kennzahlen.kennzahlen;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-6;
+}
+
+h1 {
+  margin: 0;
+  font-size: $schrift-seitentitel;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+// Titel der eigenen Leiste mit „Schritt 2 von 2“ darunter, wie in Schritt 1.
+.leiste-titel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  span {
+    font-size: $schrift-klein;
+    line-height: 16px; // Zeilenhöhe
+    font-weight: 700;
+    color: var(--app-text-gedaempft);
+  }
+}
+
+// „Zurück“ ist ein Link, sieht in der Leiste aber aus wie ein Knopf.
+a.leiste-knopf {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.konto {
+  margin: 0;
+  font-size: $schrift-eingabe;
+  line-height: 1.45;
+  color: var(--app-text-gedaempft);
+
+  b {
+    color: var(--app-text);
+  }
+}
+
+[data-veraltet]:focus {
+  outline: none;
+}
+
+// Knöpfe so breit wie ihr Text, wie im Canvas.
+.knopf.eng {
+  flex: none;
+  padding: 0 $abstand-6;
+}
+
+// Ab 901 px klebt der Fuß am unteren Rand; bis 900 px tragen die Leiste und Schritt 1 die Knöpfe.
+.fuss {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  gap: $abstand-3;
+  padding: $abstand-4 $abstand-5;
+  border: 1px solid var(--app-trenner);
+  border-radius: $radius-karte;
+  background: var(--app-flaeche);
+
+  .links {
+    margin-right: auto;
+  }
+
+  @media (max-width: 900px) {
+    display: none;
+  }
+}

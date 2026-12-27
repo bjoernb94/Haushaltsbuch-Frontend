@@ -174,6 +174,17 @@ describe('feldPruefen', () => {
     expect(vertrag('laufzeitende', null)).toEqual([]);
   });
 
+  it('PositiveOrZero: 0 und mehr, ohne Wert nur NotNull', () => {
+    const position = (wert: unknown) =>
+      feldPruefen(PRUEFREGELN.KontoimportEntscheidungen['dateien[].einzeln[].position'], wert).map(
+        ({ code }) => code,
+      );
+    expect(position(0)).toEqual([]);
+    expect(position(3)).toEqual([]);
+    expect(position(-1)).toEqual(['PositiveOrZero']);
+    expect(position(null)).toEqual(['NotNull']);
+  });
+
   it('Positive und ErlaubteWaehrung', () => {
     expect(vertrag('preise[].betrag', 0.01)).toEqual([]);
     expect(vertrag('preise[].betrag', 0)).toEqual(['Positive']);

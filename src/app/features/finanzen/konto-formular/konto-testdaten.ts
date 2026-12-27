@@ -45,5 +45,6 @@ export const KONTO_DETAILS: BankkontoDetailsAntwort = {
   abgedeckteZeitraeume: [{ von: '2022-11-01', bis: '2026-12-20' }],
   buchungsstand: 0,
   eingegebenerKontostand: null,
+  kontostandLautAuszug: null,
   ersterBuchungstag: '2022-11-01',
 };

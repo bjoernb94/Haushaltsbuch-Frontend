@@ -80,6 +80,8 @@ function alsListe(konto: SimuliertesKonto): BankkontoAntwort {
   delete liste.eingegebenerKontostand;
   delete liste.buchungen;
   delete liste.importDateien;
+  delete liste.importVorschau;
+  delete liste.importVeraltet;
   return liste;
 }
 
@@ -93,6 +95,8 @@ function alsDetails(konto: SimuliertesKonto): BankkontoDetailsAntwort {
     abgedeckteZeitraeume: konto.abgedeckteZeitraeume ?? [],
     buchungsstand: konto.buchungsstand ?? 0,
     eingegebenerKontostand: konto.eingegebenerKontostand ?? null,
+    // Abweichung vom Auszug erst mit #355.
+    kontostandLautAuszug: null,
     ersterBuchungstag: ersterBuchungstag(konto),
   };
 }
