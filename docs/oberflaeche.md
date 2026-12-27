@@ -434,13 +434,25 @@ Neuladen) zum Konto.
   (erst wenn die Vorschau geladen ist, vorher Kopf und Tab-Leiste wie sonst). „Zurück“ führt zu Schritt 1 mit
   `?import=` und, wenn der Import nicht in der Finanzübersicht begann, `?konto=` (PR-8).
 - Bereiche in fester Reihenfolge, jeder nur, wenn es ihn gibt: Kennzahlen, Kontostand-Frage oder -Vergleich,
-  ausgelassene Dateien und solche mit abweichendem Endsaldo, „Automatisch ergänzt“, „Gelesene Dateien“ nach Jahren
-  (ein einziges Jahr aufgeklappt). Die Texte baut `vorschau-texte.ts` aus Codes und Werten; die SPA rechnet nichts.
-  Ohne lesbare Datei nur die Fehler-Box und die Gründe, ohne neue Buchungen eine Info-Box und kein „Importieren“.
-- Die Antwort zum Kontostand geht 500&nbsp;ms nach der letzten Änderung (beim Verlassen sofort) als
-  `PUT …/entscheidungen` ans Backend; „Kontostand danach“ und „Automatisch ergänzt“ kommen aus dessen Antwort. Ein Betrag,
-  der sich nicht lesen lässt, geht nicht hinaus. Beim Vergleich ohne Pflicht ist „Ja“ vorgewählt, gesendet wird es erst,
-  wenn der Nutzer es wählt. Dubletten und nicht gefundene Buchungen gehen bis #355 unverändert zurück.
+  ausgelassene Dateien und solche mit abweichendem Endsaldo, Dubletten, nicht gefundene Buchungen, „Automatisch
+  ergänzt“, „Gelesene Dateien“ nach Jahren (ein einziges Jahr aufgeklappt). Die Texte bauen `vorschau-texte.ts` und
+  `dubletten-texte.ts` aus Codes und Werten; die SPA rechnet nichts. Ohne lesbare Datei nur die Fehler-Box und die
+  Gründe, ohne neue Buchungen eine Info-Box und kein „Importieren“, bis eine Dublette behalten wird (PR-14).
+- Dubletten (`dubletten-datei.ts`, PR-3, PR-4, PR-11): je Datei eine Auswahl für alle, darunter jede Dublette einzeln;
+  weicht eine ab, ist für alle nichts gewählt und „Einzeln gewählt“ steht da (als Status, damit Screenreader den
+  Wechsel ansagen). Unsichere Treffer tragen den Chip „Unsicher“. Eine Datei ist offen, solange sie nicht ausgelassen
+  ist; ihre Dubletten lädt sie beim ersten Öffnen (`GET …/vorschau/dateien/{dateiId}/dubletten`) und behält sie, denn
+  die Treffer hängen nicht von der Auswahl ab. Eine einzelne Wahl in einer ausgelassenen Datei nimmt sie wieder auf.
+- Nicht gefundene Buchungen (PR-10): je Buchung „Behalten“ oder „Beim Import löschen“. Weicht „Kontostand danach“ vom
+  Auszug ab (`abweichungVomAuszug`) oder bleibt der heutige Kontostand (`kontostandBleibt`), erklärt es der Info-Knopf
+  an der Kennzahl; Betrag und Anzahl kommen vom Backend, die SPA nennt nur die Namen der behaltenen.
+- Jede Wahl bei Dubletten und nicht gefundenen Buchungen gilt sofort in der Seite und geht gleich mit allen
+  Entscheidungen als `PUT …/entscheidungen` ans Backend; die Zahlen und der Hauptknopf kommen aus dessen Antwort. Bis
+  dahin ist „Importieren“ gesperrt (`aria-disabled`, der Fokus bleibt), damit niemand eine alte Zahl bestätigt; scheitert
+  das Speichern, gilt wieder die gespeicherte Wahl, mit Toast. Die Antwort zum Kontostand geht dagegen 500&nbsp;ms nach
+  der letzten Änderung (beim Verlassen sofort); sie ändert die Zahl im Knopf nicht und geht beim Importieren mit. Ein
+  Betrag, der sich nicht lesen lässt, geht nicht hinaus. Beim Vergleich ohne Pflicht ist „Ja“ vorgewählt, gesendet
+  wird es erst, wenn der Nutzer es wählt.
 - „Importieren“ prüft zuerst die Kontostand-Frage (Fehler am Feld, Fokus dorthin), sendet dann `POST …/uebernahme` mit
   `buchungsstand` und allen Entscheidungen und führt zum Konto mit dauerhaftem Erfolgs-Toast (PR-7).
   `VORSCHAU_VERALTET` lädt neu und zeigt die Info-Box (PR-12), `KEINE_NEUEN_BUCHUNGEN` einen Info-Toast und lädt neu,

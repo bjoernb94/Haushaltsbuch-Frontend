@@ -29,6 +29,7 @@
         type="button"
         class="leiste-knopf sichern"
         [attr.aria-busy]="sendet()"
+        [attr.aria-disabled]="ausstehend() || null"
         (click)="importieren()"
       >
         {{ 'finanzen.import.pruefen.importierenKurz' | text }}
@@ -72,8 +73,12 @@
         <span>{{ 'finanzen.import.pruefen.kennzahl.zeitraum' | text }}</span>
         &ngsp;<b>{{ k.zeitraum }}</b>
       </div>
-      <div class="kennzahl">
-        <span>{{ 'finanzen.import.pruefen.kennzahl.danach' | text }}</span>&ngsp;
+      <div class="kennzahl info-anker">
+        <span
+          ><app-info-titel
+            [titel]="'finanzen.import.pruefen.kennzahl.danach' | text"
+            [saetze]="k.danachInfo" /></span
+        >&ngsp;
         @if (k.danach) {
           <b>{{ k.danach }}</b>
         } @else if (a.v.kontostand) {
@@ -104,6 +109,25 @@
   }
 
   @if (a.lesbar) {
+    @if (a.v.dubletten.length) {
+      <app-vorschau-dubletten
+        [importId]="id()"
+        [vorschau]="a.v"
+        [auswahl]="auswahl()"
+        [umgebung]="a.umgebung"
+        (fuerAlle)="dublettenFuerAlle($event)"
+        (einzeln)="dubletteEinzeln($event)"
+      />
+    }
+    @if (a.v.nichtGefunden.length) {
+      <app-vorschau-nicht-gefunden
+        [vorschau]="a.v"
+        [auswahl]="auswahl()"
+        [umgebung]="a.umgebung"
+        (gewaehlt)="nichtGefundenGewaehlt($event)"
+      />
+    }
+
     @if (a.ergaenzt.length) {
       <app-vorschau-liste
         [titel]="'finanzen.import.pruefen.ergaenzt.titel' | text"
@@ -126,6 +150,7 @@
         type="button"
         class="knopf knopf-primaer eng"
         [attr.aria-busy]="sendet()"
+        [attr.aria-disabled]="ausstehend() || null"
         (click)="importieren()"
       >
         {{ sendet() ? ('finanzen.import.pruefen.wirdImportiert' | text) : a.importText }}

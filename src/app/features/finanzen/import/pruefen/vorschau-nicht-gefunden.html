@@ -1,0 +1,35 @@
+<section class="liste" [attr.aria-label]="titel()">
+  <div class="kopf">
+    <h2>{{ titel() }}</h2>
+    <p>{{ satz() }}</p>
+  </div>
+  @for (z of zeilen(); track z.id) {
+    @let name = 'nicht-gefunden-' + z.id;
+    <div class="zeile">
+      <div class="text">
+        <b>{{ z.titel }}</b>
+        &ngsp;<span>{{ z.text }}</span>
+      </div>
+      <span class="betrag">{{ z.betrag }}</span>
+      <fieldset class="wahl">
+        <legend class="sr-only">{{ z.titel }}, {{ z.betrag }}</legend>
+        <label
+          ><input
+            type="radio"
+            [name]="name"
+            [checked]="z.gewaehlt === 'BEHALTEN'"
+            (change)="gewaehlt.emit({ id: z.id, auswahl: 'BEHALTEN' })"
+          />{{ 'finanzen.import.pruefen.nichtGefunden.behalten' | text }}</label
+        >
+        <label
+          ><input
+            type="radio"
+            [name]="name"
+            [checked]="z.gewaehlt === 'LOESCHEN'"
+            (change)="gewaehlt.emit({ id: z.id, auswahl: 'LOESCHEN' })"
+          />{{ 'finanzen.import.pruefen.nichtGefunden.loeschen' | text }}</label
+        >
+      </fieldset>
+    </div>
+  }
+</section>

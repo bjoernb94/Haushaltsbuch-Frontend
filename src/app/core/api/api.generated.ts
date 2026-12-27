@@ -559,6 +559,11 @@ export interface components {
             /** Format: date */
             von: string;
         };
+        AbweichungVomAuszugAntwort: {
+            betrag: string;
+            /** Format: int32 */
+            weitereVonHand: number;
+        };
         AnmeldungAnfrage: {
             email: string;
             passwort: string;
@@ -953,6 +958,7 @@ export interface components {
             nurDubletten: number;
         };
         KontoimportVorschauAntwort: {
+            abweichungVomAuszug: components["schemas"]["AbweichungVomAuszugAntwort"] | null;
             ausgelassen: components["schemas"]["AusgelasseneDateiAntwort"][];
             /** Format: uuid */
             bankkontoId: string;
@@ -970,6 +976,7 @@ export interface components {
             id: string;
             jahre: components["schemas"]["DateijahrAntwort"][];
             kontostand: components["schemas"]["KontostandfrageAntwort"] | null;
+            kontostandBleibt: boolean;
             kontostandDanach: string | null;
             kontostandLautAuszug: string | null;
             /** Format: int32 */

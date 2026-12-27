@@ -807,7 +807,11 @@
           "zeitraumVonBis": "{von} – {bis}",
           "danach": "Kontostand danach",
           "offen": "Noch offen",
-          "keinWert": "Keine Angabe"
+          "keinWert": "Keine Angabe",
+          "danachNamen": "Laut Auszug {auszug}. Dazu kommen {betrag} aus Buchungen von Hand, die nicht im Auszug stehen: {namen}.",
+          "danachWeitere": "{anzahl, plural, one {{zahl} weitere Buchung von Hand} other {{zahl} weitere Buchungen von Hand}}",
+          "danachAbweichung": "Laut Auszug {auszug}. Dazu kommen {betrag} aus {anzahl, plural, one {{zahl} Buchung von Hand, die nicht im Auszug steht} other {{zahl} Buchungen von Hand, die nicht im Auszug stehen}}.",
+          "danachBleibt": "Dein heutiger Kontostand bleibt gleich, die Dateien reichen weiter zurück."
         },
         "frage": {
           "beschriftung": "Kontostand ergänzen",
@@ -860,6 +864,34 @@
           "ausgleich": "Ein Ausgleich über {betrag} hält deinen Kontostand richtig.",
           "ausgleichOffen": "Ein Ausgleich hält deinen Kontostand richtig."
         },
+        "dubletten": {
+          "titel": "{anzahl, plural, one {{zahl} Dublette} other {{zahl} Dubletten}}",
+          "satz": "Diese Buchungen sind schon im Konto. Beim Zusammenführen bleibt deine Bezeichnung erhalten. Entscheide je Datei oder für einzelne Buchungen.",
+          "umfang": "{dubletten} von {anzahl, plural, one {{buchungen} Buchung} other {{buchungen} Buchungen}} schon vorhanden",
+          "nurDubletten": "Nur Dubletten, bitte prüfen",
+          "einzelnGewaehlt": "Einzeln gewählt",
+          "unsicher": "Unsicher",
+          "alleAus": "Alle Dubletten aus {datei}",
+          "auslassen": "Datei auslassen",
+          "alleZusammenfuehren": "Alle zusammenführen",
+          "alleBehalten": "Alle doppelt behalten",
+          "zusammenfuehren": "Zusammenführen",
+          "behalten": "Beide behalten",
+          "anzeigen": "{anzahl, plural, one {{zahl} Buchung anzeigen} other {{zahl} Buchungen anzeigen}}",
+          "ausblenden": "Buchungen ausblenden",
+          "imKonto": "Im Konto am {datum}",
+          "vonHand": "Von Hand erfasst am {datum}",
+          "inDatei": "Auch in {datei} am {datum}",
+          "imAuszug": "Im Auszug: {text}, {datum}",
+          "ladefehler": "Die Buchungen konnten nicht geladen werden."
+        },
+        "nichtGefunden": {
+          "titel": "{anzahl, plural, one {{zahl} Buchung steht nicht im Auszug} other {{zahl} Buchungen stehen nicht im Auszug}}",
+          "satz": "{anzahl, plural, one {Du hast sie von Hand erfasst. Vielleicht bucht die Bank sie erst in den nächsten Tagen. Behältst du sie, zählt sie im Kontostand mit.} other {Du hast sie von Hand erfasst. Vielleicht bucht die Bank sie erst in den nächsten Tagen. Behältst du sie, zählen sie im Kontostand mit.}}",
+          "erfasst": "Erfasst am {datum}",
+          "behalten": "Behalten",
+          "loeschen": "Beim Import löschen"
+        },
         "ergaenzt": {
           "titel": "Automatisch ergänzt",
           "satz": {
@@ -894,7 +926,7 @@
           "ausgelassen": "{anzahl, plural, one {{zahl} Datei wurde ausgelassen.} other {{zahl} Dateien wurden ausgelassen.}}",
           "fehler": "Deine Buchungen konnten nicht importiert werden.",
           "nichtErreichbar": "Der Server ist gerade nicht erreichbar. Deine Vorschau bleibt erhalten, versuche es später erneut.",
-          "speichernFehler": "Deine Angabe zum Kontostand konnte nicht gespeichert werden.",
+          "speichernFehler": "Deine Angaben konnten nicht gespeichert werden.",
           "keineNeuen": "Keine neuen Buchungen. Alles aus deinen Dateien ist schon im Konto."
         }
       }
