@@ -499,9 +499,6 @@ describe('KontoBearbeitenSeite', () => {
     }
 
     it('setzt nach dem letzten Import den Fokus ins Formular, nicht an „Konto löschen“', async () => {
-      // jsdom scrollt nicht; im Browser prüft das der E2E-Test „unter der Leiste“.
-      const scrollen = vi.fn();
-      HTMLElement.prototype.scrollIntoView = scrollen;
       const uebernommene = vi
         .fn()
         .mockReturnValueOnce(of(IMPORTE.slice(0, 1)))
@@ -511,6 +508,9 @@ describe('KontoBearbeitenSeite', () => {
         loeschvorschau: () => of({ ...LOESCHVORSCHAU, einzigerImport: true }),
         verwerfen: () => of(undefined),
       });
+      // jsdom scrollt nicht, nur am Element gestubbt; im Browser prüft das der E2E-Test „unter der Leiste“.
+      const scrollen = vi.fn();
+      el.querySelector<HTMLElement>('fieldset.konto-gruppe')!.scrollIntoView = scrollen;
       el.querySelector<HTMLButtonElement>('app-konto-importe .knopf-entfernen')!.click();
       await fixture.whenStable();
       [...el.querySelectorAll('app-konto-importe dialog button')]
@@ -522,7 +522,7 @@ describe('KontoBearbeitenSeite', () => {
       const fokus = document.activeElement;
       expect(fokus?.tagName).toBe('FIELDSET');
       expect(fokus?.querySelector('legend')?.textContent?.trim()).toBe('Konto');
-      expect(scrollen).toHaveBeenCalledWith({ block: 'start' });
+      expect(scrollen).toHaveBeenCalled();
     });
 
     it('zeigt die Karte „Importe“ zwischen Formular und „Konto löschen“ (IL-1)', async () => {

@@ -45,6 +45,7 @@ import {
 } from '../../../shared/formular/formularfehler';
 import { ZahlFeld } from '../../../shared/formular/zahl-feld';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
+import { inDenBlick } from '../../../shared/in-den-blick/in-den-blick';
 import { KontoEingabe } from '../bankkonto.service';
 import { KONTOTYP_TEXT } from '../kontotyp-texte';
 import { IbanFeld } from './iban-feld';
@@ -313,12 +314,12 @@ export class KontoFormular {
 
   /**
    * Fokus an die Gruppe „Konto“ oben im Formular, z. B. wenn die Karte darunter fortfällt; öffnet keine Tastatur.
-   * Gescrollt wird ausdrücklich: Firefox scrollt ein fokussiertes Feldset nicht ins Bild.
+   * Gescrollt wird ausdrücklich: Firefox scrollt ein fokussiertes Feldset nicht ins Bild ({@code scroll-margin} zählt mit).
    */
   fokussieren(): void {
     const gruppe = this.kontoGruppe().nativeElement;
     gruppe.focus({ preventScroll: true });
-    gruppe.scrollIntoView({ block: 'start' });
+    inDenBlick(gruppe);
   }
 
   protected id(feld: KontoFeld): string {
