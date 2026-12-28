@@ -350,10 +350,10 @@ export const INFO_KALENDERJAHR: Schluessel = 'vertrag.info.kalenderjahr';
 export const INFO_KALENDERJAHR_MIT_PROGNOSE: Schluessel = 'vertrag.info.kalenderjahrMitPrognose';
 
 /** Info an jeder Kennzahl der Übersicht, wenn das Backend {@code unvollstaendig} meldet (kein Kurs). */
-export const INFO_UNVOLLSTAENDIG: Schluessel = 'vertrag.info.unvollstaendig';
+export const INFO_UNVOLLSTAENDIG: Schluessel = 'gemeinsam.umrechnung.unvollstaendig';
 
 const INFO_UMRECHNUNG = {
-  monat: 'vertrag.info.umrechnungMonat',
+  monat: 'gemeinsam.umrechnung.kurs',
   jahr: 'vertrag.info.umrechnungJahr',
   einmal: 'vertrag.info.umrechnungEinmal',
 } as const;

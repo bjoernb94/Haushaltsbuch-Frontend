@@ -303,6 +303,10 @@
       "entfernenLabel": "Remove {name}",
       "kb": "{zahl} KB",
       "mb": "{zahl} MB"
+    },
+    "umrechnung": {
+      "kurs": "Amounts in other currencies are converted to {waehrung} at the exchange rate of {kurs}.",
+      "unvollstaendig": "Some values could not be included because of technical problems."
     }
   },
   "meldungscenter": {
@@ -511,8 +515,6 @@
       "ohneNichtBegonnene": "Contracts that start later are not included yet.",
       "kalenderjahr": "All payments in the calendar year.",
       "kalenderjahrMitPrognose": "All payments in the calendar year, including the forecast.",
-      "unvollstaendig": "Some values could not be included because of technical problems.",
-      "umrechnungMonat": "Amounts in other currencies are converted to {waehrung} at the exchange rate of {kurs}.",
       "umrechnungJahr": "Amounts in other currencies are converted to {waehrung} at the exchange rate of each payment date, future ones at the rate of {kurs}.",
       "umrechnungEinmal": "Amounts in other currencies are converted to {waehrung} at the exchange rate of each due date, future ones at the rate of {kurs}.",
       "rundung": "Rounded, may differ by a few cents. The amount of each payment is what counts.",
@@ -603,6 +605,32 @@
     "leer": "No accounts yet",
     "leerText": "Add your first account. Then import your bank statements.",
     "erstes": "Add your first account",
+    "kennzahlen": {
+      "gesamtsaldo": "Total balance",
+      "girokonten": "Current accounts",
+      "erspartes": "Savings",
+      "veraenderung": "Change in month",
+      "veraenderungMonat": "Change {monat}",
+      "keinSaldo": "no transactions yet",
+      "keinMonat": "no full month yet",
+      "info": {
+        "ohneBuchungen": "Appears as soon as one of your accounts has transactions.",
+        "staende": "The accounts are up to date to different days; the oldest is from {datum} (“{name}”). Transfers in between may be missing or counted twice.",
+        "kontenOhneBuchungen": "Accounts without transactions are not counted yet.",
+        "erspartes": "Instant access savings, fixed-term deposits and savings accounts combined.",
+        "ohneMonat": "Appears as soon as your statements cover a full month.",
+        "veraenderungAlle": "Income minus expenses in the last month fully covered by all accounts.",
+        "veraenderungUebrige": "Income minus expenses in the last month fully covered by the other accounts.",
+        "umbuchungen": "Transfers between the accounts you can see cancel each other out. Transfers to other accounts are included.",
+        "kontoname": "“{name}”",
+        "ausgelassen": {
+          "FESTGELD": "{anzahl, plural, one {{namen} is not included because fixed-term deposits are locked until maturity.} other {{namen} are not included because fixed-term deposits are locked until maturity.}}",
+          "OHNE_KONTOAUSZUG": "{anzahl, plural, one {{namen} is not included because it has no bank statement yet.} other {{namen} are not included because they have no bank statements yet.}}",
+          "ALTER_AUSZUG": "{anzahl, plural, one {{namen} is not included because its latest statement is too old.} other {{namen} are not included because their latest statements are too old.}}",
+          "MONAT_NICHT_ABGEDECKT": "{anzahl, plural, one {{namen} is not included because its statements do not fully cover {monat}.} other {{namen} are not included because their statements do not fully cover {monat}.}}"
+        }
+      }
+    },
     "kontotyp": {
       "GIROKONTO": "Current account",
       "TAGESGELD": "Instant access savings",
@@ -617,7 +645,10 @@
       "ohneBuchungen": "No transactions yet",
       "vonHand": "{anzahl, plural, one {+ {anzahl} manual transaction} other {+ {anzahl} manual transactions}}",
       "bearbeiten": "Edit account",
-      "importieren": "Import bank statements"
+      "importieren": "Import bank statements",
+      "umgerechnet": "converted {betrag}",
+      "keinKurs": "no exchange rate right now",
+      "alterAuszug": "{anzahl, plural, one {No new statement for {zahl} day} other {No new statement for {zahl} days}}"
     },
     "formular": {
       "konto": "Account",
@@ -732,7 +763,18 @@
         "nameLabel": "Rename: {name} on {datum}",
         "menueLabel": "Actions for {name} on {datum}"
       },
-      "leerText": "Import your bank statements. They turn into transactions and a balance."
+      "leerText": "Import your bank statements. They turn into transactions and a balance.",
+      "bilanz": {
+        "einnahmen": "Income",
+        "einnahmenMonat": "Income {monat}",
+        "ausgaben": "Expenses",
+        "ausgabenMonat": "Expenses {monat}",
+        "info": {
+          "monat": "Last month fully covered by your statements.",
+          "umbuchungenVon": "Transfers from your other accounts are included.",
+          "umbuchungenAuf": "Transfers to your other accounts are included."
+        }
+      }
     },
     "buchung": {
       "erfassen": "Add transaction",

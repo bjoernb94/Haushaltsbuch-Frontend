@@ -78,8 +78,8 @@
       }
     </section>
   } @else {
-    <!-- Reine Kennzahlen ohne Aktionen; Einnahmen und Ausgaben kommen mit #358. Der Info-Knopf am Kontostand nennt den
-         Betrag laut Auszug (KS-9). -->
+    <!-- Reine Kennzahlen ohne Aktionen. Der Info-Knopf am Kontostand nennt den Betrag laut Auszug (KS-9). Einnahmen und
+         Ausgaben: der letzte Monat, den die Auszüge ganz abdecken; der laufende wäre irreführend (KO-8, KO-9). -->
     <div class="kennzahlen">
       <div class="kennzahl info-anker">
         <span
@@ -111,6 +111,21 @@
           }}</span>
         }
       </div>
+      @if (bilanz(); as bilanz) {
+        @for (kennzahl of [bilanz.einnahmen, bilanz.ausgaben]; track $index) {
+          <div class="kennzahl info-anker">
+            <span><app-info-titel [titel]="kennzahl.titel" [saetze]="kennzahl.info" /></span>
+            @if (kennzahl.wert; as wert) {
+              <b>{{ wert }}</b>
+            } @else {
+              <b
+                ><span aria-hidden="true">–</span
+                ><span class="sr-only">{{ 'finanzen.kennzahlen.keinMonat' | text }}</span></b
+              >
+            }
+          </div>
+        }
+      }
     </div>
 
     <div class="suche">

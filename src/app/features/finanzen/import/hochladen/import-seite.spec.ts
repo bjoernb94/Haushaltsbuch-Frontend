@@ -39,8 +39,10 @@ const GIRO: BankkontoAntwort = {
   sichtbarFuerHaushalt: false,
   bearbeitbar: true,
   kontostand: null,
+  kontostandUmgerechnet: null,
   stand: null,
   buchungenVonHand: 0,
+  tageOhneNeuenAuszug: null,
   offenerImport: null,
 };
 const ING: BankkontoAntwort = {
@@ -52,7 +54,7 @@ const ING: BankkontoAntwort = {
 const FREMD: BankkontoAntwort = { ...GIRO, id: 'erika', name: 'Reisekonto', bearbeitbar: false };
 
 const gruppen = (...konten: BankkontoAntwort[]): BankMitBankkontenAntwort[] =>
-  konten.map((k) => ({ bank: k.bank, bankkonten: [k] }));
+  konten.map((k) => ({ bank: k.bank, bankkonten: [k], zwischensumme: null }));
 
 const IMPORT: KontoimportAntwort = {
   id: 'i1',

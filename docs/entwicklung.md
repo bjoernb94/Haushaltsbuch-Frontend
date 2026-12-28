@@ -50,7 +50,8 @@ Regeln für den Code. Was `npm run lint` davon prüft, steht unter
 Nie EUR annehmen (ADR 0030). Beträge innerhalb eines Vertrags sind reine Dezimalwerte in seiner `waehrung` (Anzeige mit
 `geldText()` bzw. `betrag: waehrung`), außerhalb (Summen der Übersicht, anstehende Kündigungen) ein `Betrag` mit
 Währung. Summen über mehrere Fachobjekte stehen in der Währung des Haushalts, das Backend rechnet um (ADR 0033); die
-SPA zeigt nur die Hinweise nach `umgerechnet`, `unvollstaendig` und `kursVom` (für Verträge `infoUmrechnung()`), an
+SPA zeigt nur die Hinweise nach `umgerechnet`, `unvollstaendig` und `kursVom` (Texte `gemeinsam.umrechnung.*`; für
+Verträge `infoUmrechnung()`, für die Finanzübersicht `kennzahlen-texte.ts`), an
 jeder Kennzahl, weil die Flags für alle Summen einer Antwort gelten. Beträge einzelner Objekte bleiben in ihrer
 Währung, nie umgerechnet. Die Beispielwerte der Platzhalter-Kacheln stehen in der Währung des Haushalts (bis zur
 Antwort Euro).

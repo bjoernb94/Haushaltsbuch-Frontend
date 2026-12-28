@@ -4,9 +4,11 @@ import { TextFunktion } from '../../../core/sprache/schluessel';
 import { anzahlText } from '../../../shared/format/anzahl';
 import { geldMitVorzeichenText, geldText } from '../../../shared/format/betrag.pipe';
 import { datumText } from '../../../shared/format/datum.pipe';
+import { monatZiffernText } from '../../../shared/format/monat';
 
-// Sätze der Info-Knöpfe auf der Kontoseite: am Kontostand (KS-9) und am Label „automatisch berechnet“ (BU-6). Nur
-// ausgewählt und formatiert; Beträge, Zeiträume und Gründe kommen fertig vom Backend (ADR 0010).
+// Sätze der Info-Knöpfe auf der Kontoseite: am Kontostand (KS-9), an Einnahmen und Ausgaben (KO-8) und am Label
+// „automatisch berechnet“ (BU-6). Nur ausgewählt und formatiert; Beträge, Zeiträume und Gründe kommen fertig vom
+// Backend (ADR 0010).
 
 /** Was die Texte zum Formatieren brauchen. */
 export interface InfoUmgebung {
@@ -53,6 +55,45 @@ export function kontostandInfo(konto: BankkontoDetailsAntwort, u: InfoUmgebung):
     );
   }
   return saetze;
+}
+
+/** Eine Kennzahl mit Beschriftung, Wert ({@code null}: „–“) und den Sätzen ihres Info-Knopfs. */
+export interface Kennzahl {
+  titel: string;
+  wert: string | null;
+  info: string[];
+}
+
+/**
+ * Einnahmen und Ausgaben des letzten Monats, den die Auszüge ganz abdecken, z. B. „Ausgaben 11/2026“ (KO-8); beide
+ * positiv vom Backend. Ohne einen solchen Monat „–“ mit dem Hinweis, wann sie erscheinen (KO-9).
+ */
+export function bilanzKennzahlen(
+  konto: BankkontoDetailsAntwort,
+  u: InfoUmgebung,
+): { einnahmen: Kennzahl; ausgaben: Kennzahl } {
+  const bilanz = konto.letzterAbgedeckterMonat;
+  if (!bilanz) {
+    const info = [u.text('finanzen.kennzahlen.info.ohneMonat')];
+    return {
+      einnahmen: { titel: u.text('finanzen.kontoseite.bilanz.einnahmen'), wert: null, info },
+      ausgaben: { titel: u.text('finanzen.kontoseite.bilanz.ausgaben'), wert: null, info },
+    };
+  }
+  const monat = monatZiffernText(bilanz.monat, u.format);
+  const zeitraum = u.text('finanzen.kontoseite.bilanz.info.monat');
+  return {
+    einnahmen: {
+      titel: u.text('finanzen.kontoseite.bilanz.einnahmenMonat', { monat }),
+      wert: geldText(bilanz.einnahmen, u.waehrung, u.format),
+      info: [zeitraum, u.text('finanzen.kontoseite.bilanz.info.umbuchungenVon')],
+    },
+    ausgaben: {
+      titel: u.text('finanzen.kontoseite.bilanz.ausgabenMonat', { monat }),
+      wert: geldText(bilanz.ausgaben, u.waehrung, u.format),
+      info: [zeitraum, u.text('finanzen.kontoseite.bilanz.info.umbuchungenAuf')],
+    },
+  };
 }
 
 /**

@@ -91,6 +91,14 @@ app-zeilenmenue {
   @include kuerzen.zeilen(2);
 }
 
+// Baustein Listenzeile: Chips unter der Unterzeile.
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $abstand-2;
+  padding-top: $abstand-halb;
+}
+
 .meta {
   @include kuerzen.zeilen(1);
   font-size: $schrift-beschriftung;

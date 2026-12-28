@@ -293,6 +293,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/finanzen/uebersicht": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["finanzuebersichtAbrufen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/haushalt": {
         parameters: {
             query?: never;
@@ -580,6 +596,13 @@ export interface components {
             /** Format: int32 */
             weitereVonHand: number;
         };
+        AeltesterStandAntwort: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date */
+            stand: string;
+        };
         AnmeldungAnfrage: {
             email: string;
             passwort: string;
@@ -607,6 +630,14 @@ export interface components {
             id: string;
             name: string;
         };
+        AusgelassenesKontoAntwort: {
+            grund: components["schemas"]["Auslassungsgrund"];
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        /** @enum {string} */
+        Auslassungsgrund: "FESTGELD" | "OHNE_KONTOAUSZUG" | "ALTER_AUSZUG" | "MONAT_NICHT_ABGEDECKT";
         BankAntwort: {
             lesbareFormate: components["schemas"]["Dateiformat"][];
             name: string;
@@ -615,6 +646,7 @@ export interface components {
         BankMitBankkontenAntwort: {
             bank: components["schemas"]["BankAntwort"];
             bankkonten: components["schemas"]["BankkontoAntwort"][];
+            zwischensumme: components["schemas"]["Betrag"] | null;
         };
         BankkontoAenderung: {
             bankName?: string | null;
@@ -649,12 +681,15 @@ export interface components {
             inhaberId: string | null;
             inhaberVorname: string | null;
             kontostand: components["schemas"]["Betrag"] | null;
+            kontostandUmgerechnet: components["schemas"]["Betrag"] | null;
             kontotyp: components["schemas"]["Kontotyp"];
             name: string;
             offenerImport: components["schemas"]["OffenerImportAntwort"] | null;
             sichtbarFuerHaushalt: boolean;
             /** Format: date */
             stand: string | null;
+            /** Format: int32 */
+            tageOhneNeuenAuszug: number | null;
             /** Format: int64 */
             version: number;
             waehrung: components["schemas"]["Waehrung"];
@@ -683,12 +718,16 @@ export interface components {
             inhaberVorname: string | null;
             kontostand: components["schemas"]["Betrag"] | null;
             kontostandLautAuszug: components["schemas"]["KontostandLautAuszugAntwort"] | null;
+            kontostandUmgerechnet: components["schemas"]["Betrag"] | null;
             kontotyp: components["schemas"]["Kontotyp"];
+            letzterAbgedeckterMonat: components["schemas"]["MonatsbilanzAntwort"] | null;
             name: string;
             offenerImport: components["schemas"]["OffenerImportAntwort"] | null;
             sichtbarFuerHaushalt: boolean;
             /** Format: date */
             stand: string | null;
+            /** Format: int32 */
+            tageOhneNeuenAuszug: number | null;
             /** Format: int64 */
             version: number;
             waehrung: components["schemas"]["Waehrung"];
@@ -864,6 +903,21 @@ export interface components {
             parameter: {
                 [key: string]: unknown;
             };
+        };
+        FinanzuebersichtAntwort: {
+            aeltesterStand: components["schemas"]["AeltesterStandAntwort"] | null;
+            ausgelasseneKonten: components["schemas"]["AusgelassenesKontoAntwort"][];
+            erspartes: components["schemas"]["Betrag"] | null;
+            gesamtsaldo: components["schemas"]["Betrag"] | null;
+            girokonten: components["schemas"]["Betrag"] | null;
+            kontenOhneBuchungen: boolean;
+            /** Format: date */
+            kursVom: string | null;
+            startseite: components["schemas"]["StartseitenkontoAntwort"][];
+            umgerechnet: boolean;
+            unvollstaendig: boolean;
+            veraenderung: components["schemas"]["Betrag"] | null;
+            veraenderungMonat: string | null;
         };
         /** @enum {string} */
         Format: "de-DE" | "en-GB" | "en-US";
@@ -1056,6 +1110,11 @@ export interface components {
         };
         /** @enum {string} */
         Kuendigungsart: "KUENDIGEN_BIS" | "MONATLICH_KUENDBAR" | "ENDET" | "KEINE_LAUFZEIT" | "NICHT_KUENDBAR" | "GEKUENDIGT" | "WIEDER_AB" | "BEENDET" | "STORNIERT";
+        MonatsbilanzAntwort: {
+            ausgaben: string;
+            einnahmen: string;
+            monat: string;
+        };
         MonatsbuchungAntwort: {
             angabenAenderbar: boolean;
             berechnung: components["schemas"]["BerechneteBuchungAntwort"] | null;
@@ -1167,6 +1226,19 @@ export interface components {
         };
         /** @enum {string} */
         Sprache: "de" | "en";
+        StartseitenkontoAntwort: {
+            bank: components["schemas"]["BankAntwort"];
+            /** Format: uuid */
+            id: string;
+            kontostand: components["schemas"]["Betrag"] | null;
+            kontostandUmgerechnet: components["schemas"]["Betrag"] | null;
+            kontotyp: components["schemas"]["Kontotyp"];
+            name: string;
+            /** Format: date */
+            stand: string | null;
+            /** Format: int32 */
+            tageOhneNeuenAuszug: number | null;
+        };
         /** @enum {string} */
         Steigerungsart: "PROZENT" | "BETRAG";
         /** @enum {string} */
@@ -3929,6 +4001,68 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "IMPORT_NICHT_AENDERBAR";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    finanzuebersichtAbrufen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanzuebersichtAntwort"];
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: KEIN_ZUGRIFF. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEIN_ZUGRIFF";
                     };
                 };
             };

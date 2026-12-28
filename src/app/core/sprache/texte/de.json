@@ -303,6 +303,10 @@
       "entfernenLabel": "{name} entfernen",
       "kb": "{zahl} KB",
       "mb": "{zahl} MB"
+    },
+    "umrechnung": {
+      "kurs": "Beträge in anderen Währungen sind zum Kurs vom {kurs} in {waehrung} umgerechnet.",
+      "unvollstaendig": "Nicht alle Werte konnten aufgrund technischer Probleme berücksichtigt werden."
     }
   },
   "meldungscenter": {
@@ -511,8 +515,6 @@
       "ohneNichtBegonnene": "Verträge, die erst später beginnen, sind noch nicht enthalten.",
       "kalenderjahr": "Alle Abbuchungen im Kalenderjahr.",
       "kalenderjahrMitPrognose": "Alle Abbuchungen im Kalenderjahr, inklusive Prognose.",
-      "unvollstaendig": "Nicht alle Werte konnten aufgrund technischer Probleme berücksichtigt werden.",
-      "umrechnungMonat": "Beträge in anderen Währungen sind zum Kurs vom {kurs} in {waehrung} umgerechnet.",
       "umrechnungJahr": "Beträge in anderen Währungen sind zum Kurs des jeweiligen Abbuchungstags in {waehrung} umgerechnet, künftige zum Kurs vom {kurs}.",
       "umrechnungEinmal": "Beträge in anderen Währungen sind zum Kurs des jeweiligen Fälligkeitstags in {waehrung} umgerechnet, künftige zum Kurs vom {kurs}.",
       "rundung": "Gerundet, kann um wenige Cent abweichen. Verbindlich ist der Betrag je Abbuchung.",
@@ -603,6 +605,32 @@
     "leer": "Noch keine Konten",
     "leerText": "Lege dein erstes Konto an. Danach importierst du deine Kontoauszüge.",
     "erstes": "Erstes Konto anlegen",
+    "kennzahlen": {
+      "gesamtsaldo": "Gesamtsaldo",
+      "girokonten": "Girokonten",
+      "erspartes": "Erspartes",
+      "veraenderung": "Veränderung im Monat",
+      "veraenderungMonat": "Veränderung {monat}",
+      "keinSaldo": "noch keine Buchungen",
+      "keinMonat": "noch kein ganzer Monat",
+      "info": {
+        "ohneBuchungen": "Erscheint, sobald eins deiner Konten Buchungen hat.",
+        "staende": "Die Konten haben unterschiedliche Stände, der älteste ist vom {datum} („{name}“). Umbuchungen dazwischen können fehlen oder doppelt zählen.",
+        "kontenOhneBuchungen": "Konten ohne Buchungen zählen noch nicht mit.",
+        "erspartes": "Tagesgeld, Festgeld und Sparkonten zusammen.",
+        "ohneMonat": "Erscheint, sobald deine Auszüge einen ganzen Monat abdecken.",
+        "veraenderungAlle": "Einnahmen minus Ausgaben im letzten Monat, den alle Konten ganz abdecken.",
+        "veraenderungUebrige": "Einnahmen minus Ausgaben im letzten Monat, den die übrigen Konten ganz abdecken.",
+        "umbuchungen": "Umbuchungen zwischen den Konten, die du siehst, heben sich auf. Umbuchungen auf andere Konten zählen mit.",
+        "kontoname": "„{name}“",
+        "ausgelassen": {
+          "FESTGELD": "{anzahl, plural, one {{namen} zählt nicht mit, weil Festgeld bis zum Ende der Laufzeit fest liegt.} other {{namen} zählen nicht mit, weil Festgeld bis zum Ende der Laufzeit fest liegt.}}",
+          "OHNE_KONTOAUSZUG": "{anzahl, plural, one {{namen} zählt nicht mit, weil es noch keinen Kontoauszug hat.} other {{namen} zählen nicht mit, weil sie noch keinen Kontoauszug haben.}}",
+          "ALTER_AUSZUG": "{anzahl, plural, one {{namen} zählt nicht mit, weil der letzte Auszug zu alt ist.} other {{namen} zählen nicht mit, weil ihre letzten Auszüge zu alt sind.}}",
+          "MONAT_NICHT_ABGEDECKT": "{anzahl, plural, one {{namen} zählt nicht mit, weil seine Auszüge {monat} nicht ganz abdecken.} other {{namen} zählen nicht mit, weil ihre Auszüge {monat} nicht ganz abdecken.}}"
+        }
+      }
+    },
     "kontotyp": {
       "GIROKONTO": "Girokonto",
       "TAGESGELD": "Tagesgeld",
@@ -617,7 +645,10 @@
       "ohneBuchungen": "Noch keine Buchungen",
       "vonHand": "{anzahl, plural, one {+ {anzahl} Buchung von Hand} other {+ {anzahl} Buchungen von Hand}}",
       "bearbeiten": "Konto bearbeiten",
-      "importieren": "Kontoauszüge importieren"
+      "importieren": "Kontoauszüge importieren",
+      "umgerechnet": "umgerechnet {betrag}",
+      "keinKurs": "gerade kein Kurs",
+      "alterAuszug": "{anzahl, plural, one {Seit {zahl} Tag kein neuer Auszug} other {Seit {zahl} Tagen kein neuer Auszug}}"
     },
     "formular": {
       "konto": "Konto",
@@ -732,7 +763,18 @@
         "nameLabel": "Name ändern: {name} vom {datum}",
         "menueLabel": "Aktionen für {name} vom {datum}"
       },
-      "leerText": "Importiere deine Kontoauszüge. Daraus entstehen Buchungen und Kontostand."
+      "leerText": "Importiere deine Kontoauszüge. Daraus entstehen Buchungen und Kontostand.",
+      "bilanz": {
+        "einnahmen": "Einnahmen",
+        "einnahmenMonat": "Einnahmen {monat}",
+        "ausgaben": "Ausgaben",
+        "ausgabenMonat": "Ausgaben {monat}",
+        "info": {
+          "monat": "Letzter Monat, den deine Auszüge ganz abdecken.",
+          "umbuchungenVon": "Umbuchungen von deinen anderen Konten zählen mit.",
+          "umbuchungenAuf": "Umbuchungen auf deine anderen Konten zählen mit."
+        }
+      }
     },
     "buchung": {
       "erfassen": "Buchung erfassen",

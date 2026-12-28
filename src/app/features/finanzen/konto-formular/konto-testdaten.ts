@@ -36,8 +36,10 @@ export const KONTO_DETAILS: BankkontoDetailsAntwort = {
   sichtbarFuerHaushalt: false,
   bearbeitbar: true,
   kontostand: { wert: '2480.5', waehrung: 'EUR' },
+  kontostandUmgerechnet: null,
   stand: '2026-12-20',
   buchungenVonHand: 0,
+  tageOhneNeuenAuszug: null,
   offenerImport: null,
   waehrungAenderbar: true,
   ibanAenderbar: true,
@@ -47,5 +49,6 @@ export const KONTO_DETAILS: BankkontoDetailsAntwort = {
   eingegebenerKontostand: null,
   kontostandLautAuszug: null,
   abweichungVomAuszug: null,
+  letzterAbgedeckterMonat: null,
   ersterBuchungstag: '2022-11-01',
 };

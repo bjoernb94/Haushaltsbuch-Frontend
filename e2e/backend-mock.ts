@@ -191,8 +191,8 @@ const ALLE_KOMPONENTEN: Komponente[] = [
  * `bankkonten` sind die Konten der Finanzübersicht, je Bank gruppiert wie im Backend; gesperrte Angaben und Anzahl der
  * Buchungen für „Konto bearbeiten“ stehen am Konto (`SimuliertesKonto`).
  *
- * Die Übersicht der Verträge rechnet in die Währung des Haushalts um (`waehrung`, änderbar unter Einstellungen); `kursFehlt` simuliert eine nicht erreichbare EZB
- * (Beträge in anderen Währungen fehlen, `unvollstaendig`).
+ * Die Übersichten der Verträge und Finanzen rechnen in die Währung des Haushalts um (`waehrung`, änderbar unter
+ * Einstellungen); `kursFehlt` simuliert eine nicht erreichbare EZB (Beträge in anderen Währungen fehlen, `unvollstaendig`).
  *
  * `wechselkurse` ist die Komponente `ezb` von `/actuator/health/wechselkurse` (Stand unter Einstellungen); `DOWN`
  * antwortet wie das Backend mit 503, `null` simuliert einen Fehler (500).
@@ -468,11 +468,16 @@ export async function backendSimulieren(
     },
     () => ({ waehrung: haushaltWaehrung, kursFehlt }),
   );
-  await finanzenSimulieren(api, bankkonten, () => {
-    if (!session) {
-      return 'abgemeldet';
-    }
-    return komponenten.includes('FINANZUEBERSICHT') ? 'ok' : 'nicht-gebucht';
-  });
+  await finanzenSimulieren(
+    api,
+    bankkonten,
+    () => {
+      if (!session) {
+        return 'abgemeldet';
+      }
+      return komponenten.includes('FINANZUEBERSICHT') ? 'ok' : 'nicht-gebucht';
+    },
+    () => ({ waehrung: haushaltWaehrung, kursFehlt }),
+  );
   return { sitzung, exportStand };
 }
