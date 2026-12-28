@@ -210,5 +210,53 @@ describe('Toasts', () => {
       expect(element.classList.contains('mit-kopfzeile')).toBe(false);
       kopf.remove();
     });
+
+    it('steht über dem, was unten bis an den Rand reicht (data-fuss), und über der Tastatur', async () => {
+      const wurzel = document.documentElement;
+      const hoehe = Object.getOwnPropertyDescriptor(wurzel, 'clientHeight');
+      const sichtbar = Object.getOwnPropertyDescriptor(window, 'visualViewport');
+      Object.defineProperty(wurzel, 'clientHeight', { configurable: true, value: 800 });
+      const leiste = document.createElement('nav');
+      leiste.setAttribute('data-fuss', '');
+      leiste.getBoundingClientRect = () => ({ top: 731, bottom: 800, height: 69 }) as DOMRect;
+      // Dasselbe Panel ab 641 px als Menü oben: reicht nicht bis an den Rand, zählt nicht.
+      const menue = document.createElement('div');
+      menue.setAttribute('data-fuss', '');
+      menue.getBoundingClientRect = () => ({ top: 70, bottom: 400, height: 330 }) as DOMRect;
+      document.body.append(leiste, menue);
+      const fixture = TestBed.createComponent(Toasts);
+      const element = fixture.nativeElement as HTMLElement;
+      TestBed.inject(Benachrichtigungen).melden({ art: 'fehler', titel: n('x') });
+      await frame();
+      expect(element.style.getPropertyValue('--toasts-fuss')).toBe('69px');
+      expect(element.classList.contains('mit-fuss')).toBe(true);
+
+      // Die Tastatur ragt höher als die Leiste.
+      Object.defineProperty(window, 'visualViewport', {
+        configurable: true,
+        value: { offsetTop: 0, height: 480 },
+      });
+      await frame();
+      expect(element.style.getPropertyValue('--toasts-fuss')).toBe('320px');
+
+      // Ohne beides: über dem sicheren Rand.
+      Object.defineProperty(window, 'visualViewport', { configurable: true, value: undefined });
+      leiste.remove();
+      await frame();
+      expect(element.classList.contains('mit-fuss')).toBe(false);
+
+      // Zurück, damit keine andere Spec in derselben Umgebung davon etwas merkt.
+      menue.remove();
+      if (sichtbar) {
+        Object.defineProperty(window, 'visualViewport', sichtbar);
+      } else {
+        delete (window as { visualViewport?: unknown }).visualViewport;
+      }
+      if (hoehe) {
+        Object.defineProperty(wurzel, 'clientHeight', hoehe);
+      } else {
+        delete (wurzel as { clientHeight?: number }).clientHeight;
+      }
+    });
   });
 });
