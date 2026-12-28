@@ -17,6 +17,7 @@ import {
 } from '../e2e/backend-mock';
 
 import { IMPORT_SZENARIEN } from './szenarien-import';
+import { IMPORT_RUECKLAGEN, IMPORTE_SZENARIEN, ZWEI_IMPORTE } from './szenarien-importe';
 import { KONTO_SZENARIEN } from './szenarien-konto';
 
 type Backend = NonNullable<Parameters<typeof backendSimulieren>[1]>;
@@ -67,7 +68,13 @@ async function kontoSpeichern(page: Page) {
 const BANKKONTEN_MIT_BUCHUNGEN: NonNullable<Backend['bankkonten']> = [
   ...BEISPIEL_BANKKONTEN.map((konto) =>
     konto.id === 'haushalt'
-      ? { ...konto, waehrungAenderbar: false, ibanAenderbar: false, anzahlBuchungen: 1213 }
+      ? {
+          ...konto,
+          waehrungAenderbar: false,
+          ibanAenderbar: false,
+          anzahlBuchungen: 1213,
+          uebernommeneImporte: ZWEI_IMPORTE,
+        }
       : konto,
   ),
   {
@@ -76,6 +83,7 @@ const BANKKONTEN_MIT_BUCHUNGEN: NonNullable<Backend['bankkonten']> = [
     waehrungAenderbar: false,
     ibanAenderbar: false,
     anzahlBuchungen: 6,
+    uebernommeneImporte: IMPORT_RUECKLAGEN,
   },
 ];
 
@@ -666,7 +674,7 @@ export const SZENARIEN: Record<string, Szenario> = {
   },
   'konto-bearbeiten': {
     beschreibung:
-      '„Konto bearbeiten“: Währung und IBAN gesperrt, darunter „Konto löschen“ (KontoBearbeiten)',
+      '„Konto bearbeiten“: Währung und IBAN gesperrt, darunter „Importe“ und „Konto löschen“ (KontoBearbeiten)',
     pfad: KONTO_BEARBEITEN,
     backend: { angemeldet: true, bankkonten: BANKKONTEN_MIT_BUCHUNGEN },
     ganzeSeite: true,
@@ -675,7 +683,10 @@ export const SZENARIEN: Record<string, Szenario> = {
     beschreibung:
       '„Konto bearbeiten“ mit eingegebenem Kontostand zum Korrigieren (KontoBearbeitenPrivat, KB-7)',
     pfad: '/finanzen/konten/ruecklagen/bearbeiten',
-    backend: { angemeldet: true, bankkonten: [RUECKLAGEN_MIT_BUCHUNGEN] },
+    backend: {
+      angemeldet: true,
+      bankkonten: [{ ...RUECKLAGEN_MIT_BUCHUNGEN, uebernommeneImporte: IMPORT_RUECKLAGEN }],
+    },
     ganzeSeite: true,
   },
   'konto-bearbeiten-frei': {
@@ -1048,6 +1059,8 @@ export const SZENARIEN: Record<string, Szenario> = {
 Object.assign(SZENARIEN, IMPORT_SZENARIEN);
 // Kontoseite nach dem Import (#356).
 Object.assign(SZENARIEN, KONTO_SZENARIEN);
+// „Importe“ in „Konto bearbeiten“ (#357).
+Object.assign(SZENARIEN, IMPORTE_SZENARIEN);
 
 /** Angemeldet mit einem englischen Konto. */
 const ENGLISCH: Szenario['backend'] = {

@@ -1,0 +1,47 @@
+<!-- Zwischen Formular und „Konto löschen“ (IL-1); wirkt sofort, unabhängig vom Formular darüber (IL-3). -->
+@if (importe().length) {
+  <section class="importe" aria-labelledby="konto-importe-titel">
+    <h2 id="konto-importe-titel" tabindex="-1" #ueberschrift>
+      {{ 'finanzen.importe.titel' | text }}
+    </h2>
+    <p class="importe-text">{{ 'finanzen.importe.text' | text }}</p>
+    @for (zeile of zeilen(); track zeile.eintrag.id) {
+      <div class="zeile">
+        <div class="zeile-text">
+          <b>{{ zeile.titel }}</b>
+          <span class="dateien">{{ zeile.dateien }}</span>
+          <span>{{ zeile.umfang }}</span>
+        </div>
+        <button
+          class="knopf knopf-entfernen"
+          type="button"
+          aria-haspopup="dialog"
+          [id]="knopfId(zeile.eintrag)"
+          [attr.aria-label]="label(zeile.eintrag)"
+          [attr.aria-busy]="laedt(zeile.eintrag) || null"
+          (click)="fragen(zeile.eintrag)"
+        >
+          {{ 'aktion.loeschen' | text }}
+        </button>
+      </div>
+    }
+    @if (mehr()) {
+      <div class="mehr">
+        <button class="knopf knopf-text" type="button" (click)="alleZeigen()">
+          {{ 'finanzen.importe.aeltere' | text }}
+        </button>
+      </div>
+    }
+  </section>
+}
+
+<app-bestaetigen-dialog
+  [offen]="!!vorschau()"
+  [titel]="frageTitel()"
+  [text]="frageText()"
+  [neinText]="'aktion.abbrechen' | text"
+  [jaText]="'finanzen.importe.loeschen' | text"
+  [sendetText]="'aktion.wirdGeloescht' | text"
+  [sendet]="loescht()"
+  (antwort)="antwort($event)"
+/>

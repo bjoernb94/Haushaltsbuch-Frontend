@@ -1,6 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 import { problem } from './antwort';
 import { backendSimulieren, BEISPIEL_BANKKONTEN, toasts } from './backend-mock';
+import { UEBERNOMMENE_IMPORTE } from './import-mock';
 
 const HAUSHALTSKONTO = '/finanzen/konten/haushalt/bearbeiten';
 
@@ -10,6 +11,20 @@ const MIT_BUCHUNGEN = BEISPIEL_BANKKONTEN.map((konto) =>
     ? { ...konto, waehrungAenderbar: false, ibanAenderbar: false, anzahlBuchungen: 1213 }
     : konto,
 );
+
+/** Mit Importen wie im Artboard KontoBearbeitenImporte; {@code anzahl}: die neuesten so viele. */
+const mitImporten = (anzahl = UEBERNOMMENE_IMPORTE.length) =>
+  MIT_BUCHUNGEN.map((konto) =>
+    konto.id === 'haushalt'
+      ? {
+          ...konto,
+          kontostand: { wert: '2480.50', waehrung: 'EUR' as const },
+          uebernommeneImporte: UEBERNOMMENE_IMPORTE.slice(0, anzahl),
+        }
+      : konto,
+  );
+
+const importe = (page: Page) => page.getByRole('region', { name: 'Importe' });
 
 const speichern = (page: Page) => page.getByRole('button', { name: 'Konto speichern' });
 const loeschDialog = (page: Page) =>
@@ -126,5 +141,79 @@ test.describe('Konto bearbeiten', () => {
     await page.getByRole('button', { name: 'Sichern' }).click();
     await expect(page).toHaveURL(/\/finanzen\/konten\/haushalt$/);
     await expect(toasts(page).getByText('„Gemeinsames Konto“ wurde gespeichert.')).toBeInViewport();
+  });
+
+  test('listet die Importe, ab sechs die fünf neuesten (IL-1, IL-2)', async ({ page }) => {
+    await backendSimulieren(page, { angemeldet: true, bankkonten: mitImporten() });
+    await page.goto(HAUSHALTSKONTO);
+    const karte = importe(page);
+    await expect(karte.getByRole('button', { name: /^Import vom .* löschen$/ })).toHaveCount(5);
+    await expect(karte).toContainText(
+      'Import vom 20.12.2026umsaetze_dezember.csv7 Buchungen · 12/2026',
+    );
+    await karte.getByRole('button', { name: 'Ältere Importe anzeigen' }).click();
+    await expect(karte.getByRole('button', { name: /^Import vom .* löschen$/ })).toHaveCount(8);
+    await expect(
+      karte.getByRole('button', { name: 'Import vom 02.07.2026 löschen' }),
+    ).toBeFocused();
+    await expect(karte).toContainText('42 Dateien1.065 Buchungen · 11/2022 – 04/2026');
+  });
+
+  test('löscht Importe sofort, die Eingaben im Formular bleiben (IL-3)', async ({ page }) => {
+    await backendSimulieren(page, { angemeldet: true, bankkonten: mitImporten(2) });
+    await page.goto(HAUSHALTSKONTO);
+    await page.getByLabel('Kontoname *').fill('Meine Eingabe');
+
+    await importe(page).getByRole('button', { name: 'Import vom 20.12.2026 löschen' }).click();
+    const frage = page.getByRole('dialog', { name: 'Import vom 20.12.2026 löschen?' });
+    await expect(frage).toContainText(
+      '5 Buchungen werden gelöscht, 2 von Hand erfasste bleiben. Dein Kontostand ändert sich dadurch von ' +
+        '2.480,50 € auf 3.780,65 €. Du kannst die Auszüge später neu importieren.',
+    );
+    await expect(frage.getByRole('button', { name: 'Abbrechen' })).toBeFocused();
+    await frage.getByRole('button', { name: 'Import löschen' }).click();
+
+    await expect(toasts(page).getByText('Der Import vom 20.12.2026 wurde gelöscht.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Importe' })).toBeFocused();
+    await expect(importe(page).getByRole('button', { name: /löschen$/ })).toHaveCount(1);
+    await expect(page.getByLabel('IBAN *')).toHaveJSProperty('readOnly', true);
+
+    // Der letzte: Danach gibt es keinen Auszug mehr, die Karte fällt weg und die IBAN lässt sich ändern (KB-8).
+    await importe(page).getByRole('button', { name: 'Import vom 02.12.2026 löschen' }).click();
+    const letzte = page.getByRole('dialog', { name: 'Import vom 02.12.2026 löschen?' });
+    await expect(letzte).toContainText(
+      '6 Buchungen werden gelöscht. Danach gibt es für dieses Konto keinen Auszug mehr.',
+    );
+    await letzte.getByRole('button', { name: 'Import löschen' }).click();
+    await expect(toasts(page).getByText('Der Import vom 02.12.2026 wurde gelöscht.')).toBeVisible();
+    await expect(importe(page)).toBeHidden();
+    await expect(page.getByLabel('IBAN *')).toHaveJSProperty('readOnly', false);
+    await expect(page.getByLabel('Kontoname *')).toHaveValue('Meine Eingabe');
+
+    const anfrage = page.waitForRequest((r) => r.method() === 'PUT');
+    await speichern(page).click();
+    expect((await anfrage).postDataJSON()).toMatchObject({ version: 0, name: 'Meine Eingabe' });
+    await expect(page).toHaveURL(/\/finanzen\/konten\/haushalt$/);
+  });
+
+  test('lässt die Rückfrage nach einem Fehler beim Löschen eines Imports offen', async ({
+    page,
+  }) => {
+    await backendSimulieren(page, { angemeldet: true, bankkonten: mitImporten(2) });
+    await page.goto(HAUSHALTSKONTO);
+    await page.route(/\/api\/finanzen\/importe\/uebernommen-1$/, (route) =>
+      route.request().method() === 'DELETE'
+        ? problem(route, 500, 'INTERNER_FEHLER', 'Internal error.')
+        : route.fallback(),
+    );
+    await importe(page).getByRole('button', { name: 'Import vom 20.12.2026 löschen' }).click();
+    const frage = page.getByRole('dialog', { name: 'Import vom 20.12.2026 löschen?' });
+    await frage.getByRole('button', { name: 'Import löschen' }).click();
+
+    await expect(
+      toasts(page).getByText('Der Import vom 20.12.2026 konnte nicht gelöscht werden.'),
+    ).toBeVisible();
+    await expect(frage).toBeVisible();
+    await expect(importe(page).getByRole('button', { name: /löschen$/ })).toHaveCount(2);
   });
 });

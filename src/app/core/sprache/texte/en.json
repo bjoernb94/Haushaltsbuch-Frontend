@@ -166,6 +166,11 @@
         "konfliktLoeschen": "The account has been changed in the meantime. Please check and delete it again.",
         "nichtGefunden": "This account no longer exists."
       },
+      "kontoimport": {
+        "geloescht": "The import of {datum} has been deleted.",
+        "loeschenFehler": "The import of {datum} could not be deleted.",
+        "nichtGefunden": "The import of {datum} has been deleted in the meantime."
+      },
       "buchungen": {
         "aeltereFehler": "Older transactions could not be loaded."
       },
@@ -660,7 +665,27 @@
       "titel": "Delete account",
       "text": "Removes the account and its transactions from your household book. Nothing changes at your bank.",
       "frage": "Delete “{name}”?",
-      "folge": "{anzahl, plural, =0 {The account will be permanently deleted.} one {The account and {zahl} transaction will be permanently deleted.} other {The account and {zahl} transactions will be permanently deleted.}}"
+      "folge": "{anzahl, plural, =0 {The account will be permanently deleted{gemeinsam, select, ja { for everyone in your household} other {}}.} one {The account and {zahl} transaction will be permanently deleted{gemeinsam, select, ja { for everyone in your household} other {}}.} other {The account and {zahl} transactions will be permanently deleted{gemeinsam, select, ja { for everyone in your household} other {}}.}}"
+    },
+    "importe": {
+      "titel": "Imports",
+      "text": "Did a statement end up in the wrong account? Then delete the whole import with its transactions here.",
+      "eintrag": "Import of {datum}",
+      "dateien": "{anzahl, plural, one {{zahl} file} other {{zahl} files}}",
+      "umfang": "{anzahl, plural, one {{zahl} transaction} other {{zahl} transactions}} · {zeitraum}",
+      "zeitraum": "{von} – {bis}",
+      "loeschenLabel": "Delete import of {datum}",
+      "aeltere": "Show older imports",
+      "loeschen": "Delete import",
+      "frage": "Delete import of {datum}?",
+      "geloescht": "{anzahl, plural, =0 {No transactions will be deleted} one {{zahl} transaction will be deleted{gemeinsam, select, ja { for everyone in your household} other {}}} other {{zahl} transactions will be deleted{gemeinsam, select, ja { for everyone in your household} other {}}}}",
+      "satz": "{geloescht}.",
+      "satzMitHand": "{geloescht}, {hand, plural, one {{handZahl} entered by hand remains} other {{handZahl} entered by hand remain}}.",
+      "kontostand": "Your balance will change from {vorher} to {nachher}.",
+      "kontostandGleich": "Your balance stays the same.",
+      "keinKontostand": "The account will then have no balance.",
+      "einziger": "This account will then have no statement left.",
+      "neuImportieren": "You can import the statements again later."
     },
     "kontoseite": {
       "ladefehler": "Your account could not be loaded.",

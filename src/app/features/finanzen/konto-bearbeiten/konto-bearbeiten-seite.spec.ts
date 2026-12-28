@@ -2,12 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, UrlTree } from '@angular/router';
 import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
-import { BankkontoDetailsAntwort } from '../../../core/api/api';
+import { BankkontoDetailsAntwort, UebernommenerImportAntwort } from '../../../core/api/api';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import { Seitenaktionen } from '../../../shared/seitenaktionen/seitenaktionen';
 import { BankkontoService } from '../bankkonto.service';
+import { KontoimportService } from '../import/kontoimport.service';
 import { BANKEN, KONTO_DETAILS } from '../konto-formular/konto-testdaten';
+import { IMPORTE, LOESCHVORSCHAU } from './import-testdaten';
 import { KontoBearbeitenSeite } from './konto-bearbeiten-seite';
 
 const melden = vi.fn();
@@ -35,6 +37,7 @@ async function erstellen(
   service: Partial<BankkontoService> = {},
   konto: Partial<BankkontoDetailsAntwort> = {},
   warten = true,
+  kontoimporte: Partial<KontoimportService> = {},
 ) {
   const abrufen = vi.fn<(id: string) => Observable<BankkontoDetailsAntwort>>(() =>
     of({ ...KONTO_DETAILS, ...konto }),
@@ -45,6 +48,10 @@ async function erstellen(
       {
         provide: BankkontoService,
         useValue: { banken: () => of(BANKEN), abrufen, ...service },
+      },
+      {
+        provide: KontoimportService,
+        useValue: { uebernommene: () => of<UebernommenerImportAntwort[]>([]), ...kontoimporte },
       },
       { provide: Benachrichtigungen, useValue: { melden } },
     ],
@@ -72,7 +79,9 @@ async function erstellen(
   };
   const knopf = (text: string) =>
     [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!;
-  const dialog = () => el.querySelector('dialog')!;
+  // Die Rückfrage „Konto löschen“; die der Importe steht in app-konto-importe.
+  const dialog = () =>
+    el.querySelector<HTMLDialogElement>(':scope > app-bestaetigen-dialog dialog')!;
   const imDialog = (text: string) =>
     [...dialog().querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!;
   const loeschenFragen = async () => {
@@ -339,6 +348,14 @@ describe('KontoBearbeitenSeite', () => {
       );
     });
 
+    it('nennt bei einem gemeinsamen Konto alle im Haushalt (KB-6)', async () => {
+      const { dialog, loeschenFragen } = await erstellen({}, { inhaberId: null });
+      await loeschenFragen();
+      expect(dialog().querySelector('p')?.textContent).toBe(
+        'Das Konto und 1.213 Buchungen werden für alle in deinem Haushalt endgültig gelöscht.',
+      );
+    });
+
     it('sagt ohne Buchungen nur, dass das Konto gelöscht wird', async () => {
       const { dialog, loeschenFragen } = await erstellen({}, { anzahlBuchungen: 0 });
       await loeschenFragen();
@@ -426,6 +443,103 @@ describe('KontoBearbeitenSeite', () => {
       });
       expect(abrufen).toHaveBeenCalledTimes(2);
       expect(navigieren).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Importe', () => {
+    const EINGEGEBEN = { datum: '2026-12-18', betrag: '3780.65' };
+
+    /** Konto mit zwei Importen; nach dem Löschen des neuesten kommt {@code danach} und ein Import weniger. */
+    async function mitImporten(danach: Partial<BankkontoDetailsAntwort>) {
+      const vorher = { ...KONTO_DETAILS, ibanAenderbar: false, eingegebenerKontostand: EINGEGEBEN };
+      const abrufen = vi
+        .fn()
+        .mockReturnValueOnce(of(vorher))
+        .mockReturnValue(of({ ...vorher, ...danach }));
+      const uebernommene = vi
+        .fn()
+        .mockReturnValueOnce(of(IMPORTE.slice(0, 2)))
+        .mockReturnValue(of(IMPORTE.slice(1, 2)));
+      const aendern = vi.fn(() => of(KONTO_DETAILS));
+      const seite = await erstellen({ abrufen, aendern }, {}, true, {
+        uebernommene,
+        loeschvorschau: () => of(LOESCHVORSCHAU),
+        verwerfen: () => of(undefined),
+      });
+      const importLoeschen = async () => {
+        seite.el
+          .querySelector<HTMLButtonElement>('[aria-label="Import vom 20.12.2026 löschen"]')!
+          .click();
+        await seite.fixture.whenStable();
+        const frage = seite.el.querySelector('app-konto-importe dialog')!;
+        [...frage.querySelectorAll('button')]
+          .find((b) => b.textContent?.trim() === 'Import löschen')!
+          .click();
+        await seite.fixture.whenStable();
+      };
+      return { ...seite, abrufen, uebernommene, aendern, importLoeschen };
+    }
+
+    it('zeigt die Karte „Importe“ zwischen Formular und „Konto löschen“ (IL-1)', async () => {
+      const { el } = await mitImporten({});
+      const titel = [...el.querySelectorAll('section h2')].map((h) => h.textContent?.trim());
+      expect(titel).toEqual(['Importe', 'Konto löschen']);
+      expect(el.querySelectorAll('app-konto-importe .zeile')).toHaveLength(2);
+    });
+
+    it('lädt nach dem Löschen Konto und Importe neu, die Eingaben bleiben (IL-3)', async () => {
+      const { el, feld, setzen, absenden, abrufen, uebernommene, aendern, importLoeschen } =
+        await mitImporten({ ibanAenderbar: true });
+      expect(feld('iban')).toBeNull();
+      await setzen('name', 'Girokonto');
+      await setzen('kontostand', '100,00');
+      await importLoeschen();
+
+      expect(abrufen).toHaveBeenCalledTimes(2);
+      expect(uebernommene).toHaveBeenCalledTimes(2);
+      expect(el.querySelectorAll('app-konto-importe .zeile')).toHaveLength(1);
+      expect(feld('name')!.value).toBe('Girokonto');
+      expect(feld('kontostand')!.value).toBe('100,00');
+      // Die IBAN ist wieder änderbar, mit demselben Wert.
+      expect(feld('iban')!.value).toBe('DE23 5001 0517 0000 1234 56');
+      expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(true);
+
+      await absenden();
+      expect(aendern).toHaveBeenCalledWith(
+        'haushalt',
+        expect.objectContaining({ name: 'Girokonto', kontostand: '100', version: 3 }),
+      );
+    });
+
+    it('nimmt einen anderen eingegebenen Kontostand vom Backend, weil er zu einem anderen Tag gehört', async () => {
+      const { el, feld, importLoeschen } = await mitImporten({
+        eingegebenerKontostand: { datum: '2026-11-30', betrag: '2480.50' },
+      });
+      await importLoeschen();
+      const kontostand = feld('kontostand')!;
+      expect(kontostand.value).toBe('2.480,50');
+      expect(el.querySelector(`label[for="${kontostand.id}"]`)?.textContent?.trim()).toBe(
+        'Kontostand am 30.11.2026 *',
+      );
+      expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(false);
+    });
+
+    it('lässt das Feld „Kontostand“ fort, wenn danach ein Auszug gilt', async () => {
+      const { feld, importLoeschen } = await mitImporten({ eingegebenerKontostand: null });
+      await importLoeschen();
+      expect(feld('kontostand')).toBeNull();
+    });
+
+    it('behält den alten Stand des Kontos, wenn es inzwischen geändert wurde (409 erst beim Speichern)', async () => {
+      const { el, feld, setzen, importLoeschen } = await mitImporten({
+        ibanAenderbar: true,
+        version: 4,
+      });
+      await setzen('name', 'Girokonto');
+      await importLoeschen();
+      expect(feld('name')!.value).toBe('Girokonto');
+      expect(feld('iban')).toBeNull();
+      expect(el.querySelectorAll('app-konto-importe .zeile')).toHaveLength(1);
     });
   });
 });

@@ -86,6 +86,7 @@ function alsListe(konto: SimuliertesKonto): BankkontoAntwort {
   delete liste.importDateien;
   delete liste.importVorschau;
   delete liste.importVeraltet;
+  delete liste.uebernommeneImporte;
   return liste;
 }
 

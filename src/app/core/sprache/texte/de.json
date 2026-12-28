@@ -166,6 +166,11 @@
         "konfliktLoeschen": "Das Konto wurde inzwischen geändert. Bitte prüfen und erneut löschen.",
         "nichtGefunden": "Dieses Konto gibt es nicht mehr."
       },
+      "kontoimport": {
+        "geloescht": "Der Import vom {datum} wurde gelöscht.",
+        "loeschenFehler": "Der Import vom {datum} konnte nicht gelöscht werden.",
+        "nichtGefunden": "Der Import vom {datum} wurde inzwischen gelöscht."
+      },
       "buchungen": {
         "aeltereFehler": "Ältere Buchungen konnten nicht geladen werden."
       },
@@ -660,7 +665,27 @@
       "titel": "Konto löschen",
       "text": "Entfernt das Konto und seine Buchungen aus deinem Haushaltsbuch. Bei deiner Bank ändert sich nichts.",
       "frage": "„{name}“ löschen?",
-      "folge": "{anzahl, plural, =0 {Das Konto wird endgültig gelöscht.} one {Das Konto und {zahl} Buchung werden endgültig gelöscht.} other {Das Konto und {zahl} Buchungen werden endgültig gelöscht.}}"
+      "folge": "{anzahl, plural, =0 {Das Konto wird{gemeinsam, select, ja { für alle in deinem Haushalt} other {}} endgültig gelöscht.} one {Das Konto und {zahl} Buchung werden{gemeinsam, select, ja { für alle in deinem Haushalt} other {}} endgültig gelöscht.} other {Das Konto und {zahl} Buchungen werden{gemeinsam, select, ja { für alle in deinem Haushalt} other {}} endgültig gelöscht.}}"
+    },
+    "importe": {
+      "titel": "Importe",
+      "text": "Ist ein Auszug im falschen Konto gelandet? Dann lösche hier den ganzen Import mit seinen Buchungen.",
+      "eintrag": "Import vom {datum}",
+      "dateien": "{anzahl, plural, one {{zahl} Datei} other {{zahl} Dateien}}",
+      "umfang": "{anzahl, plural, one {{zahl} Buchung} other {{zahl} Buchungen}} · {zeitraum}",
+      "zeitraum": "{von} – {bis}",
+      "loeschenLabel": "Import vom {datum} löschen",
+      "aeltere": "Ältere Importe anzeigen",
+      "loeschen": "Import löschen",
+      "frage": "Import vom {datum} löschen?",
+      "geloescht": "{anzahl, plural, =0 {Es werden keine Buchungen gelöscht} one {{zahl} Buchung wird{gemeinsam, select, ja { für alle in deinem Haushalt} other {}} gelöscht} other {{zahl} Buchungen werden{gemeinsam, select, ja { für alle in deinem Haushalt} other {}} gelöscht}}",
+      "satz": "{geloescht}.",
+      "satzMitHand": "{geloescht}, {hand, plural, one {{handZahl} von Hand erfasste bleibt} other {{handZahl} von Hand erfasste bleiben}}.",
+      "kontostand": "Dein Kontostand ändert sich dadurch von {vorher} auf {nachher}.",
+      "kontostandGleich": "Dein Kontostand bleibt gleich.",
+      "keinKontostand": "Danach hat das Konto keinen Kontostand mehr.",
+      "einziger": "Danach gibt es für dieses Konto keinen Auszug mehr.",
+      "neuImportieren": "Du kannst die Auszüge später neu importieren."
     },
     "kontoseite": {
       "ladefehler": "Dein Konto konnte nicht geladen werden.",

@@ -24,3 +24,13 @@ export function tagText(iso: string, format: string): string {
 export function uhrzeitText(iso: string, format: string): string {
   return new Intl.DateTimeFormat(format, { timeStyle: 'short' }).format(new Date(iso));
 }
+
+/**
+ * Der Tag eines Zeitpunkts (ISO) in der Zeitzone des Browsers als ISO-Tag, z. B. „2026-12-20“: für Meldungen, deren
+ * Parameter {@code datum} einen Tag erwartet, und dieselbe Anzeige wie {@link tagText}.
+ */
+export function tagIso(iso: string): string {
+  const zeit = new Date(iso);
+  const zweistellig = (zahl: number) => String(zahl).padStart(2, '0');
+  return `${zeit.getFullYear()}-${zweistellig(zeit.getMonth() + 1)}-${zweistellig(zeit.getDate())}`;
+}

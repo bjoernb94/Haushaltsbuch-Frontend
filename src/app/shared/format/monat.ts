@@ -11,3 +11,16 @@ export function monatAus(iso: string): Date {
   const [jahr, monat] = iso.split('-').map(Number);
   return new Date(jahr, monat - 1, 1);
 }
+
+/**
+ * Monat und Jahr eines ISO-Tags in Ziffern, z. B. „12/2026“ für den Zeitraum eines Imports: die Reihenfolge nach dem
+ * Format, das Trennzeichen immer „/“ wie im Canvas. Intl selbst trennt je nach Browser verschieden (WebKit: „12.2026“).
+ * Gelesen und formatiert in UTC wie {@code datumText}.
+ */
+export function monatZiffernText(iso: string, format: string): string {
+  return new Intl.DateTimeFormat(format, { month: '2-digit', year: 'numeric', timeZone: 'UTC' })
+    .formatToParts(new Date(`${iso.slice(0, 7)}-01T00:00:00Z`))
+    .filter((teil) => teil.type === 'month' || teil.type === 'year')
+    .map((teil) => teil.value)
+    .join('/');
+}
