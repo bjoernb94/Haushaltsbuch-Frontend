@@ -57,7 +57,7 @@ async function erstellen(
   const dialog = () => el.querySelector('dialog')!;
   const imDialog = (text: string) =>
     [...dialog().querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!;
-  const fragen = async (label = 'Import vom 20.12.2026 löschen') => {
+  const fragen = async (label = 'Import vom 20.12.2026 (umsaetze_dezember.csv) löschen') => {
     knopf(label).click();
     await fixture.whenStable();
   };
@@ -104,8 +104,12 @@ describe('KontoImporte', () => {
       'Import vom 04.05.2026 | 42 Dateien | 1.065 Buchungen · 11/2022 – 04/2026',
     );
     expect(document.activeElement?.getAttribute('aria-label')).toBe(
-      'Import vom 02.07.2026 löschen',
+      'Import vom 02.07.2026 (Kontoauszug_2026-06.pdf) löschen',
     );
+    // Mit Datei oder Anzahl der Dateien, damit sich Importe vom selben Tag unterscheiden.
+    expect(
+      el.querySelector('[aria-label="Import vom 04.05.2026 (42 Dateien) löschen"]'),
+    ).not.toBeNull();
     expect(el.textContent).not.toContain('Ältere Importe anzeigen');
   });
 
@@ -218,10 +222,12 @@ describe('KontoImporte', () => {
     const vorschau = new Subject<KontoimportLoeschvorschauAntwort>();
     const loeschvorschau = vi.fn(() => vorschau);
     const { fixture, knopf } = await erstellen(IMPORTE.slice(0, 2), { loeschvorschau });
-    knopf('Import vom 20.12.2026 löschen').click();
+    knopf('Import vom 20.12.2026 (umsaetze_dezember.csv) löschen').click();
     fixture.detectChanges();
-    expect(knopf('Import vom 20.12.2026 löschen').getAttribute('aria-busy')).toBe('true');
-    knopf('Import vom 02.12.2026 löschen').click();
+    expect(
+      knopf('Import vom 20.12.2026 (umsaetze_dezember.csv) löschen').getAttribute('aria-busy'),
+    ).toBe('true');
+    knopf('Import vom 02.12.2026 (Kontoauszug_2026-11.pdf) löschen').click();
     expect(loeschvorschau).toHaveBeenCalledTimes(1);
   });
 });

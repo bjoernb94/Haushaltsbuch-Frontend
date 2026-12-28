@@ -110,8 +110,12 @@ export class KontoImporte {
     return `import-${eintrag.id}`;
   }
 
+  /** Mit Datei oder Anzahl der Dateien, damit sich Importe vom selben Tag unterscheiden (IL-1). */
   protected label(eintrag: UebernommenerImportAntwort): string {
-    return this.sprache.text('finanzen.importe.loeschenLabel', { datum: this.datum(eintrag) });
+    return this.sprache.text('finanzen.importe.loeschenLabel', {
+      datum: this.datum(eintrag),
+      dateien: importDateien(eintrag, this.format(), this.textFunktion),
+    });
   }
 
   /** Ob dieser Knopf gerade die Rückfrage holt; der Knopf bleibt fokussierbar, damit der Dialog zu ihm zurückfindet. */

@@ -484,7 +484,9 @@ describe('KontoBearbeitenSeite', () => {
       });
       const importLoeschen = async () => {
         seite.el
-          .querySelector<HTMLButtonElement>('[aria-label="Import vom 20.12.2026 löschen"]')!
+          .querySelector<HTMLButtonElement>(
+            '[aria-label="Import vom 20.12.2026 (umsaetze_dezember.csv) löschen"]',
+          )!
           .click();
         await seite.fixture.whenStable();
         const frage = seite.el.querySelector('app-konto-importe dialog')!;

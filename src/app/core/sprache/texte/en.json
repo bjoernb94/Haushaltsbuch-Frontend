@@ -674,7 +674,7 @@
       "dateien": "{anzahl, plural, one {{zahl} file} other {{zahl} files}}",
       "umfang": "{anzahl, plural, one {{zahl} transaction} other {{zahl} transactions}} · {zeitraum}",
       "zeitraum": "{von} – {bis}",
-      "loeschenLabel": "Delete import of {datum}",
+      "loeschenLabel": "Delete import of {datum} ({dateien})",
       "aeltere": "Show older imports",
       "loeschen": "Delete import",
       "frage": "Delete import of {datum}?",

@@ -154,7 +154,9 @@ test.describe('Konto bearbeiten', () => {
     await karte.getByRole('button', { name: 'Ältere Importe anzeigen' }).click();
     await expect(karte.getByRole('button', { name: /^Import vom .* löschen$/ })).toHaveCount(8);
     await expect(
-      karte.getByRole('button', { name: 'Import vom 02.07.2026 löschen' }),
+      karte.getByRole('button', {
+        name: 'Import vom 02.07.2026 (Kontoauszug_2026-06.pdf) löschen',
+      }),
     ).toBeFocused();
     await expect(karte).toContainText('42 Dateien1.065 Buchungen · 11/2022 – 04/2026');
   });
@@ -164,7 +166,9 @@ test.describe('Konto bearbeiten', () => {
     await page.goto(HAUSHALTSKONTO);
     await page.getByLabel('Kontoname *').fill('Meine Eingabe');
 
-    await importe(page).getByRole('button', { name: 'Import vom 20.12.2026 löschen' }).click();
+    await importe(page)
+      .getByRole('button', { name: 'Import vom 20.12.2026 (umsaetze_dezember.csv) löschen' })
+      .click();
     const frage = page.getByRole('dialog', { name: 'Import vom 20.12.2026 löschen?' });
     await expect(frage).toContainText(
       '5 Buchungen werden gelöscht, 2 von Hand erfasste bleiben. Dein Kontostand ändert sich dadurch von ' +
@@ -179,7 +183,9 @@ test.describe('Konto bearbeiten', () => {
     await expect(page.getByLabel('IBAN *')).toHaveJSProperty('readOnly', true);
 
     // Der letzte: Danach gibt es keinen Auszug mehr, die Karte fällt weg und die IBAN lässt sich ändern (KB-8).
-    await importe(page).getByRole('button', { name: 'Import vom 02.12.2026 löschen' }).click();
+    await importe(page)
+      .getByRole('button', { name: 'Import vom 02.12.2026 (Kontoauszug_2026-11.pdf) löschen' })
+      .click();
     const letzte = page.getByRole('dialog', { name: 'Import vom 02.12.2026 löschen?' });
     await expect(letzte).toContainText(
       '6 Buchungen werden gelöscht. Danach gibt es für dieses Konto keinen Auszug mehr.',
@@ -206,7 +212,9 @@ test.describe('Konto bearbeiten', () => {
         ? problem(route, 500, 'INTERNER_FEHLER', 'Internal error.')
         : route.fallback(),
     );
-    await importe(page).getByRole('button', { name: 'Import vom 20.12.2026 löschen' }).click();
+    await importe(page)
+      .getByRole('button', { name: 'Import vom 20.12.2026 (umsaetze_dezember.csv) löschen' })
+      .click();
     const frage = page.getByRole('dialog', { name: 'Import vom 20.12.2026 löschen?' });
     await frage.getByRole('button', { name: 'Import löschen' }).click();
 

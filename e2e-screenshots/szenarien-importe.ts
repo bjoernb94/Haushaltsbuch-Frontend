@@ -67,7 +67,7 @@ function haushaltskontoMit(importe: UebernommenerImport[]): SimuliertesKonto[] {
 }
 
 async function importLoeschenFragen(page: Page) {
-  await page.getByRole('button', { name: 'Import vom 20.12.2026 löschen' }).click();
+  await page.getByRole('button', { name: /^Import vom 20\.12\.2026 \(.+\) löschen$/ }).click();
   await page.getByRole('dialog', { name: 'Import vom 20.12.2026 löschen?' }).waitFor();
 }
 
@@ -86,7 +86,9 @@ export const IMPORTE_SZENARIEN: Record<string, Szenario> = {
     ganzeSeite: true,
     schritte: async (page) => {
       await page.getByRole('button', { name: 'Ältere Importe anzeigen' }).click();
-      await page.getByRole('button', { name: 'Import vom 04.05.2026 löschen' }).waitFor();
+      await page
+        .getByRole('button', { name: 'Import vom 04.05.2026 (42 Dateien) löschen' })
+        .waitFor();
     },
   },
   'konto-bearbeiten-import-loeschen': {

@@ -674,7 +674,7 @@
       "dateien": "{anzahl, plural, one {{zahl} Datei} other {{zahl} Dateien}}",
       "umfang": "{anzahl, plural, one {{zahl} Buchung} other {{zahl} Buchungen}} · {zeitraum}",
       "zeitraum": "{von} – {bis}",
-      "loeschenLabel": "Import vom {datum} löschen",
+      "loeschenLabel": "Import vom {datum} ({dateien}) löschen",
       "aeltere": "Ältere Importe anzeigen",
       "loeschen": "Import löschen",
       "frage": "Import vom {datum} löschen?",
