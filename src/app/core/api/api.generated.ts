@@ -637,7 +637,7 @@ export interface components {
             name: string;
         };
         /** @enum {string} */
-        Auslassungsgrund: "FESTGELD" | "OHNE_KONTOAUSZUG" | "ALTER_AUSZUG" | "MONAT_NICHT_ABGEDECKT";
+        Auslassungsgrund: "FESTGELD" | "ALTER_AUSZUG";
         BankAntwort: {
             lesbareFormate: components["schemas"]["Dateiformat"][];
             name: string;
@@ -698,6 +698,7 @@ export interface components {
         BankkontoDetailsAntwort: {
             abgedeckteZeitraeume: components["schemas"]["AbgedeckterZeitraumAntwort"][];
             abweichungVomAuszug: components["schemas"]["KontoAbweichungVomAuszugAntwort"] | null;
+            aktuellerMonat: components["schemas"]["MonatsbilanzAntwort"] | null;
             /** Format: int64 */
             anzahlBuchungen: number;
             bank: components["schemas"]["BankAntwort"];
@@ -720,7 +721,6 @@ export interface components {
             kontostandLautAuszug: components["schemas"]["KontostandLautAuszugAntwort"] | null;
             kontostandUmgerechnet: components["schemas"]["Betrag"] | null;
             kontotyp: components["schemas"]["Kontotyp"];
-            letzterAbgedeckterMonat: components["schemas"]["MonatsbilanzAntwort"] | null;
             name: string;
             offenerImport: components["schemas"]["OffenerImportAntwort"] | null;
             sichtbarFuerHaushalt: boolean;

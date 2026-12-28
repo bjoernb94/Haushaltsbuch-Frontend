@@ -9,14 +9,13 @@ import type {
 } from '../src/app/core/api/api';
 import { KURS_VOM, summe, Umrechnung } from './vertraege-mock';
 
-// Kennzahlen der Finanzübersicht wie im Backend (docs/api/finanzen.md, „Kennzahlen“), vereinfacht: Der abgedeckte
-// Monat steht am Konto, statt aus den Auszügen berechnet zu werden.
+// Kennzahlen der Finanzübersicht wie im Backend (docs/api/finanzen.md, „Kennzahlen“).
+
+/** Der laufende Monat der Simulation: Die Beispieldaten spielen im Dezember 2026, das Backend nimmt den Kalender. */
+export const LAUFENDER_MONAT = '2026-12';
 
 /** Was die Simulation je Konto dafür braucht. */
 export type KontoFuerKennzahlen = BankkontoAntwort & {
-  abgedeckteZeitraeume?: { von: string; bis: string }[];
-  /** Der letzte Monat, den die Auszüge ganz abdecken („2026-11“); ohne keiner. */
-  abgedeckterMonat?: string;
   buchungen?: MonatsbuchungAntwort[];
 };
 
@@ -40,12 +39,12 @@ export function zwischensumme(konten: BankkontoAntwort[], ziel: Umrechnung): Bet
   return mitBuchungen.length < 2 ? null : summe(mitBuchungen.map(wert), ziel);
 }
 
-/** Einnahmen und Ausgaben (positiv) des abgedeckten Monats, ohne Anfangsbestand und Ausgleich (KO-8). */
+/** Einnahmen und Ausgaben (positiv) im laufenden Monat, ohne Anfangsbestand und Ausgleich; ohne Buchungen keine (KO-8). */
 export function monatsbilanz(konto: KontoFuerKennzahlen): MonatsbilanzAntwort | null {
-  const monat = konto.abgedeckterMonat;
-  if (!monat) {
+  if (!konto.kontostand) {
     return null;
   }
+  const monat = LAUFENDER_MONAT;
   const betraege = (konto.buchungen ?? [])
     .filter(
       (b) => b.datum.startsWith(monat) && (b.herkunft === 'IMPORT' || b.herkunft === 'VON_HAND'),
@@ -63,13 +62,7 @@ function grund(konto: KontoFuerKennzahlen): Auslassungsgrund | null {
   if (konto.kontotyp === 'FESTGELD') {
     return 'FESTGELD';
   }
-  if (!konto.abgedeckteZeitraeume?.length) {
-    return 'OHNE_KONTOAUSZUG';
-  }
-  if (konto.tageOhneNeuenAuszug !== null) {
-    return 'ALTER_AUSZUG';
-  }
-  return konto.abgedeckterMonat ? null : 'MONAT_NICHT_ABGEDECKT';
+  return konto.tageOhneNeuenAuszug !== null ? 'ALTER_AUSZUG' : null;
 }
 
 /** {@code GET /api/finanzen/uebersicht}; die Konten nach Bank und Name wie in der Liste. */
@@ -80,11 +73,10 @@ export function finanzuebersicht(
   const mitBuchungen = konten.filter((k) => k.kontostand);
   const summeVon = (liste: KontoFuerKennzahlen[]) =>
     mitBuchungen.length ? summe(liste.map(wert), ziel) : null;
-  // Einbezogen in die Veränderung: der früheste der abgedeckten Monate gilt für alle (vereinfacht).
   const einbezogen = mitBuchungen.filter((k) => !grund(k));
-  const monat = einbezogen.map((k) => k.abgedeckterMonat!).sort()[0] ?? null;
+  const monat = mitBuchungen.length ? LAUFENDER_MONAT : null;
   const veraenderung = einbezogen.map((k) => {
-    const bilanz = monatsbilanz({ ...k, abgedeckterMonat: monat ?? undefined })!;
+    const bilanz = monatsbilanz(k)!;
     return {
       wert: (Number(bilanz.einnahmen) - Number(bilanz.ausgaben)).toFixed(2),
       waehrung: k.kontostand!.waehrung as Waehrung,
@@ -99,13 +91,11 @@ export function finanzuebersicht(
     gesamtsaldo: summeVon(mitBuchungen),
     girokonten: summeVon(mitBuchungen.filter((k) => !ERSPARTES.includes(k.kontotyp))),
     erspartes: summeVon(mitBuchungen.filter((k) => ERSPARTES.includes(k.kontotyp))),
-    veraenderung: monat ? summe(veraenderung, ziel) : null,
+    veraenderung: einbezogen.length ? summe(veraenderung, ziel) : null,
     veraenderungMonat: monat,
-    ausgelasseneKonten: monat
-      ? mitBuchungen
-          .filter((k) => grund(k))
-          .map((k) => ({ id: k.id, name: k.name, grund: grund(k)! }))
-      : [],
+    ausgelasseneKonten: mitBuchungen
+      .filter((k) => grund(k))
+      .map((k) => ({ id: k.id, name: k.name, grund: grund(k)! })),
     aeltesterStand: aeltester && {
       id: aeltester.id,
       name: aeltester.name,

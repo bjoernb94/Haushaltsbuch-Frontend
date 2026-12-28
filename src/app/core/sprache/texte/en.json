@@ -612,24 +612,22 @@
       "veraenderung": "Change in month",
       "veraenderungMonat": "Change {monat}",
       "keinSaldo": "no transactions yet",
-      "keinMonat": "no full month yet",
       "info": {
         "ohneBuchungen": "Appears as soon as one of your accounts has transactions.",
         "staende": "The accounts are up to date to different days; the oldest is from {datum} (“{name}”). Transfers in between may be missing or counted twice.",
         "kontenOhneBuchungen": "Accounts without transactions are not counted yet.",
         "erspartes": "Instant access savings, fixed-term deposits and savings accounts combined.",
-        "ohneMonat": "Appears as soon as your statements cover a full month.",
-        "veraenderungAlle": "Income minus expenses in the last month fully covered by all accounts.",
-        "veraenderungUebrige": "Income minus expenses in the last month fully covered by the other accounts.",
+        "veraenderungAlle": "Income minus expenses this month so far, from statements and entered by hand.",
+        "veraenderungUebrige": "Income minus expenses of the other accounts this month so far, from statements and entered by hand.",
         "umbuchungen": "Transfers between the accounts you can see cancel each other out. Transfers to other accounts are included.",
         "kontoname": "“{name}”",
         "ausgelassen": {
           "FESTGELD": "{anzahl, plural, one {{namen} is not included because fixed-term deposits are locked until maturity.} other {{namen} are not included because fixed-term deposits are locked until maturity.}}",
-          "OHNE_KONTOAUSZUG": "{anzahl, plural, one {{namen} is not included because it has no bank statement yet.} other {{namen} are not included because they have no bank statements yet.}}",
-          "ALTER_AUSZUG": "{anzahl, plural, one {{namen} is not included because its latest statement is too old.} other {{namen} are not included because their latest statements are too old.}}",
-          "MONAT_NICHT_ABGEDECKT": "{anzahl, plural, one {{namen} is not included because its statements do not fully cover {monat}.} other {{namen} are not included because their statements do not fully cover {monat}.}}"
-        }
-      }
+          "ALTER_AUSZUG": "{anzahl, plural, one {{namen} is not included because its latest statement is too old.} other {{namen} are not included because their latest statements are too old.}}"
+        },
+        "nachStand": "Anything booked after an account's latest statement is missing until you import it or enter it by hand."
+      },
+      "keinKonto": "no account included"
     },
     "kontotyp": {
       "GIROKONTO": "Current account",
@@ -770,9 +768,11 @@
         "ausgaben": "Expenses",
         "ausgabenMonat": "Expenses {monat}",
         "info": {
-          "monat": "Last month fully covered by your statements.",
+          "monat": "All transactions this month so far, from statements and entered by hand.",
           "umbuchungenVon": "Transfers from your other accounts are included.",
-          "umbuchungenAuf": "Transfers to your other accounts are included."
+          "umbuchungenAuf": "Transfers to your other accounts are included.",
+          "nachStand": "Anything booked after the latest statement from {datum} is missing until you import it or enter it by hand.",
+          "ohneBuchungen": "Appear as soon as the account has transactions."
         }
       }
     },

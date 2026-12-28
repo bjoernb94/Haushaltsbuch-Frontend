@@ -74,8 +74,8 @@ describe('KontoSeite', () => {
     ).toEqual([
       ['Kontostand', '2.480,50 €'],
       ['Stand', '20.12.2026'],
-      ['Einnahmen', '–noch kein ganzer Monat'],
-      ['Ausgaben', '–noch kein ganzer Monat'],
+      ['Einnahmen', '–noch keine Buchungen'],
+      ['Ausgaben', '–noch keine Buchungen'],
     ]);
     const monate = [...el.querySelectorAll('section.karte')];
     expect(monate.map((m) => text(m.querySelector('h2')))).toEqual([
@@ -233,22 +233,38 @@ describe('KontoSeite', () => {
     );
   }
 
-  it('zeigt Einnahmen und Ausgaben des letzten ganz abgedeckten Monats, beide ohne Vorzeichen (KO-8)', async () => {
+  it('zeigt Einnahmen und Ausgaben im laufenden Monat, beide ohne Vorzeichen (KO-8)', async () => {
     const { el, text, fixture } = await seite({
       konto: {
-        letzterAbgedeckterMonat: { monat: '2026-11', einnahmen: '2500', ausgaben: '1873.4' },
+        stand: '2026-12-20',
+        aktuellerMonat: { monat: '2026-12', einnahmen: '2500', ausgaben: '1873.4' },
       },
     });
     const [, , einnahmen, ausgaben] = el.querySelectorAll('.kennzahl');
-    expect(text(einnahmen)).toBe('Einnahmen 11/20262.500,00 €');
-    expect(text(ausgaben)).toBe('Ausgaben 11/20261.873,40 €');
+    expect(text(einnahmen)).toBe('Einnahmen 12/20262.500,00 €');
+    expect(text(ausgaben)).toBe('Ausgaben 12/20261.873,40 €');
+    const monat = [
+      'Alle Buchungen in diesem Monat bis heute, aus Kontoauszügen und von Hand.',
+      'Was nach dem letzten Auszug vom 20.12.2026 gebucht wurde, fehlt, bis du es importierst oder von Hand erfasst.',
+    ];
     expect(await infoSaetze(einnahmen, fixture)).toEqual([
-      'Letzter Monat, den deine Auszüge ganz abdecken.',
+      ...monat,
       'Umbuchungen von deinen anderen Konten zählen mit.',
     ]);
     expect(await infoSaetze(ausgaben, fixture)).toEqual([
-      'Letzter Monat, den deine Auszüge ganz abdecken.',
+      ...monat,
       'Umbuchungen auf deine anderen Konten zählen mit.',
+    ]);
+  });
+
+  it('nennt ohne Kontoauszug keinen Stand am laufenden Monat', async () => {
+    const { el, fixture } = await seite({
+      konto: { stand: null, aktuellerMonat: { monat: '2026-12', einnahmen: '0', ausgaben: '5' } },
+    });
+    const [, , einnahmen] = el.querySelectorAll('.kennzahl');
+    expect(await infoSaetze(einnahmen, fixture)).toEqual([
+      'Alle Buchungen in diesem Monat bis heute, aus Kontoauszügen und von Hand.',
+      'Umbuchungen von deinen anderen Konten zählen mit.',
     ]);
   });
 
@@ -257,7 +273,7 @@ describe('KontoSeite', () => {
       konto: {
         waehrung: 'CHF',
         kontostand: { wert: '1250', waehrung: 'CHF' },
-        letzterAbgedeckterMonat: { monat: '2026-11', einnahmen: '0', ausgaben: '42.5' },
+        aktuellerMonat: { monat: '2026-12', einnahmen: '0', ausgaben: '42.5' },
       },
     });
     const [, , einnahmen, ausgaben] = el.querySelectorAll('.kennzahl');
@@ -265,11 +281,11 @@ describe('KontoSeite', () => {
     expect(text(ausgaben?.querySelector('b'))).toBe('42,50 CHF');
   });
 
-  it('zeigt ohne ganz abgedeckten Monat „–“ und erklärt, wann Einnahmen und Ausgaben erscheinen (KO-9)', async () => {
+  it('zeigt ohne Buchungen „–“ und erklärt, wann Einnahmen und Ausgaben erscheinen (KO-9)', async () => {
     const { el, fixture } = await seite();
     const [, , einnahmen] = el.querySelectorAll('.kennzahl');
     expect(await infoSaetze(einnahmen, fixture)).toEqual([
-      'Erscheint, sobald deine Auszüge einen ganzen Monat abdecken.',
+      'Erscheinen, sobald das Konto Buchungen hat.',
     ]);
   });
 

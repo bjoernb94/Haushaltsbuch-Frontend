@@ -65,33 +65,42 @@ export interface Kennzahl {
 }
 
 /**
- * Einnahmen und Ausgaben des letzten Monats, den die Auszüge ganz abdecken, z. B. „Ausgaben 11/2026“ (KO-8); beide
- * positiv vom Backend. Ohne einen solchen Monat „–“ mit dem Hinweis, wann sie erscheinen (KO-9).
+ * Einnahmen und Ausgaben im laufenden Monat bis heute, z. B. „Ausgaben 12/2026“ (KO-8); Monat und Beträge, beide
+ * positiv, vom Backend. Mit Auszug der Hinweis, dass danach Gebuchtes fehlt; ohne Buchungen „–“ (KO-9).
  */
 export function bilanzKennzahlen(
   konto: BankkontoDetailsAntwort,
   u: InfoUmgebung,
 ): { einnahmen: Kennzahl; ausgaben: Kennzahl } {
-  const bilanz = konto.letzterAbgedeckterMonat;
+  const bilanz = konto.aktuellerMonat;
   if (!bilanz) {
-    const info = [u.text('finanzen.kennzahlen.info.ohneMonat')];
+    const info = [u.text('finanzen.kontoseite.bilanz.info.ohneBuchungen')];
     return {
       einnahmen: { titel: u.text('finanzen.kontoseite.bilanz.einnahmen'), wert: null, info },
       ausgaben: { titel: u.text('finanzen.kontoseite.bilanz.ausgaben'), wert: null, info },
     };
   }
   const monat = monatZiffernText(bilanz.monat, u.format);
-  const zeitraum = u.text('finanzen.kontoseite.bilanz.info.monat');
+  const zeitraum = [
+    u.text('finanzen.kontoseite.bilanz.info.monat'),
+    ...(konto.stand
+      ? [
+          u.text('finanzen.kontoseite.bilanz.info.nachStand', {
+            datum: datumText(konto.stand, u.format),
+          }),
+        ]
+      : []),
+  ];
   return {
     einnahmen: {
       titel: u.text('finanzen.kontoseite.bilanz.einnahmenMonat', { monat }),
       wert: geldText(bilanz.einnahmen, u.waehrung, u.format),
-      info: [zeitraum, u.text('finanzen.kontoseite.bilanz.info.umbuchungenVon')],
+      info: [...zeitraum, u.text('finanzen.kontoseite.bilanz.info.umbuchungenVon')],
     },
     ausgaben: {
       titel: u.text('finanzen.kontoseite.bilanz.ausgabenMonat', { monat }),
       wert: geldText(bilanz.ausgaben, u.waehrung, u.format),
-      info: [zeitraum, u.text('finanzen.kontoseite.bilanz.info.umbuchungenAuf')],
+      info: [...zeitraum, u.text('finanzen.kontoseite.bilanz.info.umbuchungenAuf')],
     },
   };
 }

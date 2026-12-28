@@ -79,7 +79,7 @@
     </section>
   } @else {
     <!-- Reine Kennzahlen ohne Aktionen. Der Info-Knopf am Kontostand nennt den Betrag laut Auszug (KS-9). Einnahmen und
-         Ausgaben: der letzte Monat, den die Auszüge ganz abdecken; der laufende wäre irreführend (KO-8, KO-9). -->
+         Ausgaben im laufenden Monat bis heute, wie das Backend sie liefert (KO-8, KO-9). -->
     <div class="kennzahlen">
       <div class="kennzahl info-anker">
         <span
@@ -120,7 +120,7 @@
             } @else {
               <b
                 ><span aria-hidden="true">–</span
-                ><span class="sr-only">{{ 'finanzen.kennzahlen.keinMonat' | text }}</span></b
+                ><span class="sr-only">{{ 'finanzen.kennzahlen.keinSaldo' | text }}</span></b
               >
             }
           </div>

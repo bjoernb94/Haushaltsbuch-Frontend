@@ -48,23 +48,23 @@ test.describe('Finanzübersicht', () => {
       'Gesamtsaldo',
       'Girokonten',
       'Erspartes',
-      'Veränderung 11/2026',
+      'Veränderung 12/2026',
     ]);
     await expect(page.locator('.kennzahl b')).toHaveText([
       '12.355,70 €',
       '2.355,70 €',
       '10.000,00 €',
-      '+2.046,80 €',
+      // Haushaltskonto -1.488,55 €, Urlaubskasse +100,00 € im Dezember; Notgroschen zählt nicht (FÜ-7).
+      '-1.388,55 €',
     ]);
     expect(await info(page, 'Gesamtsaldo')).toEqual([
       'Die Konten haben unterschiedliche Stände, der älteste ist vom 17.09.2026 („Notgroschen“). Umbuchungen dazwischen können fehlen oder doppelt zählen.',
     ]);
     await expect(page.getByRole('button', { name: 'Info zu Girokonten' })).toHaveCount(0);
-    expect(await info(page, 'Veränderung 11/2026')).toEqual([
-      'Einnahmen minus Ausgaben im letzten Monat, den die übrigen Konten ganz abdecken.',
-      '„Mein Girokonto“ zählt nicht mit, weil es noch keinen Kontoauszug hat.',
+    expect(await info(page, 'Veränderung 12/2026')).toEqual([
+      'Einnahmen minus Ausgaben der übrigen Konten in diesem Monat bis heute, aus Kontoauszügen und von Hand.',
       '„Notgroschen“ zählt nicht mit, weil der letzte Auszug zu alt ist.',
-      '„Urlaubskasse“ zählt nicht mit, weil seine Auszüge 11/2026 nicht ganz abdecken.',
+      'Was nach dem letzten Auszug eines Kontos gebucht wurde, fehlt, bis du es importierst oder von Hand erfasst.',
       'Umbuchungen zwischen den Konten, die du siehst, heben sich auf. Umbuchungen auf andere Konten zählen mit.',
     ]);
 
@@ -112,18 +112,19 @@ test.describe('Finanzübersicht', () => {
     expect((await info(page, 'Erspartes')).at(-1)).toBe(fehlt);
   });
 
-  test('zeigt ohne ganz abgedeckten Monat „–“ bei der Veränderung', async ({ page }) => {
+  test('zeigt „–“ bei der Veränderung, wenn kein Konto mitzählt', async ({ page }) => {
     await backendSimulieren(page, {
       angemeldet: true,
-      bankkonten: BEISPIEL_BANKKONTEN.filter((k) => k.id !== 'haushalt'),
+      bankkonten: BEISPIEL_BANKKONTEN.filter((k) => k.name === 'Notgroschen'),
     });
     await page.goto('/finanzen');
 
     const veraenderung = page.locator('.kennzahl').nth(3);
-    await expect(veraenderung.locator('> span')).toHaveText('Veränderung im Monat');
-    await expect(veraenderung.locator('b')).toHaveText('–noch kein ganzer Monat');
-    expect(await info(page, 'Veränderung im Monat')).toEqual([
-      'Erscheint, sobald deine Auszüge einen ganzen Monat abdecken.',
+    await expect(veraenderung.locator('> span')).toHaveText('Veränderung 12/2026');
+    await expect(veraenderung.locator('b')).toHaveText('–kein Konto zählt mit');
+    expect((await info(page, 'Veränderung 12/2026')).slice(0, 2)).toEqual([
+      'Einnahmen minus Ausgaben der übrigen Konten in diesem Monat bis heute, aus Kontoauszügen und von Hand.',
+      '„Notgroschen“ zählt nicht mit, weil der letzte Auszug zu alt ist.',
     ]);
   });
 

@@ -67,7 +67,12 @@
         } @else {
           <b
             ><span aria-hidden="true">–</span
-            ><span class="sr-only">{{ 'finanzen.kennzahlen.keinMonat' | text }}</span></b
+            ><span class="sr-only">{{
+              (stand.uebersicht.veraenderungMonat
+                ? 'finanzen.kennzahlen.keinKonto'
+                : 'finanzen.kennzahlen.keinSaldo'
+              ) | text
+            }}</span></b
           >
         }
       </div>

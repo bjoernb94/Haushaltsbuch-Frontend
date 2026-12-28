@@ -595,7 +595,7 @@ export const SZENARIEN: Record<string, Szenario> = {
       bankkonten: [...BEISPIEL_BANKKONTEN, REISEKONTO_VON_ERIKA],
     },
     schritte: async (page) => {
-      await page.getByRole('button', { name: 'Info zu Veränderung 11/2026' }).click();
+      await page.getByRole('button', { name: 'Info zu Veränderung 12/2026' }).click();
       await page.locator('.blase').waitFor();
     },
   },

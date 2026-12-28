@@ -330,14 +330,16 @@ als „alles gut“, eine Frist ist aber eine Aufgabe. Was dringend ist, entsche
 Die Übersicht lädt Konten, Kennzahlen (`GET /api/finanzen/uebersicht`) und die Währung des Haushalts zusammen; ein
 Fehler bei einem davon zeigt die Hinweis-Box.
 
-- Oben vier Kennzahlen in der Währung des Haushalts: Gesamtsaldo, Girokonten, Erspartes und „Veränderung 11/2026“, wie
-  über den Verträgen schmal 2 × 2 und ohne Konten nicht da. Einnahmen und Ausgaben über alle Konten fehlen bewusst:
+- Oben vier Kennzahlen in der Währung des Haushalts: Gesamtsaldo, Girokonten, Erspartes und „Veränderung 12/2026“, wie
+  über den Verträgen schmal 2 × 2 und ohne Konten nicht da. Die Veränderung gilt dem laufenden Kalendermonat bis
+  heute wie die Einnahmen und Ausgaben im Konto; ein Strich bis Monatsende hülfe niemandem. Einnahmen und Ausgaben über alle Konten fehlen bewusst:
   Ohne erkannte Umbuchungen wären beide zu hoch, in der Veränderung heben sie sich auf. Negative Werte tragen
   Minuszeichen und Farbe (FÜ-5), die Veränderung ein Vorzeichen wie die Monatssummen im Konto.
 - Die Info-Knöpfe zeigen nur die zutreffenden Sätze (`kennzahlen-texte.ts`): am Gesamtsaldo den ältesten Stand und
   Konten ohne Buchungen, am Ersparten, was dazu zählt, an der Veränderung je Grund des Backends die Konten, die nicht
   mitzählen. Kurs und fehlender Kurs stehen an jeder Kennzahl ([Geld](entwicklung.md#geld)); ohne Satz kein Knopf.
-  Private Konten erwähnt der Text vorerst nicht. Ohne Wert steht „–“ mit dem Satz, wann er erscheint.
+  Private Konten erwähnt der Text vorerst nicht. Ohne Buchungen steht „–“ mit dem Satz, wann der Wert erscheint;
+  zählt kein Konto mit (nur Festgeld oder alte Auszüge), „–“ mit den Gründen.
 - Je Konto in anderer Währung darunter „umgerechnet …“ (FÜ-6), ohne Kurs „gerade kein Kurs“: Daran sieht man, welches
   Konto in den Summen fehlt, der Info-Text sagt es nur allgemein. Die Zwischensumme der Bank und den gelben Hinweis
   „Seit 104 Tagen kein neuer Auszug“ liefert das Backend fertig (FÜ-4, FÜ-7), die SPA kennt keine Grenzen.
@@ -364,8 +366,9 @@ bei „Konto bearbeiten“.
   (`inhaberVorname`), daneben „Konto bearbeiten“, bis 900&nbsp;px hinter „…“ im Kopf. Ob der Nutzer es ändern darf,
   sagt `bearbeitbar`; die SPA leitet das nicht aus `inhaberId` ab. Ohne das Recht fehlen „Konto bearbeiten“ und das
   Menü am Konto in der Übersicht (HR-3).
-- Kennzahlen Kontostand und Stand, ohne Kontoauszug „–“; dazu Einnahmen und Ausgaben des letzten Monats, den die
-  Auszüge ganz abdecken („Ausgaben 11/2026“, beide positiv vom Backend), ohne einen solchen Monat „–“ (KO-8, KO-9).
+- Kennzahlen Kontostand und Stand, ohne Kontoauszug „–“; dazu Einnahmen und Ausgaben im laufenden Kalendermonat bis
+  heute („Ausgaben 12/2026“, Monat und Beträge, beide positiv, vom Backend), aus Auszügen und von Hand. Der Info-Knopf
+  sagt, dass nach dem letzten Auszug Gebuchtes fehlt, bis es importiert oder von Hand erfasst ist (KO-8, KO-9).
   Ohne Buchungen
   stattdessen nur „Noch keine Buchungen“, ohne Suche (KO-7), mit „Kontoauszüge importieren“, wenn man es bearbeiten
   darf.

@@ -25,12 +25,10 @@ export interface KennzahlenInfo {
 
 const GRUND_TEXT: Readonly<Record<Auslassungsgrund, Schluessel>> = {
   FESTGELD: 'finanzen.kennzahlen.info.ausgelassen.FESTGELD',
-  OHNE_KONTOAUSZUG: 'finanzen.kennzahlen.info.ausgelassen.OHNE_KONTOAUSZUG',
   ALTER_AUSZUG: 'finanzen.kennzahlen.info.ausgelassen.ALTER_AUSZUG',
-  MONAT_NICHT_ABGEDECKT: 'finanzen.kennzahlen.info.ausgelassen.MONAT_NICHT_ABGEDECKT',
 };
 
-/** „Veränderung 11/2026“, ohne abgedeckten Monat „Veränderung im Monat“. */
+/** „Veränderung 12/2026“ im laufenden Monat; ohne Konto mit Buchungen „Veränderung im Monat“. */
 export function veraenderungTitel(
   u: FinanzuebersichtAntwort,
   { text, format }: KennzahlenUmgebung,
@@ -60,13 +58,7 @@ function umrechnung(u: FinanzuebersichtAntwort, { text, format, waehrung }: Kenn
 }
 
 /** Je Grund ein Satz mit den Namen der Konten, in der Reihenfolge der Gründe. */
-function ausgelassen(
-  u: FinanzuebersichtAntwort,
-  veraenderungMonat: string,
-  umgebung: KennzahlenUmgebung,
-): string[] {
-  const { text, format, sprache } = umgebung;
-  const monat = monatZiffernText(veraenderungMonat, format);
+function ausgelassen(u: FinanzuebersichtAntwort, { text, sprache }: KennzahlenUmgebung): string[] {
   return (Object.keys(GRUND_TEXT) as Auslassungsgrund[]).flatMap((grund) => {
     const namen = u.ausgelasseneKonten
       .filter((konto) => konto.grund === grund)
@@ -75,7 +67,7 @@ function ausgelassen(
       return [];
     }
     const liste = new Intl.ListFormat(sprache, { type: 'conjunction' }).format(namen);
-    return [text(GRUND_TEXT[grund], { anzahl: namen.length, namen: liste, monat })];
+    return [text(GRUND_TEXT[grund], { anzahl: namen.length, namen: liste })];
   });
 }
 
@@ -106,11 +98,12 @@ export function kennzahlenInfo(
             ? 'finanzen.kennzahlen.info.veraenderungUebrige'
             : 'finanzen.kennzahlen.info.veraenderungAlle',
         ),
-        ...ausgelassen(u, u.veraenderungMonat, umgebung),
+        ...ausgelassen(u, umgebung),
+        text('finanzen.kennzahlen.info.nachStand'),
         text('finanzen.kennzahlen.info.umbuchungen'),
         ...kurs,
       ]
-    : [text('finanzen.kennzahlen.info.ohneMonat')];
+    : [text('finanzen.kennzahlen.info.ohneBuchungen')];
   return {
     gesamtsaldo,
     girokonten: kurs,

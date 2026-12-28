@@ -80,8 +80,6 @@ export type SimuliertesKonto = BankkontoAntwort &
   > &
   KontoMitImport & {
     buchungen?: MonatsbuchungAntwort[];
-    /** Der letzte Monat, den die Auszüge ganz abdecken; Einnahmen und Ausgaben daraus wie im Backend (KO-8). */
-    abgedeckterMonat?: string;
   };
 
 /** Wie das Backend: Die Liste hat die Angaben des Abrufs nicht; umgerechnet in die Währung des Haushalts (FÜ-6). */
@@ -95,7 +93,6 @@ function alsListe(konto: SimuliertesKonto, ziel: Umrechnung): BankkontoAntwort {
   delete liste.eingegebenerKontostand;
   delete liste.kontostandLautAuszug;
   delete liste.buchungen;
-  delete liste.abgedeckterMonat;
   delete liste.importDateien;
   delete liste.importVorschau;
   delete liste.importVeraltet;
@@ -133,7 +130,7 @@ function alsDetails(konto: SimuliertesKonto, ziel: Umrechnung): BankkontoDetails
     // Laut Auszug je Konto angegeben, die Abweichung daraus wie im Backend (KS-9).
     kontostandLautAuszug: konto.kontostandLautAuszug ?? null,
     abweichungVomAuszug: abweichungVomAuszug(konto),
-    letzterAbgedeckterMonat: monatsbilanz(konto),
+    aktuellerMonat: monatsbilanz(konto),
     ersterBuchungstag: ersterBuchungstag(konto),
   };
 }
@@ -178,7 +175,6 @@ export const BEISPIEL_BANKKONTEN: SimuliertesKonto[] = [
     // „Weihnachtsbaum“ steht noch in keinem Auszug (Artboard „KontoImportiert“).
     kontostandLautAuszug: { datum: '2026-12-20', betrag: '2520.40' },
     buchungen: BUCHUNGEN_HAUSHALT,
-    abgedeckterMonat: '2026-11',
   },
   {
     ...KONTO,

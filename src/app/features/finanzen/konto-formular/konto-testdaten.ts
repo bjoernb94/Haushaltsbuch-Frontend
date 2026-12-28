@@ -49,6 +49,6 @@ export const KONTO_DETAILS: BankkontoDetailsAntwort = {
   eingegebenerKontostand: null,
   kontostandLautAuszug: null,
   abweichungVomAuszug: null,
-  letzterAbgedeckterMonat: null,
+  aktuellerMonat: null,
   ersterBuchungstag: '2022-11-01',
 };

@@ -86,7 +86,7 @@ const UEBERSICHT: FinanzuebersichtAntwort = {
   girokonten: { wert: '2355.7', waehrung: 'EUR' },
   erspartes: { wert: '798.5', waehrung: 'EUR' },
   veraenderung: { wert: '412.3', waehrung: 'EUR' },
-  veraenderungMonat: '2026-11',
+  veraenderungMonat: '2026-12',
   ausgelasseneKonten: [],
   aeltesterStand: null,
   kontenOhneBuchungen: false,
@@ -256,7 +256,7 @@ describe('FinanzenSeite', () => {
         'Gesamtsaldo3.154,20 €',
         'Girokonten2.355,70 €',
         'Erspartes798,50 €',
-        'Veränderung 11/2026+412,30 €',
+        'Veränderung 12/2026+412,30 €',
       ]);
       expect(element.querySelector('.kennzahl .negativ')).toBeNull();
     });
@@ -281,8 +281,9 @@ describe('FinanzenSeite', () => {
       expect(await info('Gesamtsaldo')).toBeNull();
       expect(await info('Girokonten')).toBeNull();
       expect(await info('Erspartes')).toEqual(['Tagesgeld, Festgeld und Sparkonten zusammen.']);
-      expect(await info('Veränderung 11/2026')).toEqual([
-        'Einnahmen minus Ausgaben im letzten Monat, den alle Konten ganz abdecken.',
+      expect(await info('Veränderung 12/2026')).toEqual([
+        'Einnahmen minus Ausgaben in diesem Monat bis heute, aus Kontoauszügen und von Hand.',
+        'Was nach dem letzten Auszug eines Kontos gebucht wurde, fehlt, bis du es importierst oder von Hand erfasst.',
         'Umbuchungen zwischen den Konten, die du siehst, heben sich auf. Umbuchungen auf andere Konten zählen mit.',
       ]);
     });
@@ -306,7 +307,7 @@ describe('FinanzenSeite', () => {
       ]);
       expect(await info('Girokonten')).toEqual([kurs]);
       expect((await info('Erspartes'))?.at(-1)).toBe(kurs);
-      expect((await info('Veränderung 11/2026'))?.at(-1)).toBe(kurs);
+      expect((await info('Veränderung 12/2026'))?.at(-1)).toBe(kurs);
     });
 
     it('meldet ohne Kurs an jeder Kennzahl, dass Werte fehlen (FÜ-13)', async () => {
@@ -316,7 +317,7 @@ describe('FinanzenSeite', () => {
       expect(await info('Gesamtsaldo')).toEqual([fehlt]);
       expect(await info('Girokonten')).toEqual([fehlt]);
       expect((await info('Erspartes'))?.at(-1)).toBe(fehlt);
-      expect((await info('Veränderung 11/2026'))?.at(-1)).toBe(fehlt);
+      expect((await info('Veränderung 12/2026'))?.at(-1)).toBe(fehlt);
     });
 
     it('nennt an der Veränderung je Grund die Konten, die nicht mitzählen', async () => {
@@ -326,25 +327,22 @@ describe('FinanzenSeite', () => {
           ausgelasseneKonten: [
             { id: 'a', name: 'Anlage', grund: 'FESTGELD' },
             { id: 'n', name: 'Notgroschen', grund: 'ALTER_AUSZUG' },
-            { id: 'b', name: 'Bargeld', grund: 'OHNE_KONTOAUSZUG' },
-            { id: 'r', name: 'Rücklagen', grund: 'MONAT_NICHT_ABGEDECKT' },
-            { id: 'u', name: 'Urlaubskasse', grund: 'MONAT_NICHT_ABGEDECKT' },
-            { id: 'k', name: 'Kasse', grund: 'MONAT_NICHT_ABGEDECKT' },
+            { id: 'r', name: 'Rücklagen', grund: 'ALTER_AUSZUG' },
+            { id: 'k', name: 'Kasse', grund: 'ALTER_AUSZUG' },
           ],
         }),
       );
       const { info } = await seite();
-      expect(await info('Veränderung 11/2026')).toEqual([
-        'Einnahmen minus Ausgaben im letzten Monat, den die übrigen Konten ganz abdecken.',
+      expect(await info('Veränderung 12/2026')).toEqual([
+        'Einnahmen minus Ausgaben der übrigen Konten in diesem Monat bis heute, aus Kontoauszügen und von Hand.',
         '„Anlage“ zählt nicht mit, weil Festgeld bis zum Ende der Laufzeit fest liegt.',
-        '„Bargeld“ zählt nicht mit, weil es noch keinen Kontoauszug hat.',
-        '„Notgroschen“ zählt nicht mit, weil der letzte Auszug zu alt ist.',
-        '„Rücklagen“, „Urlaubskasse“ und „Kasse“ zählen nicht mit, weil ihre Auszüge 11/2026 nicht ganz abdecken.',
+        '„Notgroschen“, „Rücklagen“ und „Kasse“ zählen nicht mit, weil ihre letzten Auszüge zu alt sind.',
+        'Was nach dem letzten Auszug eines Kontos gebucht wurde, fehlt, bis du es importierst oder von Hand erfasst.',
         'Umbuchungen zwischen den Konten, die du siehst, heben sich auf. Umbuchungen auf andere Konten zählen mit.',
       ]);
     });
 
-    it('zeigt ohne Buchungen und ohne ganzen Monat „–“ mit dem Hinweis, wann sie erscheinen (FÜ-8)', async () => {
+    it('zeigt ohne Buchungen „–“ mit dem Hinweis, wann sie erscheinen (FÜ-8)', async () => {
       uebersicht.mockReturnValue(
         of({
           ...UEBERSICHT,
@@ -361,13 +359,29 @@ describe('FinanzenSeite', () => {
         'Gesamtsaldo–noch keine Buchungen',
         'Girokonten–noch keine Buchungen',
         'Erspartes–noch keine Buchungen',
-        'Veränderung im Monat–noch kein ganzer Monat',
+        'Veränderung im Monat–noch keine Buchungen',
       ]);
       expect(await info('Gesamtsaldo')).toEqual([
         'Erscheint, sobald eins deiner Konten Buchungen hat.',
       ]);
       expect(await info('Veränderung im Monat')).toEqual([
-        'Erscheint, sobald deine Auszüge einen ganzen Monat abdecken.',
+        'Erscheint, sobald eins deiner Konten Buchungen hat.',
+      ]);
+    });
+
+    it('zeigt „–“, wenn kein Konto in der Veränderung mitzählt, und nennt die Gründe', async () => {
+      uebersicht.mockReturnValue(
+        of({
+          ...UEBERSICHT,
+          veraenderung: null,
+          ausgelasseneKonten: [{ id: 'a', name: 'Anlage', grund: 'FESTGELD' }],
+        }),
+      );
+      const { element, info } = await seite();
+      expect(kennzahlen(element).at(-1)).toBe('Veränderung 12/2026–kein Konto zählt mit');
+      expect((await info('Veränderung 12/2026'))?.slice(0, 2)).toEqual([
+        'Einnahmen minus Ausgaben der übrigen Konten in diesem Monat bis heute, aus Kontoauszügen und von Hand.',
+        '„Anlage“ zählt nicht mit, weil Festgeld bis zum Ende der Laufzeit fest liegt.',
       ]);
     });
   });

@@ -612,24 +612,22 @@
       "veraenderung": "Veränderung im Monat",
       "veraenderungMonat": "Veränderung {monat}",
       "keinSaldo": "noch keine Buchungen",
-      "keinMonat": "noch kein ganzer Monat",
       "info": {
         "ohneBuchungen": "Erscheint, sobald eins deiner Konten Buchungen hat.",
         "staende": "Die Konten haben unterschiedliche Stände, der älteste ist vom {datum} („{name}“). Umbuchungen dazwischen können fehlen oder doppelt zählen.",
         "kontenOhneBuchungen": "Konten ohne Buchungen zählen noch nicht mit.",
         "erspartes": "Tagesgeld, Festgeld und Sparkonten zusammen.",
-        "ohneMonat": "Erscheint, sobald deine Auszüge einen ganzen Monat abdecken.",
-        "veraenderungAlle": "Einnahmen minus Ausgaben im letzten Monat, den alle Konten ganz abdecken.",
-        "veraenderungUebrige": "Einnahmen minus Ausgaben im letzten Monat, den die übrigen Konten ganz abdecken.",
+        "veraenderungAlle": "Einnahmen minus Ausgaben in diesem Monat bis heute, aus Kontoauszügen und von Hand.",
+        "veraenderungUebrige": "Einnahmen minus Ausgaben der übrigen Konten in diesem Monat bis heute, aus Kontoauszügen und von Hand.",
         "umbuchungen": "Umbuchungen zwischen den Konten, die du siehst, heben sich auf. Umbuchungen auf andere Konten zählen mit.",
         "kontoname": "„{name}“",
         "ausgelassen": {
           "FESTGELD": "{anzahl, plural, one {{namen} zählt nicht mit, weil Festgeld bis zum Ende der Laufzeit fest liegt.} other {{namen} zählen nicht mit, weil Festgeld bis zum Ende der Laufzeit fest liegt.}}",
-          "OHNE_KONTOAUSZUG": "{anzahl, plural, one {{namen} zählt nicht mit, weil es noch keinen Kontoauszug hat.} other {{namen} zählen nicht mit, weil sie noch keinen Kontoauszug haben.}}",
-          "ALTER_AUSZUG": "{anzahl, plural, one {{namen} zählt nicht mit, weil der letzte Auszug zu alt ist.} other {{namen} zählen nicht mit, weil ihre letzten Auszüge zu alt sind.}}",
-          "MONAT_NICHT_ABGEDECKT": "{anzahl, plural, one {{namen} zählt nicht mit, weil seine Auszüge {monat} nicht ganz abdecken.} other {{namen} zählen nicht mit, weil ihre Auszüge {monat} nicht ganz abdecken.}}"
-        }
-      }
+          "ALTER_AUSZUG": "{anzahl, plural, one {{namen} zählt nicht mit, weil der letzte Auszug zu alt ist.} other {{namen} zählen nicht mit, weil ihre letzten Auszüge zu alt sind.}}"
+        },
+        "nachStand": "Was nach dem letzten Auszug eines Kontos gebucht wurde, fehlt, bis du es importierst oder von Hand erfasst."
+      },
+      "keinKonto": "kein Konto zählt mit"
     },
     "kontotyp": {
       "GIROKONTO": "Girokonto",
@@ -770,9 +768,11 @@
         "ausgaben": "Ausgaben",
         "ausgabenMonat": "Ausgaben {monat}",
         "info": {
-          "monat": "Letzter Monat, den deine Auszüge ganz abdecken.",
+          "monat": "Alle Buchungen in diesem Monat bis heute, aus Kontoauszügen und von Hand.",
           "umbuchungenVon": "Umbuchungen von deinen anderen Konten zählen mit.",
-          "umbuchungenAuf": "Umbuchungen auf deine anderen Konten zählen mit."
+          "umbuchungenAuf": "Umbuchungen auf deine anderen Konten zählen mit.",
+          "nachStand": "Was nach dem letzten Auszug vom {datum} gebucht wurde, fehlt, bis du es importierst oder von Hand erfasst.",
+          "ohneBuchungen": "Erscheinen, sobald das Konto Buchungen hat."
         }
       }
     },
