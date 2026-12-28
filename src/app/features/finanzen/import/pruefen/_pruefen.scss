@@ -130,3 +130,15 @@
     }
   }
 }
+
+// Auswahl in einer Zeile der Liste (Dubletten, nicht gefundene Buchungen): bis 900 px nebeneinander unter dem Text.
+@mixin wahl-in-zeile {
+  @media (max-width: 900px) {
+    .wahl {
+      flex: 1 0 100%;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 0 $abstand-6;
+    }
+  }
+}

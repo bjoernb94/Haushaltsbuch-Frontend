@@ -807,7 +807,11 @@
           "zeitraumVonBis": "{von} – {bis}",
           "danach": "Balance afterwards",
           "offen": "Still open",
-          "keinWert": "Not available"
+          "keinWert": "Not available",
+          "danachNamen": "According to the statement {auszug}. Plus {betrag} from transactions entered by hand that aren't in the statement: {namen}.",
+          "danachWeitere": "{anzahl, plural, one {{zahl} more transaction entered by hand} other {{zahl} more transactions entered by hand}}",
+          "danachAbweichung": "According to the statement {auszug}. Plus {betrag} from {anzahl, plural, one {{zahl} transaction entered by hand that isn't in the statement} other {{zahl} transactions entered by hand that aren't in the statement}}.",
+          "danachBleibt": "Your current balance stays the same, the files go further back."
         },
         "frage": {
           "beschriftung": "Add balance",
@@ -860,6 +864,34 @@
           "ausgleich": "An adjustment of {betrag} keeps your balance correct.",
           "ausgleichOffen": "An adjustment keeps your balance correct."
         },
+        "dubletten": {
+          "titel": "{anzahl, plural, one {{zahl} duplicate} other {{zahl} duplicates}}",
+          "satz": "These transactions are already in the account. Merging keeps your description. Decide per file or for single transactions.",
+          "umfang": "{dubletten} of {anzahl, plural, one {{buchungen} transaction} other {{buchungen} transactions}} already there",
+          "nurDubletten": "Only duplicates, please check",
+          "einzelnGewaehlt": "Chosen individually",
+          "unsicher": "Uncertain",
+          "alleAus": "All duplicates from {datei}",
+          "auslassen": "Skip file",
+          "alleZusammenfuehren": "Merge all",
+          "alleBehalten": "Keep all twice",
+          "zusammenfuehren": "Merge",
+          "behalten": "Keep both",
+          "anzeigen": "{anzahl, plural, one {Show {zahl} transaction} other {Show {zahl} transactions}}",
+          "ausblenden": "Hide transactions",
+          "imKonto": "In the account on {datum}",
+          "vonHand": "Entered by hand on {datum}",
+          "inDatei": "Also in {datei} on {datum}",
+          "imAuszug": "In the statement: {text}, {datum}",
+          "ladefehler": "The transactions couldn't be loaded."
+        },
+        "nichtGefunden": {
+          "titel": "{anzahl, plural, one {{zahl} transaction is not in the statement} other {{zahl} transactions are not in the statement}}",
+          "satz": "{anzahl, plural, one {You entered it by hand. Maybe the bank will only book it in the next few days. If you keep it, it counts towards the balance.} other {You entered them by hand. Maybe the bank will only book them in the next few days. If you keep them, they count towards the balance.}}",
+          "erfasst": "Entered on {datum}",
+          "behalten": "Keep",
+          "loeschen": "Delete on import"
+        },
         "ergaenzt": {
           "titel": "Added automatically",
           "satz": {
@@ -894,7 +926,7 @@
           "ausgelassen": "{anzahl, plural, one {{zahl} file was skipped.} other {{zahl} files were skipped.}}",
           "fehler": "Your transactions couldn't be imported.",
           "nichtErreichbar": "The server can't be reached right now. Your preview is kept, please try again later.",
-          "speichernFehler": "Your balance entry couldn't be saved.",
+          "speichernFehler": "Your entries couldn't be saved.",
           "keineNeuen": "No new transactions. Everything in your files is already in the account."
         }
       }

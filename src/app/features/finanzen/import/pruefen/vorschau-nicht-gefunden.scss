@@ -1,0 +1,6 @@
+@use 'pruefen';
+
+@include pruefen.karte;
+@include pruefen.liste;
+@include pruefen.wahl;
+@include pruefen.wahl-in-zeile;
