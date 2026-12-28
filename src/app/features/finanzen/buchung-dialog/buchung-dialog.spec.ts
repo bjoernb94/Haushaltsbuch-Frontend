@@ -347,6 +347,12 @@ describe('BuchungDialog: bearbeiten', () => {
     await fixture.whenStable();
     expect(feld('name')!.value).toBe('Christbaum');
     expect(schliessen).not.toHaveBeenCalled();
+
+    // Eine neue Eingabe zählt wieder als ungespeichert.
+    const ungespeichert = TestBed.inject(UngespeicherteEingaben);
+    expect(ungespeichert.vorhanden()).toBe(false);
+    await setzen('name', 'Nordmanntanne');
+    expect(ungespeichert.vorhanden()).toBe(true);
   });
 
   it('schließt bei 404 mit Hinweis', async () => {

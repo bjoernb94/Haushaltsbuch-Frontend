@@ -292,6 +292,22 @@ describe('KontoBearbeitenSeite', () => {
       expect(navigieren).not.toHaveBeenCalled();
     });
 
+    it('meldet nach 409 eine neue Eingabe wieder als ungespeichert', async () => {
+      const abrufen = vi
+        .fn()
+        .mockReturnValueOnce(of(KONTO_DETAILS))
+        .mockReturnValue(of({ ...KONTO_DETAILS, name: 'Von anderswo', version: 4 }));
+      const aendern = vi.fn(() => throwError(() => problem(409, 'KONFLIKT')));
+      const { setzen, absenden } = await erstellen({ abrufen, aendern });
+      await setzen('name', 'Meine Eingabe');
+      await absenden();
+      const ungespeichert = TestBed.inject(UngespeicherteEingaben);
+      expect(ungespeichert.vorhanden()).toBe(false);
+
+      await setzen('name', 'Zweiter Versuch');
+      expect(ungespeichert.vorhanden()).toBe(true);
+    });
+
     it('führt bei einem inzwischen gelöschten Konto zurück zur Finanzübersicht', async () => {
       const aendern = () => throwError(() => problem(404, 'NICHT_GEFUNDEN'));
       const { absenden, navigieren } = await erstellen({ aendern });

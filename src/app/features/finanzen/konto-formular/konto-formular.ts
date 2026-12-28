@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { distinctUntilChanged, map } from 'rxjs';
+import { map } from 'rxjs';
 import {
   BankAntwort,
   BankkontoDetailsAntwort,
@@ -225,10 +225,11 @@ export class KontoFormular {
     this.formular.controls.bank.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.fehler.geaendert('iban'));
+    // Jede Änderung meldet neu, ohne distinctUntilChanged: Nach einem Neubeginn (409) meldet beginnen() direkt
+    // „keine Eingaben“, und ein gemerkter alter Wert ließe die nächste Eingabe sonst unbemerkt.
     this.formular.valueChanges
       .pipe(
         map(() => JSON.stringify(this.formular.getRawValue()) !== this.ausgangswerte),
-        distinctUntilChanged(),
         takeUntilDestroyed(),
       )
       .subscribe((geaendert) => this.ungespeichert.melden(geaendert));

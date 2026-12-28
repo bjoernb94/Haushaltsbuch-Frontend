@@ -99,7 +99,8 @@ dasselbe angelegt hat; die Seite zeigt das wie den passenden Feldfehler und läs
 
 ## Ungespeicherte Eingaben
 
-Ein Formular meldet Änderungen an `core/ungespeichert`. Wer es verlässt, wird im Dialog der Shell gefragt:
+Ein Formular meldet Änderungen an `core/ungespeichert`, bei jeder Änderung neu und ohne `distinctUntilChanged`:
+Belegt es sich neu (nach 409) und meldet dabei direkt „keine Eingaben“, ginge die nächste Eingabe sonst unter. Wer es verlässt, wird im Dialog der Shell gefragt:
 `ungespeichertGuard` (`canDeactivate`) auf Routen mit Formular, `bestaetigen()` für alles andere, das ein Formular
 schließt oder verlässt; das Abmelden fragt, bevor die Sitzung endet. Umleitungen, die passieren müssen (403, 401
 ohne ungespeicherte Eingaben), und erfolgreiches Speichern rufen vorher `vergessen()` auf. Läuft die Sitzung mit
