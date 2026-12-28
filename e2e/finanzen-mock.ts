@@ -8,9 +8,17 @@ import type {
   BankMitBankkontenAntwort,
   BuchungslisteAntwort,
   Feldfehler,
+  FinanzuebersichtAntwort,
   MonatsbuchungAntwort,
 } from '../src/app/core/api/api';
 import { antwort, problem } from './antwort';
+import {
+  finanzuebersicht,
+  monatsbilanz,
+  umgerechnet,
+  zwischensumme,
+} from './finanzuebersicht-mock';
+import { HAUSHALT_WAEHRUNG, Umrechnung } from './vertraege-mock';
 import { importeSimulieren, KontoMitImport } from './import-mock';
 import {
   buchungAendern,
@@ -48,6 +56,8 @@ const KONTO = {
   bearbeitbar: true,
   buchungenVonHand: 0,
   offenerImport: null,
+  kontostandUmgerechnet: null,
+  tageOhneNeuenAuszug: null,
 } as const;
 
 /**
@@ -72,9 +82,9 @@ export type SimuliertesKonto = BankkontoAntwort &
     buchungen?: MonatsbuchungAntwort[];
   };
 
-/** Wie das Backend: Die Liste hat die Angaben des Abrufs nicht. */
-function alsListe(konto: SimuliertesKonto): BankkontoAntwort {
-  const liste = { ...konto };
+/** Wie das Backend: Die Liste hat die Angaben des Abrufs nicht; umgerechnet in die Währung des Haushalts (FÜ-6). */
+function alsListe(konto: SimuliertesKonto, ziel: Umrechnung): BankkontoAntwort {
+  const liste = { ...konto, kontostandUmgerechnet: umgerechnet(konto, ziel) };
   delete liste.waehrungAenderbar;
   delete liste.ibanAenderbar;
   delete liste.anzahlBuchungen;
@@ -107,10 +117,10 @@ function abweichungVomAuszug(
   };
 }
 
-function alsDetails(konto: SimuliertesKonto): BankkontoDetailsAntwort {
+function alsDetails(konto: SimuliertesKonto, ziel: Umrechnung): BankkontoDetailsAntwort {
   const gespeichert = (konto.buchungen ?? []).filter((b) => b.richtung !== null);
   return {
-    ...alsListe(konto),
+    ...alsListe(konto, ziel),
     waehrungAenderbar: konto.waehrungAenderbar ?? true,
     ibanAenderbar: konto.ibanAenderbar ?? true,
     anzahlBuchungen: konto.anzahlBuchungen ?? gespeichert.length,
@@ -120,6 +130,7 @@ function alsDetails(konto: SimuliertesKonto): BankkontoDetailsAntwort {
     // Laut Auszug je Konto angegeben, die Abweichung daraus wie im Backend (KS-9).
     kontostandLautAuszug: konto.kontostandLautAuszug ?? null,
     abweichungVomAuszug: abweichungVomAuszug(konto),
+    aktuellerMonat: monatsbilanz(konto),
     ersterBuchungstag: ersterBuchungstag(konto),
   };
 }
@@ -147,6 +158,9 @@ export const BEISPIEL_BANKKONTEN: SimuliertesKonto[] = [
     zinssatz: '2.25',
     kontostand: { wert: '9250', waehrung: 'EUR' },
     stand: '2026-09-17',
+    abgedeckteZeitraeume: [{ von: '2026-06-01', bis: '2026-09-17' }],
+    // Wie im Canvas: Tagesgeld nach mehr als 100 Tagen ohne neuen Auszug (FÜ-7).
+    tageOhneNeuenAuszug: 104,
   },
   {
     ...KONTO,
@@ -230,17 +244,21 @@ export const REISEKONTO_VON_ERIKA: SimuliertesKonto = {
   buchungen: BUCHUNGEN_REISE,
 };
 
-/** Wie das Backend: Banken alphabetisch, darin die Konten nach Name. */
-function nachBank(konten: SimuliertesKonto[]): BankMitBankkontenAntwort[] {
+/** Wie das Backend: Banken alphabetisch, darin die Konten nach Name, ab zwei mit Buchungen mit Zwischensumme. */
+function nachBank(konten: SimuliertesKonto[], ziel: Umrechnung): BankMitBankkontenAntwort[] {
   const banken = new Map<string, BankMitBankkontenAntwort>();
   for (const konto of [...konten].sort((a, b) => a.name.localeCompare(b.name, 'de'))) {
-    const bank = banken.get(konto.bank.name) ?? { bank: konto.bank, bankkonten: [] };
-    bank.bankkonten.push(alsListe(konto));
+    const bank = banken.get(konto.bank.name) ?? {
+      bank: konto.bank,
+      bankkonten: [],
+      zwischensumme: null,
+    };
+    bank.bankkonten.push(alsListe(konto, ziel));
     banken.set(konto.bank.name, bank);
   }
-  return [...banken.values()].sort((a, b) =>
-    a.bank.name.localeCompare(b.bank.name, 'de', { sensitivity: 'base' }),
-  );
+  return [...banken.values()]
+    .map((bank) => ({ ...bank, zwischensumme: zwischensumme(bank.bankkonten, ziel) }))
+    .sort((a, b) => a.bank.name.localeCompare(b.bank.name, 'de', { sensitivity: 'base' }));
 }
 
 /** Bekannte Banken wie im Bankkatalog des Backends, in dessen Reihenfolge. */
@@ -318,7 +336,8 @@ function nichtAenderbar(anfrage: BankkontoAenderung, konto: SimuliertesKonto): F
 }
 
 /**
- * Simuliert {@code GET /api/finanzen/bankkonten}, {@code GET /api/finanzen/banken}, {@code POST},
+ * Simuliert {@code GET /api/finanzen/bankkonten}, {@code GET /api/finanzen/uebersicht} (Kennzahlen in der Währung
+ * des Haushalts, {@code umrechnung}), {@code GET /api/finanzen/banken}, {@code POST},
  * {@code GET}, {@code PUT} und {@code DELETE /api/finanzen/bankkonten/{id}} sowie
  * {@code GET} und {@code POST /api/finanzen/bankkonten/{id}/buchungen}, {@code PUT} und {@code DELETE …/buchungen/{buchungId}}
  * sowie ihre {@code loeschvorschau} (docs/api/finanzen.md im Backend, Simulation in buchung-aendern-mock.ts) und den
@@ -329,6 +348,7 @@ export async function finanzenSimulieren(
   page: Page,
   beispiel: SimuliertesKonto[],
   zugriff: () => 'ok' | 'abgemeldet' | 'nicht-gebucht',
+  umrechnung: () => Umrechnung = () => ({ waehrung: HAUSHALT_WAEHRUNG, kursFehlt: false }),
 ) {
   // Eine Kopie, auch der Buchungen: Änderungen bleiben in diesem Test.
   const konten: SimuliertesKonto[] = beispiel.map((k) => ({
@@ -342,6 +362,15 @@ export async function finanzenSimulieren(
     }
     return stand === 'nicht-gebucht' ? problem(route, 403, 'KEIN_ZUGRIFF', 'Access denied.') : null;
   };
+  await page.route(/\/api\/finanzen\/uebersicht(\?.*)?$/, (route) => {
+    const ziel = umrechnung();
+    const sortiert = nachBank(konten, ziel).flatMap((bank) =>
+      bank.bankkonten.map((liste) => ({ ...konten.find((k) => k.id === liste.id)!, ...liste })),
+    );
+    return (
+      gesperrt(route) ?? antwort<FinanzuebersichtAntwort>(route, finanzuebersicht(sortiert, ziel))
+    );
+  });
   await page.route(/\/api\/finanzen\/banken(\?.*)?$/, (route) => {
     return gesperrt(route) ?? antwort<BankAntwort[]>(route, bankenAuswahl(konten));
   });
@@ -352,7 +381,7 @@ export async function finanzenSimulieren(
     }
     const methode = route.request().method();
     if (methode === 'GET') {
-      return antwort<BankMitBankkontenAntwort[]>(route, nachBank(konten));
+      return antwort<BankMitBankkontenAntwort[]>(route, nachBank(konten, umrechnung()));
     }
     if (methode !== 'POST') {
       return route.fallback();
@@ -443,7 +472,7 @@ export async function finanzenSimulieren(
     const konto = konten[index];
     const methode = route.request().method();
     if (methode === 'GET') {
-      return antwort<BankkontoDetailsAntwort>(route, alsDetails(konto));
+      return antwort<BankkontoDetailsAntwort>(route, alsDetails(konto, umrechnung()));
     }
     if (methode === 'DELETE') {
       if (Number(url.searchParams.get('version')) !== konto.version) {
@@ -482,7 +511,7 @@ export async function finanzenSimulieren(
       zinssatz: zinssatzBereinigt(anfrage.zinssatz),
     };
     konten[index] = geaendert;
-    return antwort<BankkontoDetailsAntwort>(route, alsDetails(geaendert));
+    return antwort<BankkontoDetailsAntwort>(route, alsDetails(geaendert, umrechnung()));
   });
   await importeSimulieren(page, konten, gesperrt);
 }

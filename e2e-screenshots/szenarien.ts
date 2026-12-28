@@ -570,9 +570,34 @@ export const SZENARIEN: Record<string, Szenario> = {
     },
   },
   finanzen: {
-    beschreibung: 'Finanzübersicht: Konten je Bank',
+    beschreibung:
+      'Finanzübersicht: Kennzahlen, Konten je Bank mit Zwischensumme, Hinweis auf alten Auszug (Finanzen)',
     pfad: '/finanzen',
     ganzeSeite: true,
+  },
+  'finanzen-fremdwaehrung': {
+    beschreibung:
+      'Finanzübersicht mit Konto in Franken: umgerechneter Betrag, Info am Gesamtsaldo offen mit dem Kurs',
+    pfad: '/finanzen',
+    backend: { ...STANDARD_BACKEND, bankkonten: [...BEISPIEL_BANKKONTEN, REISEKONTO_VON_ERIKA] },
+    schritte: async (page) => {
+      await page.getByRole('button', { name: 'Info zu Gesamtsaldo' }).click();
+      await page.locator('.blase').waitFor();
+    },
+  },
+  'finanzen-kurs-fehlt': {
+    beschreibung:
+      'Finanzübersicht ohne Wechselkurs: „gerade kein Kurs“, Info an der Veränderung offen (FinanzenKursFehlt)',
+    pfad: '/finanzen',
+    backend: {
+      ...STANDARD_BACKEND,
+      kursFehlt: true,
+      bankkonten: [...BEISPIEL_BANKKONTEN, REISEKONTO_VON_ERIKA],
+    },
+    schritte: async (page) => {
+      await page.getByRole('button', { name: 'Info zu Veränderung 12/2026' }).click();
+      await page.locator('.blase').waitFor();
+    },
   },
   'finanzen-erstes-konto': {
     beschreibung: 'Finanzübersicht mit dem ersten Konto, noch ohne Buchungen',

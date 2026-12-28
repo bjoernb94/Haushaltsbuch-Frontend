@@ -431,7 +431,7 @@ const KURS: Readonly<Record<Waehrung, number>> = {
   TRY: 37,
 };
 
-const KURS_VOM = '2026-11-27';
+export const KURS_VOM = '2026-11-27';
 
 /** Zielwährung der Summen und ob die Kurse fehlen (EZB nicht erreichbar), wie im Backend (ADR 0033). */
 export interface Umrechnung {
@@ -443,7 +443,7 @@ export interface Umrechnung {
  * In die Währung des Haushalts umgerechnet, ungerundet je Wert; gerundet erst die Summe auf deren Stellen, wie das
  * Backend. Ohne Kurs fehlen die Beträge in anderen Währungen.
  */
-function summe(werte: { wert: string; waehrung: Waehrung }[], ziel: Umrechnung): Betrag {
+export function summe(werte: { wert: string; waehrung: Waehrung }[], ziel: Umrechnung): Betrag {
   const gesamt = werte
     .filter(({ waehrung }) => !ziel.kursFehlt || waehrung === ziel.waehrung)
     .reduce(

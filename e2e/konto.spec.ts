@@ -25,7 +25,19 @@ test.describe('Konto', () => {
     await expect(page).toHaveTitle(/^Konto – Haushaltsbuch$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Haushaltskonto' })).toBeVisible();
     await expect(page.getByText('ING · Girokonto')).toBeVisible();
-    await expect(page.locator('.kennzahl b')).toHaveText(['2.480,50 €', '20.12.2026']);
+    // Einnahmen und Ausgaben im laufenden Monat, beide ohne Vorzeichen (KO-8).
+    await expect(page.locator('.kennzahl > span')).toHaveText([
+      'Kontostand',
+      'Stand',
+      'Einnahmen 12/2026',
+      'Ausgaben 12/2026',
+    ]);
+    await expect(page.locator('.kennzahl b')).toHaveText([
+      '2.480,50 €',
+      '20.12.2026',
+      '0,00 €',
+      '1.488,55 €',
+    ]);
     await expect(monate(page)).toHaveText(['Dezember 2026', 'November 2026']);
     const dezember = page.getByRole('region', { name: 'Dezember 2026' });
     await expect(dezember.locator('.monat > span')).toHaveText('Summe -1.488,55 €');
@@ -158,6 +170,8 @@ test.describe('Konto', () => {
         });
         await page.goto('/finanzen/konten/ruecklagen');
         const zeile = page.locator('app-buchung-zeile');
+        // Schmal stehen die vier Kennzahlen 2 × 2 darüber; geprüft wird die Breite, nicht die Höhe.
+        await zeile.scrollIntoViewIfNeeded();
         await expect(zeile.locator('.betrag')).toBeInViewport();
         // Der Stift ragt wie im Canvas in den Rand der Karte (größere Zielfläche), nicht über die Karte hinaus;
         // ab 901 px steht statt dessen „…“.

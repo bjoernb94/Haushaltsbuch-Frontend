@@ -47,7 +47,7 @@ import { KONTOTYP_TEXT } from '../kontotyp-texte';
 import { buchungssuche, SUCHE_VERZOEGERUNG } from './buchung-suche';
 import { BuchungZeile } from './buchung-zeile';
 import { importAktion, offenerImportHinweis } from './konto-import';
-import { kontostandInfo } from './konto-info-texte';
+import { bilanzKennzahlen, kontostandInfo } from './konto-info-texte';
 import { KontoNavigation } from './konto-navigation';
 import {
   Aenderung,
@@ -199,16 +199,20 @@ export class KontoSeite {
     const kontostand = this.konto()?.kontostand;
     return !!kontostand && istNegativ(kontostand.wert);
   });
+  private readonly umgebung = computed(() => ({
+    text: this.sprache.text.bind(this.sprache),
+    format: this.format(),
+    waehrung: this.konto()?.waehrung ?? '',
+  }));
   /** Sätze am Kontostand (KS-9); ohne Abweichung vom Auszug keine, dann kein Knopf. */
   protected readonly kontostandInfo = computed(() => {
     const konto = this.konto();
-    return konto
-      ? kontostandInfo(konto, {
-          text: this.sprache.text.bind(this.sprache),
-          format: this.format(),
-          waehrung: konto.waehrung,
-        })
-      : [];
+    return konto ? kontostandInfo(konto, this.umgebung()) : [];
+  });
+  /** Einnahmen und Ausgaben des letzten ganz abgedeckten Monats (KO-8, KO-9). */
+  protected readonly bilanz = computed(() => {
+    const konto = this.konto();
+    return konto ? bilanzKennzahlen(konto, this.umgebung()) : null;
   });
   protected readonly suchePlatzhalter = computed(() =>
     this.sprache.text('finanzen.kontoseite.sucheBeispiel', {

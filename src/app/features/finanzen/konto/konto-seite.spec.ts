@@ -74,6 +74,8 @@ describe('KontoSeite', () => {
     ).toEqual([
       ['Kontostand', '2.480,50 €'],
       ['Stand', '20.12.2026'],
+      ['Einnahmen', '–noch keine Buchungen'],
+      ['Ausgaben', '–noch keine Buchungen'],
     ]);
     const monate = [...el.querySelectorAll('section.karte')];
     expect(monate.map((m) => text(m.querySelector('h2')))).toEqual([
@@ -216,8 +218,75 @@ describe('KontoSeite', () => {
 
   it('hat ohne Abweichung vom Auszug keinen Info-Knopf am Kontostand und nichts unter dem Stand', async () => {
     const { el } = await seite();
-    expect(el.querySelector('.kennzahl app-info-knopf button')).toBeNull();
+    const [kontostand, stand] = el.querySelectorAll('.kennzahl');
+    expect(kontostand.querySelector('app-info-knopf button')).toBeNull();
+    expect(stand.querySelector('app-info-knopf button')).toBeNull();
     expect(el.querySelector('.kennzahl .zusatz')).toBeNull();
+  });
+
+  /** Öffnet den Info-Knopf einer Kennzahl und liest seine Sätze. */
+  async function infoSaetze(kennzahl: Element, fixture: { whenStable: () => Promise<unknown> }) {
+    kennzahl.querySelector<HTMLButtonElement>('app-info-knopf button')!.click();
+    await fixture.whenStable();
+    return [...kennzahl.querySelectorAll('.blase li')].map((li) =>
+      li.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+  }
+
+  it('zeigt Einnahmen und Ausgaben im laufenden Monat, beide ohne Vorzeichen (KO-8)', async () => {
+    const { el, text, fixture } = await seite({
+      konto: {
+        stand: '2026-12-20',
+        aktuellerMonat: { monat: '2026-12', einnahmen: '2500', ausgaben: '1873.4' },
+      },
+    });
+    const [, , einnahmen, ausgaben] = el.querySelectorAll('.kennzahl');
+    expect(text(einnahmen)).toBe('Einnahmen 12/20262.500,00 €');
+    expect(text(ausgaben)).toBe('Ausgaben 12/20261.873,40 €');
+    const monat = [
+      'Alle Buchungen in diesem Monat bis heute, aus Kontoauszügen und von Hand.',
+      'Was nach dem letzten Auszug vom 20.12.2026 gebucht wurde, fehlt, bis du es importierst oder von Hand erfasst.',
+    ];
+    expect(await infoSaetze(einnahmen, fixture)).toEqual([
+      ...monat,
+      'Umbuchungen von deinen anderen Konten zählen mit.',
+    ]);
+    expect(await infoSaetze(ausgaben, fixture)).toEqual([
+      ...monat,
+      'Umbuchungen auf deine anderen Konten zählen mit.',
+    ]);
+  });
+
+  it('nennt ohne Kontoauszug keinen Stand am laufenden Monat', async () => {
+    const { el, fixture } = await seite({
+      konto: { stand: null, aktuellerMonat: { monat: '2026-12', einnahmen: '0', ausgaben: '5' } },
+    });
+    const [, , einnahmen] = el.querySelectorAll('.kennzahl');
+    expect(await infoSaetze(einnahmen, fixture)).toEqual([
+      'Alle Buchungen in diesem Monat bis heute, aus Kontoauszügen und von Hand.',
+      'Umbuchungen von deinen anderen Konten zählen mit.',
+    ]);
+  });
+
+  it('zeigt Einnahmen und Ausgaben in der Währung des Kontos', async () => {
+    const { el, text } = await seite({
+      konto: {
+        waehrung: 'CHF',
+        kontostand: { wert: '1250', waehrung: 'CHF' },
+        aktuellerMonat: { monat: '2026-12', einnahmen: '0', ausgaben: '42.5' },
+      },
+    });
+    const [, , einnahmen, ausgaben] = el.querySelectorAll('.kennzahl');
+    expect(text(einnahmen?.querySelector('b'))).toBe('0,00 CHF');
+    expect(text(ausgaben?.querySelector('b'))).toBe('42,50 CHF');
+  });
+
+  it('zeigt ohne Buchungen „–“ und erklärt, wann Einnahmen und Ausgaben erscheinen (KO-9)', async () => {
+    const { el, fixture } = await seite();
+    const [, , einnahmen] = el.querySelectorAll('.kennzahl');
+    expect(await infoSaetze(einnahmen, fixture)).toEqual([
+      'Erscheinen, sobald das Konto Buchungen hat.',
+    ]);
   });
 
   it('zeigt den Anfangsbestand mit seinem Label', async () => {

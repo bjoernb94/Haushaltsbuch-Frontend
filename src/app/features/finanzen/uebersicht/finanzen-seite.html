@@ -6,12 +6,93 @@
     [aktionText]="'aktion.erneutVersuchen' | text"
     (aktion)="laden()"
   />
-} @else if (banken(); as banken) {
-  @for (bank of banken; track bank.bank.name) {
+} @else if (daten(); as stand) {
+  <!-- Ohne Konten steht der Leerzustand direkt unter dem Titel, ohne Kennzahlen davor (FÜ-10). Keine Einnahmen und
+       Ausgaben über alle Konten: Ohne erkannte Umbuchungen wären beide zu hoch, in der Veränderung heben sie sich auf. -->
+  @if (stand.banken.length && kennzahlen(); as kennzahlen) {
+    <div class="kennzahlen">
+      <div class="kennzahl info-anker">
+        <span
+          ><app-info-titel
+            [titel]="'finanzen.kennzahlen.gesamtsaldo' | text"
+            [saetze]="kennzahlen.info.gesamtsaldo"
+        /></span>
+        @if (stand.uebersicht.gesamtsaldo; as betrag) {
+          <b [class.negativ]="negativ(betrag.wert)">{{ betrag | betrag }}</b>
+        } @else {
+          <b
+            ><span aria-hidden="true">–</span
+            ><span class="sr-only">{{ 'finanzen.kennzahlen.keinSaldo' | text }}</span></b
+          >
+        }
+      </div>
+      <div class="kennzahl info-anker">
+        <span
+          ><app-info-titel
+            [titel]="'finanzen.kennzahlen.girokonten' | text"
+            [saetze]="kennzahlen.info.girokonten"
+        /></span>
+        @if (stand.uebersicht.girokonten; as betrag) {
+          <b [class.negativ]="negativ(betrag.wert)">{{ betrag | betrag }}</b>
+        } @else {
+          <b
+            ><span aria-hidden="true">–</span
+            ><span class="sr-only">{{ 'finanzen.kennzahlen.keinSaldo' | text }}</span></b
+          >
+        }
+      </div>
+      <div class="kennzahl info-anker">
+        <span
+          ><app-info-titel
+            [titel]="'finanzen.kennzahlen.erspartes' | text"
+            [saetze]="kennzahlen.info.erspartes"
+        /></span>
+        @if (stand.uebersicht.erspartes; as betrag) {
+          <b [class.negativ]="negativ(betrag.wert)">{{ betrag | betrag }}</b>
+        } @else {
+          <b
+            ><span aria-hidden="true">–</span
+            ><span class="sr-only">{{ 'finanzen.kennzahlen.keinSaldo' | text }}</span></b
+          >
+        }
+      </div>
+      <div class="kennzahl info-anker">
+        <span
+          ><app-info-titel
+            [titel]="kennzahlen.veraenderungTitel"
+            [saetze]="kennzahlen.info.veraenderung"
+        /></span>
+        @if (stand.uebersicht.veraenderung; as betrag) {
+          <b [class.negativ]="negativ(betrag.wert)">{{ kennzahlen.veraenderung }}</b>
+        } @else {
+          <b
+            ><span aria-hidden="true">–</span
+            ><span class="sr-only">{{
+              (stand.uebersicht.veraenderungMonat
+                ? 'finanzen.kennzahlen.keinKonto'
+                : 'finanzen.kennzahlen.keinSaldo'
+              ) | text
+            }}</span></b
+          >
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Zwischensumme erst ab zwei Konten mit Buchungen, sonst stünde derselbe Betrag doppelt da (FÜ-4). -->
+  @for (bank of stand.banken; track bank.bank.name) {
     <section class="karte" [attr.aria-label]="bank.bank.name">
-      <h2>{{ bank.bank.name }}</h2>
+      <div class="bank">
+        <h2>{{ bank.bank.name }}</h2>
+        @if (bank.zwischensumme; as summe) {
+          <span class="summe" [class.negativ]="negativ(summe.wert)"
+            ><span class="sr-only">{{ 'finanzen.kontoseite.summe' | text }} </span
+            >{{ summe | betrag }}</span
+          >
+        }
+      </div>
       @for (konto of bank.bankkonten; track konto.id) {
-        <app-konto-zeile [konto]="konto" />
+        <app-konto-zeile [konto]="konto" [haushaltswaehrung]="stand.waehrung" />
       }
     </section>
   } @empty {

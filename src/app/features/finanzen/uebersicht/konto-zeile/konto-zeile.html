@@ -7,6 +7,12 @@
   <div class="angaben">
     <span class="name">{{ konto().name }}</span>
     <span class="meta">{{ kontotyp() | text }}</span>
+    <!-- FÜ-7: Die Grenze je Kontotyp prüft das Backend, die SPA zeigt nur die Tage. -->
+    @if (alterAuszug(); as hinweis) {
+      <span class="chips"
+        ><app-chip ton="warnung">{{ hinweis }}</app-chip></span
+      >
+    }
   </div>
   <div class="kosten">
     <span class="sr-only">{{ 'finanzen.konto.kontostand' | text }}</span>
@@ -19,6 +25,14 @@
       >
     }
     <span class="kosten-text">
+      <!-- FÜ-6: In anderer Währung darunter der umgerechnete Betrag, ohne Kurs der Hinweis darauf (FÜ-13). -->
+      @if (umgerechnet(); as umgerechnet) {
+        <span class="klein">{{
+          'finanzen.konto.umgerechnet' | text: { betrag: (umgerechnet | betrag) }
+        }}</span>
+      } @else if (ohneKurs()) {
+        <span class="klein">{{ 'finanzen.konto.keinKurs' | text }}</span>
+      }
       <!-- Nur Buchungen von Hand und noch kein Auszug: ein Kontostand, aber kein Stand. -->
       @if (!konto().kontostand) {
         <span class="klein">{{ 'finanzen.konto.ohneBuchungen' | text }}</span>

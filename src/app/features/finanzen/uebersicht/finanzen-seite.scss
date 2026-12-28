@@ -1,6 +1,7 @@
 @use '../../../shared/formular/formular';
 @use '../../../shared/zustaende/zustaende';
 @use 'masse' as *;
+@use '../../../shared/layout/kennzahlen';
 
 @include formular.knoepfe;
 @include zustaende.laedt;
@@ -28,6 +29,31 @@ h1 {
   border: 1px solid var(--app-trenner);
   border-radius: $radius-karte;
   background: var(--app-flaeche);
+}
+
+@include kennzahlen.kennzahlen;
+
+// Mit Minuszeichen aus dem Format und Farbe, nie nur Farbe (FÜ-5).
+.kennzahl b.negativ,
+.summe.negativ {
+  color: var(--app-ausgabe);
+}
+
+// Kopf der Bank: Name, rechts die Zwischensumme.
+.bank {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $abstand-3;
+}
+
+.summe {
+  flex: none;
+  font-size: $schrift-beschriftung;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--app-text-gedaempft);
 }
 
 h2 {

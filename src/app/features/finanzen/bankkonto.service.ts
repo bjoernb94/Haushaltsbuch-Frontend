@@ -8,6 +8,7 @@ import {
   BankkontoAntwort,
   BankkontoDetailsAntwort,
   BankMitBankkontenAntwort,
+  FinanzuebersichtAntwort,
 } from '../../core/api/api';
 import { Dezimal } from '../../core/dezimal/dezimal';
 
@@ -27,6 +28,7 @@ export type KontoEingabe = BankkontoEingabe &
 
 const BANKKONTEN_URL = '/api/finanzen/bankkonten';
 const BANKEN_URL = '/api/finanzen/banken';
+const UEBERSICHT_URL = '/api/finanzen/uebersicht';
 
 /**
  * Zugriff auf die Bankkonten, siehe docs/api/finanzen.md im Backend. Hält keine Daten, die Seiten laden sie beim
@@ -39,6 +41,14 @@ export class BankkontoService {
   /** Die sichtbaren Konten je Bank, in der Reihenfolge des Backends; ohne Konten leer. */
   auflisten(): Observable<BankMitBankkontenAntwort[]> {
     return this.http.get<BankMitBankkontenAntwort[]>(BANKKONTEN_URL);
+  }
+
+  /**
+   * Kennzahlen über alle sichtbaren Konten in der Währung des Haushalts (FÜ-3, FÜ-13): Summen, Veränderung im Monat und
+   * was die Info-Knöpfe dazu brauchen.
+   */
+  uebersicht(): Observable<FinanzuebersichtAntwort> {
+    return this.http.get<FinanzuebersichtAntwort>(UEBERSICHT_URL);
   }
 
   /** Auswahl für „Konto anlegen“ (KA-3): erst die bekannten Banken, dann die schon verwendeten anderen. */
