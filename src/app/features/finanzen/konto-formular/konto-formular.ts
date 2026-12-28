@@ -311,9 +311,14 @@ export class KontoFormular {
     this.fehler.entfernen(['kontostand']);
   }
 
-  /** Fokus an die Gruppe „Konto“ oben im Formular, z. B. wenn die Karte darunter fortfällt; öffnet keine Tastatur. */
+  /**
+   * Fokus an die Gruppe „Konto“ oben im Formular, z. B. wenn die Karte darunter fortfällt; öffnet keine Tastatur.
+   * Gescrollt wird ausdrücklich: Firefox scrollt ein fokussiertes Feldset nicht ins Bild.
+   */
   fokussieren(): void {
-    this.kontoGruppe().nativeElement.focus();
+    const gruppe = this.kontoGruppe().nativeElement;
+    gruppe.focus({ preventScroll: true });
+    gruppe.scrollIntoView({ block: 'start' });
   }
 
   protected id(feld: KontoFeld): string {

@@ -143,6 +143,27 @@ test.describe('Konto bearbeiten', () => {
     await expect(toasts(page).getByText('„Gemeinsames Konto“ wurde gespeichert.')).toBeInViewport();
   });
 
+  test(
+    'bis 900 px: nach dem letzten Import steht „Konto“ unter der Leiste',
+    { tag: '@mobil' },
+    async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 800 });
+      await backendSimulieren(page, { angemeldet: true, bankkonten: mitImporten(1) });
+      await page.goto(HAUSHALTSKONTO);
+      await importe(page)
+        .getByRole('button', { name: /^Import vom .* löschen$/ })
+        .click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Import löschen' }).click();
+      const gruppe = page.getByRole('group', { name: 'Konto', exact: true });
+      await expect(gruppe).toBeFocused();
+      // Die Leiste liegt über dem Inhalt; der Fokus darf die Überschrift nicht darunter scrollen.
+      const leiste = (await page.locator('[data-kopf]:visible').boundingBox())!;
+      await expect
+        .poll(async () => (await gruppe.locator('legend').boundingBox())!.y)
+        .toBeGreaterThanOrEqual(leiste.y + leiste.height);
+    },
+  );
+
   test('listet die Importe, ab sechs die fünf neuesten (IL-1, IL-2)', async ({ page }) => {
     await backendSimulieren(page, { angemeldet: true, bankkonten: mitImporten() });
     await page.goto(HAUSHALTSKONTO);
