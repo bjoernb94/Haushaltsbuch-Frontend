@@ -1,0 +1,98 @@
+@use '../../../shared/formular/formular';
+@use 'masse' as *;
+
+@include formular.knopf-grundlage;
+@include formular.knopf-entfernen;
+
+// Ohne Importe bleibt vom Host nichts; die Seite setzt die Abstände zwischen den Karten. Auch die geschlossene
+// Rückfrage zählt dort nicht als eigenes Element mit Abstand.
+:host,
+app-bestaetigen-dialog {
+  display: contents;
+}
+
+// Baustein Karte wie „Konto löschen“; die Zeilen schließen unten ohne eigenen Rand ab.
+.importe {
+  margin-top: $abstand-1;
+  padding: $abstand-5 $abstand-5 $abstand-1;
+  border: 1px solid var(--app-trenner);
+  border-radius: $radius-karte;
+  background: var(--app-flaeche);
+
+  h2 {
+    margin: 0;
+    font-size: $schrift-abschnitt;
+    line-height: 1.3;
+    font-weight: 800;
+    outline: none;
+  }
+}
+
+.importe-text {
+  margin: $abstand-1 0 $abstand-3;
+  font-size: $schrift-beschriftung;
+  line-height: 1.45;
+  color: var(--app-text-gedaempft);
+}
+
+// Zeile wie im Canvas (finanzen.css, pruef-zeile): Text links, „Löschen“ rechts, auch schmal in einer Zeile.
+.zeile {
+  display: flex;
+  align-items: center;
+  gap: $abstand-3 $abstand-5;
+  padding: $abstand-4 0;
+  border-top: 1px solid var(--app-trenner-innen);
+}
+
+.zeile-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-1;
+  font-size: $schrift-beschriftung;
+  line-height: 1.45;
+  color: var(--app-text-gedaempft);
+
+  b {
+    font-size: $schrift-eingabe;
+    line-height: 1.4;
+    font-weight: 800;
+    color: var(--app-text);
+  }
+}
+
+// Dateinamen kommen von der Bank, auch als ein Wort ohne Leerzeichen.
+.dateien {
+  overflow-wrap: anywhere;
+}
+
+.knopf-entfernen {
+  flex: none;
+  padding: 0 $abstand-5;
+}
+
+.mehr {
+  display: flex;
+  justify-content: center;
+  padding: $abstand-1 0 $abstand-3;
+}
+
+// „Text“ im Design System.
+.knopf-text {
+  flex: none;
+  height: 44px;
+  padding: 0 $abstand-2;
+  border: 0;
+  background: transparent;
+  color: var(--app-gruen);
+
+  &:hover {
+    background: var(--app-hover);
+    color: var(--app-gruen-dunkel);
+  }
+
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+}

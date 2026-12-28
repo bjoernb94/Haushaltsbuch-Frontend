@@ -37,6 +37,14 @@ fieldset {
   gap: $abstand-4;
 }
 
+// Bekommt den Fokus, wenn die Karte darunter fortfällt; bis 900 px liegt die Kopfzeile über dem Inhalt (Layoutmaß wie
+// in den Vertragszeilen).
+.konto-gruppe {
+  @media (max-width: 900px) {
+    scroll-margin-top: 84px;
+  }
+}
+
 legend {
   float: left;
   width: 100%;

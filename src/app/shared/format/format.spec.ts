@@ -7,9 +7,9 @@ import { waehrungName } from '../../core/waehrung/waehrung';
 import { anzahlText } from './anzahl';
 import { BetragPipe, geldText, waehrungZeichen } from './betrag.pipe';
 import { datumText, DatumPipe, tagMonatText } from './datum.pipe';
-import { monatText } from './monat';
+import { monatText, monatZiffernText } from './monat';
 import { vergangenText } from './vergangen';
-import { tagText, zeitpunktText } from './zeitpunkt';
+import { tagIso, tagText, zeitpunktText } from './zeitpunkt';
 
 /** Zwischen Betrag und Währung steht je nach Format ein geschütztes Leerzeichen. */
 const text = (wert: string) => wert.replaceAll(/[\u00a0\u202f]/g, ' ');
@@ -115,6 +115,20 @@ describe('Formatierung', () => {
 
     it('gibt einen ungültigen Wert unverändert zurück', () => {
       expect(zeitpunktText('kein Datum', 'de-DE')).toBe('kein Datum');
+    });
+
+    it('macht mit tagIso daraus den Tag des Browsers, wie ihn tagText zeigt', () => {
+      // Kurz nach Mitternacht Ortszeit: in UTC wäre es in Zeitzonen östlich von Greenwich noch der Vortag.
+      const nachts = new Date(2026, 11, 20, 0, 30).toISOString();
+      expect(tagIso(nachts)).toBe('2026-12-20');
+      expect(datumText(tagIso(nachts), 'de-DE')).toBe(tagText(nachts, 'de-DE'));
+    });
+  });
+
+  describe('monatZiffernText', () => {
+    it('zeigt Monat und Jahr eines Tags in Ziffern', () => {
+      expect(monatZiffernText('2026-12-31', 'de-DE')).toBe('12/2026');
+      expect(monatZiffernText('2022-01-01', 'en-US')).toBe('01/2022');
     });
   });
 

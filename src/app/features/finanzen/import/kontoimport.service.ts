@@ -6,15 +6,18 @@ import {
   KontoimportDateiAntwort,
   KontoimportDublettenAntwort,
   KontoimportEntscheidungen,
+  KontoimportLoeschvorschauAntwort,
   KontoimportUebernahme,
   KontoimportUebernahmeAntwort,
   KontoimportVorschauAntwort,
+  UebernommenerImportAntwort,
 } from '../../../core/api/api';
 
 const IMPORTE_URL = '/api/finanzen/importe';
 
 /**
- * Kontoauszüge eines Kontos hochladen, lesen lassen, die Vorschau prüfen und übernehmen, siehe „Kontoimport“ in docs/api/finanzen.md im Backend. Hält
+ * Kontoauszüge eines Kontos hochladen, lesen lassen, die Vorschau prüfen und übernehmen, übernommene auflisten und
+ * löschen, siehe „Kontoimport“ in docs/api/finanzen.md im Backend. Hält
  * keine Daten; die Seite lädt den Import beim Öffnen. Fehler: Auswertung über {@code problemCode}.
  */
 @Injectable({ providedIn: 'root' })
@@ -100,8 +103,26 @@ export class KontoimportService {
     return this.http.post<KontoimportUebernahmeAntwort>(`${IMPORTE_URL}/${id}/uebernahme`, anfrage);
   }
 
-  /** Löscht den Import mit seinen Dateien, auch während gelesen wird (LE-3). */
+  /**
+   * Löscht einen offenen Import mit seinen Dateien, auch während gelesen wird (LE-3), oder einen übernommenen als
+   * Ganzes mit seinen Buchungen und Salden (IL-3, ohne {@code version}: wirkt sofort).
+   */
   verwerfen(id: string): Observable<void> {
     return this.http.delete<void>(`${IMPORTE_URL}/${id}`);
+  }
+
+  /** Die übernommenen Importe des Kontos, der neueste zuerst, vollständig (IL-1). */
+  uebernommene(bankkontoId: string): Observable<UebernommenerImportAntwort[]> {
+    return this.http.get<UebernommenerImportAntwort[]>(
+      `/api/finanzen/bankkonten/${bankkontoId}/importe`,
+    );
+  }
+
+  /**
+   * Was das Löschen eines übernommenen Imports ändern würde, für die Rückfrage; ändert nichts. 409
+   * {@code IMPORT_NICHT_AENDERBAR} bei einem offenen Import.
+   */
+  loeschvorschau(id: string): Observable<KontoimportLoeschvorschauAntwort> {
+    return this.http.get<KontoimportLoeschvorschauAntwort>(`${IMPORTE_URL}/${id}/loeschvorschau`);
   }
 }

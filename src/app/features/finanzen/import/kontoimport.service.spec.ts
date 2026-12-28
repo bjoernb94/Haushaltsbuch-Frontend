@@ -42,6 +42,13 @@ describe('KontoimportService', () => {
     http.expectOne({ method: 'DELETE', url: '/api/finanzen/importe/i1' }).flush(null);
   });
 
+  it('listet die übernommenen Importe des Kontos und holt die Rückfrage zum Löschen (IL-1, IL-3)', () => {
+    service.uebernommene('k1').subscribe();
+    http.expectOne({ method: 'GET', url: '/api/finanzen/bankkonten/k1/importe' }).flush([]);
+    service.loeschvorschau('i1').subscribe();
+    http.expectOne({ method: 'GET', url: '/api/finanzen/importe/i1/loeschvorschau' }).flush({});
+  });
+
   it('ruft die Vorschau ab, speichert Entscheidungen und übernimmt', () => {
     service.vorschau('i1').subscribe();
     http.expectOne({ method: 'GET', url: '/api/finanzen/importe/i1/vorschau' }).flush({});

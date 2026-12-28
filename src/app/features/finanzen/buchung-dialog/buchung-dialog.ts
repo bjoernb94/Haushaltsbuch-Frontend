@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder } from '@angular/forms';
-import { distinctUntilChanged, map } from 'rxjs';
+import { map } from 'rxjs';
 import { BuchungAntwort, MonatsbuchungAntwort } from '../../../core/api/api';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
@@ -173,10 +173,11 @@ export class BuchungDialog {
     this.formular.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.werte.set(this.formular.getRawValue()));
+    // Jede Änderung meldet neu, ohne distinctUntilChanged: Nach einem Neubelegen (409) meldet vorbelegen() direkt
+    // „keine Eingaben“, und ein gemerkter alter Wert ließe die nächste Eingabe sonst unbemerkt.
     this.formular.valueChanges
       .pipe(
         map(() => JSON.stringify(this.formular.getRawValue()) !== this.ausgangswerte),
-        distinctUntilChanged(),
         takeUntilDestroyed(),
       )
       .subscribe((geaendert) => this.ungespeichert.melden(geaendert));

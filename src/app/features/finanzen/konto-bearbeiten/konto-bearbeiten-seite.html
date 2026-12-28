@@ -31,11 +31,18 @@
   <app-konto-formular
     [banken]="geladen.banken"
     [konto]="geladen.konto"
+    [stand]="stand()"
     [sendet]="sendet() || loescht()"
     [fehlerAntwort]="speicherfehler()"
     [formularId]="formularId"
     (speichern)="speichern(geladen.konto, $event)"
     (abbrechen)="zurueck()"
+  />
+
+  <app-konto-importe
+    [importe]="geladen.importe"
+    [gemeinsam]="gemeinsam()"
+    (geloescht)="importWeg($event)"
   />
 
   <!-- Abgesetzt unter dem Formular (KB-5). -->
