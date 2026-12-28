@@ -21,9 +21,11 @@ import {
   loeschvorschau,
 } from './buchung-aendern-mock';
 import {
+  BUCHUNGEN_GIRO,
   BUCHUNGEN_HAUSHALT,
   BUCHUNGEN_REISE,
   BUCHUNGEN_RUECKLAGEN,
+  BUCHUNGEN_URLAUB,
   buchungsliste,
 } from './buchungen-mock';
 
@@ -63,6 +65,7 @@ export type SimuliertesKonto = BankkontoAntwort &
       | 'abgedeckteZeitraeume'
       | 'buchungsstand'
       | 'eingegebenerKontostand'
+      | 'kontostandLautAuszug'
     >
   > &
   KontoMitImport & {
@@ -78,11 +81,29 @@ function alsListe(konto: SimuliertesKonto): BankkontoAntwort {
   delete liste.abgedeckteZeitraeume;
   delete liste.buchungsstand;
   delete liste.eingegebenerKontostand;
+  delete liste.kontostandLautAuszug;
   delete liste.buchungen;
   delete liste.importDateien;
   delete liste.importVorschau;
   delete liste.importVeraltet;
   return liste;
+}
+
+/** Summen der Buchungen von Hand bis zum Stand und danach; ohne Kontostand laut Auszug oder ohne solche {@code null}. */
+function abweichungVomAuszug(
+  konto: SimuliertesKonto,
+): BankkontoDetailsAntwort['abweichungVomAuszug'] {
+  const stand = konto.kontostandLautAuszug?.datum;
+  const vonHand = (konto.buchungen ?? []).filter((b) => b.herkunft === 'VON_HAND');
+  if (!stand || !vonHand.length) {
+    return null;
+  }
+  const summe = (liste: MonatsbuchungAntwort[]) =>
+    liste.length ? liste.reduce((s, b) => s + Number(b.betragMitVorzeichen), 0).toFixed(2) : null;
+  return {
+    nichtImAuszug: summe(vonHand.filter((b) => b.datum <= stand)),
+    vonHandNachStand: summe(vonHand.filter((b) => b.datum > stand)),
+  };
 }
 
 function alsDetails(konto: SimuliertesKonto): BankkontoDetailsAntwort {
@@ -95,8 +116,9 @@ function alsDetails(konto: SimuliertesKonto): BankkontoDetailsAntwort {
     abgedeckteZeitraeume: konto.abgedeckteZeitraeume ?? [],
     buchungsstand: konto.buchungsstand ?? 0,
     eingegebenerKontostand: konto.eingegebenerKontostand ?? null,
-    // Abweichung vom Auszug auf der Kontoseite erst mit #356.
-    kontostandLautAuszug: null,
+    // Laut Auszug je Konto angegeben, die Abweichung daraus wie im Backend (KS-9).
+    kontostandLautAuszug: konto.kontostandLautAuszug ?? null,
+    abweichungVomAuszug: abweichungVomAuszug(konto),
     ersterBuchungstag: ersterBuchungstag(konto),
   };
 }
@@ -135,6 +157,8 @@ export const BEISPIEL_BANKKONTEN: SimuliertesKonto[] = [
     kontostand: { wert: '2480.5', waehrung: 'EUR' },
     stand: '2026-12-20',
     abgedeckteZeitraeume: [{ von: '2026-10-01', bis: '2026-12-20' }],
+    // „Weihnachtsbaum“ steht noch in keinem Auszug (Artboard „KontoImportiert“).
+    kontostandLautAuszug: { datum: '2026-12-20', betrag: '2520.40' },
     buchungen: BUCHUNGEN_HAUSHALT,
   },
   {
@@ -146,8 +170,23 @@ export const BEISPIEL_BANKKONTEN: SimuliertesKonto[] = [
     iban: 'DE12500105170648489890',
     kontostand: { wert: '750', waehrung: 'EUR' },
     stand: '2026-12-20',
+    abgedeckteZeitraeume: [
+      { von: '2026-10-01', bis: '2026-10-31' },
+      { von: '2026-12-01', bis: '2026-12-20' },
+    ],
+    kontostandLautAuszug: { datum: '2026-12-20', betrag: '750.00' },
+    buchungen: BUCHUNGEN_URLAUB,
   },
 ];
+
+/** Mein Girokonto mit einer Buchung von Hand nach dem letzten Auszug (Artboard „KontoHand“). */
+export const GIRO_MIT_HAND: SimuliertesKonto = {
+  ...BEISPIEL_BANKKONTEN[0],
+  sichtbarFuerHaushalt: false,
+  abgedeckteZeitraeume: [{ von: '2026-12-01', bis: '2026-12-18' }],
+  kontostandLautAuszug: { datum: '2026-12-18', betrag: '-82.80' },
+  buchungen: BUCHUNGEN_GIRO,
+};
 
 /** Ein neues Konto ohne Buchungen: „–“ und „Noch keine Buchungen“. */
 export const ERSTES_BANKKONTO: BankkontoAntwort = {

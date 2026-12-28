@@ -192,6 +192,34 @@ describe('KontoSeite', () => {
     expect(text(stand.querySelector('.sr-only'))).toBe('noch kein Kontoauszug');
   });
 
+  it('nennt am Kontostand den Betrag laut Auszug und unter dem Stand die Buchungen von Hand (KS-9)', async () => {
+    const { el, text, fixture } = await seite({
+      konto: {
+        kontostand: { wert: '2480.50', waehrung: 'EUR' },
+        buchungenVonHand: 1,
+        kontostandLautAuszug: { datum: '2026-12-20', betrag: '2562.40' },
+        abweichungVomAuszug: { nichtImAuszug: '-39.90', vonHandNachStand: '-42.00' },
+      },
+    });
+    const [kontostand, stand] = el.querySelectorAll('.kennzahl');
+    expect(text(stand.querySelector('.zusatz'))).toBe('+ 1 Buchung von Hand');
+    const info = kontostand.querySelector<HTMLButtonElement>('app-info-knopf button')!;
+    expect(info.getAttribute('aria-label')).toBe('Info zu Kontostand');
+    info.click();
+    await fixture.whenStable();
+    expect([...kontostand.querySelectorAll('.blase li')].map((li) => text(li))).toEqual([
+      'Laut Auszug vom 20.12.2026 2.562,40 €.',
+      'Dazu kommen -39,90 € aus Buchungen, die noch in keinem Auszug stehen.',
+      'Dazu kommt 1 Buchung von Hand mit -42,00 €.',
+    ]);
+  });
+
+  it('hat ohne Abweichung vom Auszug keinen Info-Knopf am Kontostand und nichts unter dem Stand', async () => {
+    const { el } = await seite();
+    expect(el.querySelector('.kennzahl app-info-knopf button')).toBeNull();
+    expect(el.querySelector('.kennzahl .zusatz')).toBeNull();
+  });
+
   it('zeigt den Anfangsbestand mit seinem Label', async () => {
     const { el, text } = await seite({
       auflisten: vi.fn<Liste>(() =>

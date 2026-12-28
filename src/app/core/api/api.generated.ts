@@ -646,6 +646,7 @@ export interface components {
         };
         BankkontoDetailsAntwort: {
             abgedeckteZeitraeume: components["schemas"]["AbgedeckterZeitraumAntwort"][];
+            abweichungVomAuszug: components["schemas"]["KontoAbweichungVomAuszugAntwort"] | null;
             /** Format: int64 */
             anzahlBuchungen: number;
             bank: components["schemas"]["BankAntwort"];
@@ -882,6 +883,10 @@ export interface components {
         };
         /** @enum {string} */
         Komponente: "FINANZUEBERSICHT" | "VERTRAGSUEBERSICHT" | "VERSORGUNGSVERTRAEGE" | "PORTFOLIO";
+        KontoAbweichungVomAuszugAntwort: {
+            nichtImAuszug: string | null;
+            vonHandNachStand: string | null;
+        };
         KontoLoeschungAnfrage: {
             passwort: string;
         };

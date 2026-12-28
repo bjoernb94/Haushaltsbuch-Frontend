@@ -78,10 +78,13 @@
       }
     </section>
   } @else {
-    <!-- Reine Kennzahlen ohne Aktionen; Einnahmen und Ausgaben kommen mit #358. -->
+    <!-- Reine Kennzahlen ohne Aktionen; Einnahmen und Ausgaben kommen mit #358. Der Info-Knopf am Kontostand nennt den
+         Betrag laut Auszug (KS-9). -->
     <div class="kennzahlen">
-      <div class="kennzahl">
-        <span>{{ 'finanzen.konto.kontostand' | text }}</span>
+      <div class="kennzahl info-anker">
+        <span
+          ><app-info-titel [titel]="'finanzen.konto.kontostand' | text" [saetze]="kontostandInfo()"
+        /></span>
         @if (k.kontostand; as kontostand) {
           <b [class.negativ]="negativ()">{{ kontostand | betrag }}</b>
         } @else {
@@ -100,6 +103,12 @@
             ><span aria-hidden="true">–</span
             ><span class="sr-only">{{ 'finanzen.kontoseite.keinStand' | text }}</span></b
           >
+        }
+        <!-- KS-9: Buchungen von Hand nach dem letzten Auszug ändern den Stand nicht, ihre Anzahl steht darunter. -->
+        @if (k.buchungenVonHand) {
+          <span class="zusatz">{{
+            'finanzen.konto.vonHand' | text: { anzahl: k.buchungenVonHand }
+          }}</span>
         }
       </div>
     </div>

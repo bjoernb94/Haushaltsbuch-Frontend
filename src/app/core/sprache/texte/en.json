@@ -681,7 +681,24 @@
       "ausgleich": "Adjustment {monat}",
       "info": {
         "eingegebenerKontostand": "Calculated from the balance you entered. This is how much was in the account before the first transaction.",
-        "aeltereAuszuege": "If you import older statements, the amount adjusts. You can correct the balance under “Edit account”."
+        "aeltereAuszuege": "If you import older statements, the amount adjusts. You can correct the balance under “Edit account”.",
+        "aeltesterAuszug": "Taken from the opening balance of {datei}. This is how much was in the account before the first transaction.",
+        "aeltesterAuszugOhneDatei": "Taken from the opening balance of your oldest statement. This is how much was in the account before the first transaction.",
+        "aeltereAuszuegeAnpassen": "If you import older statements, the amount adjusts.",
+        "luecke": "Data from {von} to {bis} is missing.",
+        "salden": "Before it was {davor}, after it {danach}.",
+        "gleichtAus": "This amount makes up the difference.",
+        "fehlendImportieren": "If you import the missing statement, the adjustment disappears. It doesn't count as income or expense.",
+        "eingegebenGleichtAus": "This amount makes up the difference to the balance you entered.",
+        "eingegebenImportieren": "If you import the missing statements later, the adjustment changes. It doesn't count as income or expense.",
+        "unvollstaendig": "Not all transactions in {datei} could be read. This amount makes up the difference. It doesn't count as income or expense.",
+        "unvollstaendigOhneDatei": "Not all transactions in one of your statements could be read. This amount makes up the difference. It doesn't count as income or expense."
+      },
+      "kontostandInfo": {
+        "lautAuszug": "According to the statement of {datum}: {betrag}.",
+        "nichtImAuszug": "Plus {betrag} from transactions that aren't in any statement yet.",
+        "vonHandNachStand": "{anzahl, plural, one {Plus {zahl} manual transaction with {betrag}.} other {Plus {zahl} manual transactions with {betrag}.}}",
+        "ohneAuszug": "Calculated from the balance you entered and your manual transactions."
       },
       "stift": {
         "bearbeiten": "Edit",

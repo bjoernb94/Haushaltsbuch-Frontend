@@ -30,6 +30,12 @@
       color: var(--app-text-gedaempft);
     }
 
+    // Zusatz unter dem Wert, z. B. „+ 1 Buchung von Hand“ unter dem Stand.
+    > .zusatz {
+      font-size: $schrift-klein;
+      font-weight: 400;
+    }
+
     b {
       font-size: $schrift-titel;
       line-height: 1.3;
