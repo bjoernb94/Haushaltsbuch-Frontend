@@ -19,6 +19,7 @@ import { monatAus, monatText } from '../../../shared/format/monat';
 import { InfoKnopf } from '../../../shared/info-knopf/info-knopf';
 import { MenueEintrag, Zeilenmenue } from '../../../shared/zeilenmenue/zeilenmenue';
 import { modusVon } from '../buchung-dialog/buchung-werte';
+import { berechnungInfo } from './konto-info-texte';
 
 /** Label je Kennzeichen (KO-4): „noch nicht im Auszug“ gelb, berechnete blau, von Hand neutral. */
 const KENNZEICHEN: Readonly<Record<Buchungskennzeichen, { text: Schluessel; ton: ChipTon }>> = {
@@ -127,15 +128,12 @@ export class BuchungZeile {
       : geldMitVorzeichenText(b.betragMitVorzeichen, this.waehrung(), this.format());
   });
 
-  /** Sätze des Info-Knopfs am Label „automatisch berechnet“; die übrigen Gründe kommen mit dem Import (#356). */
-  protected readonly info = computed<readonly string[]>(() => {
-    const b = this.buchung();
-    if (b.herkunft === 'ANFANGSBESTAND' && b.berechnung?.grund === 'EINGEGEBENER_KONTOSTAND') {
-      return [
-        this.sprache.text('finanzen.kontoseite.info.eingegebenerKontostand'),
-        this.sprache.text('finanzen.kontoseite.info.aeltereAuszuege'),
-      ];
-    }
-    return [];
-  });
+  /** Sätze des Info-Knopfs am Label „automatisch berechnet“ (BU-6), je Grund der Berechnung. */
+  protected readonly info = computed<readonly string[]>(() =>
+    berechnungInfo(this.buchung(), {
+      text: this.sprache.text.bind(this.sprache),
+      format: this.format(),
+      waehrung: this.waehrung(),
+    }),
+  );
 }

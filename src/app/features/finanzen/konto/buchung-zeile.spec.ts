@@ -68,17 +68,27 @@ describe('BuchungZeile', () => {
     ]);
   });
 
-  it('benennt einen Ausgleich nach seinem Monat, ohne Info bis zum Import (#356)', async () => {
-    const { el, text } = await zeile({
+  it('benennt einen Ausgleich nach seinem Monat, mit Vorzeichen und Info zum Grund (BU-6)', async () => {
+    const { el, text, fixture } = await zeile({
       ...ANFANGSBESTAND,
       herkunft: 'AUSGLEICH',
       betragMitVorzeichen: '-120.00',
       datum: '2026-11-30',
-      berechnung: { ...ANFANGSBESTAND.berechnung!, grund: 'FEHLENDE_AUSZUEGE' },
+      berechnung: {
+        ...ANFANGSBESTAND.berechnung!,
+        grund: 'UNVOLLSTAENDIGER_AUSZUG',
+        datei: 'Kontoauszug_2024-08.pdf',
+      },
     });
     expect(text('b')).toBe('Ausgleich November 2026');
     expect(text('.betrag')).toBe('-120,00 €');
-    expect(el.querySelector('app-info-knopf button')).toBeNull();
+    const info = el.querySelector<HTMLButtonElement>('app-info-knopf button')!;
+    expect(info.getAttribute('aria-label')).toBe('Info zu Ausgleich November 2026');
+    info.click();
+    await fixture.whenStable();
+    expect(text('.blase')).toBe(
+      'In Kontoauszug_2024-08.pdf konnten nicht alle Buchungen gelesen werden. Dieser Betrag gleicht den Unterschied aus. Als Einnahme oder Ausgabe zählt er nicht.',
+    );
   });
 
   it('hat ohne Bearbeiten keinen Stift', async () => {

@@ -681,7 +681,24 @@
       "ausgleich": "Ausgleich {monat}",
       "info": {
         "eingegebenerKontostand": "Berechnet aus dem Kontostand, den du eingegeben hast. So viel war vor der ersten Buchung auf dem Konto.",
-        "aeltereAuszuege": "Importierst du ältere Auszüge, passt sich der Betrag an. Den Kontostand korrigierst du unter „Konto bearbeiten“."
+        "aeltereAuszuege": "Importierst du ältere Auszüge, passt sich der Betrag an. Den Kontostand korrigierst du unter „Konto bearbeiten“.",
+        "aeltesterAuszug": "Übernommen aus dem Anfangssaldo von {datei}. So viel war vor der ersten Buchung auf dem Konto.",
+        "aeltesterAuszugOhneDatei": "Übernommen aus dem Anfangssaldo deines ältesten Auszugs. So viel war vor der ersten Buchung auf dem Konto.",
+        "aeltereAuszuegeAnpassen": "Importierst du ältere Auszüge, passt sich der Betrag an.",
+        "luecke": "Daten vom {von} bis {bis} fehlen.",
+        "salden": "Davor waren es {davor}, danach {danach}.",
+        "gleichtAus": "Dieser Betrag gleicht den Unterschied aus.",
+        "fehlendImportieren": "Importierst du den fehlenden Auszug, verschwindet der Ausgleich. Als Einnahme oder Ausgabe zählt er nicht.",
+        "eingegebenGleichtAus": "Dieser Betrag gleicht den Unterschied zum Kontostand aus, den du eingegeben hast.",
+        "eingegebenImportieren": "Importierst du die fehlenden Auszüge später, passt sich der Ausgleich an. Als Einnahme oder Ausgabe zählt er nicht.",
+        "unvollstaendig": "In {datei} konnten nicht alle Buchungen gelesen werden. Dieser Betrag gleicht den Unterschied aus. Als Einnahme oder Ausgabe zählt er nicht.",
+        "unvollstaendigOhneDatei": "In einem deiner Auszüge konnten nicht alle Buchungen gelesen werden. Dieser Betrag gleicht den Unterschied aus. Als Einnahme oder Ausgabe zählt er nicht."
+      },
+      "kontostandInfo": {
+        "lautAuszug": "Laut Auszug vom {datum} {betrag}.",
+        "nichtImAuszug": "Dazu kommen {betrag} aus Buchungen, die noch in keinem Auszug stehen.",
+        "vonHandNachStand": "{anzahl, plural, one {Dazu kommt {zahl} Buchung von Hand mit {betrag}.} other {Dazu kommen {zahl} Buchungen von Hand mit {betrag}.}}",
+        "ohneAuszug": "Berechnet aus dem Kontostand, den du eingegeben hast, und deinen Buchungen von Hand."
       },
       "stift": {
         "bearbeiten": "Bearbeiten",

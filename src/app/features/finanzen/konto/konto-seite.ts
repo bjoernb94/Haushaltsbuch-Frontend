@@ -36,6 +36,7 @@ import { monatAus, monatText } from '../../../shared/format/monat';
 import { prozentText } from '../../../shared/format/prozent';
 import { zahlEingabeText } from '../../../shared/format/zahl-eingabe';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
+import { InfoTitel } from '../../../shared/info-knopf/info-titel';
 import { seitenaktionenMelden } from '../../../shared/seitenaktionen/seitenaktionen';
 import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import { BankkontoService } from '../bankkonto.service';
@@ -46,6 +47,7 @@ import { KONTOTYP_TEXT } from '../kontotyp-texte';
 import { buchungssuche, SUCHE_VERZOEGERUNG } from './buchung-suche';
 import { BuchungZeile } from './buchung-zeile';
 import { importAktion, offenerImportHinweis } from './konto-import';
+import { kontostandInfo } from './konto-info-texte';
 import { KontoNavigation } from './konto-navigation';
 import {
   Aenderung,
@@ -86,6 +88,7 @@ interface Monat {
     Chip,
     DatumPipe,
     HinweisBox,
+    InfoTitel,
     RouterLink,
     RouterOutlet,
     TextPipe,
@@ -195,6 +198,17 @@ export class KontoSeite {
   protected readonly negativ = computed(() => {
     const kontostand = this.konto()?.kontostand;
     return !!kontostand && istNegativ(kontostand.wert);
+  });
+  /** Sätze am Kontostand (KS-9); ohne Abweichung vom Auszug keine, dann kein Knopf. */
+  protected readonly kontostandInfo = computed(() => {
+    const konto = this.konto();
+    return konto
+      ? kontostandInfo(konto, {
+          text: this.sprache.text.bind(this.sprache),
+          format: this.format(),
+          waehrung: konto.waehrung,
+        })
+      : [];
   });
   protected readonly suchePlatzhalter = computed(() =>
     this.sprache.text('finanzen.kontoseite.sucheBeispiel', {

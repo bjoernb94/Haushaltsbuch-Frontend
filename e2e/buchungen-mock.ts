@@ -42,12 +42,47 @@ export function buchung(
   };
 }
 
-/** Anfangsbestand aus einem eingegebenen Kontostand (KS-3), wie ihn das Backend beim Lesen berechnet. */
-export function anfangsbestand(datum: string, betrag: string): MonatsbuchungAntwort {
+type Berechnung = NonNullable<MonatsbuchungAntwort['berechnung']>;
+
+const OHNE_ANGABEN = {
+  fehltVon: null,
+  fehltBis: null,
+  saldoDavor: null,
+  saldoDanach: null,
+  datei: null,
+} as const;
+
+/**
+ * Anfangsbestand, wie ihn das Backend beim Lesen berechnet; ohne {@code berechnung} aus einem eingegebenen Kontostand
+ * (KS-3).
+ */
+export function anfangsbestand(
+  datum: string,
+  betrag: string,
+  berechnung: Berechnung = { ...OHNE_ANGABEN, grund: 'EINGEGEBENER_KONTOSTAND' },
+): MonatsbuchungAntwort {
+  return berechnet('ANFANGSBESTAND', datum, betrag, berechnung);
+}
+
+/** Ausgleich mit seinem Grund (KS-5, KS-13, KS-16); fehlende Angaben {@code null}. */
+export function ausgleich(
+  datum: string,
+  betrag: string,
+  berechnung: Partial<Berechnung> & Pick<Berechnung, 'grund'>,
+): MonatsbuchungAntwort {
+  return berechnet('AUSGLEICH', datum, betrag, { ...OHNE_ANGABEN, ...berechnung });
+}
+
+function berechnet(
+  herkunft: 'ANFANGSBESTAND' | 'AUSGLEICH',
+  datum: string,
+  betrag: string,
+  berechnung: Berechnung,
+): MonatsbuchungAntwort {
   return {
     id: null,
     version: null,
-    herkunft: 'ANFANGSBESTAND',
+    herkunft,
     kennzeichen: 'AUTOMATISCH_BERECHNET',
     richtung: null,
     betrag: betrag.replace(/^-/, ''),
@@ -59,14 +94,7 @@ export function anfangsbestand(datum: string, betrag: string): MonatsbuchungAntw
     nameAenderbar: false,
     angabenAenderbar: false,
     loeschbar: false,
-    berechnung: {
-      grund: 'EINGEGEBENER_KONTOSTAND',
-      fehltVon: null,
-      fehltBis: null,
-      saldoDavor: null,
-      saldoDanach: null,
-      datei: null,
-    },
+    berechnung,
   };
 }
 
@@ -177,3 +205,30 @@ export const BUCHUNGEN_REISE: MonatsbuchungAntwort[] = [
   buchung('Bahnfahrt Zürich', '2026-11-21', '-51.50', { zweck: 'Kartenzahlung' }),
   buchung('Umbuchung Reisekasse', '2026-11-02', '200.00'),
 ].map((b) => ({ ...b, nameAenderbar: false, angabenAenderbar: false, loeschbar: false }));
+
+/** Urlaubskasse wie im Artboard „KontoAusgleich“: Der Auszug für November fehlt. */
+export const BUCHUNGEN_URLAUB: MonatsbuchungAntwort[] = [
+  buchung('Umbuchung Haushaltskonto', '2026-12-05', '100.00'),
+  ausgleich('2026-11-30', '-120.00', {
+    grund: 'FEHLENDE_AUSZUEGE',
+    fehltVon: '2026-11-01',
+    fehltBis: '2026-11-30',
+    saldoDavor: '770.00',
+    saldoDanach: '650.00',
+  }),
+  buchung('Zinsen', '2026-10-30', '1.92'),
+  buchung('Umbuchung Haushaltskonto', '2026-10-05', '100.00'),
+  anfangsbestand('2026-09-30', '668.08', {
+    ...OHNE_ANGABEN,
+    grund: 'AELTESTER_AUSZUG',
+    datei: 'Kontoauszug_2026-10.pdf',
+  }),
+];
+
+/** Mein Girokonto wie im Artboard „KontoHand“: „Konzertkarten“ nach dem letzten Auszug. */
+export const BUCHUNGEN_GIRO: MonatsbuchungAntwort[] = [
+  buchung('Konzertkarten', '2026-12-20', '-42.00', { art: 'hand' }),
+  buchung('Buchhandlung am Markt', '2026-12-17', '-24.90', { zweck: 'Kartenzahlung' }),
+  buchung('Umbuchung Rücklagen', '2026-12-09', '80.00'),
+  buchung('Fitnessstudio', '2026-12-01', '-29.90', { zweck: 'Beitrag Dezember' }),
+];
