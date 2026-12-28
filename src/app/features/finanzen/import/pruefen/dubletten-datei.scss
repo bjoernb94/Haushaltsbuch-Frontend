@@ -1,0 +1,72 @@
+@use 'masse' as *;
+@use '../../../../shared/zustaende/zustaende';
+@use 'pruefen';
+
+@include pruefen.liste;
+@include pruefen.wahl;
+@include pruefen.wahl-in-zeile;
+@include zustaende.laedt;
+
+:host {
+  display: block;
+}
+
+// Die Zeile der Datei rückt näher an „6 Buchungen anzeigen“ (Canvas „pruef-gruppe“).
+:host > .zeile {
+  padding-bottom: $abstand-1;
+}
+
+.chip-zeile {
+  display: flex;
+  padding: $abstand-1 0;
+}
+
+// Leer bleibt der Bereich für Screenreader da (sonst sagt er den Wechsel nicht an), nimmt aber keinen Platz ein.
+.chip-status:empty {
+  margin-top: -$abstand-1;
+}
+
+// „6 Buchungen anzeigen“: Knopf wie die Jahre unter „Gelesene Dateien“, gedämpft.
+.mehr {
+  display: flex;
+  align-items: center;
+  gap: $abstand-2;
+  width: 100%;
+  min-height: 44px; // Mindestgröße fürs Tippen
+  margin-bottom: $abstand-2;
+  padding: 0;
+  border: 0;
+  border-radius: $radius-mittel;
+  background: transparent;
+  font: inherit;
+  font-size: $schrift-text;
+  font-weight: 700;
+  text-align: left;
+  color: var(--app-text-gedaempft);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--app-gruen-fokus-rand);
+    outline-offset: -3px;
+  }
+
+  @media (min-width: 901px) {
+    &:hover {
+      background: var(--app-zeile-hover);
+    }
+  }
+}
+
+.pfeil {
+  display: flex;
+
+  &.auf {
+    transform: rotate(90deg);
+  }
+}
+
+// Die einzelnen Dubletten, eingerückt bis hinter den Pfeil (18 px) und seinen Abstand.
+.einzeln {
+  margin: 0 0 $abstand-2;
+  padding-left: calc(18px + #{$abstand-2});
+}

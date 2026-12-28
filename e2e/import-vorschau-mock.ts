@@ -2,6 +2,7 @@ import type { Route } from '@playwright/test';
 import type {
   BankkontoAntwort,
   KontoimportAntwort,
+  KontoimportDublettenAntwort,
   KontoimportEntscheidungen,
   KontoimportUebernahme,
   KontoimportUebernahmeAntwort,
@@ -12,11 +13,13 @@ import { antwort, problem } from './antwort';
 /**
  * Was ein Konto für die Vorschau seines Imports mitbringt: {@code importVorschau} ersetzt die aus den Dateien
  * gebaute (je gelesene Datei 26 Buchungen, sonst nichts auffällig); mit {@code importVeraltet} scheitert der erste
- * Import mit {@code VORSCHAU_VERALTET}, die Vorschau danach hat eine Buchung mehr.
+ * Import mit {@code VORSCHAU_VERALTET}, die Vorschau danach hat eine Buchung mehr. {@code importDubletten}: die
+ * einzelnen Dubletten je Datei; ohne Eintrag eine leere Liste.
  */
 export interface VorschauVomKonto {
   importVorschau?: KontoimportVorschauAntwort;
   importVeraltet?: boolean;
+  importDubletten?: Record<string, KontoimportDublettenAntwort>;
 }
 
 type Konto = BankkontoAntwort & VorschauVomKonto;
@@ -35,6 +38,8 @@ function gebaut(eintrag: KontoimportAntwort): KontoimportVorschauAntwort {
     kontostandDanach: gelesen.length ? '2480.50' : null,
     stand: gelesen.length ? '2026-12-20' : null,
     kontostandLautAuszug: null,
+    abweichungVomAuszug: null,
+    kontostandBleibt: false,
     dateienGelesen: gelesen.length,
     dateienGesamt: eintrag.dateien.length,
     kontostand: null,
@@ -60,11 +65,57 @@ function gebaut(eintrag: KontoimportAntwort): KontoimportVorschauAntwort {
   };
 }
 
+/** Wie viele Dubletten einer Datei nach ihrer Auswahl neue Buchungen werden („Beide behalten“). */
+function behalten(d: KontoimportVorschauAntwort['dubletten'][number]): number {
+  if (d.auswahl === 'AUSLASSEN') {
+    return 0;
+  }
+  const abweichend = d.einzeln.filter((e) => e.auswahl !== d.auswahl).length;
+  return d.auswahl === 'BEIDE_BEHALTEN' ? d.dubletten - abweichend : abweichend;
+}
+
+/**
+ * Die Auswahl bei Dubletten wie das Backend: Eine behaltene Dublette wird eine neue Buchung, eine Datei nur aus
+ * Dubletten lässt sich auslassen; „für alle“ ohne {@code einzeln} verwirft die einzelnen.
+ */
+function dublettenEntscheiden(v: KontoimportVorschauAntwort, e: KontoimportEntscheidungen) {
+  const vorher = v.dubletten.reduce((n, d) => n + behalten(d), 0);
+  for (const d of v.dubletten) {
+    const wahl = e.dateien?.find((w) => w.dateiId === d.id);
+    const auswahl = wahl?.auswahl ?? (d.nurDubletten ? 'AUSLASSEN' : 'ZUSAMMENFUEHREN');
+    d.auswahl = auswahl === 'AUSLASSEN' && !d.nurDubletten ? 'ZUSAMMENFUEHREN' : auswahl;
+    d.einzeln = d.auswahl === 'AUSLASSEN' ? [] : (wahl?.einzeln ?? []);
+    d.einzelnGewaehlt = d.einzeln.some((x) => x.auswahl !== d.auswahl);
+  }
+  const nachher = v.dubletten.reduce((n, d) => n + behalten(d), 0);
+  v.neueBuchungen += nachher - vorher;
+  v.schonVorhanden -= nachher - vorher;
+  for (const n of v.nichtGefunden) {
+    n.auswahl = e.nichtGefunden?.find((w) => w.buchungId === n.id)?.auswahl ?? 'BEHALTEN';
+  }
+}
+
+/** Die einzelnen Dubletten einer Datei mit der Auswahl, die für sie gilt. */
+function dubletten(konto: Konto, v: KontoimportVorschauAntwort, dateiId: string) {
+  const datei = v.dubletten.find((d) => d.id === dateiId);
+  const liste = konto.importDubletten?.[dateiId] ?? { dateiId, name: '', dubletten: [] };
+  return {
+    ...liste,
+    dubletten: liste.dubletten.map((d) => ({
+      ...d,
+      auswahl:
+        datei?.einzeln.find((e) => e.position === d.position)?.auswahl ??
+        (datei?.auswahl === 'BEIDE_BEHALTEN' ? 'BEIDE_BEHALTEN' : 'ZUSAMMENFUEHREN'),
+    })),
+  } satisfies KontoimportDublettenAntwort;
+}
+
 /**
  * Speichert die Antwort zum Kontostand wie das Backend: „Kontostand danach“ ist der eingegebene Betrag, bei „Ja“ der
- * berechnete. Die übrigen Entscheidungen behält die Simulation nicht (bis #355).
+ * berechnete. Dubletten und nicht gefundene Buchungen: {@link dublettenEntscheiden}.
  */
 function entscheiden(v: KontoimportVorschauAntwort, e: KontoimportEntscheidungen) {
+  dublettenEntscheiden(v, e);
   if (!v.kontostand) {
     return;
   }
@@ -104,7 +155,7 @@ function unbeantwortet(route: Route, v: KontoimportVorschauAntwort, e: Kontoimpo
  */
 export function vorschauSimulieren(
   route: Route,
-  teil: 'vorschau' | 'entscheidungen' | 'uebernahme',
+  teil: 'vorschau' | 'dubletten' | 'entscheidungen' | 'uebernahme',
   eintrag: KontoimportAntwort,
   konto: Konto | undefined,
   zustand: (neu: KontoimportAntwort['zustand']) => void,
@@ -117,11 +168,19 @@ export function vorschauSimulieren(
   if (teil === 'vorschau') {
     return antwort<KontoimportVorschauAntwort>(route, v);
   }
+  if (teil === 'dubletten') {
+    const dateiId = decodeURIComponent(new URL(route.request().url()).pathname.split('/')[7]);
+    return v.dubletten.some((d) => d.id === dateiId) || konto.importDubletten?.[dateiId]
+      ? antwort<KontoimportDublettenAntwort>(route, dubletten(konto, v, dateiId))
+      : problem(route, 404, 'NICHT_GEFUNDEN', 'File not found.');
+  }
   if (teil === 'entscheidungen') {
     entscheiden(v, route.request().postDataJSON() as KontoimportEntscheidungen);
     return antwort<KontoimportVorschauAntwort>(route, v);
   }
   const anfrage = route.request().postDataJSON() as KontoimportUebernahme;
+  // Die Entscheidungen der Anfrage gelten auch bei einem Fehler, wie im Backend.
+  dublettenEntscheiden(v, anfrage);
   if (konto.importVeraltet || anfrage.buchungsstand !== v.buchungsstand) {
     konto.importVeraltet = false;
     v.buchungsstand++;

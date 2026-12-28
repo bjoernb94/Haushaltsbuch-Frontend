@@ -1,4 +1,10 @@
-import { KontoimportVorschauAntwort, KontostandfrageAntwort } from '../../../../core/api/api';
+import {
+  DubletteAntwort,
+  DublettendateiAntwort,
+  KontoimportDublettenAntwort,
+  KontoimportVorschauAntwort,
+  KontostandfrageAntwort,
+} from '../../../../core/api/api';
 
 // Vorschauen wie in den Artboards „Import prüfen“, für die Specs der Vorschau und ihrer Texte.
 
@@ -14,6 +20,8 @@ export const VORSCHAU: KontoimportVorschauAntwort = {
   kontostandDanach: '2480.50',
   stand: '2026-12-20',
   kontostandLautAuszug: '2520.40',
+  abweichungVomAuszug: { betrag: '-39.90', weitereVonHand: 0 },
+  kontostandBleibt: false,
   dateienGelesen: 48,
   dateienGesamt: 50,
   kontostand: null,
@@ -130,6 +138,7 @@ export const VORSCHAU_KLEIN: KontoimportVorschauAntwort = {
   bis: '2026-12-18',
   kontostandDanach: null,
   kontostandLautAuszug: null,
+  abweichungVomAuszug: null,
   dateienGelesen: 1,
   dateienGesamt: 1,
   kontostand: FRAGE,
@@ -186,6 +195,7 @@ export const VORSCHAU_UNLESBAR: KontoimportVorschauAntwort = {
   kontostandDanach: null,
   stand: null,
   kontostandLautAuszug: null,
+  abweichungVomAuszug: null,
   dateienGelesen: 0,
   dateienGesamt: 2,
   ausgelassen: [
@@ -212,4 +222,185 @@ export const VORSCHAU_UNLESBAR: KontoimportVorschauAntwort = {
       ],
     },
   ],
+};
+
+/** Eine Dublette, deren Gegenstück schon im Konto steht. */
+function imKonto(
+  position: number,
+  datum: string,
+  betrag: string,
+  name: string,
+  nameLautBank: string,
+  mehr: Partial<DubletteAntwort> = {},
+): DubletteAntwort {
+  return {
+    position,
+    datum,
+    betrag,
+    nameLautBank,
+    verwendungszweck: null,
+    treffer: 'EINDEUTIG',
+    auswahl: 'ZUSAMMENFUEHREN',
+    gegenstueck: {
+      buchungId: `b-${position}`,
+      herkunft: 'IMPORT',
+      dateiId: null,
+      dateiname: null,
+      position: null,
+      datum,
+      name,
+      nameLautBank,
+      verwendungszweck: null,
+    },
+    ...mehr,
+  };
+}
+
+/** Von Hand erfasst, im Auszug zwei Tage später: ein unsicherer Treffer (PR-4). */
+function vonHand(
+  position: number,
+  datum: string,
+  datumAuszug: string,
+  betrag: string,
+  name: string,
+  nameLautBank: string,
+): DubletteAntwort {
+  const d = imKonto(position, datumAuszug, betrag, name, nameLautBank, {
+    treffer: 'UNSICHER_VON_HAND',
+  });
+  return {
+    ...d,
+    gegenstueck: { ...d.gegenstueck, herkunft: 'VON_HAND', datum, nameLautBank: null },
+  };
+}
+
+/** Oktober als PDF, schon ganz als CSV im Konto: nur Dubletten, voreingestellt ausgelassen (PR-11). */
+const OKTOBER: DublettendateiAntwort = {
+  id: 'okt',
+  name: 'Kontoauszug_2026-10.pdf',
+  buchungen: 5,
+  dubletten: 5,
+  auswahl: 'AUSLASSEN',
+  nurDubletten: true,
+  einzelnGewaehlt: false,
+  einzeln: [],
+};
+
+/** Zwei Monate als PDF, die schon als CSV da sind; eine Buchung ist einzeln anders gewählt (ImportPruefenDubletten). */
+export const VORSCHAU_DUBLETTEN: KontoimportVorschauAntwort = {
+  ...VORSCHAU,
+  neueBuchungen: 3,
+  schonVorhanden: 10,
+  von: '2026-10-01',
+  bis: '2026-11-30',
+  kontostandDanach: '2480.50',
+  stand: '2026-12-20',
+  kontostandLautAuszug: '2480.50',
+  abweichungVomAuszug: null,
+  kontostandBleibt: true,
+  dateienGelesen: 2,
+  dateienGesamt: 2,
+  ausgelassen: [],
+  dubletten: [
+    {
+      id: 'nov',
+      name: 'Kontoauszug_2026-11.pdf',
+      buchungen: 8,
+      dubletten: 6,
+      auswahl: 'ZUSAMMENFUEHREN',
+      nurDubletten: false,
+      einzelnGewaehlt: true,
+      einzeln: [{ position: 4, auswahl: 'BEIDE_BEHALTEN' }],
+    },
+    OKTOBER,
+  ],
+  nichtGefunden: [],
+  ergaenzt: [
+    {
+      herkunft: 'AUSGLEICH',
+      datum: '2026-11-30',
+      betrag: '-45.00',
+      berechnung: {
+        grund: 'UNVOLLSTAENDIGER_AUSZUG',
+        fehltVon: null,
+        fehltBis: null,
+        saldoDavor: null,
+        saldoDanach: null,
+        datei: 'Kontoauszug_2026-11.pdf',
+      },
+      bisherDatum: null,
+      bisherBetrag: null,
+    },
+  ],
+  jahre: [
+    {
+      jahr: 2026,
+      dateien: 2,
+      buchungen: 13,
+      eintraege: [
+        { id: 'nov', name: 'Kontoauszug_2026-11.pdf', buchungen: 8, ergebnis: 'GELESEN' },
+        { id: 'okt', name: 'Kontoauszug_2026-10.pdf', buchungen: 5, ergebnis: 'GELESEN' },
+      ],
+    },
+  ],
+};
+
+/** Nur Dubletten, keine neue Buchung: kein Import-Knopf, bis eine Dublette behalten wird (ImportPruefenNichtsNeu). */
+export const VORSCHAU_NICHTS_NEU: KontoimportVorschauAntwort = {
+  ...VORSCHAU_DUBLETTEN,
+  neueBuchungen: 0,
+  schonVorhanden: 5,
+  von: '2026-10-01',
+  bis: '2026-10-31',
+  dateienGelesen: 1,
+  dateienGesamt: 1,
+  dubletten: [OKTOBER],
+  ergaenzt: [],
+  jahre: [
+    {
+      jahr: 2026,
+      dateien: 1,
+      buchungen: 5,
+      eintraege: [
+        { id: 'okt', name: 'Kontoauszug_2026-10.pdf', buchungen: 5, ergebnis: 'GELESEN' },
+      ],
+    },
+  ],
+};
+
+/** Die einzelnen Dubletten je Datei der Vorschauen oben, wie GET …/vorschau/dateien/{dateiId}/dubletten. */
+export const DUBLETTEN: Record<string, KontoimportDublettenAntwort> = {
+  d9: {
+    dateiId: 'd9',
+    name: 'umsaetze_dezember.csv',
+    dubletten: [
+      vonHand(3, '2026-12-12', '2026-12-14', '-86.40', 'Wocheneinkauf', 'SUPERMARKT MUSTERSTADT'),
+      vonHand(9, '2026-12-05', '2026-12-07', '-62.10', 'Tanken', 'TANKSTELLE NORD 0815'),
+    ],
+  },
+  nov: {
+    dateiId: 'nov',
+    name: 'Kontoauszug_2026-11.pdf',
+    dubletten: [
+      imKonto(0, '2026-11-30', '3450.00', 'Muster GmbH', 'MUSTER GMBH GEHALT'),
+      imKonto(1, '2026-11-30', '-49.95', 'Geschenk für Erika', 'KAUFHAUS AM MARKT'),
+      imKonto(2, '2026-11-18', '-92.00', 'Stadtwerke Musterstadt', 'STADTWERKE MUSTERSTADT'),
+      imKonto(3, '2026-11-16', '-210.00', 'Umbuchung Rücklagen', 'UEBERTRAG RUECKLAGEN'),
+      imKonto(4, '2026-11-11', '-71.25', 'Supermarkt Musterstadt', 'SUPERMARKT MUSTERSTADT', {
+        auswahl: 'BEIDE_BEHALTEN',
+      }),
+      imKonto(5, '2026-11-02', '-980.00', 'Hausverwaltung Nord', 'HAUSVERWALTUNG NORD MIETE'),
+    ],
+  },
+  okt: {
+    dateiId: 'okt',
+    name: 'Kontoauszug_2026-10.pdf',
+    dubletten: [
+      imKonto(0, '2026-10-30', '3450.00', 'Muster GmbH', 'MUSTER GMBH GEHALT'),
+      imKonto(1, '2026-10-19', '-92.00', 'Stadtwerke Musterstadt', 'STADTWERKE MUSTERSTADT'),
+      imKonto(2, '2026-10-14', '-64.80', 'Wocheneinkauf', 'SUPERMARKT MUSTERSTADT'),
+      imKonto(3, '2026-10-05', '-150.00', 'Umbuchung Rücklagen', 'UEBERTRAG RUECKLAGEN'),
+      imKonto(4, '2026-10-01', '-980.00', 'Hausverwaltung Nord', 'HAUSVERWALTUNG NORD MIETE'),
+    ],
+  },
 };

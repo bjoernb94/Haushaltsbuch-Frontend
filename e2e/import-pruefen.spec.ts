@@ -1,15 +1,19 @@
 import { expect, Page, test } from '@playwright/test';
 import type { KontoimportVorschauAntwort } from '../src/app/core/api/api';
 import {
+  DUBLETTEN,
   VERGLEICH,
   VORSCHAU,
+  VORSCHAU_DUBLETTEN,
   VORSCHAU_KLEIN,
+  VORSCHAU_NICHTS_NEU,
   VORSCHAU_UNLESBAR,
 } from '../src/app/features/finanzen/import/pruefen/vorschau-testdaten';
 import { backendSimulieren, BEISPIEL_BANKKONTEN, toasts } from './backend-mock';
 import type { SimuliertesKonto } from './finanzen-mock';
 
-// „Import prüfen“, Schritt 2 von 2 (PR-1 bis PR-13, KS-3, KS-13): Überblick, Kontostand und Importieren.
+// „Import prüfen“, Schritt 2 von 2 (PR-1 bis PR-14, KS-3, KS-13): Überblick, Kontostand, Dubletten, nicht gefundene
+// Buchungen und Importieren.
 
 /** Das Girokonto mit dem gelesenen Import {@code offen} und dieser Vorschau. */
 const mitVorschau = (vorschau: KontoimportVorschauAntwort, mehr: Partial<SimuliertesKonto> = {}) =>
@@ -20,6 +24,7 @@ const mitVorschau = (vorschau: KontoimportVorschauAntwort, mehr: Partial<Simulie
           offenerImport: { id: 'offen', zustand: 'PRUEFEN' as const },
           importDateien: [],
           importVorschau: structuredClone({ ...vorschau, id: 'offen' }),
+          importDubletten: DUBLETTEN,
           ...mehr,
         }
       : k,
@@ -155,6 +160,92 @@ test.describe('Import prüfen', () => {
     await expect(page.getByText('Scan_Oktober.pdf lässt sich nicht lesen')).toBeVisible();
     await expect(page.locator('.kennzahlen')).toHaveCount(0);
     await expect(importieren(page)).toHaveCount(0);
+  });
+
+  test('bietet ohne neue Buchung keinen Import an, bis eine Dublette behalten wird (PR-11, PR-14)', async ({
+    page,
+  }) => {
+    await backendSimulieren(page, {
+      angemeldet: true,
+      bankkonten: mitVorschau(VORSCHAU_NICHTS_NEU),
+    });
+    await page.goto('/finanzen/importe/offen');
+    await expect(
+      page.getByText('Keine neuen Buchungen. Alles aus deinen Dateien ist schon im Konto.'),
+    ).toBeVisible();
+    await expect(page.getByText('Nur Dubletten, bitte prüfen')).toBeVisible();
+    await expect(importieren(page)).toHaveCount(0);
+
+    // Per Tastatur: In der Gruppe wählen die Pfeiltasten.
+    const gruppe = page.getByRole('group', { name: 'Alle Dubletten aus Kontoauszug_2026-10.pdf' });
+    await expect(gruppe.getByRole('radio', { name: 'Datei auslassen' })).toBeChecked();
+    await gruppe.getByRole('radio', { name: 'Datei auslassen' }).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(gruppe.getByRole('radio', { name: 'Alle zusammenführen' })).toBeChecked();
+    await page.keyboard.press('ArrowDown');
+    await expect(gruppe.getByRole('radio', { name: 'Alle doppelt behalten' })).toBeChecked();
+
+    await expect(kennzahl(page, 'Neue Buchungen')).toHaveText('5');
+    await importieren(page).click();
+    await expect(page).toHaveURL(/\/finanzen\/konten\/giro$/);
+    await expect(toasts(page).getByText('5 Buchungen wurden importiert.')).toBeVisible();
+  });
+
+  test('entscheidet einzelne Dubletten; „Einzeln gewählt“ folgt der Wahl (PR-3, PR-4)', async ({
+    page,
+  }) => {
+    await backendSimulieren(page, {
+      angemeldet: true,
+      bankkonten: mitVorschau(VORSCHAU_DUBLETTEN),
+    });
+    await page.goto('/finanzen/importe/offen');
+    await expect(page.getByRole('heading', { name: '11 Dubletten' })).toBeVisible();
+    const datei = page.getByRole('group', { name: 'Alle Dubletten aus Kontoauszug_2026-11.pdf' });
+    await expect(datei.getByRole('radio')).toHaveCount(2);
+    for (const radio of await datei.getByRole('radio').all()) {
+      await expect(radio).not.toBeChecked();
+    }
+    await expect(page.getByRole('status').getByText('Einzeln gewählt')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Buchungen ausblenden' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    await expect(kennzahl(page, 'Neue Buchungen')).toHaveText('3');
+
+    const einzeln = page.getByRole('group', { name: /^Supermarkt Musterstadt,/ });
+    await expect(einzeln.getByRole('radio', { name: 'Beide behalten' })).toBeChecked();
+    await einzeln.getByRole('radio', { name: 'Zusammenführen' }).check();
+    await expect(datei.getByRole('radio', { name: 'Alle zusammenführen' })).toBeChecked();
+    await expect(page.getByText('Einzeln gewählt')).toHaveCount(0);
+    await expect(kennzahl(page, 'Neue Buchungen')).toHaveText('2');
+    await expect(importieren(page)).toHaveText('2 Buchungen importieren');
+
+    // Die ausgelassene Datei ist zu, aufgeklappt stehen ihre Buchungen ohne Wahl da.
+    await page.getByRole('button', { name: '5 Buchungen anzeigen' }).click();
+    const miete = page.getByRole('group', { name: /^Hausverwaltung Nord,/ }).last();
+    await expect(miete.getByRole('radio', { name: 'Zusammenführen' })).not.toBeChecked();
+  });
+
+  test('löscht eine nicht gefundene Buchung erst beim Import (PR-10)', async ({ page }) => {
+    await backendSimulieren(page, { angemeldet: true, bankkonten: mitVorschau(VORSCHAU) });
+    await page.goto('/finanzen/importe/offen');
+    await expect(
+      page.getByRole('heading', { name: '1 Buchung steht nicht im Auszug' }),
+    ).toBeVisible();
+    await expect(page.getByText('Unsicher').first()).toBeVisible();
+
+    await page.getByRole('button', { name: 'Info zu Kontostand danach' }).click();
+    await expect(
+      page.getByText(/Laut Auszug 2\.520,40\s€\. Dazu kommen [-−]39,90\s€ .*: Weihnachtsbaum\./),
+    ).toBeVisible();
+
+    const baum = page.getByRole('group', { name: /^Weihnachtsbaum,/ });
+    await baum.getByRole('radio', { name: 'Beim Import löschen' }).check();
+    const anfrage = page.waitForRequest(/\/uebernahme$/);
+    await importieren(page).click();
+    expect((await anfrage).postDataJSON()).toMatchObject({
+      nichtGefunden: [{ buchungId: 'b7', auswahl: 'LOESCHEN' }],
+    });
   });
 
   test('trägt bis 900 px eine eigene Leiste mit „Zurück“ und „Importieren“ @mobil', async ({

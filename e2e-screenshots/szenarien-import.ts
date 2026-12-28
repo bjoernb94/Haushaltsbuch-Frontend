@@ -4,8 +4,11 @@ import { BEISPIEL_BANKKONTEN, toasts } from '../e2e/backend-mock';
 import type { KontoimportVorschauAntwort } from '../src/app/core/api/api';
 import {
   VERGLEICH,
+  DUBLETTEN,
   VORSCHAU,
+  VORSCHAU_DUBLETTEN,
   VORSCHAU_KLEIN,
+  VORSCHAU_NICHTS_NEU,
   VORSCHAU_UNLESBAR,
 } from '../src/app/features/finanzen/import/pruefen/vorschau-testdaten';
 import type { SimuliertesKonto } from '../e2e/finanzen-mock';
@@ -13,7 +16,7 @@ import type { Szenario } from './szenarien';
 
 // „Kontoauszüge importieren“, Schritt 1 (#352), wie die Artboards FinanzenImport, ImportHochladen, ImportZuGross,
 // ImportUploadFehler, ImportOffen und ImportCsvFalschesKonto; die Seite des Imports (#353) wie ImportLesen,
-// ImportLesenFehler, ImportLesenDauert und KontoOffenerImport; „Import prüfen“ (#354) wie ImportPruefen*.
+// ImportLesenFehler, ImportLesenDauert und KontoOffenerImport; „Import prüfen“ (#354, #355) wie ImportPruefen*.
 
 const SCHRITT_1 = '/finanzen/importieren?konto=giro';
 
@@ -69,6 +72,7 @@ const pruefen = (vorschau: KontoimportVorschauAntwort, mehr: Partial<Simuliertes
     offenerImport: { id: 'offen', zustand: 'PRUEFEN' },
     importDateien: [],
     importVorschau: structuredClone({ ...vorschau, id: 'offen' }),
+    importDubletten: DUBLETTEN,
     ...mehr,
   });
 
@@ -234,6 +238,33 @@ export const IMPORT_SZENARIEN: Record<string, Szenario> = {
     pfad: '/finanzen/importe/offen',
     backend: { angemeldet: true, bankkonten: pruefen(VORSCHAU) },
     ganzeSeite: true,
+  },
+  'import-pruefen-dubletten': {
+    beschreibung:
+      'Import prüfen: Dubletten je Datei, eine einzeln gewählt, eine Datei nur aus Dubletten (ImportPruefenDubletten)',
+    pfad: '/finanzen/importe/offen',
+    backend: { angemeldet: true, bankkonten: pruefen(VORSCHAU_DUBLETTEN) },
+    ganzeSeite: true,
+    schritte: async (page) => {
+      await page.getByText('Supermarkt Musterstadt', { exact: true }).waitFor();
+    },
+  },
+  'import-pruefen-nichts-neu': {
+    beschreibung:
+      'Import prüfen: keine neuen Buchungen, kein Import-Knopf (ImportPruefenNichtsNeu)',
+    pfad: '/finanzen/importe/offen',
+    backend: { angemeldet: true, bankkonten: pruefen(VORSCHAU_NICHTS_NEU) },
+    ganzeSeite: true,
+  },
+  'import-pruefen-info-kontostand': {
+    beschreibung:
+      'Import prüfen: Info-Knopf an „Kontostand danach“ nennt die Buchungen von Hand (PR-10)',
+    pfad: '/finanzen/importe/offen',
+    backend: { angemeldet: true, bankkonten: pruefen(VORSCHAU) },
+    schritte: async (page) => {
+      await page.getByRole('button', { name: /Kontostand danach/ }).click();
+      await page.getByText('Laut Auszug', { exact: false }).waitFor();
+    },
   },
   'import-pruefen-klein': {
     beschreibung:

@@ -1,0 +1,16 @@
+<section class="liste" [attr.aria-label]="titel()">
+  <div class="kopf">
+    <h2>{{ titel() }}</h2>
+    <p>{{ 'finanzen.import.pruefen.dubletten.satz' | text }}</p>
+  </div>
+  @for (d of vorschau().dubletten; track d.id) {
+    <app-dubletten-datei
+      [importId]="importId()"
+      [datei]="d"
+      [wahl]="wahl(d)"
+      [umgebung]="umgebung()"
+      (fuerAlle)="fuerAlle.emit({ datei: d, auswahl: $event })"
+      (einzeln)="einzeln.emit({ datei: d, position: $event.position, auswahl: $event.auswahl })"
+    />
+  }
+</section>

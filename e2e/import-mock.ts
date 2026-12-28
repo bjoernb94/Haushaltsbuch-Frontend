@@ -132,21 +132,29 @@ export async function importeSimulieren(
   });
 
   const pfad =
-    /\/api\/finanzen\/importe\/[^/?]+(\/(dateien(\/[^/?]+)?|lesen|vorschau|entscheidungen|uebernahme))?$/;
+    /\/api\/finanzen\/importe\/[^/?]+(\/(dateien(\/[^/?]+)?|lesen|vorschau(\/dateien\/[^/?]+\/dubletten)?|entscheidungen|uebernahme))?$/;
   await page.route(pfad, (route) => {
     const fehler = gesperrt(route);
     if (fehler) {
       return fehler;
     }
-    const [, , , id, teil, dateiId] = new URL(route.request().url()).pathname
+    const teile = new URL(route.request().url()).pathname
       .split('/')
       .slice(1)
       .map(decodeURIComponent);
+    const [, , , id, , dateiId] = teile;
+    // …/vorschau/dateien/{dateiId}/dubletten
+    const teil = teile[7] === 'dubletten' ? 'dubletten' : teile[4];
     const eintrag = importe.get(id);
     if (!eintrag) {
       return problem(route, 404, 'NICHT_GEFUNDEN', 'Import not found.');
     }
-    if (teil === 'vorschau' || teil === 'entscheidungen' || teil === 'uebernahme') {
+    if (
+      teil === 'vorschau' ||
+      teil === 'dubletten' ||
+      teil === 'entscheidungen' ||
+      teil === 'uebernahme'
+    ) {
       const konto = konten.find((k) => k.id === eintrag.bankkontoId);
       return vorschauSimulieren(route, teil, eintrag, konto, (neu) => zustand(eintrag, neu));
     }

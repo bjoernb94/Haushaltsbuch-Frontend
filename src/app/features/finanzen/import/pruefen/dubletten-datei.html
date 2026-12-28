@@ -1,0 +1,129 @@
+@let d = datei();
+<div class="zeile">
+  <div class="text">
+    <b>{{ d.name }}</b>
+    &ngsp;<span>{{ umfang() }}</span>
+    @if (d.nurDubletten) {
+      <span class="chip-zeile"
+        ><app-chip ton="warnung" symbol="warnung">{{
+          'finanzen.import.pruefen.dubletten.nurDubletten' | text
+        }}</app-chip></span
+      >
+    }
+    <!-- Immer da, damit Screenreader den Wechsel zu „Einzeln gewählt“ ansagen. -->
+    <span role="status" class="chip-status">
+      @if (!fuerAlleWahl()) {
+        <span class="chip-zeile"
+          ><app-chip ton="neutral">{{
+            'finanzen.import.pruefen.dubletten.einzelnGewaehlt' | text
+          }}</app-chip></span
+        >
+      }
+    </span>
+  </div>
+  <fieldset class="wahl">
+    <legend class="sr-only">
+      {{ 'finanzen.import.pruefen.dubletten.alleAus' | text: { datei: d.name } }}
+    </legend>
+    @if (d.nurDubletten) {
+      <label
+        ><input
+          type="radio"
+          [name]="gruppe()"
+          [checked]="fuerAlleWahl() === 'AUSLASSEN'"
+          (change)="fuerAlle.emit('AUSLASSEN')"
+        />{{ 'finanzen.import.pruefen.dubletten.auslassen' | text }}</label
+      >
+    }
+    <label
+      ><input
+        type="radio"
+        [name]="gruppe()"
+        [checked]="fuerAlleWahl() === 'ZUSAMMENFUEHREN'"
+        (change)="fuerAlle.emit('ZUSAMMENFUEHREN')"
+      />{{ 'finanzen.import.pruefen.dubletten.alleZusammenfuehren' | text }}</label
+    >
+    <label
+      ><input
+        type="radio"
+        [name]="gruppe()"
+        [checked]="fuerAlleWahl() === 'BEIDE_BEHALTEN'"
+        (change)="fuerAlle.emit('BEIDE_BEHALTEN')"
+      />{{ 'finanzen.import.pruefen.dubletten.alleBehalten' | text }}</label
+    >
+  </fieldset>
+</div>
+<button
+  type="button"
+  class="mehr"
+  [attr.aria-expanded]="offen()"
+  [attr.aria-controls]="gruppe() + '-einzeln'"
+  (click)="umschalten()"
+>
+  <span class="pfeil" [class.auf]="offen()">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 6l6 6-6 6"></path>
+    </svg>
+  </span>
+  {{ mehr() }}
+</button>
+@if (offen()) {
+  <div class="einzeln" [id]="gruppe() + '-einzeln'">
+    @if (ladefehler(); as grund) {
+      <app-hinweis-box
+        [text]="('finanzen.import.pruefen.dubletten.ladefehler' | text) + ' ' + grund"
+        [aktionText]="'aktion.erneutVersuchen' | text"
+        (aktion)="laden()"
+      />
+    } @else if (liste()) {
+      @for (z of zeilen(); track z.position) {
+        @let name = gruppe() + '-' + z.position;
+        <div class="zeile">
+          <div class="text">
+            <b>{{ z.titel }}</b>
+            &ngsp;<span>{{ z.herkunft }}</span> &ngsp;<span>{{ z.auszug }}</span>
+            @if (z.unsicher) {
+              <span class="chip-zeile"
+                ><app-chip ton="info">{{
+                  'finanzen.import.pruefen.dubletten.unsicher' | text
+                }}</app-chip></span
+              >
+            }
+          </div>
+          <span class="betrag">{{ z.betrag }}</span>
+          <fieldset class="wahl">
+            <legend class="sr-only">{{ z.titel }}, {{ z.betrag }}</legend>
+            <label
+              ><input
+                type="radio"
+                [name]="name"
+                [checked]="z.gewaehlt === 'ZUSAMMENFUEHREN'"
+                (change)="einzeln.emit({ position: z.position, auswahl: 'ZUSAMMENFUEHREN' })"
+              />{{ 'finanzen.import.pruefen.dubletten.zusammenfuehren' | text }}</label
+            >
+            <label
+              ><input
+                type="radio"
+                [name]="name"
+                [checked]="z.gewaehlt === 'BEIDE_BEHALTEN'"
+                (change)="einzeln.emit({ position: z.position, auswahl: 'BEIDE_BEHALTEN' })"
+              />{{ 'finanzen.import.pruefen.dubletten.behalten' | text }}</label
+            >
+          </fieldset>
+        </div>
+      }
+    } @else {
+      <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>
+    }
+  </div>
+}

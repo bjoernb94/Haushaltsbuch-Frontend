@@ -1,17 +1,20 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { KontoimportVorschauAntwort } from '../../../../core/api/api';
 import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
 import { KONTO_DETAILS } from '../../konto-formular/konto-testdaten';
 import { ImportVorschau } from './import-vorschau';
 import { KontoimportService } from '../kontoimport.service';
 import {
+  DUBLETTEN,
   FRAGE,
   VERGLEICH,
   VORSCHAU,
+  VORSCHAU_DUBLETTEN,
   VORSCHAU_KLEIN,
+  VORSCHAU_NICHTS_NEU,
   VORSCHAU_UNLESBAR,
 } from './vorschau-testdaten';
 
@@ -53,6 +56,7 @@ async function erstellen({
       of(VORSCHAU_KLEIN),
     ),
     uebernehmen: vi.fn<(id: string, a: unknown) => Observable<unknown>>(() => of(UEBERNOMMEN)),
+    dubletten: vi.fn((id: string, dateiId: string) => of(DUBLETTEN[dateiId])),
   };
   const service = { ...standard, ...importe } as typeof standard;
   TestBed.configureTestingModule({
@@ -119,6 +123,8 @@ describe('ImportVorschau', () => {
     expect(alle('.kennzahl b')).toEqual(['1.210', '3', '11/2022 – 12/2026', '2.480,50 €']);
     expect(alle('.liste h2')).toEqual([
       '2 Dateien werden ausgelassen',
+      '2 Dubletten',
+      '1 Buchung steht nicht im Auszug',
       'Automatisch ergänzt',
       'Gelesene Dateien',
     ]);
@@ -468,6 +474,147 @@ describe('ImportVorschau', () => {
       vorschauen: [() => problem(409, 'IMPORT_NICHT_AENDERBAR')],
     });
     expect(veraendert).toHaveBeenCalled();
+  });
+
+  it('zeigt Dubletten je Datei, offen bis auf ausgelassene (PR-3, PR-4, PR-11)', async () => {
+    const { el, text, alle, service } = await erstellen({ vorschauen: [VORSCHAU_DUBLETTEN] });
+    const [nov, okt] = el.querySelectorAll('app-dubletten-datei');
+    expect(text(el.querySelector('app-vorschau-dubletten h2'))).toBe('11 Dubletten');
+    expect(text(nov.querySelector('.text'))).toBe(
+      'Kontoauszug_2026-11.pdf 6 von 8 Buchungen schon vorhandenEinzeln gewählt',
+    );
+    expect(text(okt.querySelector('.text'))).toBe(
+      'Kontoauszug_2026-10.pdf 5 von 5 Buchungen schon vorhandenNur Dubletten, bitte prüfen',
+    );
+    // Einzeln gewählt: Für alle ist nichts gewählt; nur die Datei aus lauter Dubletten lässt sich auslassen.
+    const fuerAlle = (d: Element) =>
+      [...d.querySelectorAll<HTMLInputElement>(':scope > .zeile input')].map((i) => i.checked);
+    expect(fuerAlle(nov)).toEqual([false, false]);
+    expect(fuerAlle(okt)).toEqual([true, false, false]);
+    expect(text(nov.querySelector('legend'))).toBe('Alle Dubletten aus Kontoauszug_2026-11.pdf');
+
+    // Offen ist nur, was nicht ausgelassen ist; geladen wird erst offen.
+    const mehr = [...el.querySelectorAll<HTMLButtonElement>('.mehr')];
+    expect(mehr.map((m) => [text(m), m.getAttribute('aria-expanded')])).toEqual([
+      ['Buchungen ausblenden', 'true'],
+      ['5 Buchungen anzeigen', 'false'],
+    ]);
+    expect(service.dubletten).toHaveBeenCalledTimes(1);
+    expect(service.dubletten).toHaveBeenCalledWith('i1', 'nov');
+    const zeilen = nov.querySelectorAll('.einzeln .zeile');
+    expect(zeilen).toHaveLength(6);
+    expect(text(zeilen[4].querySelector('.text'))).toBe(
+      'Supermarkt Musterstadt Im Konto am 11.11.2026 Im Auszug: SUPERMARKT MUSTERSTADT, 11.11.2026',
+    );
+    expect(text(zeilen[4].querySelector('legend'))).toBe('Supermarkt Musterstadt, -71,25 €');
+    const einzeln = (z: Element) =>
+      [...z.querySelectorAll<HTMLInputElement>('input')].map((i) => i.checked);
+    expect(einzeln(zeilen[0])).toEqual([true, false]);
+    expect(einzeln(zeilen[4])).toEqual([false, true]);
+    expect(alle('.liste h2')).toContain('Bei 1 Datei fehlen vielleicht Buchungen');
+  });
+
+  it('kennzeichnet unsichere Treffer und Buchungen von Hand (PR-4)', async () => {
+    const { el, text } = await erstellen();
+    const zeilen = el.querySelectorAll('app-dubletten-datei .einzeln .zeile');
+    expect(text(zeilen[0].querySelector('.text'))).toBe(
+      'Wocheneinkauf Von Hand erfasst am 12.12.2026 Im Auszug: SUPERMARKT MUSTERSTADT, 14.12.2026Unsicher',
+    );
+    expect(text(zeilen[0].querySelector('.betrag'))).toBe('-86,40 €');
+  });
+
+  it('schickt die Wahl für alle sofort; bis zur Antwort lässt sich nicht importieren', async () => {
+    const antwort = new Subject<KontoimportVorschauAntwort>();
+    const { el, knopf, stabil, service, alle } = await erstellen({
+      importe: { entscheidungenSpeichern: vi.fn(() => antwort) },
+    });
+    const radios = el.querySelectorAll<HTMLInputElement>(
+      'app-dubletten-datei > .zeile input[type="radio"]',
+    );
+    radios[1].click();
+    await stabil();
+    expect(service.entscheidungenSpeichern).toHaveBeenCalledWith('i1', {
+      kontostandAntwort: null,
+      kontostandBetrag: null,
+      dateien: [{ dateiId: 'd9', auswahl: 'BEIDE_BEHALTEN', einzeln: [] }],
+      nichtGefunden: [{ buchungId: 'b7', auswahl: 'BEHALTEN' }],
+    });
+    // Die Wahl gilt sofort, die Zahlen erst mit der Antwort.
+    const einzeln = [...el.querySelectorAll<HTMLInputElement>('.einzeln input')];
+    expect(einzeln.map((i) => i.checked)).toEqual([false, true, false, true]);
+    const importieren = knopf('1.210 Buchungen importieren');
+    expect(importieren.getAttribute('aria-disabled')).toBe('true');
+    importieren.click();
+    await stabil();
+    expect(service.uebernehmen).not.toHaveBeenCalled();
+
+    antwort.next({ ...VORSCHAU, neueBuchungen: 1212, schonVorhanden: 1 });
+    await stabil();
+    expect(alle('.kennzahl b').slice(0, 2)).toEqual(['1.212', '1']);
+    expect(knopf('1.212 Buchungen importieren').getAttribute('aria-disabled')).toBeNull();
+    // Die Liste wird dafür nicht neu geladen.
+    expect(service.dubletten).toHaveBeenCalledTimes(1);
+  });
+
+  it('nimmt mit einer einzelnen Wahl eine ausgelassene Datei wieder auf', async () => {
+    const { el, stabil, service } = await erstellen({ vorschauen: [VORSCHAU_NICHTS_NEU] });
+    expect(el.querySelector('.fuss .knopf-primaer')).toBeNull();
+    el.querySelector<HTMLButtonElement>('.mehr')!.click();
+    await stabil();
+    expect(service.dubletten).toHaveBeenCalledWith('i1', 'okt');
+    const zeile = el.querySelectorAll('.einzeln .zeile')[2];
+    const radios = zeile.querySelectorAll<HTMLInputElement>('input');
+    expect([...radios].map((r) => r.checked)).toEqual([false, false]);
+    radios[1].click();
+    await stabil();
+    expect(service.entscheidungenSpeichern).toHaveBeenLastCalledWith(
+      'i1',
+      expect.objectContaining({
+        dateien: [
+          {
+            dateiId: 'okt',
+            auswahl: 'ZUSAMMENFUEHREN',
+            einzeln: [{ position: 2, auswahl: 'BEIDE_BEHALTEN' }],
+          },
+        ],
+      }),
+    );
+  });
+
+  it('löscht nicht gefundene Buchungen erst beim Import und erklärt den Kontostand (PR-10)', async () => {
+    const { el, text, stabil, service } = await erstellen();
+    const karte = el.querySelector('app-vorschau-nicht-gefunden')!;
+    expect(text(karte.querySelector('.zeile .text'))).toBe('Weihnachtsbaum Erfasst am 19.12.2026');
+    expect(text(karte.querySelector('.zeile .betrag'))).toBe('-39,90 €');
+    expect(text(karte.querySelector('.zeile legend'))).toBe('Weihnachtsbaum, -39,90 €');
+    expect(text(karte.querySelector('.kopf p'))).toContain('zählt sie im Kontostand mit');
+    const info = el.querySelectorAll<HTMLButtonElement>('.kennzahl app-info-knopf button')[1];
+    info.click();
+    await stabil();
+    expect(text(el.querySelectorAll('.kennzahl app-info-knopf')[1])).toContain(
+      'Laut Auszug 2.520,40 €. Dazu kommen -39,90 € aus Buchungen von Hand, die nicht im Auszug stehen: Weihnachtsbaum.',
+    );
+
+    karte.querySelectorAll<HTMLInputElement>('input')[1].click();
+    await stabil();
+    expect(service.entscheidungenSpeichern).toHaveBeenCalledWith(
+      'i1',
+      expect.objectContaining({ nichtGefunden: [{ buchungId: 'b7', auswahl: 'LOESCHEN' }] }),
+    );
+  });
+
+  it('setzt die Wahl zurück, wenn sie sich nicht speichern lässt', async () => {
+    const antwort = new Subject<KontoimportVorschauAntwort>();
+    const { el, stabil } = await erstellen({
+      importe: { entscheidungenSpeichern: vi.fn(() => antwort) },
+    });
+    const radios = el.querySelectorAll<HTMLInputElement>('app-vorschau-nicht-gefunden input');
+    radios[1].click();
+    await stabil();
+    antwort.error(new HttpErrorResponse({ status: 500, error: { code: 'X' } }));
+    await stabil();
+    expect([...radios].map((r) => r.checked)).toEqual([true, false]);
+    expect(melden).toHaveBeenCalled();
   });
 
   it('sagt, wenn nichts neu ist, und bietet keinen Import an', async () => {

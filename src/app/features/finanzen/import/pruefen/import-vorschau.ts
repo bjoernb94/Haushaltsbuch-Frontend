@@ -7,6 +7,7 @@ import {
   ElementRef,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   untracked,
@@ -17,9 +18,13 @@ import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import {
   BankkontoDetailsAntwort,
+  Dateiauswahl,
+  Dublettenauswahl,
+  DublettendateiAntwort,
   KontoimportEntscheidungen,
   KontoimportUebernahmeAntwort,
   KontoimportVorschauAntwort,
+  NichtGefundenAuswahl,
 } from '../../../../core/api/api';
 import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
 import { Nachricht } from '../../../../core/benachrichtigungen/nachricht';
@@ -35,9 +40,20 @@ import { geldText } from '../../../../shared/format/betrag.pipe';
 import { HinweisBox } from '../../../../shared/hinweis-box/hinweis-box';
 import { geladen, ladefehler } from '../../../../shared/zustaende/ladezustand';
 import { IMPORTIEREN, kontoPfad } from '../../finanzen-pfade';
+import { danachInfo } from './dubletten-texte';
 import { KontostandFrage } from './kontostand-frage';
+import {
+  Auswahl,
+  auswahlAus,
+  einzeln,
+  entscheidungenAus,
+  fuerAlle,
+  nichtGefunden,
+} from './vorschau-auswahl';
+import { VorschauDubletten } from './vorschau-dubletten';
 import { VorschauJahre } from './vorschau-jahre';
 import { VorschauListe } from './vorschau-liste';
+import { VorschauNichtGefunden } from './vorschau-nicht-gefunden';
 import { KontoimportService } from '../kontoimport.service';
 import {
   auffaellig,
@@ -73,8 +89,10 @@ export type VorschauKonto = Pick<BankkontoDetailsAntwort, 'id' | 'name' | 'bank'
     KontostandFrage,
     RouterLink,
     TextPipe,
+    VorschauDubletten,
     VorschauJahre,
     VorschauListe,
+    VorschauNichtGefunden,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './import-vorschau.html',
@@ -112,6 +130,18 @@ export class ImportVorschau {
   /** Nach 409 {@code VORSCHAU_VERALTET}, bis zur nächsten Änderung oder zum nächsten Versuch. */
   protected readonly veraltet = signal(false);
   protected readonly sendet = signal(false);
+  /**
+   * Eine Auswahl bei Dubletten oder nicht gefundenen Buchungen ist noch nicht beim Backend: Bis seine Antwort mit den
+   * neuen Zahlen da ist, lässt sich nicht importieren, damit niemand eine alte Zahl bestätigt. Die Antwort zum
+   * Kontostand ändert die Zahl im Knopf nicht und geht beim Importieren mit.
+   */
+  protected readonly ausstehend = signal(false);
+
+  /** Die Auswahl bei Dubletten und nicht gefundenen Buchungen; gilt sofort, mit jeder Vorschau wieder deren. */
+  protected readonly auswahl = linkedSignal<KontoimportVorschauAntwort | null, Auswahl>({
+    source: this.vorschau,
+    computation: (v) => (v ? auswahlAus(v) : { dateien: new Map(), nichtGefunden: new Map() }),
+  });
 
   private readonly umgebung = computed<Umgebung>(() => ({
     text: (s, p) => this.sprache.text(s, p),
@@ -144,12 +174,14 @@ export class ImportVorschau {
           : [],
         zeitraum: zeitraumText(v, u),
         danach: v.kontostandDanach ? geldText(v.kontostandDanach, u.waehrung, u.format) : null,
+        danachInfo: danachInfo(v, u),
       },
       auffaellig: auffaellig(v, u),
       ergaenzt: ergaenztZeilen(v, u),
       ergaenztSatz: u.text(ergaenztSatz(v)),
       jahre: jahre(v, u),
       importText: u.text('finanzen.import.pruefen.importieren', zahl(v.neueBuchungen)),
+      umgebung: u,
     };
   }
 
@@ -207,16 +239,49 @@ export class ImportVorschau {
     }, SPEICHERN_VERZOEGERUNG_MS);
   }
 
+  protected dublettenFuerAlle(e: { datei: DublettendateiAntwort; auswahl: Dateiauswahl }): void {
+    this.waehlen(fuerAlle(this.auswahl(), e.datei.id, e.auswahl));
+  }
+
+  protected dubletteEinzeln(e: {
+    datei: DublettendateiAntwort;
+    position: number;
+    auswahl: Dublettenauswahl;
+  }): void {
+    this.waehlen(einzeln(this.auswahl(), e.datei, e.position, e.auswahl));
+  }
+
+  protected nichtGefundenGewaehlt(e: { id: string; auswahl: NichtGefundenAuswahl }): void {
+    this.waehlen(nichtGefunden(this.auswahl(), e.id, e.auswahl));
+  }
+
+  /** Eine Auswahl gilt sofort in der Seite und geht gleich mit allen übrigen Entscheidungen ans Backend. */
+  private waehlen(auswahl: Auswahl): void {
+    this.veraltet.set(false);
+    this.ausstehend.set(true);
+    this.auswahl.set(auswahl);
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    this.senden();
+  }
+
   private senden(): void {
     const v = this.vorschau();
     const e = v && this.entscheidungen(v);
     if (!e) {
+      this.ausstehend.set(false);
       return;
     }
     this.speichern?.unsubscribe();
     this.speichern = this.kontoimporte.entscheidungenSpeichern(this.id(), e).subscribe({
-      next: (vorschau) => this.ladung.set(vorschau),
+      next: (vorschau) => {
+        this.ausstehend.set(false);
+        this.ladung.set(vorschau);
+      },
       error: (error: unknown) => {
+        this.ausstehend.set(false);
+        // Gilt wieder, was das Backend gespeichert hat.
+        this.auswahl.set(auswahlAus(v));
         const code = problemCode(error);
         if (code === 'IMPORT_NICHT_AENDERBAR' || code === 'NICHT_GEFUNDEN') {
           this.veraendert.emit();
@@ -232,9 +297,8 @@ export class ImportVorschau {
   }
 
   /**
-   * Alle Entscheidungen, wie das Backend sie erwartet: die zum Kontostand aus der Karte, die übrigen (Dubletten,
-   * nicht gefundene Buchungen, bis #355 ohne Auswahl hier) wie gespeichert. {@code null}, solange sich der Betrag
-   * nicht lesen lässt.
+   * Alle Entscheidungen, wie das Backend sie erwartet: die zum Kontostand aus der Karte, die zu Dubletten und nicht
+   * gefundenen Buchungen aus {@link auswahl}. {@code null}, solange sich der Betrag nicht lesen lässt.
    */
   private entscheidungen(v: KontoimportVorschauAntwort): KontoimportEntscheidungen | null {
     // Mit Frage zum Kontostand steht ihre Karte immer da.
@@ -244,17 +308,18 @@ export class ImportVorschau {
     if (!kontostand) {
       return null;
     }
-    return {
-      ...kontostand,
-      dateien: v.dubletten.map((d) => ({ dateiId: d.id, auswahl: d.auswahl, einzeln: d.einzeln })),
-      nichtGefunden: v.nichtGefunden.map((n) => ({ buchungId: n.id, auswahl: n.auswahl })),
-    };
+    return { ...kontostand, ...entscheidungenAus(this.auswahl()) };
   }
 
   /** „1.210 Buchungen importieren“: Die Anfrage trägt alle Entscheidungen, eine wartende Speicherung entfällt. */
   protected importieren(): void {
     const v = this.vorschau();
-    if (!v || this.sendet() || (v.kontostand && this.frage()?.absenden() === false)) {
+    if (
+      !v ||
+      this.sendet() ||
+      this.ausstehend() ||
+      (v.kontostand && this.frage()?.absenden() === false)
+    ) {
       return;
     }
     const e = this.entscheidungen(v);

@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import {
   KontoimportAntwort,
   KontoimportDateiAntwort,
+  KontoimportDublettenAntwort,
   KontoimportEntscheidungen,
   KontoimportUebernahme,
   KontoimportUebernahmeAntwort,
@@ -64,6 +65,16 @@ export class KontoimportService {
    */
   vorschau(id: string): Observable<KontoimportVorschauAntwort> {
     return this.http.get<KontoimportVorschauAntwort>(`${IMPORTE_URL}/${id}/vorschau`);
+  }
+
+  /**
+   * Die einzelnen Dubletten einer Datei, gerechnet wie die Vorschau; 404 {@code NICHT_GEFUNDEN}, wenn die Datei nicht
+   * zum Import gehört, 409 {@code IMPORT_NICHT_AENDERBAR} wie dort.
+   */
+  dubletten(id: string, dateiId: string): Observable<KontoimportDublettenAntwort> {
+    return this.http.get<KontoimportDublettenAntwort>(
+      `${IMPORTE_URL}/${id}/vorschau/dateien/${dateiId}/dubletten`,
+    );
   }
 
   /** Ersetzt alle Entscheidungen der Vorschau; Antwort ist die neu gerechnete Vorschau. Am Konto ändert sich nichts. */

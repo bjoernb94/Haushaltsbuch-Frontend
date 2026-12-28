@@ -95,7 +95,7 @@ function alsDetails(konto: SimuliertesKonto): BankkontoDetailsAntwort {
     abgedeckteZeitraeume: konto.abgedeckteZeitraeume ?? [],
     buchungsstand: konto.buchungsstand ?? 0,
     eingegebenerKontostand: konto.eingegebenerKontostand ?? null,
-    // Abweichung vom Auszug erst mit #355.
+    // Abweichung vom Auszug auf der Kontoseite erst mit #356.
     kontostandLautAuszug: null,
     ersterBuchungstag: ersterBuchungstag(konto),
   };
