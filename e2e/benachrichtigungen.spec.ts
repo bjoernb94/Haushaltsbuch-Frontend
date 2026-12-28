@@ -269,52 +269,92 @@ test('Sprache und Format wechseln auch in offenen Toasts und alten Einträgen', 
   await expect(dialog).toContainText('“Rundfunkbeitrag” has been deleted.');
 });
 
-for (const [breite, abstand] of [
-  [1280, 12],
-  [390, 8],
-] as const) {
-  test(
-    `mit Streifen der Umgebung: gescrollt derselbe Abstand unter der Kopfzeile wie oben (${breite} px)`,
-    { tag: '@mobil' },
-    async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.setViewportSize({ width: breite, height: 700 });
-      await backendSimulieren(page, {
-        angemeldet: true,
-        stage: 'DEV',
-        vertraege: BEISPIEL_VERTRAEGE,
-      });
-      await page.goto('/vertraege');
-      // Ein Vertrag weiter unten: Nach dem Löschen bleibt die Seite gescrollt.
-      const name = 'Internet';
-      if (breite > 900) {
-        await page.getByRole('button', { name: `Aktionen für ${name}` }).scrollIntoViewIfNeeded();
-        await page.evaluate(() => window.scrollBy(0, 200));
-        await loeschen(page, name);
-      } else {
-        await page
-          .getByRole('button', { name: `Details zu ${name} anzeigen` })
-          .scrollIntoViewIfNeeded();
-        await page.getByRole('button', { name: `Details zu ${name} anzeigen` }).click();
-        await page.getByRole('button', { name: 'Vertrag löschen' }).click();
-        await page.getByRole('button', { name: 'Ja, löschen' }).click();
-      }
-      const toast = toasts(page).getByRole('status');
-      await expect(toast).toBeVisible();
-      const abstandUnterKopf = async () => {
-        const t = (await toast.boundingBox())!;
-        const k = (await page.getByRole('banner').boundingBox())!;
-        return Math.round(t.y - (k.y + k.height));
-      };
-      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(24);
-      await expect.poll(abstandUnterKopf).toBe(abstand);
+test('mit Streifen der Umgebung: gescrollt derselbe Abstand unter der Kopfzeile wie oben', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await backendSimulieren(page, { angemeldet: true, stage: 'DEV', vertraege: BEISPIEL_VERTRAEGE });
+  await page.goto('/vertraege');
+  // Ein Vertrag weiter unten: Nach dem Löschen bleibt die Seite gescrollt.
+  await page.getByRole('button', { name: 'Aktionen für Internet' }).scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, 200));
+  await loeschen(page, 'Internet');
+  const toast = toasts(page).getByRole('status');
+  await expect(toast).toBeVisible();
+  const abstandUnterKopf = async () => {
+    const t = (await toast.boundingBox())!;
+    const k = (await page.getByRole('banner').boundingBox())!;
+    return Math.round(t.y - (k.y + k.height));
+  };
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(24);
+  await expect.poll(abstandUnterKopf).toBe(12);
 
-      // Wieder ganz oben: Der Streifen schiebt die Kopfzeile nach unten, der Toast geht mit.
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await expect.poll(abstandUnterKopf).toBe(abstand);
-    },
-  );
-}
+  // Wieder ganz oben: Der Streifen schiebt die Kopfzeile nach unten, der Toast geht mit.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(abstandUnterKopf).toBe(12);
+});
+
+test(
+  'auf dem Handy: Toast unten, 8 px über der Tab-Leiste (#377)',
+  { tag: '@mobil' },
+  async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 390, height: 700 });
+    await backendSimulieren(page, {
+      angemeldet: true,
+      stage: 'DEV',
+      vertraege: BEISPIEL_VERTRAEGE,
+    });
+    await page.goto('/vertraege');
+    const loeschenMobil = async (name: string) => {
+      const details = page.getByRole('button', { name: `Details zu ${name} anzeigen` });
+      await details.scrollIntoViewIfNeeded();
+      await details.click();
+      await page.getByRole('button', { name: 'Vertrag löschen' }).click();
+      await page.getByRole('button', { name: 'Ja, löschen' }).click();
+    };
+    await loeschenMobil('Internet');
+    const erster = toasts(page).getByRole('status').filter({ hasText: 'Internet' });
+    await expect(erster).toBeVisible();
+    const leiste = page.getByRole('navigation', { name: 'Hauptmenü' });
+    const abstandUeberLeiste = async () => {
+      const t = (await erster.boundingBox())!;
+      const l = (await leiste.boundingBox())!;
+      return Math.round(l.y - (t.y + t.height));
+    };
+    await expect.poll(abstandUeberLeiste).toBe(8);
+    // Die Kopfzeile bleibt frei.
+    const kopf = (await page.getByRole('banner').boundingBox())!;
+    expect((await erster.boundingBox())!.y).toBeGreaterThan(kopf.y + kopf.height);
+  },
+);
+
+test(
+  'auf dem Handy ohne Tab-Leiste: Toast 16 px über dem unteren Rand (#377)',
+  { tag: '@mobil' },
+  async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 390, height: 700 });
+    await backendSimulieren(page);
+    await page.goto('/registrierung');
+    // Die automatische Anmeldung scheitert: Toast auf dem Login, dort gibt es keine Tab-Leiste.
+    await page.route('/api/nutzer/ich', (route) => problem(route, 401, 'NICHT_ANGEMELDET'));
+    await page.getByLabel('E-Mail-Adresse').fill('neu@beispiel.de');
+    await page.getByLabel('Passwort', { exact: true }).fill('Geheim12!');
+    await page.getByLabel('Nachname', { exact: true }).fill('Muster');
+    await page.getByLabel('Vorname').fill('Max');
+    await page.getByRole('button', { name: 'Konto erstellen' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    const toast = toasts(page).getByRole('status');
+    await expect(toast).toBeVisible();
+    await expect
+      .poll(async () =>
+        Math.round(700 - ((await toast.boundingBox())!.y + (await toast.boundingBox())!.height)),
+      )
+      .toBe(16);
+  },
+);
 
 test('nach der Registrierung ohne automatische Anmeldung: Toast auf dem Login', async ({
   page,

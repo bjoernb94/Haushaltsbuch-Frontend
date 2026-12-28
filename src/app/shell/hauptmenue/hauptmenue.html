@@ -1,4 +1,4 @@
-<nav class="seitennavigation" [attr.aria-label]="'navigation.hauptmenue' | text">
+<nav class="seitennavigation" data-fuss [attr.aria-label]="'navigation.hauptmenue' | text">
   <div class="marke">
     <app-logo />
     <span>Haushaltsbuch</span>
@@ -66,6 +66,7 @@
     #blatt
     id="hauptmenue-mehr"
     class="mehr-blatt"
+    data-fuss
     role="dialog"
     [attr.aria-label]="'navigation.weitereBereiche' | text"
     tabindex="-1"

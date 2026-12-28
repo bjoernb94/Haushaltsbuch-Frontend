@@ -1,7 +1,8 @@
 @use 'masse' as *;
 
 // Über Kopfzeile (12) und Tab-Leiste (20), unter modalen Dialogen. --toasts-kante ist die Unterkante
-// dessen, was oben steht (Kopfzeile, sonst der Streifen der Umgebung), gemessen in toasts.ts.
+// dessen, was oben steht (Kopfzeile, sonst der Streifen der Umgebung), --toasts-fuss wie weit von unten
+// Tab-Leiste, Blatt oder Tastatur hineinragen; beide gemessen in toasts.ts.
 :host {
   position: fixed;
   top: calc(var(--toasts-kante, 0px) + #{$abstand-6});
@@ -150,16 +151,13 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .toast {
-    animation: none;
-  }
-}
-
-// Über die volle Breite: unter der Kopfzeile, Tab-Leiste und Tastatur verdecken nichts.
+// Bis 900 px unten über die volle Breite (#377): Oben verdeckten sie Überschrift und Felder, an denen man gerade
+// arbeitet. Neueste unten, 8 px über Tab-Leiste, Blatt oder Tastatur; ohne sie 16 px über dem sicheren Rand.
 @media (max-width: 900px) {
-  :host {
-    top: calc(var(--toasts-kante, 0px) + #{$abstand-4} + env(safe-area-inset-top));
+  :host,
+  :host(.mit-kopfzeile) {
+    top: auto;
+    bottom: calc(#{$abstand-4} + env(safe-area-inset-bottom));
     left: $abstand-4;
     right: $abstand-4;
     width: auto;
@@ -167,8 +165,35 @@
     margin: 0 auto;
   }
 
-  // Die Kopfzeile enthält den Abstand zur Notch schon.
-  :host(.mit-kopfzeile) {
-    top: calc(var(--toasts-kante, 60px) + #{$abstand-2});
+  // Die Tab-Leiste enthält den sicheren Rand schon; die Tastatur deckt ihn ab.
+  :host(.mit-fuss) {
+    bottom: calc(var(--toasts-fuss, 0px) + #{$abstand-2});
+  }
+
+  .stapel {
+    flex-direction: column;
+  }
+
+  .toast {
+    animation-name: rein-unten;
+  }
+}
+
+@keyframes rein-unten {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// Zuletzt, damit es auch das Einblenden von unten abschaltet.
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
   }
 }

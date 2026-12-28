@@ -261,7 +261,7 @@ test.describe('Neuer Vertrag', () => {
     [390, 844],
   ] as const) {
     test(
-      `mit Streifen der Umgebung: der Toast überdeckt die Kopfzeile nicht (${breite} px)`,
+      `mit Streifen der Umgebung: der Toast überdeckt Kopfzeile und Tab-Leiste nicht (${breite} px)`,
       { tag: '@mobil' },
       async ({ page }) => {
         // Ohne Einblenden (8 px von oben), sonst misst der Test mitten in der Bewegung.
@@ -276,8 +276,15 @@ test.describe('Neuer Vertrag', () => {
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
         const toast = (await toasts(page).getByRole('status').boundingBox())!;
         const kopf = (await page.getByRole('banner').boundingBox())!;
-        // Immer derselbe Abstand unter der Kopfzeile: 12 px, bis 900 px 8 px.
-        expect(Math.round(toast.y - (kopf.y + kopf.height))).toBe(breite > 900 ? 12 : 8);
+        if (breite > 900) {
+          // Immer derselbe Abstand unter der Kopfzeile.
+          expect(Math.round(toast.y - (kopf.y + kopf.height))).toBe(12);
+        } else {
+          // Bis 900 px unten, 8 px über der Tab-Leiste (#377).
+          const leiste = (await page.getByRole('navigation', { name: 'Hauptmenü' }).boundingBox())!;
+          expect(toast.y).toBeGreaterThan(kopf.y + kopf.height);
+          expect(Math.round(leiste.y - (toast.y + toast.height))).toBe(8);
+        }
       },
     );
   }

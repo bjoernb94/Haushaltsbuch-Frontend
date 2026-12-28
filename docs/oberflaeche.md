@@ -17,7 +17,11 @@ README): Zeigt ein Artboard eine solche Rückmeldung als Box, ist das Artboard f
 
 - **Toasts** (`shared/benachrichtigungen`, einmal in `App`, damit die Live-Region vor der ersten Meldung steht):
   Sie stehen immer im selben Abstand unter dem, was oben steht: Kopfzeile und eigene Leisten tragen `data-kopf`, der
-  Stapel misst deren Unterkante in jedem Frame, solange Toasts stehen. Erfolg, Info und Warnung verschwinden nach
+  Stapel misst deren Unterkante in jedem Frame, solange Toasts stehen. Bis 900&nbsp;px stehen sie unten, neueste unten
+  (#377): Oben verdeckten sie Überschrift und Felder, an denen man gerade arbeitet, unten erreicht man sie mit dem
+  Daumen. Dort halten sie 8&nbsp;px Abstand über dem, was unten liegt und `data-fuss` trägt (Tab-Leiste, Blätter von
+  unten; nur, was bis an den Rand reicht), und über der Tastatur (`visualViewport`), sonst 16&nbsp;px über dem sicheren
+  Rand. Am Desktop oben rechts unter der Glocke, neueste oben. Erfolg, Info und Warnung verschwinden nach
   einer Zeit, die mit der Wichtigkeit wächst (Warnung mit Zeitbalken); Fehler und `dauerhaft` bleiben, bis man sie
   schließt. Maus oder Fokus halten die Zeit an, damit niemand beim Lesen unterbrochen wird. Der Stapel ist begrenzt:
   Ein neuer Toast schiebt den ältesten zeitgesteuerten ins Center, Fehler gehen nie verloren. Fehler als `alert`,
