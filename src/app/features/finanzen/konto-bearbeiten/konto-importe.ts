@@ -213,14 +213,17 @@ export class KontoImporte {
 
   /**
    * Der Knopf der Zeile ist fort, der Dialog gibt den Fokus an nichts zurück: Er geht an die Überschrift der Karte.
-   * War es der letzte Import, fehlt die Karte, und der Fokus bleibt beim Dokument.
+   * War es der letzte Import, fällt die Karte fort, und die Seite setzt den Fokus.
    */
   private weg(eintrag: UebernommenerImportAntwort): void {
+    const letzter = this.importe().length === 1;
     this.gefragt.set(null);
     this.geloescht.emit(eintrag.id);
-    afterNextRender(() => this.ueberschrift()?.nativeElement.focus(), {
-      injector: this.injector,
-    });
+    if (!letzter) {
+      afterNextRender(() => this.ueberschrift()?.nativeElement.focus(), {
+        injector: this.injector,
+      });
+    }
   }
 
   private datum(eintrag: UebernommenerImportAntwort): string {

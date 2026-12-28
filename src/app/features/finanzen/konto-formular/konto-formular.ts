@@ -127,6 +127,7 @@ export class KontoFormular {
 
   private readonly formularElement =
     viewChild.required<ElementRef<HTMLFormElement>>('formularElement');
+  private readonly kontoGruppe = viewChild.required<ElementRef<HTMLElement>>('kontoGruppe');
 
   protected readonly formular = this.fb.group({
     bank: '',
@@ -308,6 +309,11 @@ export class KontoFormular {
     // Mit valueChanges, damit die Meldung der ungespeicherten Eingaben neu rechnet.
     this.formular.controls.kontostand.setValue(kontostand);
     this.fehler.entfernen(['kontostand']);
+  }
+
+  /** Fokus an die Gruppe „Konto“ oben im Formular, z. B. wenn die Karte darunter fortfällt; öffnet keine Tastatur. */
+  fokussieren(): void {
+    this.kontoGruppe().nativeElement.focus();
   }
 
   protected id(feld: KontoFeld): string {

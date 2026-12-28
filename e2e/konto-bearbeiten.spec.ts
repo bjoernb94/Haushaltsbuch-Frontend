@@ -193,6 +193,8 @@ test.describe('Konto bearbeiten', () => {
     await letzte.getByRole('button', { name: 'Import löschen' }).click();
     await expect(toasts(page).getByText('Der Import vom 02.12.2026 wurde gelöscht.')).toBeVisible();
     await expect(importe(page)).toBeHidden();
+    // Der Fokus geht zurück ins Formular, nicht an „Konto löschen“.
+    await expect(page.getByRole('group', { name: 'Konto', exact: true })).toBeFocused();
     await expect(page.getByLabel('IBAN *')).toHaveJSProperty('readOnly', false);
     await expect(page.getByLabel('Kontoname *')).toHaveValue('Meine Eingabe');
 

@@ -476,7 +476,7 @@ führen zurück zum Konto (KB-3), Löschen zur Finanzübersicht.
   „Löschen“ holt erst die Rückfrage (`GET …/importe/{id}/loeschvorschau`), alle Zahlen darin kommen vom Backend:
   gelöschte und bleibende Buchungen, beim einzigen Import, dass kein Auszug bleibt, sonst der Kontostand vorher und
   nachher (gleich: „bleibt gleich“, mit `core/dezimal` verglichen). „Import löschen“ wirkt sofort und ohne `version`
-  (IL-3); danach Toast, Fokus auf „Importe“, und die Seite lädt Konto und Importe nach.
+  (IL-3); danach Toast, Fokus auf „Importe“ (nach dem letzten auf die Gruppe „Konto“ im Formular, nie neben „Konto löschen“), und die Seite lädt Konto und Importe nach.
 - Das Nachladen ändert die `version` des Kontos nicht, deshalb bleiben alle Eingaben im Formular stehen; neu kommen
   die Sperren (die IBAN ist ohne Importe wieder änderbar, KB-8). Ausnahme „Kontostand am …“: Er gehört zu einem Saldo,
   der mit dem Import wegfallen oder wieder zählen kann (IL-7); ist es ein anderer, gilt dessen Wert, sonst schriebe

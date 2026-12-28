@@ -498,6 +498,29 @@ describe('KontoBearbeitenSeite', () => {
       return { ...seite, abrufen, uebernommene, aendern, importLoeschen };
     }
 
+    it('setzt nach dem letzten Import den Fokus ins Formular, nicht an „Konto löschen“', async () => {
+      const uebernommene = vi
+        .fn()
+        .mockReturnValueOnce(of(IMPORTE.slice(0, 1)))
+        .mockReturnValue(of([]));
+      const { el, fixture } = await erstellen({}, {}, true, {
+        uebernommene,
+        loeschvorschau: () => of({ ...LOESCHVORSCHAU, einzigerImport: true }),
+        verwerfen: () => of(undefined),
+      });
+      el.querySelector<HTMLButtonElement>('app-konto-importe .knopf-entfernen')!.click();
+      await fixture.whenStable();
+      [...el.querySelectorAll('app-konto-importe dialog button')]
+        .find((b) => b.textContent?.trim() === 'Import löschen')!
+        .dispatchEvent(new Event('click'));
+      await fixture.whenStable();
+
+      expect(el.querySelector('app-konto-importe section')).toBeNull();
+      const fokus = document.activeElement;
+      expect(fokus?.tagName).toBe('FIELDSET');
+      expect(fokus?.querySelector('legend')?.textContent?.trim()).toBe('Konto');
+    });
+
     it('zeigt die Karte „Importe“ zwischen Formular und „Konto löschen“ (IL-1)', async () => {
       const { el } = await mitImporten({});
       const titel = [...el.querySelectorAll('section h2')].map((h) => h.textContent?.trim());

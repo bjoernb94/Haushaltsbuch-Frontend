@@ -1,11 +1,14 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
   inject,
+  Injector,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -52,6 +55,8 @@ export class KontoBearbeitenSeite {
   private readonly sprache = inject(SpracheZustand);
   private readonly format = inject(FormatZustand).aktuell;
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly formular = viewChild(KontoFormular);
   private readonly ungespeichert = inject(UngespeicherteEingaben);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
 
@@ -195,11 +200,15 @@ export class KontoBearbeitenSeite {
    * Sperren (IBAN, Währung) und dem Kontostand danach. Die Eingaben im Formular bleiben, denn das Löschen ändert die
    * {@code version} nicht. Hat jemand das Konto inzwischen geändert (andere {@code version}), bleibt der alte Stand:
    * Speichern meldet dann 409 wie sonst, statt die Änderung des anderen mit den eigenen Eingaben zu überschreiben. Scheitert das Nachladen, bleibt es beim Stand ohne den Eintrag; das Backend prüft beim Speichern.
+   * War es der letzte, fällt die Karte fort; der Fokus geht dann zurück ins Formular, nicht an „Konto löschen“.
    */
   protected importWeg(importId: string): void {
     this.ladung.update(
       (daten) => daten && { ...daten, importe: daten.importe.filter((i) => i.id !== importId) },
     );
+    if (this.ladung.value()?.importe.length === 0) {
+      afterNextRender(() => this.formular()?.fokussieren(), { injector: this.injector });
+    }
     const id = this.id();
     forkJoin({ konto: this.bankkonten.abrufen(id), importe: this.kontoimporte.uebernommene(id) })
       .pipe(takeUntilDestroyed(this.destroyRef))
