@@ -5,6 +5,7 @@ import type {
   FinanzuebersichtAntwort,
   MonatsbilanzAntwort,
   MonatsbuchungAntwort,
+  StartseitenkontoAntwort,
   Waehrung,
 } from '../src/app/core/api/api';
 import { KURS_VOM, summe, Umrechnung } from './vertraege-mock';
@@ -65,6 +66,63 @@ function grund(konto: KontoFuerKennzahlen): Auslassungsgrund | null {
   return konto.tageOhneNeuenAuszug !== null ? 'ALTER_AUSZUG' : null;
 }
 
+/** Der Kontostand in der Währung des Haushalts zum Vergleichen; ohne Buchungen oder ohne Kurs {@code null}. */
+function vergleichswert(konto: BankkontoAntwort, ziel: Umrechnung): number | null {
+  if (!konto.kontostand) {
+    return null;
+  }
+  if (konto.kontostand.waehrung === ziel.waehrung) {
+    return Number(konto.kontostand.wert);
+  }
+  return konto.kontostandUmgerechnet ? Number(konto.kontostandUmgerechnet.wert) : null;
+}
+
+/**
+ * Höchstens vier Konten für die Kachel der Startseite (ST-2): erst mit altem Auszug (die meisten Tage zuerst), dann im
+ * Minus (die niedrigsten zuerst), dann die übrigen mit Buchungen (die höchsten zuerst), zuletzt ohne Buchungen; ohne
+ * Kurs ans Ende der Gruppe, bei Gleichstand nach Name.
+ */
+function startseite(konten: BankkontoAntwort[], ziel: Umrechnung): StartseitenkontoAntwort[] {
+  const gruppe = (k: BankkontoAntwort) => {
+    if (k.tageOhneNeuenAuszug !== null) {
+      return 0;
+    }
+    if (!k.kontostand) {
+      return 3;
+    }
+    return Number(k.kontostand.wert) < 0 ? 1 : 2;
+  };
+  const schluessel = (k: BankkontoAntwort) => {
+    const wert = vergleichswert(k, ziel);
+    const g = gruppe(k);
+    if (g === 0) {
+      return -k.tageOhneNeuenAuszug!;
+    }
+    if (wert === null) {
+      return Infinity;
+    }
+    return g === 1 ? wert : -wert;
+  };
+  return [...konten]
+    .sort(
+      (a, b) =>
+        gruppe(a) - gruppe(b) ||
+        schluessel(a) - schluessel(b) ||
+        a.name.localeCompare(b.name, 'de'),
+    )
+    .slice(0, 4)
+    .map((k) => ({
+      id: k.id,
+      name: k.name,
+      bank: k.bank,
+      kontotyp: k.kontotyp,
+      kontostand: k.kontostand,
+      kontostandUmgerechnet: k.kontostandUmgerechnet,
+      stand: k.stand,
+      tageOhneNeuenAuszug: k.tageOhneNeuenAuszug,
+    }));
+}
+
 /** {@code GET /api/finanzen/uebersicht}; die Konten nach Bank und Name wie in der Liste. */
 export function finanzuebersicht(
   konten: KontoFuerKennzahlen[],
@@ -105,6 +163,6 @@ export function finanzuebersicht(
     umgerechnet: fremd && !ziel.kursFehlt,
     unvollstaendig: fremd && ziel.kursFehlt,
     kursVom: fremd && !ziel.kursFehlt ? KURS_VOM : null,
-    startseite: [],
+    startseite: startseite(konten, ziel),
   };
 }

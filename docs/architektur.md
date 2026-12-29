@@ -93,6 +93,7 @@ flowchart TD
   features_finanzen --> core
   features_rechtliches --> shared
   features_rechtliches --> core
+  features_start -.-> features_finanzen
   features_start -.-> features_vertraege
   features_start --> shared
   features_start --> core
@@ -399,8 +400,8 @@ Die Startseite kennt die Fachmodule nur über `features/start/kacheln.ts`: je Ko
 (`features/<modul>/kachel/`) im Rahmen `shared/kachel`, lädt ihre Daten selbst und hat Lade- und Fehlerzustand.
 Solange der Code der Kachel lädt, zeigt der Rahmen „Wird geladen …“, scheitert das Laden, die Hinweis-Box mit
 „Erneut versuchen“. Den dynamischen Import prüft `no-restricted-imports` nicht; er ist die einzige Verbindung
-zwischen Fachmodulen. Platzhalter-Kacheln liegen in `features/start/`, bis ihr Fachmodul eine eigene Kachel hat; ist
-die Komponente schon verfügbar, hält `beispiel` am Rahmen sie als Beispiel markiert (heute die Finanzübersicht).
+zwischen Fachmodulen. Platzhalter-Kacheln noch nicht verfügbarer Komponenten liegen in `features/start/`, bis ihr
+Fachmodul eine eigene Kachel hat; sie bekommen die Währung des Haushalts für ihre Beispielwerte (`mitWaehrung`).
 
 ## Übersetzung
 

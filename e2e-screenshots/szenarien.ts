@@ -241,6 +241,52 @@ export const SZENARIEN: Record<string, Szenario> = {
     },
   },
   start: { beschreibung: 'Startseite mit Kacheln', pfad: '/start', ganzeSeite: true },
+  'start-finanzen-fremdwaehrung': {
+    beschreibung:
+      'Startseite, Finanzübersicht mit Konto in Franken und einem ohne Buchungen, Info am Gesamtsaldo offen',
+    pfad: '/start',
+    backend: {
+      ...STANDARD_BACKEND,
+      bankkonten: [...BEISPIEL_BANKKONTEN, REISEKONTO_VON_ERIKA, ERSTES_BANKKONTO],
+    },
+    schritte: async (page) => {
+      await page.getByRole('button', { name: 'Info zu Gesamtsaldo' }).click();
+      await page.locator('.blase').waitFor();
+    },
+  },
+  'start-finanzen-erstes-konto': {
+    beschreibung: 'Startseite, Finanzübersicht mit dem ersten Konto, noch ohne Buchungen: „–“',
+    pfad: '/start',
+    backend: { ...STANDARD_BACKEND, bankkonten: [ERSTES_BANKKONTO] },
+  },
+  'start-finanzen-leer': {
+    beschreibung: 'Startseite, Finanzübersicht ohne Konten: „Erstes Konto anlegen“',
+    pfad: '/start',
+    backend: { ...STANDARD_BACKEND, bankkonten: [] },
+  },
+  'start-finanzen-laedt': {
+    beschreibung: 'Startseite, Finanzübersicht lädt',
+    pfad: '/start',
+    schritte: async (page) => {
+      await page.route('/api/finanzen/uebersicht', () => new Promise(() => undefined));
+      await page.reload();
+      await page.getByRole('region', { name: 'Finanzübersicht' }).getByRole('status').waitFor();
+    },
+  },
+  'start-finanzen-ladefehler': {
+    beschreibung: 'Startseite, Finanzübersicht lässt sich nicht laden',
+    pfad: '/start',
+    schritte: async (page) => {
+      await page.route('/api/finanzen/uebersicht', (route) =>
+        problem(route, 500, 'INTERNER_FEHLER'),
+      );
+      await page.reload();
+      await page
+        .getByRole('region', { name: 'Finanzübersicht' })
+        .getByRole('button', { name: 'Erneut versuchen' })
+        .waitFor();
+    },
+  },
   'start-ausgeschaltet': {
     beschreibung:
       'Startseite, nur Portfolio eingeschaltet: Verträge aus, „Demnächst“-Bereiche bleiben',

@@ -601,6 +601,10 @@
   },
   "finanzen": {
     "ladefehler": "Deine Konten konnten nicht geladen werden.",
+    "kachel": {
+      "alle": "Alle Konten",
+      "konten": "Deine Konten"
+    },
     "konten": "Konten",
     "leer": "Noch keine Konten",
     "leerText": "Lege dein erstes Konto an. Danach importierst du deine Kontoauszüge.",
@@ -1262,26 +1266,8 @@
     "willkommen": "Willkommen, {name}!",
     "ueberblick": "Dein Überblick für {monat}.",
     "ladefehler": {
-      "FINANZUEBERSICHT": "Die Finanzübersicht konnte nicht geladen werden.",
       "VERSORGUNGSVERTRAEGE": "Die Versorgungsverträge konnten nicht geladen werden.",
       "PORTFOLIO": "Das Portfolio konnte nicht geladen werden."
-    },
-    "finanzen": {
-      "einnahmen": "Einnahmen",
-      "ausgaben": "Ausgaben",
-      "saldo": "Saldo",
-      "letzteBuchungen": "Letzte Buchungen",
-      "beispiel": {
-        "gehalt": "Gehalt",
-        "supermarkt": "Supermarkt",
-        "tanken": "Tanken",
-        "drogerie": "Drogerie",
-        "strom": "Strom",
-        "restaurant": "Restaurant",
-        "nebenjob": "Nebenjob",
-        "fitnessstudio": "Fitnessstudio",
-        "miete": "Miete"
-      }
     },
     "versorgung": {
       "abschlaege": "Abschläge gesamt pro Monat",

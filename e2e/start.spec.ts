@@ -1,7 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 import type { HaushaltAntwort } from '../src/app/core/api/api';
 import { antwort, problem } from './antwort';
-import { backendSimulieren, BEISPIEL_VERTRAEGE } from './backend-mock';
+import { backendSimulieren, BEISPIEL_BANKKONTEN, BEISPIEL_VERTRAEGE } from './backend-mock';
 import { hoehen } from './kuerzung';
 
 /** Titel der Kacheln; die Begrüßung darüber ist auch eine h2. */
@@ -10,7 +10,7 @@ const kacheltitel = (page: Page) => page.locator('.raster').getByRole('heading',
 test('zeigt verfügbare Kacheln mit Link und die übrigen ausgegraut', async ({ page }) => {
   const aufrufe: string[] = [];
   page.on('request', (anfrage) => {
-    if (anfrage.url().includes('/api/finanzen') || anfrage.url().includes('/api/portfolio')) {
+    if (anfrage.url().includes('/api/portfolio') || anfrage.url().includes('/api/versorgung')) {
       aufrufe.push(anfrage.url());
     }
   });
@@ -25,8 +25,12 @@ test('zeigt verfügbare Kacheln mit Link und die übrigen ausgegraut', async ({ 
     'Versorgungsverträge',
     'Portfolio',
   ]);
-  await expect(page.getByRole('main').getByText('Demnächst verfügbar')).toHaveCount(3);
-  await expect(page.getByRole('main').getByRole('link')).toHaveCount(1);
+  await expect(page.getByRole('main').getByText('Demnächst verfügbar')).toHaveCount(2);
+  // Ohne Konten statt „Alle Konten“ der Leerzustand der Finanzübersicht.
+  await expect(page.getByRole('main').getByRole('link')).toHaveText([
+    'Erstes Konto anlegen',
+    'Alle Verträge',
+  ]);
   expect(aufrufe).toEqual([]);
 
   await page.getByRole('link', { name: 'Alle Verträge' }).click();
@@ -53,57 +57,90 @@ test('ohne geladene Komponenten bleibt nur der Hinweis', async ({ page }) => {
 test.describe('Finanzübersicht', () => {
   const finanzen = (page: Page) => page.getByRole('region', { name: 'Finanzübersicht' });
 
-  test('füllt neben der Vertragskachel den Platz, ohne gestreckte Zeilen', async ({ page }) => {
-    // Zwei Kacheln nebeneinander erst, wenn neben der Seitenleiste 2 × 480 px Platz sind.
-    await page.setViewportSize({ width: 1600, height: 900 });
-    await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
+  test('zeigt Gesamtsaldo, Veränderung und die Konten in der Reihenfolge des Backends', async ({
+    page,
+  }) => {
+    await backendSimulieren(page, { angemeldet: true, bankkonten: BEISPIEL_BANKKONTEN });
     await page.goto('/start');
-    await expect(page.getByRole('region', { name: 'Verträge', exact: true })).toContainText(
-      'bis 30.11.2026',
-    );
 
-    // Die Kachel beginnt mit den 5 Zeilen für „allein“ und kürzt, sobald sie neben der Vertragskachel gemessen hat
-    // (min-height dann 3 × 45 px). Vorher gelesen, wären entfernte Zeilen schon abgehängt und 0 px hoch.
-    await expect(finanzen(page).locator('.platz')).toHaveCSS('min-height', '135px');
-    const hoehen = await finanzen(page).evaluate((e) =>
-      [...e.querySelectorAll<HTMLElement>('.zeile')].map((z) => z.offsetHeight),
+    await expect(finanzen(page).locator('.kennzahl').first()).toHaveText(
+      /Gesamtsaldo\s*12\.355,70\s€/,
     );
-    expect(hoehen.length).toBeGreaterThanOrEqual(3);
-    for (const hoehe of hoehen) {
-      expect(hoehe).toBe(45);
-    }
-    const [finanz, vertrag] = await page
-      .locator('app-finanz-kachel section, app-vertrag-kachel section')
-      .evaluateAll((e) => e.map((k) => k.getBoundingClientRect().bottom));
-    expect(finanz).toBe(vertrag);
-    // Keine angeschnittene Zeile (Bruchteile eines Pixels sind Rundung). Die Kachel misst nach dem Layout
-    // (ResizeObserver) und beginnt mit den Zeilen für „allein“; WebKit misst etwas später.
-    await expect
-      .poll(() =>
-        finanzen(page).evaluate(
-          (e) =>
-            [...e.querySelectorAll('.zeile')].at(-1)!.getBoundingClientRect().bottom -
-            e.querySelector('.platz')!.getBoundingClientRect().bottom,
-        ),
-      )
-      .toBeLessThanOrEqual(0.5);
+    await expect(finanzen(page).locator('.kennzahl').nth(1)).toContainText('Veränderung 12/2026');
+    // Erst der alte Auszug, dann im Minus, dann die höchsten Kontostände (ST-2).
+    const konten = finanzen(page).locator('a.konto');
+    await expect(konten).toHaveText([
+      /^Notgroschen\s*9\.250,00\s€Seit 104 Tagen kein neuer Auszug$/,
+      /^Mein Girokonto\s*-124,80\s€$/,
+      /^Haushaltskonto\s*2\.480,50\s€$/,
+      /^Urlaubskasse\s*750,00\s€$/,
+    ]);
+
+    await konten.filter({ hasText: 'Haushaltskonto' }).click();
+    await expect(page).toHaveURL(/\/finanzen\/konten\/haushalt$/);
+    await page.goBack();
+    await finanzen(page).getByRole('link', { name: 'Alle Konten' }).click();
+    await expect(page).toHaveURL(/\/finanzen$/);
   });
 
-  test('zeigt auf dem Handy 5 Buchungen', { tag: '@mobil' }, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
+  test('zeigt ohne Konten den Leerzustand mit „Erstes Konto anlegen“', async ({ page }) => {
+    await backendSimulieren(page, { angemeldet: true });
     await page.goto('/start');
 
-    await expect(finanzen(page).locator('.zeile')).toHaveCount(5);
+    await expect(finanzen(page)).toContainText('Noch keine Konten');
+    await expect(finanzen(page).getByRole('link', { name: 'Alle Konten' })).toHaveCount(0);
+    await finanzen(page).getByRole('link', { name: 'Erstes Konto anlegen' }).click();
+    await expect(page).toHaveURL(/\/finanzen\/konten\/neu$/);
+  });
+
+  test('bietet nach einem Fehler einen neuen Versuch an', async ({ page }) => {
+    await backendSimulieren(page, { angemeldet: true, bankkonten: BEISPIEL_BANKKONTEN });
+    let scheitert = true;
+    await page.route('/api/finanzen/uebersicht', (route) =>
+      scheitert ? route.fulfill({ status: 500 }) : route.fallback(),
+    );
+    await page.goto('/start');
+
+    await expect(finanzen(page).getByRole('alert')).toHaveText(
+      'Deine Konten konnten nicht geladen werden. Es ist ein unerwarteter Fehler aufgetreten.',
+    );
+    scheitert = false;
+    await finanzen(page).getByRole('button', { name: 'Erneut versuchen' }).click();
+
+    await expect(finanzen(page).getByRole('alert')).toHaveCount(0);
+    await expect(finanzen(page).locator('a.konto')).toHaveCount(4);
+  });
+
+  test('kürzt lange Kontonamen auf zwei Zeilen, Beträge an einer Kante', async ({ page }) => {
+    const lang = 'Sehr langer Kontoname '.repeat(20).trim();
+    await backendSimulieren(page, {
+      angemeldet: true,
+      bankkonten: BEISPIEL_BANKKONTEN.map((k, i) => (i === 0 ? { ...k, name: lang } : k)),
+    });
+    await page.goto('/start');
+
+    const name = finanzen(page).locator('.konto .name').filter({ hasText: lang });
+    await expect(name).toHaveText(lang);
+    const { sichtbar, ungekuerzt, zeilenhoehe } = await hoehen(name);
+    expect(ungekuerzt).toBeGreaterThan(sichtbar);
+    expect(sichtbar).toBeLessThanOrEqual(Math.ceil(zeilenhoehe * 2));
+    const rechts = await finanzen(page)
+      .locator('.konto .betrag')
+      .evaluateAll((e) => e.map((b) => Math.round(b.getBoundingClientRect().right)));
+    expect(rechts.length).toBe(4);
+    expect(new Set(rechts).size).toBe(1);
   });
 });
 
 test('passt auf dem Handy in die Breite', { tag: '@mobil' }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await backendSimulieren(page, { angemeldet: true });
+  await backendSimulieren(page, { angemeldet: true, bankkonten: BEISPIEL_BANKKONTEN });
   await page.goto('/start');
 
   await expect(kacheltitel(page)).toHaveCount(4);
+  await expect(
+    page.getByRole('region', { name: 'Finanzübersicht' }).locator('a.konto'),
+  ).toHaveCount(4);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await expect(page.getByRole('navigation', { name: 'Hauptmenü' })).toBeVisible();
 });
@@ -129,9 +166,6 @@ test('Haushalt in ISK: Summen umgerechnet, Fristen in der Währung des Vertrags,
   );
   await knopf.click();
 
-  await expect(page.getByRole('region', { name: 'Finanzübersicht' })).toContainText(
-    /Einnahmen\s*3\.850\sISK/,
-  );
   await expect(page.getByRole('region', { name: 'Versorgungsverträge' })).toContainText(
     /Stadtwerke · 92\sISK\/Monat/,
   );
