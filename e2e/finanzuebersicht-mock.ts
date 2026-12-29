@@ -78,7 +78,7 @@ function vergleichswert(konto: BankkontoAntwort, ziel: Umrechnung): number | nul
 }
 
 /**
- * Höchstens vier Konten für die Kachel der Startseite (ST-2): erst mit altem Auszug (die meisten Tage zuerst), dann im
+ * Höchstens sechs Konten für die Kachel der Startseite (ST-2): erst mit altem Auszug (die meisten Tage zuerst), dann im
  * Minus (die niedrigsten zuerst), dann die übrigen mit Buchungen (die höchsten zuerst), zuletzt ohne Buchungen; ohne
  * Kurs ans Ende der Gruppe, bei Gleichstand nach Name.
  */
@@ -110,7 +110,7 @@ function startseite(konten: BankkontoAntwort[], ziel: Umrechnung): Startseitenko
         schluessel(a) - schluessel(b) ||
         a.name.localeCompare(b.name, 'de'),
     )
-    .slice(0, 4)
+    .slice(0, 6)
     .map((k) => ({
       id: k.id,
       name: k.name,

@@ -68,7 +68,7 @@ test.describe('Finanzübersicht', () => {
     );
     await expect(finanzen(page).locator('.kennzahl').nth(1)).toContainText('Veränderung 12/2026');
     // Erst der alte Auszug, dann im Minus, dann die höchsten Kontostände (ST-2).
-    const konten = finanzen(page).locator('a.konto');
+    const konten = finanzen(page).locator('.konto');
     await expect(konten).toHaveText([
       /^Notgroschen\s*9\.250,00\s€Seit 104 Tagen kein neuer Auszug$/,
       /^Mein Girokonto\s*-124,80\s€$/,
@@ -76,9 +76,8 @@ test.describe('Finanzübersicht', () => {
       /^Urlaubskasse\s*750,00\s€$/,
     ]);
 
-    await konten.filter({ hasText: 'Haushaltskonto' }).click();
-    await expect(page).toHaveURL(/\/finanzen\/konten\/haushalt$/);
-    await page.goBack();
+    // Nicht klickbar wie die Fristen der Verträge (ST-3): der einzige Link ist „Alle Konten“.
+    await expect(finanzen(page).getByRole('link')).toHaveText(['Alle Konten']);
     await finanzen(page).getByRole('link', { name: 'Alle Konten' }).click();
     await expect(page).toHaveURL(/\/finanzen$/);
   });
@@ -108,7 +107,7 @@ test.describe('Finanzübersicht', () => {
     await finanzen(page).getByRole('button', { name: 'Erneut versuchen' }).click();
 
     await expect(finanzen(page).getByRole('alert')).toHaveCount(0);
-    await expect(finanzen(page).locator('a.konto')).toHaveCount(4);
+    await expect(finanzen(page).locator('.konto')).toHaveCount(4);
   });
 
   test('kürzt lange Kontonamen auf zwei Zeilen, Beträge an einer Kante', async ({ page }) => {
@@ -138,9 +137,9 @@ test('passt auf dem Handy in die Breite', { tag: '@mobil' }, async ({ page }) =>
   await page.goto('/start');
 
   await expect(kacheltitel(page)).toHaveCount(4);
-  await expect(
-    page.getByRole('region', { name: 'Finanzübersicht' }).locator('a.konto'),
-  ).toHaveCount(4);
+  await expect(page.getByRole('region', { name: 'Finanzübersicht' }).locator('.konto')).toHaveCount(
+    4,
+  );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await expect(page.getByRole('navigation', { name: 'Hauptmenü' })).toBeVisible();
 });

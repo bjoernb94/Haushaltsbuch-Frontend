@@ -60,13 +60,6 @@ a[kachelLink] {
   padding: $abstand-3 0;
   border-top: 1px solid var(--app-trenner-innen);
   font-size: $schrift-text;
-  color: var(--app-text);
-  text-decoration: none;
-
-  &:hover {
-    color: var(--app-text);
-    background: var(--app-zeile-hover);
-  }
 }
 
 .name {

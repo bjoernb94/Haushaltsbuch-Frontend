@@ -54,9 +54,9 @@
         </div>
         <div class="konten">
           <span class="ueberschrift">{{ 'finanzen.kachel.konten' | text }}</span>
-          <!-- Die ganze Zeile öffnet das Konto; der Kontostand in der Währung des Kontos, nie umgerechnet. -->
+          <!-- Nicht klickbar wie die Fristen der Verträge (ST-3); Kontostand in der Währung des Kontos, nie umgerechnet. -->
           @for (konto of konten(); track konto.id) {
-            <a class="konto" [routerLink]="konto.pfad">
+            <div class="konto">
               <b class="name">{{ konto.name }}</b>
               @if (konto.kontostand; as kontostand) {
                 <span class="betrag" [class.negativ]="konto.negativ">{{
@@ -71,7 +71,7 @@
               @if (konto.alterAuszug; as hinweis) {
                 <app-chip class="hinweis" ton="warnung">{{ hinweis }}</app-chip>
               }
-            </a>
+            </div>
           }
         </div>
       } @else {

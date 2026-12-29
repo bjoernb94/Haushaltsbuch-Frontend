@@ -156,13 +156,15 @@ describe('FinanzKachel', () => {
 
   it('zeigt die Konten in der Reihenfolge des Backends, mit Kontostand in ihrer Währung', async () => {
     const { element } = await kachel();
-    const konten = [...element.querySelectorAll('a.konto')];
-    expect(konten.map((k) => k.getAttribute('href'))).toEqual([
-      '/finanzen/konten/notgroschen',
-      '/finanzen/konten/giro',
-      '/finanzen/konten/reise',
-      '/finanzen/konten/ruecklagen',
+    const konten = [...element.querySelectorAll('.konto')];
+    expect(konten.map((k) => k.querySelector('.name')?.textContent)).toEqual([
+      'Notgroschen',
+      'Mein Girokonto',
+      'Reisekonto',
+      'Rücklagen',
     ]);
+    // Nicht klickbar wie die Fristen der Verträge (ST-3).
+    expect(element.querySelector('.konten a')).toBeNull();
     expect(text(konten[0])).toBe('Notgroschen9.250,00 €Seit 104 Tagen kein neuer Auszug');
     expect(konten[0].querySelector('app-chip')?.getAttribute('data-ton')).toBe('warnung');
     expect(text(konten[1])).toBe('Mein Girokonto-124,80 €');
@@ -202,7 +204,7 @@ describe('FinanzKachel', () => {
     await fixture.whenStable();
 
     expect(element.querySelector('[role="alert"]')).toBeNull();
-    expect(element.querySelectorAll('a.konto').length).toBe(4);
+    expect(element.querySelectorAll('.konto').length).toBe(4);
   });
 
   it('blendet die Kachel bei KEIN_ZUGRIFF aus statt einen Fehler zu zeigen', async () => {

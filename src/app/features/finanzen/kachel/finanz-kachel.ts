@@ -14,14 +14,14 @@ import { InfoTitel } from '../../../shared/info-knopf/info-titel';
 import { Kachel } from '../../../shared/kachel/kachel';
 import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import { BankkontoService } from '../bankkonto.service';
-import { KONTO_NEU, kontoPfad } from '../finanzen-pfade';
+import { KONTO_NEU } from '../finanzen-pfade';
 import { kennzahlenInfo, veraenderungTitel } from '../uebersicht/kennzahlen-texte';
 
 /**
  * Kachel „Finanzübersicht“: Gesamtsaldo und Veränderung im Monat mit denselben Info-Sätzen wie in der Finanzübersicht
- * (ST-1), darunter die höchstens vier Konten aus {@code startseite} in der Reihenfolge des Backends (ST-2), je mit
- * Kontostand in seiner Währung und dem Hinweis auf einen alten Auszug (FÜ-7). Ein Klick auf ein Konto öffnet es, „Alle
- * Konten“ die Finanzübersicht (ST-3); ohne Konten der Leerzustand mit „Erstes Konto anlegen“ (ST-4). Lädt beim Öffnen
+ * (ST-1), darunter die höchstens sechs Konten aus {@code startseite} in der Reihenfolge des Backends (ST-2), je mit
+ * Kontostand in seiner Währung und dem Hinweis auf einen alten Auszug (FÜ-7). Die Zeilen sind nicht klickbar wie die
+ * Fristen der Verträge, „Alle Konten“ öffnet die Finanzübersicht (ST-3); ohne Konten der Leerzustand mit „Erstes Konto anlegen“ (ST-4). Lädt beim Öffnen
  * der Seite, Laden und Fehler wie in der Kachel der Verträge.
  */
 @Component({
@@ -73,7 +73,6 @@ export class FinanzKachel {
       const tage = konto.tageOhneNeuenAuszug;
       return {
         ...konto,
-        pfad: kontoPfad(konto.id),
         negativ: !!konto.kontostand && istNegativ(konto.kontostand.wert),
         // FÜ-7: Die Grenze je Kontotyp prüft das Backend, die SPA zeigt nur die Tage.
         alterAuszug: tage
