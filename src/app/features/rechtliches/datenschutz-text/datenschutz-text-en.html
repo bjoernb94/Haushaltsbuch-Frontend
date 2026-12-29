@@ -17,11 +17,27 @@
       dates, numbers and amounts that you choose for your account.
     </li>
     <li>
-      <strong>Financial data:</strong> contracts, transactions, categories and other details that
-      you enter yourself.
+      <strong>Contracts:</strong> provider, name, contract number, note and amounts, as well as the
+      categories you create for them.
+    </li>
+    <li>
+      <strong>Bank accounts:</strong> IBAN, bank, account name, account type, currency, interest
+      rate and balances, and for each transaction its date, amount, name and reference. They show
+      where you shop, what you earn and whom you send money to. Transactions also contain details
+      about other people, e.g. the name of a payee or payer.
+    </li>
+    <li>
+      <strong>Bank statements:</strong> the files you upload, with their file names. They contain
+      the IBAN, the account holder’s name and transactions.
     </li>
     <li><strong>Technical data:</strong> IP address and time of access in the server logs.</li>
   </ul>
+  <p>
+    Contracts, categories and bank accounts belong to your household. Its other members see the
+    contracts, joint bank accounts and the bank accounts their holder shares with the household,
+    each with its transactions and the holder’s first name. A private bank account is visible only
+    to its holder.
+  </p>
 </section>
 <section>
   <h2>3. Purpose and legal basis</h2>
@@ -33,7 +49,8 @@
 <section>
   <h2>4. Storage location and disclosure</h2>
   <p>
-    All data is stored on the operator’s server: {{ angaben().texte.en.speicherort }}. Emails from
+    All data is stored on the operator’s server: {{ angaben().texte.en.speicherort }}. Uploaded bank
+    statements are read by this server itself and are not sent to any external service. Emails from
     the application, including the data export with all your data, are sent via the operator’s email
     provider. Beyond that, no data is passed on to third parties and there is no tracking.
   </p>
@@ -67,9 +84,21 @@
   <h2>7. Retention and deletion</h2>
   <p>
     Your data is stored for as long as your account exists. You can delete your account at any time
-    under Settings › Profile; all your data is then deleted immediately. You can also request an
-    export of your data there; you will receive it by email. Server logs are deleted after
-    {{ tage() }}.
+    under Settings › Profile; your account data and the bank accounts you hold, with their
+    transactions, are then deleted immediately. If your household has other members, its remaining
+    data (contracts, categories, joint bank accounts) is kept for them until the last member deletes
+    their account; otherwise everything is deleted immediately. Under Settings › Profile you can
+    also request an export of your data; you will receive it by email.
+  </p>
+  <p>
+    Uploaded bank statements are deleted as soon as you confirm or discard the import, at the latest
+    7 days after it was last changed. After you confirm it, the transactions, the balances and the
+    file name and period of each statement remain. An import appears in your data export only after
+    you confirm it.
+  </p>
+  <p>
+    Server logs are deleted after {{ tage() }}. The operator’s backups may still contain deleted
+    data, including bank statements, for some time.
   </p>
 </section>
 <section>
