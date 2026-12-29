@@ -861,6 +861,7 @@
       "meldung": {
         "hochladenFehler": "Deine Dateien konnten nicht hochgeladen werden.",
         "zuGross": "Zusammen sind sie größer als 100 MB. Entferne einige und importiere sie danach in einem zweiten Durchgang.",
+        "haushaltZuGross": "Die offenen Importe deines Haushalts sind zusammen größer als 500 MB. Schließe einen davon ab oder verwirf ihn und versuche es danach erneut.",
         "nichtErreichbar": "Der Server ist gerade nicht erreichbar. Deine Auswahl bleibt erhalten, versuche es später erneut.",
         "offen": "Für dieses Konto gibt es schon einen offenen Import.",
         "nichtAenderbar": "Der Import wird gerade gelesen und lässt sich nicht mehr ändern.",

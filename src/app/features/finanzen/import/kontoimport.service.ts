@@ -40,8 +40,9 @@ export class KontoimportService {
   }
 
   /**
-   * Lädt eine Datei hoch (Teil {@code datei}). 413 {@code DATEI_ZU_GROSS} (über 10 MB) und {@code IMPORT_ZU_GROSS}
-   * (alle zusammen über 100 MB), 400 {@code DATEI_LEER}, 409 {@code IMPORT_NICHT_AENDERBAR}.
+   * Lädt eine Datei hoch (Teil {@code datei}). 413 {@code DATEI_ZU_GROSS} (über 10 MB), {@code IMPORT_ZU_GROSS}
+   * (alle zusammen über 100 MB) und {@code DATEIEN_IM_HAUSHALT_ZU_GROSS} (alle offenen Importe des Haushalts über
+   * 500 MB), 400 {@code DATEI_LEER}, 409 {@code IMPORT_NICHT_AENDERBAR}.
    */
   hochladen(id: string, datei: File): Observable<KontoimportDateiAntwort> {
     const teile = new FormData();

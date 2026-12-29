@@ -861,6 +861,7 @@
       "meldung": {
         "hochladenFehler": "Your files could not be uploaded.",
         "zuGross": "Together they are larger than 100 MB. Remove some and import them afterwards in a second round.",
+        "haushaltZuGross": "Your household's open imports are larger than 500 MB together. Finish or discard one of them and then try again.",
         "nichtErreichbar": "The server cannot be reached right now. Your selection is kept, please try again later.",
         "offen": "This account already has an open import.",
         "nichtAenderbar": "The import is being read and can no longer be changed.",

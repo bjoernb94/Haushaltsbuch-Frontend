@@ -429,7 +429,9 @@ Finanzübersicht; ein einziges Konto ist immer vorbelegt.
 - Das Upload-Feld (`shared/upload-feld`, Baustein des Design Systems) prüft nichts selbst. Die Seite überspringt
   Dateien mit fremder Endung, über 10&nbsp;MB und leere (`import-dateien.ts`), zeigt sie als „übersprungen“ und lädt
   sie nie hoch; `accept` filtert nur den Dialog vor, beim Ziehen gilt es nicht. Dieselbe Datei (Name und Größe) nur
-  einmal. Ein Limit für die Summe zeigt sie nicht an, das meldet nur das Backend (100&nbsp;MB, `IMPORT_ZU_GROSS`).
+  einmal. Ein Limit für die Summe zeigt sie nicht an, das meldet nur das Backend: 100&nbsp;MB je Import
+  (`IMPORT_ZU_GROSS`) und 500&nbsp;MB in allen offenen Importen des Haushalts (`DATEIEN_IM_HAUSHALT_ZU_GROSS`), beide
+  als dauerhafter Fehler-Toast, die Auswahl bleibt.
 - Angelegt wird der Import erst mit „Weiter zur Vorschau“ (`import-ablauf.ts`): anlegen, entfernte Dateien löschen,
   die neuen einzeln hochladen (je eine Anfrage, so passt jede in die 11&nbsp;MB von nginx), dann `lesen` und weiter
   zu `/finanzen/importe/:id`, mit der Herkunft (Finanzübersicht oder Konto) im Router-State. Ist der Import schon gelesen und hat sich nichts geändert,

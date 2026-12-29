@@ -24,9 +24,16 @@ export const OFFEN_TEXT: Readonly<Record<Gelesen, { text: Schluessel; link: Schl
 
 const TITEL = { schluessel: 'finanzen.import.meldung.hochladenFehler' } as const;
 
+/** Grenzen für die Summe der Dateien, die nur das Backend prüft: Der Text sagt, was zu tun ist. */
+const ZU_GROSS: Readonly<Record<string, Schluessel>> = {
+  IMPORT_ZU_GROSS: 'finanzen.import.meldung.zuGross',
+  DATEIEN_IM_HAUSHALT_ZU_GROSS: 'finanzen.import.meldung.haushaltZuGross',
+};
+
 /**
  * Toast, wenn „Weiter zur Vorschau“ abbricht. Die Auswahl bleibt; ein neuer Versuch lädt nur, was fehlt. Über
- * 100 MB zusammen ({@code IMPORT_ZU_GROSS}) und ohne Server bleibt er stehen wie im Canvas; der offene Import eines
+ * 100 MB zusammen ({@code IMPORT_ZU_GROSS}), über 500 MB in allen offenen Importen des Haushalts
+ * ({@code DATEIEN_IM_HAUSHALT_ZU_GROSS}) und ohne Server bleibt er stehen wie im Canvas; der offene Import eines
  * anderen Tabs ({@code IMPORT_OFFEN}), ein Import, der schon gelesen wird, und einer, den es nicht mehr gibt,
  * melden sich als Info; dann {@code true}: Die Seite lädt neu.
  */
@@ -35,11 +42,12 @@ export function importFehlerMelden(
   error: unknown,
 ): boolean {
   const code = problemCode(error);
-  if (code === 'IMPORT_ZU_GROSS') {
+  const zuGross = code && ZU_GROSS[code];
+  if (zuGross) {
     benachrichtigungen.melden({
       art: 'fehler',
       titel: TITEL,
-      text: { schluessel: 'finanzen.import.meldung.zuGross' },
+      text: { schluessel: zuGross },
       dauerhaft: true,
     });
     return false;

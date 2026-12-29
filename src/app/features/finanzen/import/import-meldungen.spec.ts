@@ -21,9 +21,16 @@ describe('import-meldungen', () => {
     }
   });
 
-  it('meldet über 100 MB und ohne Server dauerhaft, ohne neu zu laden', () => {
-    expect(importFehlerMelden(benachrichtigungen, fehler(413, 'IMPORT_ZU_GROSS'))).toBe(false);
-    expect(melden).toHaveBeenLastCalledWith(expect.objectContaining({ dauerhaft: true }));
+  it('meldet über 100 MB, über 500 MB im Haushalt und ohne Server dauerhaft, ohne neu zu laden', () => {
+    for (const [code, schluessel] of [
+      ['IMPORT_ZU_GROSS', 'finanzen.import.meldung.zuGross'],
+      ['DATEIEN_IM_HAUSHALT_ZU_GROSS', 'finanzen.import.meldung.haushaltZuGross'],
+    ]) {
+      expect(importFehlerMelden(benachrichtigungen, fehler(413, code))).toBe(false);
+      expect(melden).toHaveBeenLastCalledWith(
+        expect.objectContaining({ art: 'fehler', text: { schluessel }, dauerhaft: true }),
+      );
+    }
     expect(importFehlerMelden(benachrichtigungen, fehler(0))).toBe(false);
     expect(melden).toHaveBeenLastCalledWith(
       expect.objectContaining({ text: { schluessel: 'finanzen.import.meldung.nichtErreichbar' } }),

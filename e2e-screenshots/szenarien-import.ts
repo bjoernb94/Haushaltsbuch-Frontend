@@ -136,6 +136,26 @@ export const IMPORT_SZENARIEN: Record<string, Szenario> = {
         .waitFor();
     },
   },
+  'import-haushalt-zu-gross': {
+    beschreibung:
+      'Offene Importe des Haushalts zusammen über 500 MB: Fehler-Toast, die Auswahl bleibt (ImportHaushaltZuGross)',
+    pfad: SCHRITT_1,
+    schritte: async (page) => {
+      await dateienWaehlen(page, false);
+      await page.route(/\/api\/finanzen\/importe\/[^/]+\/dateien$/, (route) =>
+        problem(
+          route,
+          413,
+          'DATEIEN_IM_HAUSHALT_ZU_GROSS',
+          'Open imports of the household are too large.',
+        ),
+      );
+      await weiter(page);
+      await toasts(page)
+        .getByText(/größer als 500 MB/)
+        .waitFor();
+    },
+  },
   'import-upload-fehler': {
     beschreibung: 'Server nicht erreichbar beim Hochladen: Fehler-Toast (ImportUploadFehler)',
     pfad: SCHRITT_1,
