@@ -314,8 +314,18 @@ Sitzung bleibt so lange offen. Jede weitere Abfrage im Hintergrund braucht eine 
   Zeitlimit. Die Seite dahinter ist weichgezeichnet (`::backdrop`) und inert; die Eingaben bleiben
   im Speicher, kein `sessionStorage`. Fehler am Feld, Fehler ohne Feld als Toast. „Abmelden“ verwirft ohne
   Rückfrage.
-- **Mehrere Tabs** stimmen sich per `BroadcastChannel` ab: neue Restzeit, Abmelden bzw. Ablauf und erneutes
-  Anmelden gelten in allen Tabs desselben Browsers.
+- **Mehrere Tabs** stimmen sich per `BroadcastChannel` ab: Neue Restzeit, Ablauf, Abmelden und erneutes Anmelden
+  gelten in allen Tabs desselben Browsers. Das Session-Cookie teilen sie sich, darum gibt es drei Fälle (#386):
+  - _Abmelden_ (Nutzermenü, Warnung) und _Konto löschen_ (über `Sitzung.kontoGeloescht()`, ohne
+    `POST /api/abmeldung`, die Session ist schon fort) senden `abgemeldet`, nicht `beendet` wie der Ablauf. Die
+    anderen Tabs leeren ihr Meldungscenter und gehen zu `/login` ohne `grund=sitzung`, mit dem Toast „Du wurdest
+    abgemeldet.“. Mit ungespeicherten Eingaben nach dem Abmelden bleibt die Seite stehen wie beim Ablauf, der Dialog
+    heißt dann „Du wurdest in einem anderen Tab abgemeldet“. Nach „Konto löschen“ ginge das nicht mehr, die Eingaben
+    gehen ohne Rückfrage verloren. Steht der Dialog nach dem Ablauf schon, geht es ohne Toast zum Login.
+  - _Anmelden_ sendet `angemeldet` mit der E-Mail-Adresse. Derselbe Nutzer setzt einen Tab im Dialog fort. Ein
+    anderer (auch eine Nachricht ohne Adresse aus einer älteren Version) gehört nicht zu diesem Tab: Er verwirft
+    Eingaben, Meldungscenter und Nutzer ohne Rückfrage und geht zu `/login?grund=anderesKonto` (Info-Box, ohne
+    `returnUrl`, denn die Seite gehörte dem vorigen Nutzer). Sonst sendete er mit dem Cookie des neuen Nutzers.
 - **401** ohne erwartete Antwort löst denselben Ablauf aus; `fehlerMelden()` zeigt für `NICHT_ANGEMELDET` keinen
   Fehler-Toast.
 

@@ -28,6 +28,8 @@
       </app-hinweis-box>
     } @else if (sitzungHinweis()) {
       <app-hinweis-box art="info" [text]="'anmeldung.login.sitzungAbgelaufen' | text" />
+    } @else if (anderesKontoHinweis()) {
+      <app-hinweis-box art="info" [text]="'anmeldung.login.anderesKonto' | text" />
     }
 
     <div class="feld">

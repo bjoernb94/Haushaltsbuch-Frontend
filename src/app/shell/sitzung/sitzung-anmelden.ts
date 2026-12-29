@@ -24,6 +24,7 @@ import {
   Formularfehler,
   nachDemKlick,
 } from '../../shared/formular/formularfehler';
+import { Schluessel } from '../../core/sprache/schluessel';
 import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import { TextPipe } from '../../core/sprache/text.pipe';
 
@@ -37,7 +38,7 @@ const FEHLERTEXTE: Readonly<Record<string, Nachricht>> = {
 };
 
 /**
- * „Deine Sitzung ist abgelaufen“ mit ungespeicherten Eingaben (WCAG 2.2.5): neu anmelden, ohne die Seite zu
+ * „Deine Sitzung ist abgelaufen“ (oder „in einem anderen Tab abgemeldet“) mit ungespeicherten Eingaben (WCAG 2.2.5): neu anmelden, ohne die Seite zu
  * verlassen; die Eingaben bleiben im Speicher. Ohne Zeitlimit, damit Zeit für den Passwort-Manager bleibt. Die
  * E-Mail-Adresse steht fest (dieselbe Person, {@code autocomplete="username"}), Fehler am Passwortfeld, der Dialog
  * bleibt offen. Dahinter ist die Seite weichgezeichnet und inert: Der Rechner kann unbeaufsichtigt sein.
@@ -84,6 +85,12 @@ export class SitzungAnmelden {
   private readonly feld = viewChild<ElementRef<HTMLInputElement>>('feld');
 
   protected readonly offen = computed(() => this.sitzung.zustand() === 'neu-anmelden');
+
+  protected readonly titel = computed<Schluessel>(() =>
+    this.sitzung.neuAnmeldenGrund() === 'abgemeldet'
+      ? 'sitzung.abgelaufen.titelAbgemeldet'
+      : 'sitzung.abgelaufen.titel',
+  );
 
   constructor() {
     this.passwort.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {

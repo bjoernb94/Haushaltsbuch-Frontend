@@ -59,6 +59,16 @@ export const MAX: ProfilAntwort = {
   version: 0,
 };
 
+/** Ein zweiter Nutzer mit demselben Passwort wie {@link MAX}, etwa für eine Anmeldung in einem anderen Tab. */
+export const ERIKA: ProfilAntwort = {
+  vorname: 'Erika',
+  name: 'Beispiel',
+  email: 'erika@beispiel.de',
+  sprache: 'de',
+  format: 'de-DE',
+  version: 0,
+};
+
 /** Alle Tabs in einer Zeile, ohne dass die Leiste waagerecht scrollt oder ein Text übersteht. */
 export async function tabsEinzeilig(liste: Locator) {
   const { breite, sichtbar, oben, ueberstehend } = await liste.evaluate((e) => {
@@ -306,8 +316,11 @@ export async function backendSimulieren(
   }
   await api.route('/api/anmeldung', async (route) => {
     const { email, passwort }: AnmeldungAnfrage = route.request().postDataJSON();
-    if (email === MAX.email && passwort === 'geheim123') {
+    if ((email === MAX.email || email === ERIKA.email) && passwort === 'geheim123') {
       session = true;
+      if (email !== profil.email) {
+        profil = { ...(email === ERIKA.email ? ERIKA : MAX), ...konto };
+      }
       return route.fulfill({ status: 204 });
     }
     if (email === GESPERRT) {

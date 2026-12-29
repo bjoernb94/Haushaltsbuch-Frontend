@@ -515,6 +515,27 @@ export const SZENARIEN: Record<string, Szenario> = {
       await dialog.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
     },
   },
+  'sitzung-abgemeldet': {
+    beschreibung:
+      'In einem anderen Tab abgemeldet beim Bearbeiten: neu anmelden, die Seite weichgezeichnet',
+    pfad: '/vertraege/kfz/bearbeiten',
+    backend: STANDARD_BACKEND,
+    schritte: async (page) => {
+      await page.getByLabel('Anbieter *').fill('Muster Versicherung AG');
+      // Wie aus einem anderen Tab: Ein zweiter Kanal gleichen Namens erreicht auch diese Seite.
+      await page.evaluate(() =>
+        new BroadcastChannel('haushaltsbuch.sitzung').postMessage({
+          typ: 'abgemeldet',
+          geloescht: false,
+        }),
+      );
+      const dialog = page.getByRole('alertdialog', {
+        name: 'Du wurdest in einem anderen Tab abgemeldet',
+      });
+      await dialog.waitFor();
+      await dialog.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+    },
+  },
   'sitzung-ende': {
     beschreibung: 'Toast vor dem festen Ende der Sitzung',
     pfad: '/vertraege',
@@ -546,6 +567,11 @@ export const SZENARIEN: Record<string, Szenario> = {
   'login-sitzung': {
     beschreibung: 'Login nach Ablauf der Sitzung mit Hinweis',
     pfad: '/login?returnUrl=%2Fvertraege&grund=sitzung',
+    backend: {},
+  },
+  'login-anderes-konto': {
+    beschreibung: 'Login, nachdem sich in einem anderen Tab ein anderer Nutzer angemeldet hat',
+    pfad: '/login?grund=anderesKonto',
     backend: {},
   },
   impressum: {
