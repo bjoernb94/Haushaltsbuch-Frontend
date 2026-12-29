@@ -480,6 +480,26 @@ describe('KontoSeite', () => {
     expect(el.querySelectorAll('section.karte')).toHaveLength(2);
   });
 
+  it('bittet bei mehr Treffern, als das Backend liefert, genauer zu suchen', async () => {
+    const hinweis = 'Mehr als 200 Treffer. Bitte genauer suchen.';
+    const auflisten = vi.fn<Liste>((_id, filter) =>
+      of({
+        ...ZWEITE_SEITE,
+        // Ohne Suche liefert das Backend immer false; true hier prüft, dass die Seite es dann nicht zeigt.
+        weitereTreffer: filter?.suche !== 'Miete Oktober',
+      }),
+    );
+    const { el, suchen } = await seite({ auflisten });
+    const meldungen = () =>
+      [...el.querySelectorAll('[role="status"]')].map((p) => p.textContent?.trim());
+    expect(meldungen()).not.toContain(hinweis);
+    await suchen('Miete');
+    expect(el.querySelectorAll('section.karte')).toHaveLength(1);
+    expect(meldungen()).toContain(hinweis);
+    await suchen('Miete Oktober');
+    expect(meldungen()).not.toContain(hinweis);
+  });
+
   it('fragt beim Tippen nicht nach jedem Zeichen', async () => {
     const { el, auflisten, fixture } = await seite();
     const feld = el.querySelector<HTMLInputElement>('#buchung-suche')!;

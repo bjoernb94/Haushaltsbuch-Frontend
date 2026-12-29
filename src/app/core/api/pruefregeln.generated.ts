@@ -281,7 +281,17 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
     },
   },
   KontoimportEntscheidungen: {
+    'dateien[]': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
     'dateien[].dateiId': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'dateien[].einzeln[]': {
       regeln: [
         { code: 'NotNull', parameter: {} },
       ],
@@ -301,6 +311,11 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
       regeln: [
         { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
+      ],
+    },
+    'nichtGefunden[]': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
       ],
     },
     'nichtGefunden[].auswahl': {
@@ -320,7 +335,17 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
         { code: 'NotNull', parameter: {} },
       ],
     },
+    'dateien[]': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
     'dateien[].dateiId': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'dateien[].einzeln[]': {
       regeln: [
         { code: 'NotNull', parameter: {} },
       ],
@@ -340,6 +365,11 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
       regeln: [
         { code: 'Dezimalzahl', parameter: {"muster":"^-?[0-9]+(\\.[0-9]+)?$"} },
         { code: 'Digits', parameter: {"fraction":2,"integer":17} },
+      ],
+    },
+    'nichtGefunden[]': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
       ],
     },
     'nichtGefunden[].auswahl': {

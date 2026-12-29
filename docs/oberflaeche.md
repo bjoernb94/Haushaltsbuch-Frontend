@@ -383,6 +383,10 @@ bei „Konto bearbeiten“.
   dazu als `betrag` und `datum`, wenn sie sich im Format des Nutzers so lesen lässt (`buchung-suche.ts`): „1.234,50“
   bzw. „1,234.50“ wird `1234.50`, „18.12.2026“ `2026-12-18`, „12.2026“ `2026-12`. Ohne Jahr („18.12.“) bleibt es beim
   Text, denn das Backend sucht Daten nur ab dem Jahr.
+- Eine Suche liefert höchstens 200 Treffer, die neuesten zuerst, ohne „Ältere Buchungen anzeigen“; die Monatssummen
+  gelten für diese Treffer. Meldet das Backend `weitereTreffer`, steht unter der Liste „Mehr als 200 Treffer. Bitte
+  genauer suchen.“ (`role="status"` wie „Keine Buchung gefunden.“). Die Zahl steht im Text, das Backend liefert sie
+  nicht mit; ändert sich die Grenze dort, ändert sich der Text mit.
 
 „Buchung erfassen“ (Hauptaktion im Kopf, `…/buchung-erfassen`) und „Buchung bearbeiten“ bzw. „Name ändern“
 (`…/buchungen/:buchungId`) sind ein Dialog über der Seite des Kontos, als Kind-Routen mit `ungespeichertGuard`: breit
@@ -425,7 +429,9 @@ Finanzübersicht; ein einziges Konto ist immer vorbelegt.
 - Das Upload-Feld (`shared/upload-feld`, Baustein des Design Systems) prüft nichts selbst. Die Seite überspringt
   Dateien mit fremder Endung, über 10&nbsp;MB und leere (`import-dateien.ts`), zeigt sie als „übersprungen“ und lädt
   sie nie hoch; `accept` filtert nur den Dialog vor, beim Ziehen gilt es nicht. Dieselbe Datei (Name und Größe) nur
-  einmal. Ein Limit für die Summe zeigt sie nicht an, das meldet nur das Backend (100&nbsp;MB, `IMPORT_ZU_GROSS`).
+  einmal. Ein Limit für die Summe zeigt sie nicht an, das meldet nur das Backend: 100&nbsp;MB je Import
+  (`IMPORT_ZU_GROSS`) und 500&nbsp;MB in allen offenen Importen des Haushalts (`DATEIEN_IM_HAUSHALT_ZU_GROSS`), beide
+  als dauerhafter Fehler-Toast, die Auswahl bleibt.
 - Angelegt wird der Import erst mit „Weiter zur Vorschau“ (`import-ablauf.ts`): anlegen, entfernte Dateien löschen,
   die neuen einzeln hochladen (je eine Anfrage, so passt jede in die 11&nbsp;MB von nginx), dann `lesen` und weiter
   zu `/finanzen/importe/:id`, mit der Herkunft (Finanzübersicht oder Konto) im Router-State. Ist der Import schon gelesen und hat sich nichts geändert,

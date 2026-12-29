@@ -80,6 +80,7 @@ export const ERSTE_SEITE: BuchungslisteAntwort = {
     { monat: '2026-11', summe: null, buchungen: [EINNAHME] },
   ],
   naechsterMonat: '2026-10',
+  weitereTreffer: false,
 };
 
 export const ZWEITE_SEITE: BuchungslisteAntwort = {
@@ -92,10 +93,12 @@ export const ZWEITE_SEITE: BuchungslisteAntwort = {
     },
   ],
   naechsterMonat: null,
+  weitereTreffer: false,
 };
 
 export const OHNE_BUCHUNGEN: BuchungslisteAntwort = {
   waehrung: 'EUR',
   monate: [],
   naechsterMonat: null,
+  weitereTreffer: false,
 };

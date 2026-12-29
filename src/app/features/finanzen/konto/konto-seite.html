@@ -165,6 +165,10 @@
     } @empty {
       <p class="keine" role="status">{{ 'finanzen.kontoseite.keineTreffer' | text }}</p>
     }
+    <!-- Eine Suche liefert höchstens 200 Treffer, die neuesten zuerst; gibt es mehr, steht das unter der Liste. -->
+    @if (weitereTreffer()) {
+      <p class="keine" role="status">{{ 'finanzen.kontoseite.weitereTreffer' | text }}</p>
+    }
 
     @if (naechsterMonat()) {
       <div class="mehr">

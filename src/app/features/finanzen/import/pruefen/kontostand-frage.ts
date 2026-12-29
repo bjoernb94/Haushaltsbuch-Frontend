@@ -15,7 +15,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import {
   Feldfehler,
   KontoimportEntscheidungen,
-  Kontostandantwort,
+  Kontostandbestaetigung,
   KontostandfrageAntwort,
 } from '../../../../core/api/api';
 import { anfragePruefen, nachkommastellenPruefen } from '../../../../core/pruefung/pruefung';
@@ -70,11 +70,11 @@ export class KontostandFrage implements OnInit {
 
   private readonly fb = inject(FormBuilder);
   protected readonly formular = this.fb.group({
-    antwort: this.fb.control<Kontostandantwort | null>(null),
+    antwort: this.fb.control<Kontostandbestaetigung | null>(null),
     betrag: this.fb.control<Zahleingabe>(null),
   });
   /** Die gewählte Antwort; ein Signal, damit das Feld bei „Nein“ erscheint. */
-  private readonly gewaehlteAntwort = signal<Kontostandantwort | null>(null);
+  private readonly gewaehlteAntwort = signal<Kontostandbestaetigung | null>(null);
 
   protected readonly vergleich = computed(() => this.frage().art === 'VERGLEICH');
   protected readonly mitFeld = computed(
@@ -169,7 +169,7 @@ export class KontostandFrage implements OnInit {
       return { kontostandAntwort: null, kontostandBetrag: zahlWert(betrag) };
     }
     const gewaehlt = this.formular.controls.antwort.dirty || this.frage().antwort !== null;
-    const kontostandAntwort: Kontostandantwort | null = gewaehlt ? antwort : null;
+    const kontostandAntwort: Kontostandbestaetigung | null = gewaehlt ? antwort : null;
     return {
       kontostandAntwort,
       kontostandBetrag: kontostandAntwort === 'NEIN' ? zahlWert(betrag) : null,

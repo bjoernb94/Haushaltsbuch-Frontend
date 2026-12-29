@@ -11,6 +11,9 @@ import type {
  */
 const JE_SEITE = 12;
 
+/** Höchstens so viele Treffer liefert eine Suche, die neuesten zuerst; gibt es mehr, meldet sie {@code weitereTreffer}. */
+const HOECHSTENS_TREFFER = 200;
+
 type Art = 'import' | 'hand' | 'offen';
 
 /** Eine gespeicherte Buchung; {@code betrag} mit Vorzeichen, Ausgaben negativ. */
@@ -136,8 +139,8 @@ const DATUM = /^([0-9]{4}(-([0-9]{0,2}|[0-9]{2}-[0-9]{0,2}))?)?$/;
 
 /**
  * {@code GET …/buchungen} (docs/api/finanzen.md im Backend, „Buchungen auflisten“): ganze Monate, bis eine Seite
- * {@link JE_SEITE} gespeicherte Buchungen hat; mit Suche alle Treffer auf einmal. Ein Wert in anderer Form: {@code null}
- * (400 {@code ANFRAGE_UNGUELTIG}).
+ * {@link JE_SEITE} gespeicherte Buchungen hat; mit Suche die neuesten {@link HOECHSTENS_TREFFER} Treffer auf einmal. Ein
+ * Wert in anderer Form: {@code null} (400 {@code ANFRAGE_UNGUELTIG}).
  */
 export function buchungsliste(
   buchungen: MonatsbuchungAntwort[],
@@ -148,10 +151,14 @@ export function buchungsliste(
     return null;
   }
   if (['suche', 'betrag', 'datum'].some((p) => anfrage.get(p))) {
+    const treffer = buchungen
+      .filter((b) => trifft(b, anfrage))
+      .sort((x, y) => y.datum.localeCompare(x.datum));
     return {
       waehrung,
-      monate: nachMonaten(buchungen.filter((b) => trifft(b, anfrage))),
+      monate: nachMonaten(treffer.slice(0, HOECHSTENS_TREFFER)),
       naechsterMonat: null,
+      weitereTreffer: treffer.length > HOECHSTENS_TREFFER,
     };
   }
   const ab = anfrage.get('monat');
@@ -163,7 +170,12 @@ export function buchungsliste(
     seite.push(monat);
     anzahl += monat.buchungen.filter((b) => b.richtung !== null).length;
   }
-  return { waehrung, monate: seite, naechsterMonat: alle[seite.length]?.monat ?? null };
+  return {
+    waehrung,
+    monate: seite,
+    naechsterMonat: alle[seite.length]?.monat ?? null,
+    weitereTreffer: false,
+  };
 }
 
 /** Haushaltskonto wie im Artboard „Konto“: Dezember und November, davor Oktober zum Nachladen. */

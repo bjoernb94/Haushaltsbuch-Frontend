@@ -798,6 +798,7 @@ export interface components {
             monate: components["schemas"]["BuchungsmonatAntwort"][];
             naechsterMonat: string | null;
             waehrung: components["schemas"]["Waehrung"];
+            weitereTreffer: boolean;
         };
         BuchungsmonatAntwort: {
             buchungen: components["schemas"]["MonatsbuchungAntwort"][];
@@ -1003,7 +1004,7 @@ export interface components {
         };
         KontoimportEntscheidungen: {
             dateien?: components["schemas"]["KontoimportDateiEntscheidung"][] | null;
-            kontostandAntwort?: components["schemas"]["Kontostandantwort"] | null;
+            kontostandAntwort?: components["schemas"]["Kontostandbestaetigung"] | null;
             kontostandBetrag?: string | null;
             nichtGefunden?: components["schemas"]["KontoimportNichtGefundenEntscheidung"][] | null;
         };
@@ -1025,7 +1026,7 @@ export interface components {
             /** Format: int64 */
             buchungsstand: number;
             dateien?: components["schemas"]["KontoimportDateiEntscheidung"][] | null;
-            kontostandAntwort?: components["schemas"]["Kontostandantwort"] | null;
+            kontostandAntwort?: components["schemas"]["Kontostandbestaetigung"] | null;
             kontostandBetrag?: string | null;
             nichtGefunden?: components["schemas"]["KontoimportNichtGefundenEntscheidung"][] | null;
         };
@@ -1079,9 +1080,9 @@ export interface components {
             datum: string;
         };
         /** @enum {string} */
-        Kontostandantwort: "JA" | "NEIN";
+        Kontostandbestaetigung: "JA" | "NEIN";
         KontostandfrageAntwort: {
-            antwort: components["schemas"]["Kontostandantwort"] | null;
+            antwort: components["schemas"]["Kontostandbestaetigung"] | null;
             antwortPflicht: boolean;
             art: components["schemas"]["Kontostandfrageart"];
             beantwortet: boolean;
@@ -1904,6 +1905,20 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "CSRF_TOKEN_UNGUELTIG" | "KEIN_ZUGRIFF";
+                    };
+                };
+            };
+            /** @description Conflict: KONFLIKT. */
+            409: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KONFLIKT";
                     };
                 };
             };
@@ -3240,7 +3255,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Content Too Large: DATEI_ZU_GROSS, IMPORT_ZU_GROSS. */
+            /** @description Content Too Large: DATEIEN_IM_HAUSHALT_ZU_GROSS, DATEI_ZU_GROSS, IMPORT_ZU_GROSS. */
             413: {
                 headers: {
                     "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
@@ -3250,7 +3265,7 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
-                        code?: "DATEI_ZU_GROSS" | "IMPORT_ZU_GROSS";
+                        code?: "DATEIEN_IM_HAUSHALT_ZU_GROSS" | "DATEI_ZU_GROSS" | "IMPORT_ZU_GROSS";
                     };
                 };
             };
