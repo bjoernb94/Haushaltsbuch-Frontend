@@ -21,5 +21,14 @@
       font-weight: 800;
       font-variant-numeric: tabular-nums;
     }
+
+    // Bis 900 px enger, damit zwei Kennzahlen mit Betrag nebeneinander passen.
+    @media (max-width: 900px) {
+      padding: $abstand-3;
+
+      b {
+        font-size: $schrift-abschnitt;
+      }
+    }
   }
 }

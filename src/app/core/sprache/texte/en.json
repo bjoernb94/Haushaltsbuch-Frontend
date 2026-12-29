@@ -601,6 +601,10 @@
   },
   "finanzen": {
     "ladefehler": "Your accounts could not be loaded.",
+    "kachel": {
+      "alle": "All accounts",
+      "konten": "Your accounts"
+    },
     "konten": "Accounts",
     "leer": "No accounts yet",
     "leerText": "Add your first account. Then import your bank statements.",
@@ -1262,26 +1266,8 @@
     "willkommen": "Welcome, {name}!",
     "ueberblick": "Your overview for {monat}.",
     "ladefehler": {
-      "FINANZUEBERSICHT": "The financial overview could not be loaded.",
       "VERSORGUNGSVERTRAEGE": "The utility contracts could not be loaded.",
       "PORTFOLIO": "The portfolio could not be loaded."
-    },
-    "finanzen": {
-      "einnahmen": "Income",
-      "ausgaben": "Spending",
-      "saldo": "Balance",
-      "letzteBuchungen": "Recent transactions",
-      "beispiel": {
-        "gehalt": "Salary",
-        "supermarkt": "Supermarket",
-        "tanken": "Fuel",
-        "drogerie": "Drugstore",
-        "strom": "Electricity",
-        "restaurant": "Restaurant",
-        "nebenjob": "Side job",
-        "fitnessstudio": "Gym",
-        "miete": "Rent"
-      }
     },
     "versorgung": {
       "abschlaege": "Total instalments per month",

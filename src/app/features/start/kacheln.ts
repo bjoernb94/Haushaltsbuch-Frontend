@@ -1,7 +1,6 @@
 import { Type } from '@angular/core';
 import { Komponente } from '../../core/api/api';
 import { Schluessel } from '../../core/sprache/schluessel';
-import { FinanzKachel } from './finanz-kachel/finanz-kachel';
 import { PortfolioKachel } from './portfolio-kachel/portfolio-kachel';
 import { VersorgungKachel } from './versorgung-kachel/versorgung-kachel';
 
@@ -24,9 +23,8 @@ export interface KachelEintrag {
 export const KACHELN: readonly KachelEintrag[] = [
   {
     komponente: 'FINANZUEBERSICHT',
-    ladefehler: 'start.ladefehler.FINANZUEBERSICHT',
-    mitWaehrung: true,
-    laden: () => Promise.resolve(FinanzKachel),
+    ladefehler: 'finanzen.ladefehler',
+    laden: () => import('../finanzen/kachel/finanz-kachel').then((m) => m.FinanzKachel),
   },
   {
     komponente: 'VERTRAGSUEBERSICHT',

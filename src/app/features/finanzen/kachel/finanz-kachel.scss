@@ -1,0 +1,111 @@
+@use '../../../shared/kachel/kennzahl';
+@use '../../../shared/format/kuerzen';
+@use '../../../shared/formular/formular';
+@use '../../../shared/zustaende/zustaende';
+@use 'masse' as *;
+
+@include kennzahl.kennzahl;
+@include formular.knoepfe;
+
+:host {
+  // Raster statt Block: Die Kachel wird so hoch wie die Nachbarkarte in der Zeile.
+  display: grid;
+  min-width: 0;
+}
+
+a[kachelLink] {
+  white-space: nowrap;
+  font-size: $schrift-beschriftung;
+  font-weight: 700;
+}
+
+.kennzahlen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: $abstand-3;
+}
+
+.kennzahl span {
+  color: var(--app-text-gedaempft);
+}
+
+// Mit Minuszeichen aus dem Format und Farbe, nie nur Farbe (FÜ-5).
+.negativ {
+  color: var(--app-ausgabe);
+}
+
+// Die Blase des Info-Knopfs hängt unter der Beschriftung.
+.info-anker {
+  position: relative;
+}
+
+.konten {
+  display: flex;
+  flex-direction: column;
+}
+
+.ueberschrift {
+  padding-bottom: $abstand-2;
+  font-size: $schrift-hinweis;
+  font-weight: 700;
+  color: var(--app-text-gedaempft);
+}
+
+// Wie die Fristen in der Kachel der Verträge: oben links der Name, rechts der Kontostand, darunter der Hinweis.
+.konto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: $abstand-1 $abstand-3;
+  padding: $abstand-3 0;
+  border-top: 1px solid var(--app-trenner-innen);
+  font-size: $schrift-text;
+}
+
+.name {
+  @include kuerzen.zeilen(2);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.betrag {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.hinweis {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+// Baustein Leerzustand, wie in der Finanzübersicht.
+.leer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $abstand-2;
+  padding: $abstand-6 0;
+  text-align: center;
+
+  b {
+    font-size: $schrift-eingabe;
+    font-weight: 700;
+  }
+
+  span {
+    font-size: $schrift-text;
+    line-height: 1.45;
+    color: var(--app-text-gedaempft);
+  }
+
+  .knopf {
+    flex: none;
+    margin-top: $abstand-3;
+    gap: $abstand-2;
+    padding: 0 $abstand-6;
+  }
+}
+
+@include zustaende.laedt;

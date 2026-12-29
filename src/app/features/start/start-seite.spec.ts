@@ -8,7 +8,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { Komponente, VertragsuebersichtAntwort } from '../../core/api/api';
+import { FinanzuebersichtAntwort, Komponente, VertragsuebersichtAntwort } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
 import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { HaushaltService } from '../../core/haushalt/haushalt.service';
@@ -30,6 +30,21 @@ const UEBERSICHT: VertragsuebersichtAntwort = {
   hatNichtBegonnene: false,
   jahr: 2026,
   naechsteKuendigungsfristen: [],
+};
+/** Ohne Konten, wie das Backend: Die Finanzkachel zeigt dann ihren Leerzustand. */
+const FINANZEN: FinanzuebersichtAntwort = {
+  gesamtsaldo: null,
+  girokonten: null,
+  erspartes: null,
+  veraenderung: null,
+  veraenderungMonat: null,
+  ausgelasseneKonten: [],
+  aeltesterStand: null,
+  kontenOhneBuchungen: false,
+  umgerechnet: false,
+  unvollstaendig: false,
+  kursVom: null,
+  startseite: [],
 };
 
 describe('StartSeite', () => {
@@ -68,11 +83,14 @@ describe('StartSeite', () => {
   });
 
   /**
-   * Abfragen der Vertragsübersicht; die Vertragskachel lädt sie selbst, die Antwort spielt hier keine Rolle. Sie
-   * kommt sofort: Eine offene Abfrage hielte als Aufgabe der Resource {@code whenStable()} auf.
+   * Abfragen der Vertragsübersicht; Vertrags- und Finanzkachel laden ihre Übersicht selbst, die Antworten spielen hier
+   * keine Rolle. Sie kommen sofort: Eine offene Abfrage hielte als Aufgabe der Resource {@code whenStable()} auf.
    */
   let uebersichtAbfragen = 0;
   const uebersichtBeantworten: HttpInterceptorFn = (anfrage, weiter) => {
+    if (anfrage.url === '/api/finanzen/uebersicht') {
+      return of(new HttpResponse({ status: 200, body: FINANZEN }));
+    }
     if (anfrage.url !== '/api/vertraege/uebersicht') {
       return weiter(anfrage);
     }
@@ -155,7 +173,7 @@ describe('StartSeite', () => {
     }
   });
 
-  it('kennzeichnet die Werte der Platzhalter als Beispiel, auch die der Finanzübersicht', async () => {
+  it('kennzeichnet nur die Werte der Platzhalter als Beispiel', async () => {
     komponenten.set([
       'FINANZUEBERSICHT',
       'VERSORGUNGSVERTRAEGE',
@@ -163,7 +181,8 @@ describe('StartSeite', () => {
       'VERTRAGSUEBERSICHT',
     ]);
     const element = await seite();
-    expect(element.querySelectorAll('.beispiel').length).toBe(3);
+    expect(element.querySelectorAll('.beispiel').length).toBe(2);
+    expect(element.querySelector('app-finanz-kachel .beispiel')).toBeNull();
     expect(element.querySelector('.beispiel')?.textContent).toBe(
       'Beispielwerte, nicht deine Daten',
     );
@@ -207,7 +226,7 @@ describe('StartSeite', () => {
     const betraege = (element: HTMLElement) =>
       [
         ...element.querySelectorAll(
-          'app-finanz-kachel b, app-versorgung-kachel .kennzahl b, app-portfolio-kachel .kennzahl b',
+          'app-versorgung-kachel .kennzahl b, app-portfolio-kachel .kennzahl b',
         ),
       ].map((b) => b.textContent?.replace(/\u00a0/g, ' '));
 
@@ -216,16 +235,7 @@ describe('StartSeite', () => {
     it('stehen in der Währung des Haushalts, mit deren Nachkommastellen', async () => {
       haushalt.mockReturnValue(of({ waehrung: 'ISK', version: 0 }));
       const element = await seite();
-      expect(betraege(element)).toEqual(
-        expect.arrayContaining([
-          '3.850 ISK',
-          '+1.236 ISK',
-          '+3.450 ISK',
-          '−86 ISK',
-          '240 ISK',
-          '24.580 ISK',
-        ]),
-      );
+      expect(betraege(element)).toEqual(expect.arrayContaining(['240 ISK', '24.580 ISK']));
       expect(element.textContent?.replace(/\u00a0/g, ' ')).toContain('Stadtwerke · 92 ISK/Monat');
       expect(element.textContent).not.toContain('€');
     });
@@ -233,15 +243,7 @@ describe('StartSeite', () => {
     it('bleiben ohne Antwort in Euro, ohne Fehler', async () => {
       haushalt.mockReturnValue(throwError(() => new Error('nicht erreichbar')));
       const element = await seite();
-      expect(betraege(element)).toEqual(
-        expect.arrayContaining([
-          '3.850,00 €',
-          '+1.235,65 €',
-          '−86,40 €',
-          '240,00 €',
-          '24.580,40 €',
-        ]),
-      );
+      expect(betraege(element)).toEqual(expect.arrayContaining(['240,00 €', '24.580,40 €']));
       expect(element.querySelector('app-hinweis-box')).toBeNull();
     });
   });

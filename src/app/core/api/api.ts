@@ -79,6 +79,7 @@ export type Preiszeilenart = Schemas['Preiszeilenart'];
 export type Prognosepreis = Schemas['Prognosepreis'];
 export type ProfilAntwort = Schemas['ProfilAntwort'];
 export type RegistrierungAnfrage = Schemas['RegistrierungAnfrage'];
+export type StartseitenkontoAntwort = Schemas['StartseitenkontoAntwort'];
 export type Steigerungsart = Schemas['Steigerungsart'];
 export type Unterbrechungsart = Schemas['Unterbrechungsart'];
 export type Verlaengerung = Schemas['Verlaengerung'];
