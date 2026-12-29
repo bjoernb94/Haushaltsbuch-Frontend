@@ -320,9 +320,25 @@ describe('Impressum und Datenschutz', () => {
     it('nennt das Löschen unter Einstellungen › Profil und den Export per E-Mail', async () => {
       const text = (await seite(DatenschutzSeite)).textContent!.replace(/\s+/g, ' ');
       expect(text).toContain('Unter Einstellungen › Profil kannst du dein Konto jederzeit löschen');
-      expect(text).toContain('Dort kannst du auch einen Export deiner Daten anfordern');
+      expect(text).toContain('Profil kannst du auch einen Export deiner Daten anfordern');
       expect(text).toContain('über den Mailanbieter des Betreibers verschickt');
       expect(text).not.toContain('Vollversion');
+    });
+
+    it('nennt Bankkonten, Kontoauszüge, ihre Löschung und die Sicherungen', async () => {
+      const text = (await seite(DatenschutzSeite)).textContent!.replace(/\s+/g, ' ');
+      for (const angabe of [
+        'Bankkonten: IBAN',
+        'Angaben über andere Personen',
+        'Kontoauszüge: die Dateien, die du hochlädst',
+        'Ein privates Bankkonto sieht nur sein Inhaber.',
+        'sobald du den Import übernimmst oder verwirfst, spätestens 7 Tage',
+        'gemeinsame Bankkonten) für sie erhalten',
+        'Sicherungen des Betreibers können gelöschte Daten',
+      ]) {
+        expect(text).toContain(angabe);
+      }
+      expect(text).not.toContain('alle deine Daten sofort gelöscht');
     });
 
     it('schreibt einen Tag im Singular', async () => {

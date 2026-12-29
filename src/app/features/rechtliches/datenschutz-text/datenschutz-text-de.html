@@ -17,13 +17,29 @@
       Datum, Zahlen und Beträgen, die du für dein Konto wählst.
     </li>
     <li>
-      <strong>Finanzdaten:</strong> Verträge, Buchungen, Kategorien und weitere Angaben, die du
-      selbst einträgst.
+      <strong>Verträge:</strong> Anbieter, Bezeichnung, Vertragsnummer, Notiz und Beträge sowie die
+      Kategorien, die du dafür anlegst.
+    </li>
+    <li>
+      <strong>Bankkonten:</strong> IBAN, Bank, Kontoname, Kontotyp, Währung, Zinssatz und
+      Kontostände, je Buchung Datum, Betrag, Name und Verwendungszweck. Daraus lässt sich ablesen,
+      wo du einkaufst, was du verdienst und wem du Geld schickst. Buchungen enthalten auch Angaben
+      über andere Personen, z. B. den Namen eines Empfängers oder Auftraggebers.
+    </li>
+    <li>
+      <strong>Kontoauszüge:</strong> die Dateien, die du hochlädst, mit ihrem Dateinamen. Sie
+      enthalten IBAN, Name des Kontoinhabers und Buchungen.
     </li>
     <li>
       <strong>Technische Daten:</strong> IP-Adresse und Zeitpunkt des Zugriffs in den Server-Logs.
     </li>
   </ul>
+  <p>
+    Verträge, Kategorien und Bankkonten gehören deinem Haushalt. Seine anderen Mitglieder sehen die
+    Verträge, gemeinsame Bankkonten und die Bankkonten, die ihr Inhaber für den Haushalt freigibt,
+    jeweils mit Buchungen und dem Vornamen des Inhabers. Ein privates Bankkonto sieht nur sein
+    Inhaber.
+  </p>
 </section>
 <section>
   <h2>3. Zweck und Rechtsgrundlage</h2>
@@ -35,9 +51,11 @@
 <section>
   <h2>4. Speicherort und Weitergabe</h2>
   <p>
-    Alle Daten liegen auf dem Server des Betreibers: {{ angaben().texte.de.speicherort }}. E-Mails
-    der Anwendung, auch der Datenexport mit allen deinen Daten, werden über den Mailanbieter des
-    Betreibers verschickt. Darüber hinaus findet keine Weitergabe an Dritte und kein Tracking statt.
+    Alle Daten liegen auf dem Server des Betreibers: {{ angaben().texte.de.speicherort }}.
+    Hochgeladene Kontoauszüge liest dieser Server selbst, sie gehen an keinen externen Dienst.
+    E-Mails der Anwendung, auch der Datenexport mit allen deinen Daten, werden über den Mailanbieter
+    des Betreibers verschickt. Darüber hinaus findet keine Weitergabe an Dritte und kein Tracking
+    statt.
   </p>
 </section>
 <section>
@@ -69,10 +87,21 @@
   <h2>7. Speicherdauer und Löschung</h2>
   <p>
     Deine Daten bleiben gespeichert, solange dein Konto besteht. Unter Einstellungen › Profil kannst
-    du dein Konto jederzeit löschen; dabei werden alle deine Daten sofort gelöscht. Dort kannst du
-    auch einen Export deiner Daten anfordern; du bekommst ihn per E-Mail. Server-Logs werden nach
-    {{ tage() }}
-    gelöscht.
+    du dein Konto jederzeit löschen; dabei werden deine Kontodaten und die Bankkonten, deren Inhaber
+    du bist, mit ihren Buchungen sofort gelöscht. Hat dein Haushalt weitere Mitglieder, bleiben
+    seine übrigen Daten (Verträge, Kategorien, gemeinsame Bankkonten) für sie erhalten, bis das
+    letzte Mitglied sein Konto löscht; sonst wird alles sofort gelöscht. Unter Einstellungen ›
+    Profil kannst du auch einen Export deiner Daten anfordern; du bekommst ihn per E-Mail.
+  </p>
+  <p>
+    Hochgeladene Kontoauszüge werden gelöscht, sobald du den Import übernimmst oder verwirfst,
+    spätestens 7 Tage nach seiner letzten Änderung. Nach der Übernahme bleiben die Buchungen, die
+    Kontostände sowie Dateiname und Zeitraum jedes Auszugs. Ein Import steht erst nach der Übernahme
+    in deinem Datenexport.
+  </p>
+  <p>
+    Server-Logs werden nach {{ tage() }} gelöscht. Sicherungen des Betreibers können gelöschte
+    Daten, auch Kontoauszüge, noch eine Zeit lang enthalten.
   </p>
 </section>
 <section>
