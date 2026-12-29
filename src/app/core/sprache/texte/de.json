@@ -733,6 +733,7 @@
       "summe": "Summe",
       "mehr": "Ältere Buchungen anzeigen",
       "keineTreffer": "Keine Buchung gefunden.",
+      "weitereTreffer": "Mehr als 200 Treffer. Bitte genauer suchen.",
       "buchungen": "Buchungen",
       "datumZweck": "{datum} · {zweck}",
       "anfangsbestand": "Anfangsbestand",

@@ -733,6 +733,7 @@
       "summe": "Total",
       "mehr": "Show older transactions",
       "keineTreffer": "No transaction found.",
+      "weitereTreffer": "More than 200 results. Please refine your search.",
       "buchungen": "Transactions",
       "datumZweck": "{datum} · {zweck}",
       "anfangsbestand": "Opening balance",

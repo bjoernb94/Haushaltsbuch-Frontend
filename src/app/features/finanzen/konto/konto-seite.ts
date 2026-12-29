@@ -172,6 +172,10 @@ export class KontoSeite {
     );
   });
   protected readonly naechsterMonat = computed(() => this.seiten().at(-1)?.naechsterMonat ?? null);
+  /** Mehr Treffer, als das Backend liefert: Statt zu blättern, bittet die Seite, genauer zu suchen. */
+  protected readonly weitereTreffer = computed(
+    () => !!this.filter() && !!this.ersteSeite()?.weitereTreffer,
+  );
   /** Währung der Liste, für die Zeilen und den Dialog. */
   readonly waehrung = computed(() => this.seiten()[0]?.waehrung ?? this.konto()?.waehrung ?? '');
   /** Ohne Buchungen und ohne Suche: Leerzustand statt Kennzahlen, Suche und Liste (KO-7). */

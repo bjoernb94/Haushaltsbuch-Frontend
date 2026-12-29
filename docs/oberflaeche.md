@@ -383,6 +383,10 @@ bei „Konto bearbeiten“.
   dazu als `betrag` und `datum`, wenn sie sich im Format des Nutzers so lesen lässt (`buchung-suche.ts`): „1.234,50“
   bzw. „1,234.50“ wird `1234.50`, „18.12.2026“ `2026-12-18`, „12.2026“ `2026-12`. Ohne Jahr („18.12.“) bleibt es beim
   Text, denn das Backend sucht Daten nur ab dem Jahr.
+- Eine Suche liefert höchstens 200 Treffer, die neuesten zuerst, ohne „Ältere Buchungen anzeigen“; die Monatssummen
+  gelten für diese Treffer. Meldet das Backend `weitereTreffer`, steht unter der Liste „Mehr als 200 Treffer. Bitte
+  genauer suchen.“ (`role="status"` wie „Keine Buchung gefunden.“). Die Zahl steht im Text, das Backend liefert sie
+  nicht mit; ändert sich die Grenze dort, ändert sich der Text mit.
 
 „Buchung erfassen“ (Hauptaktion im Kopf, `…/buchung-erfassen`) und „Buchung bearbeiten“ bzw. „Name ändern“
 (`…/buchungen/:buchungId`) sind ein Dialog über der Seite des Kontos, als Kind-Routen mit `ungespeichertGuard`: breit
