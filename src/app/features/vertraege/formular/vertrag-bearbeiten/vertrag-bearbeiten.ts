@@ -53,7 +53,7 @@ export class VertragBearbeiten {
   protected readonly kategorien = geladen(this.kategorienLadung);
   protected readonly ladefehler = ladefehler(this.kategorienLadung);
   protected readonly sendet = signal(false);
-  protected readonly speicherfehler = signal<unknown>(null);
+  private readonly formular = viewChild(VertragFormular);
   /**
    * Der Dialog ist offen. Erst dann entsteht das Formular: {@code showModal()} setzt seinen eigenen
    * Anfangsfokus, und der des Formulars (z. B. „Gilt ab“ der neuen Preiszeile) muss danach kommen,
@@ -124,7 +124,6 @@ export class VertragBearbeiten {
       unterbrechungIds: eingabe.unterbrechungIds ?? [],
     };
     this.sendet.set(true);
-    this.speicherfehler.set(null);
     this.vertraege
       .aendern(vertrag.id, aenderung)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -151,7 +150,7 @@ export class VertragBearbeiten {
         this.seite.nichtGefunden();
         break;
       default:
-        this.speicherfehler.set(error);
+        this.formular()?.speicherfehlerZeigen(error);
     }
   }
 }

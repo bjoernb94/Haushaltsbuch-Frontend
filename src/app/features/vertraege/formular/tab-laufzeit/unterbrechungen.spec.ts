@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, signal } from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NEVER } from 'rxjs';
 import { VertragAntwort, VertragVorschauAnfrage } from '../../../../core/api/api';
@@ -70,14 +70,18 @@ const VERTRAG: VertragAntwort = {
   template: `<app-vertrag-formular
     [vertrag]="vertrag()"
     [kategorien]="kategorien"
-    [fehlerAntwort]="fehler()"
+    #formular
     (speichern)="gespeichert.push($event)"
   />`,
 })
 class Host {
   readonly kategorien = [VERTRAG.kategorie];
   readonly vertrag = signal<VertragAntwort | null>(VERTRAG);
-  readonly fehler = signal<unknown>(null);
+  private readonly formular = viewChild.required<VertragFormular>('formular');
+  /** Wie die Seite nach einem Fehlversuch. */
+  fehler(antwort: unknown): void {
+    this.formular().speicherfehlerZeigen(antwort);
+  }
   readonly gespeichert: VertragSpeichern[] = [];
 }
 
@@ -202,7 +206,7 @@ describe('Unterbrechungen im Formular', () => {
   it('Fehler zu den Unterbrechungen nennen die verbleibenden', async () => {
     const { fixture, el, knopf, klicken } = await offen();
     await klicken(knopf('Unterbrechung 01.12.2025 – 31.01.2026 entfernen'));
-    fixture.componentInstance.fehler.set(
+    fixture.componentInstance.fehler(
       new HttpErrorResponse({
         status: 400,
         error: {

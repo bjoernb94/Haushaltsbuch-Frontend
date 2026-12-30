@@ -2,13 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
   inject,
   linkedSignal,
   signal,
-  untracked,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { tap } from 'rxjs';
 import { Komponente } from '../../../core/api/api';
 import { HaushaltZustand } from '../../../core/haushalt/haushalt-zustand';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
@@ -50,8 +49,16 @@ export class KomponentenSeite {
 
   protected readonly komponenten = KOMPONENTEN;
 
-  /** Lädt beim Öffnen und nach 409; nach dem Speichern steht dort die Antwort ({@code set()}). */
-  private readonly ladung = rxResource({ stream: () => this.service.lesen() });
+  /**
+   * Lädt beim Öffnen und nach 409; nach dem Speichern steht dort die Antwort ({@code set()}). Jeder geladene Stand
+   * geht an HaushaltZustand, damit Hauptmenü und Startseite ohne Anfrage nachziehen.
+   */
+  private readonly ladung = rxResource({
+    stream: () =>
+      this.service
+        .lesen()
+        .pipe(tap((antwort) => this.haushaltZustand.uebernehmen(antwort.komponenten))),
+  });
   /** Der gespeicherte Stand samt {@code version}. */
   private readonly gespeichert = geladen(this.ladung);
   /**
@@ -74,13 +81,6 @@ export class KomponentenSeite {
 
   constructor() {
     zurueckZuEinstellungen('seite.komponenten');
-    // Jeder geladene Stand geht an HaushaltZustand, damit Hauptmenü und Startseite ohne Anfrage nachziehen.
-    effect(() => {
-      const antwort = this.ladung.status() === 'resolved' ? this.ladung.value() : undefined;
-      if (antwort) {
-        untracked(() => this.haushaltZustand.uebernehmen(antwort.komponenten));
-      }
-    });
   }
 
   protected laden(): void {

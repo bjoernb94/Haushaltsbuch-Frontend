@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, map } from 'rxjs';
 import { Router } from '@angular/router';
@@ -46,7 +53,7 @@ export class NeuerVertragSeite {
   protected readonly daten = geladen(this.ladung);
   protected readonly ladefehler = ladefehler(this.ladung);
   protected readonly sendet = signal(false);
-  protected readonly speicherfehler = signal<unknown>(null);
+  private readonly formular = viewChild(VertragFormular);
   protected readonly formularId = 'neuer-vertrag';
 
   constructor() {
@@ -67,7 +74,6 @@ export class NeuerVertragSeite {
       return;
     }
     this.sendet.set(true);
-    this.speicherfehler.set(null);
     this.vertraege
       .anlegen(eingabe)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -85,7 +91,7 @@ export class NeuerVertragSeite {
         },
         error: (error: unknown) => {
           this.sendet.set(false);
-          this.speicherfehler.set(error);
+          this.formular()?.speicherfehlerZeigen(error);
         },
       });
   }

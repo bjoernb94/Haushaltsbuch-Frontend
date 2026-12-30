@@ -43,7 +43,7 @@ describe('Shell', () => {
             komponenten,
             komponentenFehler,
             komponentenFehlerGrund: computed(() =>
-              komponentenFehler() ? 'Der Server ist gerade nicht erreichbar.' : null,
+              komponentenFehler() ? 'gemeinsam.fehler.grund.nichtErreichbar' : null,
             ),
             laden: komponentenLaden,
             ohneHaushalt,

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, signal } from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import {
@@ -114,14 +114,18 @@ const VERTRAG: VertragAntwort = {
     [vertrag]="vertrag()"
     [kategorien]="kategorien"
     vorgabeWaehrung="EUR"
-    [fehlerAntwort]="fehler()"
+    #formular
     (speichern)="gespeichert.push($event)"
   />`,
 })
 class Host {
   readonly kategorien = KATEGORIEN;
   readonly vertrag = signal<VertragAntwort | null>(null);
-  readonly fehler = signal<unknown>(null);
+  private readonly formular = viewChild.required<VertragFormular>('formular');
+  /** Wie die Seite nach einem Fehlversuch. */
+  fehler(antwort: unknown): void {
+    this.formular().speicherfehlerZeigen(antwort);
+  }
   readonly gespeichert: Required<VertragEingabe>[] = [];
 }
 
@@ -283,7 +287,7 @@ describe('VertragFormular: Preissteigerung und automatische Preise', () => {
 
     it('eine Gruppe mit Fehler ist aufgeklappt', async () => {
       const { el, host, tick } = await offen(VERTRAG);
-      host.fehler.set(
+      host.fehler(
         new HttpErrorResponse({
           status: 400,
           error: {
