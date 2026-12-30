@@ -23,6 +23,8 @@ export interface Umgebung {
 }
 
 export interface Zeile {
+  /** Stabil für {@code track}: die Datei oder bei ergänzten Buchungen Herkunft und Tag (je Import eindeutig). */
+  id: string;
   titel: string;
   text: string;
 }
@@ -99,6 +101,7 @@ function ausgelassenZeile(d: AusgelasseneDateiAntwort, nurEine: boolean, u: Umge
         ) + ' '
       : '';
   return {
+    id: d.id,
     titel: u.text(`finanzen.import.pruefen.ausgelassen.${grund}`, { datei: d.name, bank: u.bank }),
     text: fehlt + tipp,
   };
@@ -115,9 +118,11 @@ export function auffaellig(v: KontoimportVorschauAntwort, u: Umgebung): Gruppe[]
   }
   const ausgleiche = v.ergaenzt.filter(unvollstaendig);
   if (ausgleiche.length) {
+    const ids = ergaenztIds(v);
     gruppen.push({
       titel: u.text('finanzen.import.pruefen.unvollstaendig.titel', anzahl(ausgleiche.length, u)),
       zeilen: ausgleiche.map((e) => ({
+        id: ids.get(e)!,
         titel: u.text('finanzen.import.pruefen.unvollstaendig.zeile', {
           datei: e.berechnung.datei ?? '',
         }),
@@ -130,6 +135,22 @@ export function auffaellig(v: KontoimportVorschauAntwort, u: Umgebung): Gruppe[]
     });
   }
   return gruppen;
+}
+
+/**
+ * Ergänzte Buchungen haben keine ID: Herkunft und Tag, gezählt, falls an einem Tag zwei Ausgleiche stehen (Endsaldo
+ * einer Datei und Anfangssaldo der nächsten). Was davor oder dazwischen dazukommt, ändert die Schlüssel nicht.
+ */
+function ergaenztIds(v: KontoimportVorschauAntwort): Map<ErgaenzteBuchungAntwort, string> {
+  const gezaehlt = new Map<string, number>();
+  return new Map(
+    v.ergaenzt.map((e) => {
+      const basis = `${e.herkunft}-${e.datum}`;
+      const n = gezaehlt.get(basis) ?? 0;
+      gezaehlt.set(basis, n + 1);
+      return [e, n ? `${basis}-${n}` : basis];
+    }),
+  );
 }
 
 function ergaenztText(e: ErgaenzteBuchungAntwort, u: Umgebung): string {
@@ -172,7 +193,9 @@ function ergaenztText(e: ErgaenzteBuchungAntwort, u: Umgebung): string {
 
 /** „Automatisch ergänzt“: Anfangsbestand und Ausgleiche, benannt wie auf der Kontoseite. */
 export function ergaenztZeilen(v: KontoimportVorschauAntwort, u: Umgebung): ErgaenztZeile[] {
+  const ids = ergaenztIds(v);
   return v.ergaenzt.map((e) => ({
+    id: ids.get(e)!,
     titel:
       e.herkunft === 'ANFANGSBESTAND'
         ? u.text('finanzen.import.pruefen.ergaenzt.anfangsbestand')

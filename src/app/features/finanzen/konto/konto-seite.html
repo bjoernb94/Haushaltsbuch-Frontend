@@ -152,7 +152,7 @@
             >
           }
         </div>
-        @for (buchung of monat.antwort.buchungen; track $index) {
+        @for (buchung of monat.antwort.buchungen; track schluessel(buchung)) {
           <app-buchung-zeile
             [buchung]="buchung"
             [waehrung]="waehrung()"

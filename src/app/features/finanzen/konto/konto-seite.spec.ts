@@ -8,7 +8,13 @@ import { Seitenaktionen } from '../../../shared/seitenaktionen/seitenaktionen';
 import { BankkontoService } from '../bankkonto.service';
 import { Buchungsfilter, BuchungService } from '../buchung.service';
 import { KONTO_DETAILS } from '../konto-formular/konto-testdaten';
-import { ANFANGSBESTAND, ERSTE_SEITE, OHNE_BUCHUNGEN, ZWEITE_SEITE } from './buchung-testdaten';
+import {
+  ANFANGSBESTAND,
+  AUSGABE,
+  ERSTE_SEITE,
+  OHNE_BUCHUNGEN,
+  ZWEITE_SEITE,
+} from './buchung-testdaten';
 import { SUCHE_VERZOEGERUNG } from './buchung-suche';
 import { KontoSeite } from './konto-seite';
 
@@ -365,6 +371,46 @@ describe('KontoSeite', () => {
       expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
       expect(fixture.componentInstance.buchung('b-4')?.name).toBe('Miete');
       expect(fixture.componentInstance.buchung('gibt-es-nicht')).toBeNull();
+    });
+
+    it('lässt die offene Info-Blase am Anfangsbestand, wenn im selben Monat eine Buchung dazukommt', async () => {
+      const davor: BuchungslisteAntwort = {
+        ...ERSTE_SEITE,
+        monate: [{ monat: '2026-11', summe: null, buchungen: [ANFANGSBESTAND] }],
+        naechsterMonat: null,
+      };
+      const danach: BuchungslisteAntwort = {
+        ...davor,
+        monate: [
+          {
+            monat: '2026-11',
+            summe: null,
+            buchungen: [{ ...AUSGABE, id: 'b-4', datum: '2026-11-30' }, ANFANGSBESTAND],
+          },
+        ],
+      };
+      const auflisten = vi.fn<Liste>(() => of(davor));
+      const { fixture, el, text } = await seite({ auflisten });
+      const anfangsbestand = () =>
+        [...el.querySelectorAll('app-buchung-zeile')].find(
+          (z) => text(z.querySelector('b')) === 'Anfangsbestand',
+        )!;
+      anfangsbestand().querySelector<HTMLButtonElement>('app-info-knopf button')!.click();
+      await fixture.whenStable();
+      expect(anfangsbestand().querySelector('.blase')).not.toBeNull();
+
+      auflisten.mockReturnValue(of(danach));
+      fixture.componentInstance.nachAenderung({
+        art: 'erfasst',
+        buchung: { ...neu, id: 'b-4', datum: '2026-11-30' },
+      });
+      await fixture.whenStable();
+      await warte();
+      await fixture.whenStable();
+
+      expect(el.querySelectorAll('app-buchung-zeile')).toHaveLength(2);
+      expect(anfangsbestand().querySelector('.blase')).not.toBeNull();
+      expect(el.querySelectorAll('.blase')).toHaveLength(1);
     });
 
     it('fokussiert nach dem Löschen die Überschrift des Monats', async () => {

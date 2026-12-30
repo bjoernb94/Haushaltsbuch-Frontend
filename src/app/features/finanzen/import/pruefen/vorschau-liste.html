@@ -5,7 +5,7 @@
       <p>{{ satz }}</p>
     }
   </div>
-  @for (z of zeilen(); track $index) {
+  @for (z of zeilen(); track z.id) {
     <div class="zeile">
       @if (warnung()) {
         <span class="warnung">
