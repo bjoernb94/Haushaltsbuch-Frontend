@@ -8,8 +8,10 @@ import { anzahlText } from './anzahl';
 import { BetragPipe, geldText, waehrungZeichen } from './betrag.pipe';
 import { datumText, DatumPipe, tagMonatText } from './datum.pipe';
 import { monatText, monatZiffernText } from './monat';
+import { dateigroesse } from './dateigroesse';
+import { prozentText } from './prozent';
 import { vergangenText } from './vergangen';
-import { tagIso, tagText, zeitpunktText } from './zeitpunkt';
+import { tagIso, tagText, uhrzeitText, zeitpunktText } from './zeitpunkt';
 
 /** Zwischen Betrag und Währung steht je nach Format ein geschütztes Leerzeichen. */
 const text = (wert: string) => wert.replaceAll(/[\u00a0\u202f]/g, ' ');
@@ -135,19 +137,34 @@ describe('Formatierung', () => {
   describe('vergangenText', () => {
     const jetzt = new Date(2026, 10, 27, 12, 0).getTime();
     const minuten = (n: number) => jetzt - n * 60_000;
-    const vergangen = (zeit: number, format = 'de-DE') => {
+    const vergangen = (zeit: number, format = 'de-DE', bis = jetzt) => {
       const sprache = TestBed.inject(SpracheZustand);
-      return vergangenText(zeit, jetzt, format, (s, p) => sprache.text(s, p));
+      return vergangenText(zeit, bis, format, (s, p) => sprache.text(s, p));
     };
+    /** Ortszeit des Browsers, damit die Kalendertage nicht von der Zeitzone des Rechners abhängen. */
+    const am = (tag: number, stunde: number, minute = 0) =>
+      new Date(2026, 10, tag, stunde, minute).getTime();
 
     it('nennt auf Deutsch, wie lange etwas her ist', () => {
       expect(vergangen(minuten(0.5))).toBe('Gerade eben');
       expect(vergangen(minuten(5))).toBe('Vor 5 Min.');
       expect(vergangen(minuten(59))).toBe('Vor 59 Min.');
       expect(vergangen(minuten(60))).toBe('Vor 1 Std.');
-      expect(vergangen(minuten(23 * 60 + 59))).toBe('Vor 23 Std.');
+      expect(vergangen(minuten(12 * 60))).toBe('Vor 12 Std.');
       expect(vergangen(minuten(30 * 60))).toBe('Gestern');
       expect(vergangen(minuten(3 * 24 * 60))).toBe('24.11.2026');
+    });
+
+    it('zählt ab einer Stunde Kalendertage, nicht 24 Stunden', () => {
+      expect(vergangen(am(26, 23), 'de-DE', am(27, 8))).toBe('Gestern');
+      expect(vergangen(am(26, 0, 30), 'de-DE', am(27, 23, 59))).toBe('Gestern');
+      expect(vergangen(am(26, 23), 'de-DE', am(28, 8))).toBe('26.11.2026');
+      expect(vergangen(am(27, 0, 30), 'de-DE', am(27, 23))).toBe('Vor 22 Std.');
+    });
+
+    it('nennt unter einer Stunde Minuten, auch über Mitternacht', () => {
+      expect(vergangen(am(26, 23, 55), 'de-DE', am(27, 0, 5))).toBe('Vor 10 Min.');
+      expect(vergangen(am(26, 23, 30), 'de-DE', am(27, 0, 30))).toBe('Gestern');
     });
 
     it('nimmt die Wörter aus der Sprache und das Datum aus dem Format', async () => {
@@ -157,6 +174,53 @@ describe('Formatierung', () => {
       expect(vergangen(minuten(60))).toBe('1 hr ago');
       expect(vergangen(minuten(30 * 60))).toBe('Yesterday');
       expect(vergangen(minuten(3 * 24 * 60), 'en-US')).toBe('11/24/2026');
+    });
+  });
+
+  describe('prozentText', () => {
+    it('setzt das Zeichen nach dem Format', () => {
+      expect(text(prozentText('33.3', 'de-DE'))).toBe('33,3 %');
+      expect(prozentText('33.3', 'en-GB')).toBe('33.3%');
+      expect(prozentText('33.3', 'en-US')).toBe('33.3%');
+    });
+
+    it('rundet auf die verlangten Stellen und zeigt keine Nullen am Ende', () => {
+      expect(text(prozentText('33.333', 'de-DE'))).toBe('33,3 %');
+      expect(text(prozentText('2.75', 'de-DE', 2))).toBe('2,75 %');
+      expect(prozentText('2.75', 'en-US', 2)).toBe('2.75%');
+      expect(prozentText('2.75', 'en-GB')).toBe('2.8%');
+      expect(text(prozentText('50', 'de-DE'))).toBe('50 %');
+      expect(prozentText('1234.5', 'en-US')).toBe('1,234.5%');
+    });
+  });
+
+  describe('dateigroesse', () => {
+    it('zeigt unter 1 MB ganze KB, mindestens 1', () => {
+      expect(dateigroesse(0, 'de-DE')).toEqual({ zahl: '1', einheit: 'kb' });
+      expect(dateigroesse(1023, 'de-DE')).toEqual({ zahl: '1', einheit: 'kb' });
+      expect(dateigroesse(184 * 1024 + 400, 'en-US')).toEqual({ zahl: '184', einheit: 'kb' });
+      expect(dateigroesse(1024 * 1024 - 1, 'en-GB')).toEqual({ zahl: '1,024', einheit: 'kb' });
+    });
+
+    it('zeigt ab 1 MB höchstens eine Nachkommastelle im Format', () => {
+      expect(dateigroesse(1024 * 1024, 'de-DE')).toEqual({ zahl: '1', einheit: 'mb' });
+      const neunKommaVier = Math.round(9.4 * 1024 * 1024);
+      expect(dateigroesse(neunKommaVier, 'de-DE')).toEqual({ zahl: '9,4', einheit: 'mb' });
+      expect(dateigroesse(neunKommaVier, 'en-GB')).toEqual({ zahl: '9.4', einheit: 'mb' });
+      expect(dateigroesse(neunKommaVier, 'en-US')).toEqual({ zahl: '9.4', einheit: 'mb' });
+    });
+  });
+
+  describe('uhrzeitText', () => {
+    const iso = new Date(2026, 10, 8, 15, 26).toISOString();
+    const frueh = new Date(2026, 10, 8, 4, 6).toISOString();
+
+    it('zeigt die Uhrzeit im Format, in der Zeitzone des Browsers', () => {
+      expect(uhrzeitText(iso, 'de-DE')).toBe('15:26');
+      expect(uhrzeitText(frueh, 'de-DE')).toBe('04:06');
+      expect(uhrzeitText(frueh, 'en-GB')).toBe('04:06');
+      expect(text(uhrzeitText(iso, 'en-US'))).toBe('3:26 PM');
+      expect(text(uhrzeitText(frueh, 'en-US'))).toBe('4:06 AM');
     });
   });
 
