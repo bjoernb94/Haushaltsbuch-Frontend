@@ -114,6 +114,10 @@ export class VertragBearbeiten {
   }
 
   protected speichern(vertrag: VertragAntwort, eingabe: VertragSpeichern): void {
+    // Selbst sperren: Das gerenderte `disabled` gilt erst nach dem nächsten Rendern, ein Doppelklick wäre schneller.
+    if (this.sendet()) {
+      return;
+    }
     const aenderung = {
       ...eingabe,
       version: vertrag.version,

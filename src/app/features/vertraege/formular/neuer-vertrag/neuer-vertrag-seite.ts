@@ -62,6 +62,10 @@ export class NeuerVertragSeite {
   }
 
   protected speichern(eingabe: VertragEingabe): void {
+    // Selbst sperren: Das gerenderte `disabled` gilt erst nach dem nächsten Rendern, ein Doppelklick wäre schneller.
+    if (this.sendet()) {
+      return;
+    }
     this.sendet.set(true);
     this.speicherfehler.set(null);
     this.vertraege

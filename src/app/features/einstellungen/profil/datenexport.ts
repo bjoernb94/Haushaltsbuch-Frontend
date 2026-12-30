@@ -101,6 +101,10 @@ export class Datenexport {
   }
 
   protected anfordern(): void {
+    // Selbst sperren: Das gerenderte `disabled` gilt erst nach dem nächsten Rendern, ein Doppelklick wäre schneller.
+    if (this.sendet()) {
+      return;
+    }
     const email = this.email();
     this.sendet.set(true);
     // Nicht abbrechen, wenn man die Seite verlässt: Der Auftrag gilt trotzdem, der Toast meldet ihn.

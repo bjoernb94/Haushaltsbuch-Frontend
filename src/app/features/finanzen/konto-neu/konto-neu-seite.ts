@@ -66,6 +66,10 @@ export class KontoNeuSeite {
   }
 
   protected speichern(anfrage: BankkontoEingabe): void {
+    // Selbst sperren: Das gerenderte `disabled` gilt erst nach dem nächsten Rendern, ein Doppelklick wäre schneller.
+    if (this.sendet()) {
+      return;
+    }
     this.sendet.set(true);
     this.speicherfehler.set(null);
     this.bankkonten

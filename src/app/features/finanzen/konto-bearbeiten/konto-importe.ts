@@ -168,6 +168,10 @@ export class KontoImporte {
       }
       return;
     }
+    // Selbst sperren: Das gerenderte `disabled` gilt erst nach dem nächsten Rendern, ein Doppelklick wäre schneller.
+    if (this.loescht()) {
+      return;
+    }
     this.loescht.set(true);
     this.kontoimporte
       .verwerfen(eintrag.id)
