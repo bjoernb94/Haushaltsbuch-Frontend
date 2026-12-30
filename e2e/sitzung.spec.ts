@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { backendSimulieren, MAX, nutzerKnopf, toasts } from './backend-mock';
+import { abmelden, backendSimulieren, ERIKA, MAX, nutzerKnopf, toasts } from './backend-mock';
 
 const warnung = (page: Page) =>
   page.getByRole('alertdialog', { name: 'Du wirst gleich abgemeldet' });
@@ -199,5 +199,110 @@ test.describe('Ablauf der Sitzung', () => {
       .boundingBox())!;
     const abmelden = (await warnung(page).getByRole('button', { name: 'Abmelden' }).boundingBox())!;
     expect(bleiben.y).toBeLessThan(abmelden.y);
+  });
+});
+
+test.describe('Mehrere Tabs', () => {
+  const SPEICHER = 'haushaltsbuch.benachrichtigungen';
+  const speicher = (page: Page) =>
+    page.evaluate((schluessel) => sessionStorage.getItem(schluessel), SPEICHER);
+  const sitzungAbgelaufen = (page: Page) => page.getByText('Deine Sitzung ist abgelaufen');
+
+  test('meldet sich in Tab A ein anderer Nutzer an, geht Tab B ohne seine Daten zum Login', async ({
+    page,
+    context,
+  }) => {
+    await angemeldet(page, '/start', 600);
+    // Die Simulation gilt je Seite; die Tabs teilen sich nur den BroadcastChannel, wie im Browser.
+    const zweiter = await context.newPage();
+    await angemeldet(zweiter, '/vertraege/neu', 600, 36_000, false);
+    await zweiter.getByLabel('Anbieter *').fill('Halb getippt');
+
+    await page.clock.fastForward('11:00');
+    await expect(page).toHaveURL(/\/login\?/);
+    await expect(neuAnmelden(zweiter)).toBeVisible();
+
+    await page.getByLabel('E-Mail-Adresse').fill(ERIKA.email);
+    await page.getByLabel('Passwort', { exact: true }).fill('geheim123');
+    await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+    await expect(page).toHaveURL(/\/start$/);
+
+    // Ohne returnUrl: Die Seite von vorher gehört zu Max.
+    await expect(zweiter).toHaveURL(/\/login\?grund=anderesKonto$/);
+    await expect(
+      zweiter.getByRole('main').getByRole('status').filter({ hasText: 'anderes Konto' }),
+    ).toHaveText(
+      'In einem anderen Tab ist ein anderes Konto angemeldet. Nicht gespeicherte Eingaben wurden verworfen.',
+    );
+    await expect(neuAnmelden(zweiter)).toBeHidden();
+    await expect(nutzerKnopf(zweiter)).toBeHidden();
+    await expect(zweiter.getByText('Halb getippt')).toHaveCount(0);
+    await expect(zweiter.getByText(MAX.email)).toHaveCount(0);
+    expect(await speicher(zweiter)).toBeNull();
+  });
+
+  test('Konto löschen in Tab A schickt Tab B zum Login', async ({ page, context }) => {
+    await angemeldet(page, '/einstellungen/profil', 1800, 36_000, false);
+    const zweiter = await context.newPage();
+    await angemeldet(zweiter, '/vertraege', 1800, 36_000, false);
+
+    await page.getByRole('button', { name: 'Konto löschen' }).click();
+    const rueckfrage = page.getByRole('dialog', { name: 'Konto endgültig löschen?' });
+    await rueckfrage.getByLabel('Passwort', { exact: true }).fill('geheim123');
+    await rueckfrage.getByRole('button', { name: 'Konto löschen' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+
+    await expect(zweiter).toHaveURL(/\/login$/);
+    await expect(toasts(zweiter)).toContainText('Du wurdest abgemeldet.');
+    await expect(sitzungAbgelaufen(zweiter)).toHaveCount(0);
+    expect(await speicher(zweiter)).toBeNull();
+  });
+
+  test('Abmelden in Tab A: Tab B ohne „Sitzung abgelaufen“, sein Center ist geleert', async ({
+    page,
+    context,
+  }) => {
+    await angemeldet(page, '/start', 1800, 36_000, false);
+    const zweiter = await context.newPage();
+    await angemeldet(zweiter, '/einstellungen', 1800, 36_000, false);
+    await zweiter.evaluate(
+      ([schluessel, nutzer]) =>
+        sessionStorage.setItem(schluessel, JSON.stringify({ nutzer, eintraege: [] })),
+      [SPEICHER, MAX.email],
+    );
+    await zweiter.reload();
+    await expect(nutzerKnopf(zweiter)).toBeVisible();
+    expect(await speicher(zweiter)).not.toBeNull();
+
+    await abmelden(page);
+    await expect(page).toHaveURL(/\/login$/);
+
+    await expect(zweiter).toHaveURL(/\/login$/);
+    await expect(toasts(zweiter)).toContainText('Du wurdest abgemeldet.');
+    await expect(sitzungAbgelaufen(zweiter)).toHaveCount(0);
+    expect(await speicher(zweiter)).toBeNull();
+  });
+
+  test('Abmelden in Tab A mit ungespeicherten Eingaben in Tab B: Dialog, die Eingaben bleiben', async ({
+    page,
+    context,
+  }) => {
+    await angemeldet(page, '/start', 1800, 36_000, false);
+    const zweiter = await context.newPage();
+    await angemeldet(zweiter, '/vertraege/neu', 1800, 36_000, false);
+    await zweiter.getByLabel('Anbieter *').fill('Halb getippt');
+
+    await abmelden(page);
+    await expect(page).toHaveURL(/\/login$/);
+
+    const dialog = zweiter.getByRole('alertdialog', {
+      name: 'Du wurdest in einem anderen Tab abgemeldet',
+    });
+    await expect(dialog).toBeVisible();
+    expect(await speicher(zweiter)).toBeNull();
+    await dialog.getByLabel('Passwort', { exact: true }).fill('geheim123');
+    await dialog.getByRole('button', { name: 'Anmelden' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(zweiter.getByLabel('Anbieter *')).toHaveValue('Halb getippt');
   });
 });

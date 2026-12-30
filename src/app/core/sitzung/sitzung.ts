@@ -9,10 +9,13 @@ import { UngespeicherteEingaben } from '../ungespeichert/ungespeicherte-eingaben
 
 /**
  * {@code aktiv}: läuft. {@code warnung}: läuft wegen Inaktivität bald ab, Dialog mit Countdown. {@code neu-anmelden}:
- * abgelaufen mit ungespeicherten Eingaben, Dialog mit Passwort über der stehengebliebenen Seite. {@code beendet}:
- * abgelaufen oder abgemeldet, auf dem Weg zum Login.
+ * abgelaufen (oder in einem anderen Tab abgemeldet) mit ungespeicherten Eingaben, Dialog mit Passwort über der
+ * stehengebliebenen Seite. {@code beendet}: abgelaufen oder abgemeldet, auf dem Weg zum Login.
  */
 export type SitzungZustand = 'aktiv' | 'warnung' | 'neu-anmelden' | 'beendet';
+
+/** Warum der Dialog „neu anmelden“ offen ist: abgelaufen oder in einem anderen Tab abgemeldet. */
+export type NeuAnmeldenGrund = 'abgelaufen' | 'abgemeldet';
 
 /** So lange vor dem Ablauf wegen Inaktivität warnt der Dialog. */
 export const WARNUNG_MS = 2 * 60_000;
@@ -26,8 +29,12 @@ const KANAL = 'haushaltsbuch.sitzung';
 
 type Nachricht =
   | { typ: 'stand'; ablauf: number; ende: number; zeit: number }
+  // Abgelaufen (Uhr oder 401): Das Center bleibt für dieselbe Person.
   | { typ: 'beendet' }
-  | { typ: 'angemeldet' }
+  // Abgemeldet oder Konto gelöscht: Das Center wird überall geleert.
+  | { typ: 'abgemeldet'; geloescht: boolean }
+  // Mit Adresse: Nur derselbe Nutzer setzt einen Tab nach dem Ablauf fort.
+  | { typ: 'angemeldet'; email: string }
   | { typ: 'angekuendigt'; ende: number; stufe: number };
 
 /**
@@ -39,7 +46,8 @@ type Nachricht =
  * Lässt sich verlängern, warnt die Shell zwei Minuten vorher; Klicken und Tippen verlängern gedrosselt. Sonst kündigen
  * zwei Toasts das feste Ende an. Bei 0 meldet die App ab: mit ungespeicherten Eingaben bleibt die Seite stehen und
  * der Dialog fragt das Passwort ab, ohne zum Login zu wechseln, sonst geht es zum Login mit Hinweis. Die Tabs stimmen
- * sich per {@code BroadcastChannel} ab. Hält keine Fachdaten.
+ * sich per {@code BroadcastChannel} ab; meldet sich in einem anderen Tab ein anderer Nutzer an, vergisst dieser Tab
+ * alles vom vorigen und geht zum Login. Hält keine Fachdaten.
  */
 @Injectable({ providedIn: 'root' })
 export class Sitzung {
@@ -52,8 +60,11 @@ export class Sitzung {
   private readonly _zustand = signal<SitzungZustand>('aktiv');
   private readonly _restSekunden = signal(0);
   private readonly _verlaengert = signal(false);
+  private readonly _neuAnmeldenGrund = signal<NeuAnmeldenGrund>('abgelaufen');
 
   readonly zustand = this._zustand.asReadonly();
+  /** Titel des Dialogs „neu anmelden“. */
+  readonly neuAnmeldenGrund = this._neuAnmeldenGrund.asReadonly();
   /** Sekunden bis zum Ablauf, solange gewarnt wird. */
   readonly restSekunden = this._restSekunden.asReadonly();
   /** „Angemeldet bleiben“ läuft. */
@@ -81,7 +92,7 @@ export class Sitzung {
       untracked(() => {
         if (email && !this.email) {
           this._zustand.set('aktiv');
-          this.senden({ typ: 'angemeldet' });
+          this.senden({ typ: 'angemeldet', email });
         }
         this.email = email;
       });
@@ -200,7 +211,7 @@ export class Sitzung {
     // Solange die Sitzung besteht: Meldungen des Nutzers vergessen, nichts bleibt für den nächsten.
     this.benachrichtigungen.leeren();
     this._zustand.set('beendet');
-    this.senden({ typ: 'beendet' });
+    this.senden({ typ: 'abgemeldet', geloescht: false });
     // Auch wenn das Backend nicht antwortet, ist der Nutzer im Frontend abgemeldet.
     const zumLogin = () => this.abgemeldetZumLogin();
     this.auth.abmelden().subscribe({ complete: zumLogin, error: zumLogin });
@@ -215,10 +226,25 @@ export class Sitzung {
     this.abgemeldetZumLogin();
   }
 
+  /**
+   * Das Konto ist gelöscht, die Session damit schon fort (kein {@code POST /api/abmeldung}): alles vergessen wie beim
+   * Abmelden, ohne Rückfrage; die anderen Tabs gehen zum Login. Zum Login mit dem eigenen Toast geht der Aufrufer.
+   */
+  kontoGeloescht(): void {
+    this.benachrichtigungen.leeren();
+    this.ungespeichert.vergessen();
+    this._zustand.set('beendet');
+    this.senden({ typ: 'abgemeldet', geloescht: true });
+    this.auth.zuruecksetzen();
+  }
+
   /** Im Dialog nach dem Ablauf wieder angemeldet: Die Seite geht weiter, die anderen Tabs auch. */
   wiederAngemeldet(): void {
     this._zustand.set('aktiv');
-    this.senden({ typ: 'angemeldet' });
+    const email = this.auth.nutzer()?.email;
+    if (email) {
+      this.senden({ typ: 'angemeldet', email });
+    }
     this.pruefen();
   }
 
@@ -258,6 +284,7 @@ export class Sitzung {
     if (this.ungespeichert.vorhanden() && this.auth.angemeldet()) {
       // Eine offene Rückfrage (z. B. „Abmelden“ in der Warnung) endet ohne Verwerfen.
       this.ungespeichert.antworten(false);
+      this._neuAnmeldenGrund.set('abgelaufen');
       this._zustand.set('neu-anmelden');
       if (abmelden) {
         this.auth.sitzungBeenden().subscribe({ error: () => undefined });
@@ -281,6 +308,50 @@ export class Sitzung {
     if (url.split('?')[0] !== '/login') {
       void this.router.navigate(['/login'], { queryParams: { returnUrl: url, grund: 'sitzung' } });
     }
+  }
+
+  /**
+   * Ein anderer Tab hat abgemeldet oder das Konto gelöscht: Das Center geht wie dort. Mit ungespeicherten Eingaben nach
+   * dem Abmelden der Dialog (die Session ist schon fort), sonst ohne Rückfrage zum Login. Steht der Dialog nach dem
+   * Ablauf schon, geht es ohne Toast zum Login wie mit „Abmelden“ darin.
+   */
+  private abgemeldetEmpfangen(geloescht: boolean): void {
+    const zustand = this._zustand();
+    if (zustand === 'beendet') {
+      return;
+    }
+    this.benachrichtigungen.leeren();
+    if (
+      zustand !== 'neu-anmelden' &&
+      !geloescht &&
+      this.ungespeichert.vorhanden() &&
+      this.auth.angemeldet()
+    ) {
+      this.ungespeichert.antworten(false);
+      this._neuAnmeldenGrund.set('abgemeldet');
+      this._zustand.set('neu-anmelden');
+      return;
+    }
+    this.ungespeichert.vergessen();
+    this._zustand.set('beendet');
+    this.auth.zuruecksetzen();
+    if (zustand === 'neu-anmelden') {
+      void this.router.navigateByUrl('/login');
+    } else {
+      this.abgemeldetZumLogin();
+    }
+  }
+
+  /**
+   * In einem anderen Tab hat sich ein anderer Nutzer angemeldet; das Session-Cookie gehört jetzt ihm. Eingaben, Center
+   * und Nutzer dieses Tabs verwerfen, ohne Rückfrage, und zum Login mit Hinweis, ohne Rücksprung zur Seite von vorher.
+   */
+  private anderesKonto(): void {
+    this.benachrichtigungen.leeren();
+    this.ungespeichert.vergessen();
+    this._zustand.set('beendet');
+    this.auth.zuruecksetzen();
+    void this.router.navigate(['/login'], { queryParams: { grund: 'anderesKonto' } });
   }
 
   private abgemeldetZumLogin(): void {
@@ -322,8 +393,14 @@ export class Sitzung {
       case 'beendet':
         this.ablaufen(false, false);
         break;
+      case 'abgemeldet':
+        this.abgemeldetEmpfangen(nachricht.geloescht);
+        break;
       case 'angemeldet':
-        if (this._zustand() === 'neu-anmelden') {
+        // Ohne Adresse (Tab mit älterer Version) wie ein anderer Nutzer: lieber einmal zu oft zum Login.
+        if (this.email && nachricht.email !== this.email) {
+          this.anderesKonto();
+        } else if (this._zustand() === 'neu-anmelden') {
           this._zustand.set('aktiv');
         }
         break;

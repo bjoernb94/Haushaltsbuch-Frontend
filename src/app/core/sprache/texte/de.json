@@ -1155,6 +1155,7 @@
     },
     "abgelaufen": {
       "titel": "Deine Sitzung ist abgelaufen",
+      "titelAbgemeldet": "Du wurdest in einem anderen Tab abgemeldet",
       "text": "Melde dich erneut an, um weiterzumachen. Deine Eingaben auf dieser Seite bleiben erhalten.",
       "passwortFalsch": "Das Passwort ist falsch. Bitte versuche es erneut."
     }
@@ -1168,6 +1169,7 @@
       "support": "Support",
       "unvollstaendigDanach": ", er kann es entfernen. Danach kannst du dich neu registrieren.",
       "sitzungAbgelaufen": "Deine Sitzung ist abgelaufen. Melde dich erneut an, um weiterzumachen.",
+      "anderesKonto": "In einem anderen Tab ist ein anderes Konto angemeldet. Nicht gespeicherte Eingaben wurden verworfen.",
       "ungueltig": "E-Mail-Adresse oder Passwort ist falsch. Bitte versuche es erneut.",
       "gesperrt": "Anmelden gerade nicht möglich.",
       "keinKonto": "Noch kein Konto?",

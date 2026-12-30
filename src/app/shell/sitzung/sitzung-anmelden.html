@@ -9,7 +9,7 @@
   <!-- Inhalt nur, solange offen: Sonst stünde sein Text auf jeder Seite im DOM. -->
   @if (offen()) {
     <form [formGroup]="formular" (ngSubmit)="anmelden()" novalidate>
-      <h2 id="sitzung-anmelden-titel">{{ 'sitzung.abgelaufen.titel' | text }}</h2>
+      <h2 id="sitzung-anmelden-titel">{{ titel() | text }}</h2>
       <p id="sitzung-anmelden-text">
         {{ 'sitzung.abgelaufen.text' | text }}
       </p>

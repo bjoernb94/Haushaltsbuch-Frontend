@@ -1155,6 +1155,7 @@
     },
     "abgelaufen": {
       "titel": "Your session has expired",
+      "titelAbgemeldet": "You were signed out in another tab",
       "text": "Sign in again to continue. What you entered on this page is kept.",
       "passwortFalsch": "The password is incorrect. Please try again."
     }
@@ -1168,6 +1169,7 @@
       "support": "support",
       "unvollstaendigDanach": " to have it removed. You can then register again.",
       "sitzungAbgelaufen": "Your session has expired. Sign in again to continue.",
+      "anderesKonto": "A different account is signed in in another tab. Unsaved changes were discarded.",
       "ungueltig": "Email address or password is incorrect. Please try again.",
       "gesperrt": "Signing in is currently unavailable.",
       "keinKonto": "No account yet?",

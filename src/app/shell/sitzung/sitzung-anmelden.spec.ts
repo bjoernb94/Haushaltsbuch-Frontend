@@ -5,7 +5,7 @@ import { Observable, Subject, throwError } from 'rxjs';
 import { ProfilAntwort } from '../../core/api/api';
 import { AuthService } from '../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../core/benachrichtigungen/benachrichtigungen';
-import { Sitzung, SitzungZustand } from '../../core/sitzung/sitzung';
+import { NeuAnmeldenGrund, Sitzung, SitzungZustand } from '../../core/sitzung/sitzung';
 import { SitzungAnmelden } from './sitzung-anmelden';
 
 const MAX: ProfilAntwort = {
@@ -26,7 +26,13 @@ describe('SitzungAnmelden', () => {
   let element: HTMLElement;
   const zustand = signal<SitzungZustand>('aktiv');
   const nutzer = signal<ProfilAntwort | null>(MAX);
-  const sitzung = { zustand, abmeldenNachAblauf: vi.fn(), wiederAngemeldet: vi.fn() };
+  const neuAnmeldenGrund = signal<NeuAnmeldenGrund>('abgelaufen');
+  const sitzung = {
+    zustand,
+    neuAnmeldenGrund,
+    abmeldenNachAblauf: vi.fn(),
+    wiederAngemeldet: vi.fn(),
+  };
   const anmelden = vi.fn<(email: string, passwort: string) => Observable<unknown>>();
   const melden = vi.fn();
 
@@ -39,6 +45,7 @@ describe('SitzungAnmelden', () => {
       this.open = false;
     };
     zustand.set('aktiv');
+    neuAnmeldenGrund.set('abgelaufen');
     nutzer.set(MAX);
     for (const mock of [sitzung.abmeldenNachAblauf, sitzung.wiederAngemeldet, anmelden, melden]) {
       mock.mockReset();
@@ -92,6 +99,14 @@ describe('SitzungAnmelden', () => {
     expect(email.value).toBe('max@beispiel.de');
     expect(email.readOnly).toBe(true);
     expect(document.activeElement).toBe(passwort());
+  });
+
+  it('nennt im Titel, wenn ein anderer Tab abgemeldet hat', async () => {
+    neuAnmeldenGrund.set('abgemeldet');
+    await oeffnen();
+    expect(element.querySelector('h2')?.textContent).toBe(
+      'Du wurdest in einem anderen Tab abgemeldet',
+    );
   });
 
   it('ohne Nutzer bleibt die E-Mail-Adresse leer', async () => {

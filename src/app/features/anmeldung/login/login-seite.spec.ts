@@ -132,6 +132,18 @@ describe('LoginSeite', () => {
     expect(hinweis()).toBeUndefined();
   });
 
+  it('weist darauf hin, wenn in einem anderen Tab ein anderes Konto angemeldet ist', async () => {
+    fixture.componentRef.setInput('grund', 'anderesKonto');
+    await fixture.whenStable();
+    const hinweise = [...element.querySelectorAll('[role="status"]')].map((e) =>
+      e.textContent?.trim(),
+    );
+    expect(hinweise).toContain(
+      'In einem anderen Tab ist ein anderes Konto angemeldet. Nicht gespeicherte Eingaben wurden verworfen.',
+    );
+    expect(hinweise.some((text) => text?.includes('Sitzung'))).toBe(false);
+  });
+
   async function ablehnen(status: number, error: unknown) {
     anmelden.mockReturnValue(throwError(() => new HttpErrorResponse({ status, error })));
     await eingeben('max@beispiel.de', 'falsch');

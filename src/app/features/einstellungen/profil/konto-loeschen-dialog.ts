@@ -12,14 +12,13 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { AuthService } from '../../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { Nachricht } from '../../../core/benachrichtigungen/nachricht';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
 import { anfragePruefen } from '../../../core/pruefung/pruefung';
+import { Sitzung } from '../../../core/sitzung/sitzung';
 import { systemstatusBeobachten } from '../../../core/systemstatus/systemstatus.service';
-import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import {
   fehlerFokussieren,
   Formularfehler,
@@ -49,10 +48,9 @@ const GESPERRT_TEXT: Nachricht = { schluessel: 'gemeinsam.meldung.anmeldung.gesp
 })
 export class KontoLoeschenDialog {
   private readonly konto = inject(KontoService);
-  private readonly auth = inject(AuthService);
+  private readonly sitzung = inject(Sitzung);
   private readonly router = inject(Router);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
-  private readonly ungespeichert = inject(UngespeicherteEingaben);
   private readonly sprache = inject(SpracheZustand);
   private readonly injector = inject(Injector);
 
@@ -147,9 +145,7 @@ export class KontoLoeschenDialog {
 
   /** Die Session ist beendet: alles vergessen wie beim Abmelden, dann zum Login und dort der Toast. */
   private geloescht(kontoGeloescht: boolean): void {
-    this.benachrichtigungen.leeren();
-    this.auth.zuruecksetzen();
-    this.ungespeichert.vergessen();
+    this.sitzung.kontoGeloescht();
     void this.router.navigateByUrl('/login').then(() =>
       this.benachrichtigungen.melden(
         kontoGeloescht

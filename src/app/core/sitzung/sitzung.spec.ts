@@ -89,7 +89,7 @@ describe('Sitzung', () => {
     beenden = () => callbacks.forEach((f) => f());
     TestBed.tick();
     // Angemeldet: Die anderen Tabs erfahren es, ihre Uhr läuft wieder.
-    expect(kanal().gesendet).toEqual([{ typ: 'angemeldet' }]);
+    expect(kanal().gesendet).toEqual([{ typ: 'angemeldet', email: MAX.email }]);
     kanal().gesendet.length = 0;
   });
 
@@ -287,6 +287,24 @@ describe('Sitzung', () => {
     expect(benachrichtigungen.leeren).toHaveBeenCalledOnce();
     expect(auth.abmelden).toHaveBeenCalledOnce();
     expect(sitzung.zustand()).toBe('beendet');
+    // Nicht „beendet“ wie beim Ablauf: Die anderen Tabs leeren ihr Center auch.
+    expect(kanal().gesendet).toEqual([{ typ: 'abgemeldet', geloescht: false }]);
+  });
+
+  it('Konto gelöscht: vergisst alles ohne Rückfrage und ohne Abmelden, die anderen Tabs gehen mit', () => {
+    const eingaben = TestBed.inject(UngespeicherteEingaben);
+    eingaben.melden(true);
+
+    sitzung.kontoGeloescht();
+
+    expect(eingaben.vorhanden()).toBe(false);
+    expect(eingaben.frageOffen()).toBe(false);
+    expect(benachrichtigungen.leeren).toHaveBeenCalledOnce();
+    expect(auth.zuruecksetzen).toHaveBeenCalledOnce();
+    expect(auth.abmelden).not.toHaveBeenCalled();
+    expect(auth.sitzungBeenden).not.toHaveBeenCalled();
+    expect(sitzung.zustand()).toBe('beendet');
+    expect(kanal().gesendet).toEqual([{ typ: 'abgemeldet', geloescht: true }]);
   });
   it('verlängert nur einmal, solange „Angemeldet bleiben“ läuft', () => {
     const antwortKommt = new Subject<void>();
@@ -376,15 +394,129 @@ describe('Sitzung', () => {
       expect(kanal().gesendet).toEqual([]);
     });
 
-    it('geht nach dem neu Anmelden in einem anderen Tab weiter', () => {
-      kanal().empfangen({ typ: 'angemeldet' });
+    it('geht nach dem neu Anmelden desselben Nutzers in einem anderen Tab weiter', () => {
+      kanal().empfangen({ typ: 'angemeldet', email: MAX.email });
       expect(sitzung.zustand()).toBe('aktiv');
 
       TestBed.inject(UngespeicherteEingaben).melden(true);
       sitzung.verloren();
       expect(sitzung.zustand()).toBe('neu-anmelden');
-      kanal().empfangen({ typ: 'angemeldet' });
+      expect(sitzung.neuAnmeldenGrund()).toBe('abgelaufen');
+      kanal().empfangen({ typ: 'angemeldet', email: MAX.email });
       expect(sitzung.zustand()).toBe('aktiv');
+      expect(navigiert).not.toHaveBeenCalled();
+    });
+
+    it('meldet sich ein anderer Nutzer an, verwirft der Tab alles ohne Rückfrage und geht zum Login', () => {
+      const eingaben = TestBed.inject(UngespeicherteEingaben);
+      eingaben.melden(true);
+      sitzung.verloren();
+      expect(sitzung.zustand()).toBe('neu-anmelden');
+
+      kanal().empfangen({ typ: 'angemeldet', email: 'erika@beispiel.de' });
+
+      expect(sitzung.zustand()).toBe('beendet');
+      expect(eingaben.vorhanden()).toBe(false);
+      expect(benachrichtigungen.leeren).toHaveBeenCalledOnce();
+      expect(auth.zuruecksetzen).toHaveBeenCalledOnce();
+      // Ohne returnUrl: Die Seite von vorher gehört zum vorigen Nutzer.
+      expect(navigiert).toHaveBeenCalledExactlyOnceWith(['/login'], {
+        queryParams: { grund: 'anderesKonto' },
+      });
+      expect(benachrichtigungen.melden).not.toHaveBeenCalled();
+    });
+
+    it('behandelt eine Anmeldung ohne Adresse (ältere Version) wie einen anderen Nutzer', () => {
+      kanal().empfangen({ typ: 'angemeldet' });
+
+      expect(sitzung.zustand()).toBe('beendet');
+      expect(navigiert).toHaveBeenCalledWith(['/login'], {
+        queryParams: { grund: 'anderesKonto' },
+      });
+    });
+
+    it('geht mit, wenn ein anderer Tab abmeldet: Center leer, Login ohne Hinweis auf den Ablauf', async () => {
+      kanal().empfangen({ typ: 'abgemeldet', geloescht: false });
+      await Promise.resolve();
+
+      expect(sitzung.zustand()).toBe('beendet');
+      expect(benachrichtigungen.leeren).toHaveBeenCalledOnce();
+      expect(auth.zuruecksetzen).toHaveBeenCalledOnce();
+      expect(auth.abmelden).not.toHaveBeenCalled();
+      expect(navigiert).not.toHaveBeenCalled();
+      expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/login');
+      expect(benachrichtigungen.melden).toHaveBeenCalledWith({
+        art: 'erfolg',
+        titel: { schluessel: 'gemeinsam.meldung.anmeldung.abgemeldet' },
+      });
+      expect(kanal().gesendet).toEqual([]);
+    });
+
+    it('bleibt mit ungespeicherten Eingaben stehen, wenn ein anderer Tab abmeldet', () => {
+      const eingaben = TestBed.inject(UngespeicherteEingaben);
+      eingaben.melden(true);
+
+      kanal().empfangen({ typ: 'abgemeldet', geloescht: false });
+
+      expect(sitzung.zustand()).toBe('neu-anmelden');
+      expect(sitzung.neuAnmeldenGrund()).toBe('abgemeldet');
+      expect(eingaben.vorhanden()).toBe(true);
+      expect(benachrichtigungen.leeren).toHaveBeenCalledOnce();
+      // Die Session ist schon fort.
+      expect(auth.sitzungBeenden).not.toHaveBeenCalled();
+      expect(auth.zuruecksetzen).not.toHaveBeenCalled();
+    });
+
+    it('ändert nichts, wenn ein anderer Tab abmeldet und dieser schon auf dem Weg zum Login ist', () => {
+      sitzung.verloren();
+      expect(sitzung.zustand()).toBe('beendet');
+      auth.zuruecksetzen.mockClear();
+
+      kanal().empfangen({ typ: 'abgemeldet', geloescht: false });
+
+      expect(benachrichtigungen.leeren).not.toHaveBeenCalled();
+      expect(auth.zuruecksetzen).not.toHaveBeenCalled();
+    });
+
+    it('meldet das neu Anmelden im Dialog nur mit bekannter Adresse an die anderen Tabs', () => {
+      TestBed.inject(UngespeicherteEingaben).melden(true);
+      sitzung.verloren();
+      kanal().gesendet.length = 0;
+
+      sitzung.wiederAngemeldet();
+      expect(kanal().gesendet).toEqual([{ typ: 'angemeldet', email: MAX.email }]);
+
+      kanal().gesendet.length = 0;
+      nutzer.set(null);
+      sitzung.wiederAngemeldet();
+      expect(kanal().gesendet).toEqual([]);
+    });
+
+    it('geht ohne Rückfrage zum Login, wenn ein anderer Tab das Konto gelöscht hat', () => {
+      const eingaben = TestBed.inject(UngespeicherteEingaben);
+      eingaben.melden(true);
+
+      kanal().empfangen({ typ: 'abgemeldet', geloescht: true });
+
+      expect(sitzung.zustand()).toBe('beendet');
+      expect(eingaben.vorhanden()).toBe(false);
+      expect(benachrichtigungen.leeren).toHaveBeenCalledOnce();
+      expect(auth.zuruecksetzen).toHaveBeenCalledOnce();
+      expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/login');
+    });
+
+    it('geht aus dem Dialog nach dem Ablauf ohne Toast zum Login, wenn ein anderer Tab abmeldet', async () => {
+      TestBed.inject(UngespeicherteEingaben).melden(true);
+      sitzung.verloren();
+      expect(sitzung.zustand()).toBe('neu-anmelden');
+
+      kanal().empfangen({ typ: 'abgemeldet', geloescht: false });
+      await Promise.resolve();
+
+      expect(sitzung.zustand()).toBe('beendet');
+      expect(benachrichtigungen.leeren).toHaveBeenCalledOnce();
+      expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/login');
+      expect(benachrichtigungen.melden).not.toHaveBeenCalled();
     });
 
     it('kündigt das feste Ende nicht noch einmal an, wenn ein anderer Tab es schon tat', () => {

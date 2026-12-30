@@ -3,10 +3,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { KontoLoeschungAntwort } from '../../../core/api/api';
-import { AuthService } from '../../../core/auth/auth.service';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { Sitzung } from '../../../core/sitzung/sitzung';
 import { Systemstatus, SystemstatusService } from '../../../core/systemstatus/systemstatus.service';
-import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import { KontoLoeschenDialog } from './konto-loeschen-dialog';
 import { KontoService } from './konto.service';
 
@@ -21,9 +20,7 @@ describe('KontoLoeschenDialog', () => {
   let navigiert: ReturnType<typeof vi.spyOn>;
   const loeschen = vi.fn();
   const melden = vi.fn();
-  const leeren = vi.fn();
-  const zuruecksetzen = vi.fn();
-  const vergessen = vi.fn();
+  const kontoGeloescht = vi.fn();
   const geschlossen = vi.fn();
 
   beforeEach(async () => {
@@ -35,7 +32,7 @@ describe('KontoLoeschenDialog', () => {
       this.open = false;
       this.dispatchEvent(new Event('close'));
     };
-    for (const mock of [loeschen, melden, leeren, zuruecksetzen, vergessen, geschlossen]) {
+    for (const mock of [loeschen, melden, kontoGeloescht, geschlossen]) {
       mock.mockReset();
     }
     systemstatus = new BehaviorSubject<Systemstatus>({
@@ -48,9 +45,8 @@ describe('KontoLoeschenDialog', () => {
       providers: [
         provideRouter([{ path: 'login', children: [] }]),
         { provide: KontoService, useValue: { loeschen } },
-        { provide: AuthService, useValue: { zuruecksetzen } },
-        { provide: Benachrichtigungen, useValue: { melden, leeren } },
-        { provide: UngespeicherteEingaben, useValue: { vergessen } },
+        { provide: Sitzung, useValue: { kontoGeloescht } },
+        { provide: Benachrichtigungen, useValue: { melden } },
         { provide: SystemstatusService, useValue: { beobachten: () => systemstatus } },
       ],
     }).compileComponents();
@@ -166,9 +162,7 @@ describe('KontoLoeschenDialog', () => {
     loeschen.mockReturnValue(of({ kontoGeloescht: true }));
     await eingeben('geheim');
     await absenden();
-    expect(leeren).toHaveBeenCalled();
-    expect(zuruecksetzen).toHaveBeenCalled();
-    expect(vergessen).toHaveBeenCalled();
+    expect(kontoGeloescht).toHaveBeenCalled();
     expect(navigiert).toHaveBeenCalledWith('/login');
     await fixture.whenStable();
     expect(melden).toHaveBeenCalledWith({

@@ -85,7 +85,10 @@ export class LoginSeite {
   /** Seite, auf die der Nutzer vor der Anmeldung wollte (Query-Parameter). */
   readonly returnUrl = input<string>();
 
-  /** {@code sitzung}: hierher, weil die Sitzung abgelaufen ist (Query-Parameter). */
+  /**
+   * {@code sitzung}: hierher, weil die Sitzung abgelaufen ist; {@code anderesKonto}: weil sich in einem anderen Tab ein
+   * anderer Nutzer angemeldet hat (Query-Parameter).
+   */
   readonly grund = input<string>();
 
   protected readonly formular = inject(NonNullableFormBuilder).group({
@@ -132,6 +135,11 @@ export class LoginSeite {
   /** Nach Ablauf der Sitzung ein Hinweis, kein Fehler; nur ohne andere Meldung. */
   protected readonly sitzungHinweis = computed(
     () => this.grund() === 'sitzung' && !this.fehlerHinweis() && !this.supportHinweis(),
+  );
+
+  /** Ebenso, wenn in einem anderen Tab ein anderes Konto angemeldet ist. */
+  protected readonly anderesKontoHinweis = computed(
+    () => this.grund() === 'anderesKonto' && !this.fehlerHinweis() && !this.supportHinweis(),
   );
 
   /** „Zurück“ im Impressum führt wieder hierher, mit returnUrl. */

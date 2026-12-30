@@ -30,13 +30,14 @@ README): Zeigt ein Artboard eine solche Rückmeldung als Box, ist das Artboard f
   gelesen, damit nichts unbemerkt verschwindet. Es hält nur die neuesten Einträge; jeder lässt sich als gelesen
   markieren und entfernen, alle auf einmal ebenso.
 - **Speicher:** Das Center liegt im `sessionStorage` des Tabs, gebunden an die E-Mail-Adresse des Nutzers (ein
-  anderer Nutzer verwirft es). Es übersteht Neuladen und Seitenwechsel; Abmelden leert es vorher (`leeren()`), eine
-  abgelaufene Sitzung blendet es aus, bis sich derselbe Nutzer wieder anmeldet (nach dem neu Anmelden im Dialog
-  bleibt es stehen). Das ist eine der Ausnahmen zu ADR&nbsp;0018 ([Zustand](architektur.md#zustand)) und steht in
+  anderer Nutzer verwirft es). Es übersteht Neuladen und Seitenwechsel; Abmelden und Konto löschen leeren es vorher
+  (`leeren()`), auch in allen anderen Tabs, ebenso die Anmeldung eines anderen Nutzers in einem anderen Tab
+  ([Mehrere Tabs](architektur.md#ablauf-der-sitzung)). Eine abgelaufene Sitzung blendet es nur aus, bis sich derselbe
+  Nutzer wieder anmeldet (nach dem neu Anmelden im Dialog bleibt es stehen). Das ist eine der Ausnahmen zu ADR&nbsp;0018 ([Zustand](architektur.md#zustand)) und steht in
   der Datenschutzerklärung.
 - **Vor dem Login** nur zeitgesteuerte Toasts ohne Center, denn es gibt noch keinen Nutzer, an den es gebunden
   wäre: abgemeldet, Konto angelegt ohne automatische Anmeldung. Sie verschwinden beim Anmelden. Die abgelaufene
-  Sitzung steht als Hinweis-Box auf dem Login.
+  Sitzung und die Anmeldung eines anderen Kontos in einem anderen Tab stehen als Hinweis-Box auf dem Login.
 - **Was am Ort bleibt:** Feldfehler am Feld, die Fehlerbox über dem Formular, Ladefehler mit „Erneut versuchen“,
   der 409-Hinweis auf der Seite Komponenten.
 
