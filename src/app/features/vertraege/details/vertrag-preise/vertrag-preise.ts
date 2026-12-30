@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { VertragAntwort } from '../../../../core/api/api';
+import { Preiszeilenart, VertragAntwort } from '../../../../core/api/api';
 import { InfoKnopf } from '../../../../shared/info-knopf/info-knopf';
 import { VertragPreisverlauf } from '../vertrag-preisverlauf/vertrag-preisverlauf';
 import { Abschnitt, gruppenText, gruppieren } from '../../automatische-preise';
 import {
   aktuelleDarstellung,
-  errechnetText,
   INFO_RUNDUNG_PROGNOSE,
   preisText,
   prognoseText,
@@ -19,13 +18,19 @@ interface Zeile {
   automatisch: boolean;
 }
 
+/** Klasse der Zeile nach der Art aus dem Backend; angekündigte haben keine. */
+const ZEILENART: Record<Preiszeilenart, Zeile['art']> = {
+  FRUEHER: 'frueher',
+  AKTUELL: 'aktuell',
+  ANGEKUENDIGT: '',
+};
+
 /**
  * Tab Preisverlauf der Details: Diagramm des Preisverlaufs (ab zwei Punkten), alle Preise und die
- * Prognose, sobald es mehr als den einen Preis gibt; sonst ein Hinweis mit „Preis hinzufügen“. Was
- * aktuell, angekündigt, automatisch, errechnet oder nach dem Vertragsende ist, sagt das Backend.
- * Seit dem letzten Speichern fällige Stufen stehen nur im Verlauf ({@code ERRECHNET}); ist der
- * Betrag daraus errechnet, ist die letzte von ihnen aktuell. Viele automatische Preise hintereinander
- * sind zusammengeklappt.
+ * Prognose, sobald es mehr als den einen Preis gibt; sonst ein Hinweis mit „Preis hinzufügen“. Die
+ * Preise sind {@code berechnet.preiszeilen}, so wie das Backend sie liefert: Reihenfolge und was
+ * aktuell, angekündigt, automatisch oder errechnet ist, kommen von dort (ADR 0010). Viele
+ * automatische Preise hintereinander sind zusammengeklappt.
  */
 @Component({
   selector: 'app-vertrag-preise',
@@ -51,40 +56,19 @@ export class VertragPreise {
   private readonly aufgeklappt = signal<ReadonlySet<number>>(new Set());
 
   private readonly zeilen = computed<Zeile[]>(() => {
-    const { preise, berechnet, betragErrechnet, waehrung } = this.vertrag();
-    const errechnet = berechnet.preisverlauf.filter(({ art }) => art === 'ERRECHNET');
-    if (preise.length + errechnet.length < 2 && !berechnet.prognose.length) {
+    const { berechnet, waehrung } = this.vertrag();
+    const { preiszeilen, prognose } = berechnet;
+    if (preiszeilen.length < 2 && !prognose.length) {
       return [];
     }
-    const gespeichert = preise.map<Zeile>((preis) => ({
-      ab: preis.gueltigAb,
-      text: preisText(
-        betragErrechnet && preis.art === 'AKTUELL' ? { ...preis, art: 'FRUEHER' } : preis,
-        waehrung,
-        this.darstellung(),
-      ),
-      art:
-        preis.art === 'AKTUELL'
-          ? betragErrechnet
-            ? 'frueher'
-            : 'aktuell'
-          : preis.art === 'FRUEHER'
-            ? 'frueher'
-            : '',
-      automatisch: preis.automatisch,
-    }));
-    const stufen = errechnet.map<Zeile>((punkt, i) => {
-      const aktuell = betragErrechnet && i === errechnet.length - 1;
-      return {
-        ab: punkt.ab,
-        text: errechnetText(punkt, aktuell, waehrung, this.darstellung()),
-        art: aktuell ? 'aktuell' : 'frueher',
-        automatisch: false,
-      };
-    });
     return [
-      ...[...gespeichert, ...stufen].sort((a, b) => a.ab.localeCompare(b.ab)),
-      ...berechnet.prognose.map<Zeile>((preis) => ({
+      ...preiszeilen.map<Zeile>((zeile) => ({
+        ab: zeile.ab,
+        text: preisText(zeile, waehrung, this.darstellung()),
+        art: ZEILENART[zeile.art],
+        automatisch: zeile.automatisch,
+      })),
+      ...prognose.map<Zeile>((preis) => ({
         ab: preis.ab,
         text: prognoseText(preis, waehrung, this.darstellung()),
         art: 'prognose',

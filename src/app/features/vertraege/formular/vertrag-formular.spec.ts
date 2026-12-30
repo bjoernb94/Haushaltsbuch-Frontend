@@ -1798,6 +1798,7 @@ describe('VertragFormular', () => {
         einmalkosten: '0',
         naechstePreisaenderung: null,
         preisverlauf: [],
+        preiszeilen: [],
         prognose: [],
         vertragsende: '2027-06-30',
         kuendigung: {

@@ -1,5 +1,6 @@
 import { Page, Route } from '@playwright/test';
 import type {
+  Anzeigezeile,
   Betrag,
   Fehlercode,
   Feldfehler,
@@ -94,7 +95,10 @@ const BERECHNET_LEER: Pick<
 
 /** Ohne Unterbrechung: `aktuellerBeginn` ist der Beginn, keine Unterbrechungen, keine Wiederaufnahme. */
 type BeispielVertrag = Omit<VertragAntwort, 'berechnet' | 'unterbrechungen'> & {
-  berechnet: Omit<VertragAntwort['berechnet'], 'aktuellerBeginn' | 'wiederaufnahme'> &
+  berechnet: Omit<
+    VertragAntwort['berechnet'],
+    'aktuellerBeginn' | 'wiederaufnahme' | 'preiszeilen'
+  > &
     Partial<Pick<VertragAntwort['berechnet'], 'wiederaufnahme'>>;
 };
 
@@ -397,8 +401,27 @@ const BEISPIELE: BeispielVertrag[] = [
 export const BEISPIEL_VERTRAEGE: VertragAntwort[] = BEISPIELE.map((v) => ({
   ...v,
   unterbrechungen: [],
-  berechnet: { wiederaufnahme: null, ...v.berechnet, aktuellerBeginn: v.beginn },
+  berechnet: {
+    wiederaufnahme: null,
+    ...v.berechnet,
+    aktuellerBeginn: v.beginn,
+    preiszeilen: preiszeilenAus(v.preise),
+  },
 }));
+
+/**
+ * Die Preiszeilen für die Anzeige wie vom Backend: Der Mock rechnet beim Lesen keine fälligen Stufen ein, darum sind es
+ * genau die gespeicherten Preise in ihrer Reihenfolge, keine errechnet.
+ */
+function preiszeilenAus(preise: VertragPreisAntwort[]): Anzeigezeile[] {
+  return preise.map(({ gueltigAb, betrag, art, automatisch }) => ({
+    ab: gueltigAb,
+    betrag,
+    art,
+    automatisch,
+    errechnet: false,
+  }));
+}
 
 /**
  * Dezimalwerte gehen als Dezimal-String über die API (#325, ADR 0037 im Backend). Der Mock spielt das Backend und
@@ -895,6 +918,7 @@ function ausAnfrage(
       prognose,
       vertragsende: vertragsendeFuer(anfrage),
       preisverlauf: preisverlaufFuer(preise, prognose),
+      preiszeilen: preiszeilenAus(preise),
       kostenImJahrMitPrognose: prognose.some(({ ab }) => ab.startsWith(`${JAHR}-`)),
       eigenerAnteil: eigenerAnteil && {
         betrag: eigenerAnteil.betrag,
@@ -1053,6 +1077,12 @@ function wiederaufnehmen(
     : bisher.unterbrechungen;
   const unterbrochen = anfrage.datum > heute;
   const betrag = dez(Number(anfrage.betrag ?? bisher.betrag), bisher.waehrung);
+  const preise: VertragPreisAntwort[] = anfrage.betrag
+    ? [
+        ...bisher.preise.map((p) => ({ ...p, art: 'FRUEHER' as const })),
+        { gueltigAb: anfrage.datum, betrag, art: 'AKTUELL', automatisch: false },
+      ]
+    : bisher.preise;
   return {
     ...bisher,
     version: bisher.version + 1,
@@ -1061,15 +1091,11 @@ function wiederaufnehmen(
     verlaengerung: bisher.kuendbar ? (anfrage.verlaengerung ?? null) : null,
     kuendigungsfristMonate: bisher.kuendbar ? (anfrage.kuendigungsfristMonate ?? null) : null,
     betrag,
-    preise: anfrage.betrag
-      ? [
-          ...bisher.preise.map((p) => ({ ...p, art: 'FRUEHER' as const })),
-          { gueltigAb: anfrage.datum, betrag, art: 'AKTUELL', automatisch: false },
-        ]
-      : bisher.preise,
+    preise,
     unterbrechungen,
     berechnet: {
       ...bisher.berechnet,
+      preiszeilen: preiszeilenAus(preise),
       status: unterbrochen ? 'UNTERBROCHEN' : 'AKTIV',
       aktuellerBeginn: luecke ? anfrage.datum : bisher.beginn,
       vertragsende: null,

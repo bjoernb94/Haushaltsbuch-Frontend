@@ -1,6 +1,7 @@
 import { computed, inject, Signal } from '@angular/core';
 import { Dezimal } from '../../core/dezimal/dezimal';
 import {
+  Anzeigezeile,
   Erhoehungsrhythmus,
   Kuendigung,
   Kuendigungsart,
@@ -11,7 +12,6 @@ import {
   Verlaengerung,
   VertragPreissteigerungAntwort,
   VertragAntwort,
-  VertragPreisAntwort,
   VertragKategorieAntwort,
   VertragKategorieSchluessel,
   VertragUnterbrechungAntwort,
@@ -237,29 +237,20 @@ function preisZeile(
   return [preis, ...kennzeichen.filter((k) => k !== null).map((k) => text(k))].join(' · ');
 }
 
-/** „ab 01.01.2026: 586,80 € · aktuell“, dazu „· automatisch“. */
+/**
+ * „ab 01.01.2026: 586,80 € · aktuell“, dazu „· automatisch“ oder „· errechnet“, für eine Zeile aus
+ * {@code berechnet.preiszeilen}: „aktuell“ steht genau bei der Zeile, die das Backend so liefert.
+ */
 export function preisText(
-  {
-    gueltigAb,
-    betrag,
-    art,
-    automatisch,
-  }: Pick<VertragPreisAntwort, 'gueltigAb' | 'betrag' | 'art'> & { automatisch?: boolean },
+  { ab, betrag, art, automatisch, errechnet }: Anzeigezeile,
   waehrung: string,
   d: Darstellung,
 ): string {
-  const kennzeichen = [PREISZEILE_ETIKETT[art], automatisch ? AUTOMATISCH_TEXT : null];
-  return preisZeile(gueltigAb, betrag, kennzeichen, waehrung, d);
-}
-
-/** „ab 12.11.2026: 110,40 € · aktuell · errechnet“ für einen Punkt {@code ERRECHNET} des Verlaufs. */
-export function errechnetText(
-  { ab, betrag }: Prognosepreis,
-  aktuell: boolean,
-  waehrung: string,
-  d: Darstellung,
-): string {
-  const kennzeichen = [aktuell ? PREISZEILE_ETIKETT.AKTUELL : null, ERRECHNET_TEXT];
+  const kennzeichen = [
+    PREISZEILE_ETIKETT[art],
+    automatisch ? AUTOMATISCH_TEXT : null,
+    errechnet ? ERRECHNET_TEXT : null,
+  ];
   return preisZeile(ab, betrag, kennzeichen, waehrung, d);
 }
 

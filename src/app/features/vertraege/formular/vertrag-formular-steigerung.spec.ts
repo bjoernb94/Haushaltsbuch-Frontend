@@ -102,6 +102,7 @@ const VERTRAG: VertragAntwort = {
     einmalkosten: '0',
     naechstePreisaenderung: null,
     preisverlauf: [],
+    preiszeilen: [],
     prognose: [],
     vertragsende: null,
     kuendigung: KEINE,
