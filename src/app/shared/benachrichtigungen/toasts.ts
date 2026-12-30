@@ -4,12 +4,15 @@ import {
   Component,
   DestroyRef,
   DOCUMENT,
+  effect,
+  ElementRef,
   inject,
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Benachrichtigungen } from '../../core/benachrichtigungen/benachrichtigungen';
 import { TextPipe } from '../../core/sprache/text.pipe';
+import { FehlerId } from '../fehler-id/fehler-id';
 import { ART_TEXT, MeldungSymbol } from './meldung-symbol';
 import { NachrichtPipe } from './nachricht.pipe';
 
@@ -33,10 +36,13 @@ const FUSS = '[data-fuss]';
  * verdeckten sie, woran man gerade arbeitet (#377). Steht einmal in der App-Wurzel, damit die Live-Region schon vor
  * der ersten Meldung im DOM ist; Fehler als {@code alert}, sonst {@code status}. Der Fokus bleibt, wo er ist. Maus
  * oder Fokus auf einem Toast halten seine Zeit an.
+ *
+ * Ist ein modaler Dialog offen, wäre alles außerhalb verdeckt und inert: Dann hängen die Toasts im obersten Dialog,
+ * als Popover in der obersten Ebene, so stehen sie darüber, am Fenster ausgerichtet, und lassen sich bedienen.
  */
 @Component({
   selector: 'app-toasts',
-  imports: [MeldungSymbol, NachrichtPipe, RouterLink, TextPipe],
+  imports: [FehlerId, MeldungSymbol, NachrichtPipe, RouterLink, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './toasts.html',
   styleUrl: './toasts.scss',
@@ -57,13 +63,24 @@ export class Toasts {
   protected readonly fuss = signal({ px: 0, mitFuss: false });
 
   private readonly document = inject(DOCUMENT);
+  private readonly element: HTMLElement = inject(ElementRef<HTMLElement>).nativeElement;
+  /** Wo die Toasts ohne Dialog stehen, solange sie in einem hängen. */
+  private anker: Comment | null = null;
+  /** Offene modale Dialoge in der Reihenfolge, in der sie aufgingen; der letzte liegt oben. */
+  private dialoge: HTMLDialogElement[] = [];
 
   constructor() {
+    // Vor dem Zeichnen: So erscheint ein neuer Toast gleich im Dialog, nicht erst dahinter.
+    effect(() => {
+      this.benachrichtigungen.toasts();
+      this.platzieren();
+    });
     // Solange Toasts stehen, in jedem Frame: So folgen sie der Kopfzeile beim Scrollen und nach einem
     // Seitenwechsel, ganz gleich, wann der Browser scrollt. Ohne Toasts gibt es nichts zu messen.
     const fenster = this.document.defaultView;
     let frame: number | undefined;
     const schritt = () => {
+      this.platzieren();
       this.messen();
       frame = this.benachrichtigungen.toasts().length
         ? fenster?.requestAnimationFrame(schritt)
@@ -78,7 +95,77 @@ export class Toasts {
       if (frame !== undefined) {
         fenster?.cancelAnimationFrame(frame);
       }
+      this.anker?.remove();
     });
+  }
+
+  /**
+   * Hängt die Toasts in den obersten offenen Dialog (alle Dialoge der App öffnen mit {@code showModal()}), ohne
+   * Toasts oder Dialog zurück an ihren Platz. Läuft vor jedem Zeichnen und, solange Toasts stehen, in jedem Frame:
+   * So folgen sie einem Dialog, der auf- oder zugeht, auch einem, den Angular samt den Toasts aus dem DOM nimmt.
+   */
+  private platzieren(): void {
+    const offen = [...this.document.querySelectorAll<HTMLDialogElement>('dialog[open]')];
+    this.dialoge = [
+      ...this.dialoge.filter((dialog) => offen.includes(dialog)),
+      ...offen.filter((dialog) => !this.dialoge.includes(dialog)),
+    ];
+    const ziel = this.benachrichtigungen.toasts().length ? this.dialoge.at(-1) : undefined;
+    const element = this.element;
+    if (ziel) {
+      if (element.parentNode !== ziel) {
+        this.anker ??=
+          element.parentNode?.insertBefore(this.document.createComment('toasts'), element) ?? null;
+        this.umhaengen(() => ziel.append(element));
+      }
+      if (!element.matches(':popover-open')) {
+        element.setAttribute('popover', 'manual');
+        element.showPopover();
+      }
+    } else if (this.anker) {
+      const anker = this.anker;
+      this.anker = null;
+      this.umhaengen(() => {
+        if (element.matches(':popover-open')) {
+          element.hidePopover();
+        }
+        element.removeAttribute('popover');
+        anker.parentNode?.insertBefore(element, anker);
+        anker.remove();
+      });
+    }
+  }
+
+  /** Hängt um, ohne dass Einblenden und Zeitbalken neu anfangen (umgehängt startet der Browser sie neu). */
+  private umhaengen(umhaengen: () => void): void {
+    // Die Zeit vorher festhalten: Umgehängt sind die alten Animationen abgebrochen.
+    const zeiten = new Map(
+      [...this.animationen()].map(([schluessel, animation]) => [schluessel, animation.currentTime]),
+    );
+    umhaengen();
+    for (const [schluessel, animation] of this.animationen()) {
+      const zeit = zeiten.get(schluessel);
+      if (zeit !== undefined && zeit !== null) {
+        animation.currentTime = zeit;
+      }
+    }
+  }
+
+  /** Laufende CSS-Animationen der Toasts nach Element und Name, mit ihrer Zeit. */
+  private animationen(): Map<string, Animation> {
+    const alle = new Map<string, Animation>();
+    if (!this.element.getAnimations) {
+      return alle;
+    }
+    const elemente = [...this.element.querySelectorAll('*')];
+    for (const animation of this.element.getAnimations({ subtree: true })) {
+      const ziel = (animation.effect as KeyframeEffect | null)?.target;
+      const name = (animation as CSSAnimation).animationName;
+      if (ziel && name) {
+        alle.set(`${elemente.indexOf(ziel)}:${name}`, animation);
+      }
+    }
+    return alle;
   }
 
   protected fokusRaus(event: FocusEvent, id: string): void {

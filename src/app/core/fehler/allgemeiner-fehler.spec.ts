@@ -20,6 +20,22 @@ describe('fehlerMelden', () => {
     });
   });
 
+  it('gibt bei einem unerwarteten Fehler die Fehler-ID mit', () => {
+    const b = benachrichtigungen();
+    const traceId = '4bf92f3577b34da6a3ce929d0e0e4736';
+    fehlerMelden(
+      b,
+      { schluessel: 'gemeinsam.meldung.vertrag.loeschenFehler' },
+      new HttpErrorResponse({ status: 500, error: { code: 'INTERNER_FEHLER', traceId } }),
+    );
+    expect(b.melden).toHaveBeenCalledWith({
+      art: 'fehler',
+      titel: { schluessel: 'gemeinsam.meldung.vertrag.loeschenFehler' },
+      text: { schluessel: 'gemeinsam.fehler.erneut.unerwartet' },
+      fehlerId: traceId,
+    });
+  });
+
   it('meldet nichts bei NICHT_ANGEMELDET', () => {
     const b = benachrichtigungen();
     fehlerMelden(

@@ -105,8 +105,10 @@ export class RegistrierungSeite {
   });
 
   protected readonly richtlinieFehler = computed(() => {
-    const grund = this.richtlinieGrund();
-    return grund ? `${this.sprache.text('anmeldung.registrierung.regelnLadefehler')} ${grund}` : '';
+    const fehler = this.richtlinieGrund();
+    return fehler
+      ? `${this.sprache.text('anmeldung.registrierung.regelnLadefehler')} ${fehler.grund}`
+      : '';
   });
 
   private readonly passwortregeln = computed<Passwortregel[]>(() => this.geladeneRegeln() ?? []);

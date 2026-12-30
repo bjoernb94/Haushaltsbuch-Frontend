@@ -16,3 +16,12 @@ export function problemFelder(error: unknown): Feldfehler[] {
   const felder = problem(error)?.felder;
   return Array.isArray(felder) ? felder : [];
 }
+
+/**
+ * Trace-ID der Fehlerantwort (W3C Trace Context, 32 Hex-Zeichen), dieselbe wie in jeder Logzeile der Anfrage; sonst
+ * {@code null}, auch wenn sie nicht so aussieht (das Tracing im Backend ist aus, oder ein Proxy hat geantwortet).
+ */
+export function problemTraceId(error: unknown): string | null {
+  const traceId = problem(error)?.traceId;
+  return typeof traceId === 'string' && /^[0-9a-f]{32}$/.test(traceId) ? traceId : null;
+}

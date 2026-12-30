@@ -19,9 +19,10 @@
   <p>{{ 'vertrag.formular.pflichtHinweis' | text }}</p>
 </div>
 
-@if (ladefehler(); as grund) {
+@if (ladefehler(); as fehler) {
   <app-hinweis-box
-    [text]="('vertrag.ladefehler.formular' | text) + ' ' + grund"
+    [text]="('vertrag.ladefehler.formular' | text) + ' ' + fehler.grund"
+    [fehlerId]="fehler.fehlerId"
     [aktionText]="'aktion.erneutVersuchen' | text"
     (aktion)="laden()"
   />

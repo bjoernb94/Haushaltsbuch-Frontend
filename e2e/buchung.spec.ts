@@ -359,6 +359,51 @@ test.describe('Buchung', () => {
     await expect(box.getByLabel('Name *')).toHaveValue('Bäcker');
   });
 
+  for (const breite of [1280, 393]) {
+    test(`der Toast steht über dem offenen Dialog und lässt sich bedienen (${breite} px) @mobil`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: breite, height: 800 });
+      await oeffnen(page, `${HAUSHALTSKONTO}/buchung-erfassen`);
+      await page.route('**/api/finanzen/bankkonten/haushalt/buchungen', (route) =>
+        route.request().method() === 'POST'
+          ? route.fulfill(problemAntwort(500, 'INTERNER_FEHLER'))
+          : route.fallback(),
+      );
+      const box = dialog(page);
+      // Bis 900 px sendet „Sichern“ in der Leiste.
+      const speichern = box.getByRole('button', {
+        name: breite > 900 ? 'Buchung speichern' : 'Sichern',
+        exact: true,
+      });
+      await box.getByLabel('Betrag *').fill('12,50');
+      await box.getByLabel('Name *').fill('Bäcker');
+      await speichern.click();
+
+      // Außerhalb eines modalen Dialogs wäre er verdeckt und inert: Ein Klick träfe nicht das „×“.
+      const schliessen = toasts(page).getByRole('button', { name: 'Meldung schließen' });
+      const mitte = await schliessen.evaluate((knopf) => {
+        const r = knopf.getBoundingClientRect();
+        const oben = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return !!oben && knopf.contains(oben);
+      });
+      expect(mitte).toBe(true);
+      await schliessen.click();
+      await expect(toasts(page).getByRole('alert')).toHaveCount(0);
+      await expect(box).toBeVisible();
+      await expect(box.getByLabel('Name *')).toHaveValue('Bäcker');
+
+      // Nach dem Dialog stehen die Toasts wieder an ihrem Platz in der App.
+      await speichern.click();
+      await expect(toasts(page).getByRole('alert')).toHaveCount(1);
+      await page.unroute('**/api/finanzen/bankkonten/haushalt/buchungen');
+      await speichern.click();
+      await expect(box).toBeHidden();
+      await expect(toasts(page).getByText('„Bäcker“ wurde erfasst.')).toBeVisible();
+      await expect(page.locator('dialog app-toasts')).toHaveCount(0);
+    });
+  }
+
   test('füllt bei 409 den Dialog mit dem neuen Stand und meldet es', async ({ page }) => {
     await oeffnen(page, HAUSHALTSKONTO);
     await page.route('**/api/finanzen/bankkonten/haushalt/buchungen/*', (route) =>

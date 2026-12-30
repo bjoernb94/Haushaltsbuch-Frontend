@@ -1,5 +1,5 @@
 import { computed, inject, linkedSignal, Resource, Signal } from '@angular/core';
-import { fehlerGrund } from '../../core/fehler/fehler-text';
+import { fehlerGrund, fehlerId } from '../../core/fehler/fehler-text';
 import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 
 // Seiten laden ihre Daten mit rxResource über die Services (docs/architektur.md „Daten laden“); diese
@@ -18,15 +18,22 @@ export function geladen<T>(resource: Resource<T | undefined>): Signal<T | null> 
   }).asReadonly();
 }
 
+/** Ein Ladefehler, wie ihn die Hinweis-Box zeigt: der Grund als Satz, bei einem unerwarteten Fehler die Fehler-ID. */
+export interface Ladefehler {
+  grund: string;
+  fehlerId: string | null;
+}
+
 /**
- * Grund des Ladefehlers ({@code fehlerGrund()}) in der aktuellen Sprache, sonst {@code null} (Injection-Kontext).
+ * Grund des Ladefehlers ({@code fehlerGrund()}) in der aktuellen Sprache mit der Fehler-ID ({@code fehlerId()}), sonst
+ * {@code null} (Injection-Kontext).
  * Während eines neuen Versuchs {@code null}, obwohl {@code error()} der Resource bis zur Antwort stehen bleibt: Die
  * Seite zeigt dann „Wird geladen …“.
  */
-export function ladefehler(resource: Resource<unknown>): Signal<string | null> {
+export function ladefehler(resource: Resource<unknown>): Signal<Ladefehler | null> {
   const sprache = inject(SpracheZustand);
   return computed(() => {
     const error = resource.isLoading() ? undefined : resource.error();
-    return error ? sprache.text(fehlerGrund(error)) : null;
+    return error ? { grund: sprache.text(fehlerGrund(error)), fehlerId: fehlerId(error) } : null;
   });
 }

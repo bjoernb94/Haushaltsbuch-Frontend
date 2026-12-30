@@ -12,7 +12,8 @@
     }
     @case ('fehler') {
       <app-hinweis-box
-        [text]="('einstellungen.komponenten.ladefehler' | text) + ' ' + ladefehler()"
+        [text]="('einstellungen.komponenten.ladefehler' | text) + ' ' + ladefehler()?.grund"
+        [fehlerId]="ladefehler()?.fehlerId"
         [aktionText]="'aktion.erneutVersuchen' | text"
         (aktion)="laden()"
       />

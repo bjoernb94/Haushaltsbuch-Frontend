@@ -1,7 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { catchError, map, Observable, of, throwError } from 'rxjs';
 import { HaushaltAnfrage, Komponente } from '../api/api';
-import { fehlerGrund } from '../fehler/fehler-text';
+import { fehlerGrund, fehlerId } from '../fehler/fehler-text';
 import { problemCode } from '../fehler/problem';
 import { HaushaltService } from './haushalt.service';
 
@@ -32,6 +32,10 @@ export class HaushaltZustand {
   /** Grund, warum die Komponenten fehlen (Schlüssel aus {@code fehlerGrund()}), sonst {@code null}. */
   readonly komponentenFehlerGrund = computed(() =>
     this.komponentenFehler() ? fehlerGrund(this.ladefehler()) : null,
+  );
+  /** Fehler-ID dazu ({@code fehlerId()}), bei einem unerwarteten Fehler. */
+  readonly komponentenFehlerId = computed(() =>
+    this.komponentenFehler() ? fehlerId(this.ladefehler()) : null,
   );
   readonly ohneHaushalt = computed(() => this.stand() === 'ohneHaushalt');
 

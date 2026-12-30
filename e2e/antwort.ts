@@ -20,13 +20,23 @@ export function antwort<T = never>(
   return route.fulfill({ ...optionen, json });
 }
 
+/** Trace-ID jeder simulierten Fehlerantwort; das Backend schickt sie mit jedem Fehler (`traceId`, ADR 0054). */
+export const TRACE_ID = '4bf92f3577b34da6a3ce929d0e0e4736';
+
 /** Optionen für `route.fulfill()` mit einer Fehlerantwort; für Tests, die selbst `fulfill` aufrufen. */
 export function problemAntwort(
   status: number,
   code: Fehlercode,
   { detail, felder }: { detail?: string; felder?: Feldfehler[] } = {},
 ) {
-  const json: ProblemAntwort = { type: 'about:blank', status, code, detail, felder };
+  const json: ProblemAntwort = {
+    type: 'about:blank',
+    status,
+    code,
+    detail,
+    felder,
+    traceId: TRACE_ID,
+  };
   return { status, contentType: 'application/problem+json', json };
 }
 

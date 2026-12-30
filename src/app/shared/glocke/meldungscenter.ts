@@ -17,6 +17,7 @@ import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import { TextPipe } from '../../core/sprache/text.pipe';
 import { ART_TEXT, MeldungSymbol } from '../benachrichtigungen/meldung-symbol';
 import { NachrichtPipe } from '../benachrichtigungen/nachricht.pipe';
+import { FehlerId } from '../fehler-id/fehler-id';
 import { vergangenText } from '../format/vergangen';
 
 /** Die Zeitangaben laufen mit, solange das Center offen ist. */
@@ -30,7 +31,7 @@ const TAKT = 60_000;
  */
 @Component({
   selector: 'app-meldungscenter',
-  imports: [MeldungSymbol, NachrichtPipe, RouterLink, TextPipe],
+  imports: [FehlerId, MeldungSymbol, NachrichtPipe, RouterLink, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './meldungscenter.html',
   styleUrl: './meldungscenter.scss',

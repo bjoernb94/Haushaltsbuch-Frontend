@@ -2,7 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { HinweisArt, HinweisBox } from './hinweis-box';
 
 describe('HinweisBox', () => {
-  const box = async (werte: { art?: HinweisArt; aktionText?: string }) => {
+  const box = async (werte: {
+    art?: HinweisArt;
+    aktionText?: string;
+    fehlerId?: string | null;
+  }) => {
     const fixture = TestBed.createComponent(HinweisBox);
     fixture.componentRef.setInput('text', 'Die Verträge konnten nicht geladen werden.');
     for (const [name, wert] of Object.entries(werte)) {
@@ -31,6 +35,16 @@ describe('HinweisBox', () => {
     const element: HTMLElement = (await box({})).nativeElement;
     expect(element.querySelector('.box')?.classList).toContain('fehler');
     expect(element.querySelector('button')).toBeNull();
+  });
+
+  it('zeigt die Fehler-ID unter dem Satz, nur wenn es eine gibt', async () => {
+    const mit: HTMLElement = (await box({ fehlerId: '4bf92f3577b34da6a3ce929d0e0e4736' }))
+      .nativeElement;
+    expect(mit.querySelector('.box app-fehler-id.in-box .id')?.textContent).toBe(
+      '4bf92f3577b34da6a3ce929d0e0e4736',
+    );
+    const ohne: HTMLElement = (await box({ fehlerId: null })).nativeElement;
+    expect(ohne.querySelector('app-fehler-id')).toBeNull();
   });
 
   it('meldet den Knopf daneben als Aktion', async () => {

@@ -7,10 +7,10 @@
     @if (hinweis(); as text) {
       <span class="karte-text hinweis" id="datenexport-hinweis" role="status">{{ text }}</span>
     }
-    @if (ladefehler(); as grund) {
+    @if (ladefehler(); as fehler) {
       <div class="ladefehler">
         <span class="karte-text hinweis" role="alert"
-          >{{ 'einstellungen.profil.exportLadefehler' | text }} {{ grund }}</span
+          >{{ 'einstellungen.profil.exportLadefehler' | text }} {{ fehler.grund }}</span
         >
         <button class="knopf knopf-text" type="button" (click)="laden()">
           {{ 'aktion.erneutVersuchen' | text }}

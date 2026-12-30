@@ -71,11 +71,28 @@ describe('Ladezustand', () => {
     await l.weiter();
     l.anfragen[1].error(new HttpErrorResponse({ status: 0 }));
     await l.weiter();
-    expect(l.fehler()).toBe('Der Server ist gerade nicht erreichbar.');
+    expect(l.fehler()).toEqual({
+      grund: 'Der Server ist gerade nicht erreichbar.',
+      fehlerId: null,
+    });
     expect(l.daten()).toBe('alt');
 
     l.resource.reload();
     await l.weiter();
     expect(l.fehler()).toBeNull();
+  });
+
+  it('nennt bei einem unerwarteten Fehler die Fehler-ID', async () => {
+    const l = ladung();
+    await l.weiter();
+    const traceId = '4bf92f3577b34da6a3ce929d0e0e4736';
+    l.anfragen[0].error(
+      new HttpErrorResponse({ status: 500, error: { code: 'INTERNER_FEHLER', traceId } }),
+    );
+    await l.weiter();
+    expect(l.fehler()).toEqual({
+      grund: 'Es ist ein unerwarteter Fehler aufgetreten.',
+      fehlerId: traceId,
+    });
   });
 });

@@ -1,14 +1,24 @@
 @use 'masse' as *;
 
-// Über Kopfzeile (12) und Tab-Leiste (20), unter modalen Dialogen. --toasts-kante ist die Unterkante
-// dessen, was oben steht (Kopfzeile, sonst der Streifen der Umgebung), --toasts-fuss wie weit von unten
-// Tab-Leiste, Blatt oder Tastatur hineinragen; beide gemessen in toasts.ts.
+// Über Kopfzeile (12) und Tab-Leiste (20); über einem modalen Dialog als Popover in ihm (toasts.ts), daher
+// die Werte des Browsers für Popover zurückgesetzt. --toasts-kante ist die Unterkante dessen, was oben steht
+// (Kopfzeile, sonst der Streifen der Umgebung), --toasts-fuss wie weit von unten Tab-Leiste, Blatt oder
+// Tastatur hineinragen; beide gemessen in toasts.ts.
 :host {
   position: fixed;
   top: calc(var(--toasts-kante, 0px) + #{$abstand-6});
   right: $abstand-6;
+  bottom: auto;
+  left: auto;
   z-index: 45;
   width: min(400px, calc(100vw - 32px));
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: inherit;
   pointer-events: none;
 }
 

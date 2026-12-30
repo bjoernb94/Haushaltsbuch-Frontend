@@ -1000,7 +1000,8 @@ export const SZENARIEN: Record<string, Szenario> = {
     },
   },
   'buchung-serverfehler': {
-    beschreibung: '„Buchung erfassen“ nach einem Serverfehler: Toast, Dialog und Eingaben bleiben',
+    beschreibung:
+      '„Buchung erfassen“ nach einem Serverfehler: Toast mit Fehler-ID, Dialog und Eingaben bleiben (BuchungUnerwartet)',
     pfad: '/finanzen/konten/haushalt',
     schritte: async (page) => {
       await page.route('**/api/finanzen/bankkonten/haushalt/buchungen', (route) =>
@@ -1089,7 +1090,8 @@ export const SZENARIEN: Record<string, Szenario> = {
     backend: { angemeldet: true },
   },
   'vertraege-ladefehler': {
-    beschreibung: 'Vertragsliste lässt sich nicht laden',
+    beschreibung:
+      'Vertragsliste lässt sich nicht laden, unerwartet: mit Fehler-ID (VertraegeLadefehlerUnerwartet)',
     pfad: '/vertraege',
     schritte: async (page) => {
       await page.route('/api/vertraege**', (route) => problem(route, 500, 'INTERNER_FEHLER'));

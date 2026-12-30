@@ -22,9 +22,10 @@
   </div>
 
   <div class="inhalt">
-    @if (ladefehler(); as grund) {
+    @if (ladefehler(); as fehler) {
       <app-hinweis-box
-        [text]="('vertrag.ladefehler.kategorien' | text) + ' ' + grund"
+        [text]="('vertrag.ladefehler.kategorien' | text) + ' ' + fehler.grund"
+        [fehlerId]="fehler.fehlerId"
         [aktionText]="'aktion.erneutVersuchen' | text"
         (aktion)="laden()"
       />

@@ -86,6 +86,21 @@ describe('Toasts', () => {
     expect(toast.querySelector('.zeit')).toBeNull();
   });
 
+  it('zeigt bei einem unerwarteten Fehler die Fehler-ID, sonst nicht', async () => {
+    const { element, melden } = await toasts();
+    await melden({ art: 'fehler', titel: n('Ging nicht.') });
+    await melden({
+      art: 'fehler',
+      titel: n('Auch nicht.'),
+      fehlerId: '4bf92f3577b34da6a3ce929d0e0e4736',
+    });
+    const [ohne, mit] = element.querySelectorAll('.toast');
+    expect(ohne.querySelector('app-fehler-id')).toBeNull();
+    expect(mit.querySelector('app-fehler-id .id')?.textContent).toBe(
+      '4bf92f3577b34da6a3ce929d0e0e4736',
+    );
+  });
+
   it('folgt einem Wechsel von Sprache und Format, auch in offenen Toasts', async () => {
     const { element, fixture, melden } = await toasts();
     const sprache = TestBed.inject(SpracheZustand);
@@ -153,6 +168,130 @@ describe('Toasts', () => {
     await fixture.whenStable();
     expect(element.querySelector('.toast')).toBeNull();
     expect(b.eintraege()).toMatchObject([{ titel: n('Ging nicht.'), gelesen: true }]);
+  });
+
+  describe('über modalen Dialogen', () => {
+    // jsdom kennt keine Popover: offen ist, was gezeigt wurde.
+    const gezeigt = new Set<Element>();
+    const proto = HTMLElement.prototype as Partial<HTMLElement>;
+    const passt = Element.prototype.matches;
+    let dialoge: HTMLDialogElement[] = [];
+
+    beforeEach(() => {
+      gezeigt.clear();
+      proto.showPopover = function (this: HTMLElement) {
+        gezeigt.add(this);
+      };
+      proto.hidePopover = function (this: HTMLElement) {
+        gezeigt.delete(this);
+      };
+      Element.prototype.matches = function (this: Element, selektor: string) {
+        return selektor === ':popover-open' ? gezeigt.has(this) : passt.call(this, selektor);
+      } as Element['matches'];
+    });
+
+    afterEach(() => {
+      dialoge.forEach((dialog) => dialog.remove());
+      dialoge = [];
+      delete proto.showPopover;
+      delete proto.hidePopover;
+      delete proto.getAnimations;
+      Element.prototype.matches = passt;
+    });
+
+    function oeffnen(): HTMLDialogElement {
+      const dialog = document.body.appendChild(document.createElement('dialog'));
+      dialog.setAttribute('open', '');
+      dialoge.push(dialog);
+      return dialog;
+    }
+
+    it('stehen als Popover im Dialog, ohne Toasts wieder an ihrem Platz', async () => {
+      const { element, fixture, b, melden } = await toasts();
+      const platz = element.parentNode;
+      const dialog = oeffnen();
+      await melden({ art: 'fehler', titel: n('Ging nicht.') });
+      expect(element.parentNode).toBe(dialog);
+      expect(element.getAttribute('popover')).toBe('manual');
+      expect(gezeigt.has(element)).toBe(true);
+
+      b.schliessen(b.toasts()[0].id);
+      await fixture.whenStable();
+      expect(element.parentNode).toBe(platz);
+      expect(element.hasAttribute('popover')).toBe(false);
+      expect(gezeigt.has(element)).toBe(false);
+      expect(dialog.childNodes).toHaveLength(0);
+    });
+
+    it('folgen dem obersten Dialog, auch wenn einer samt ihnen aus dem DOM verschwindet', async () => {
+      const { element, b, melden } = await toasts();
+      const platz = element.parentNode;
+      const unten = oeffnen();
+      await melden({ art: 'fehler', titel: n('Eins') });
+      expect(element.parentNode).toBe(unten);
+
+      // Der zweite liegt oben, obwohl er im DOM vor dem ersten steht.
+      const oben = document.createElement('dialog');
+      oben.setAttribute('open', '');
+      document.body.prepend(oben);
+      dialoge.push(oben);
+      await melden({ art: 'fehler', titel: n('Zwei') });
+      expect(element.parentNode).toBe(oben);
+      expect(gezeigt.has(element)).toBe(true);
+
+      oben.remove();
+      await melden({ art: 'fehler', titel: n('Drei') });
+      expect(element.parentNode).toBe(unten);
+
+      unten.remove();
+      for (const toast of b.toasts()) {
+        b.schliessen(toast.id);
+      }
+      await melden({ art: 'info', titel: n('Vier') });
+      expect(element.parentNode).toBe(platz);
+    });
+
+    it('lassen Einblenden und Zeitbalken beim Umhängen weiterlaufen', async () => {
+      const { element, melden } = await toasts();
+      let runde = 0;
+      const neue: { currentTime: number | null }[] = [];
+      proto.getAnimations = function (this: HTMLElement) {
+        runde++;
+        const ziel = this.querySelector('.toast');
+        // Vorher laufen sie seit 1,5 s; umgehängt fängt der Browser neu an.
+        const animationen = [
+          { effect: { target: ziel }, animationName: 'rein', currentTime: runde === 1 ? 1500 : 0 },
+          {
+            effect: { target: ziel },
+            animationName: 'ablaufen',
+            currentTime: runde === 1 ? null : 0,
+          },
+          { effect: null, animationName: 'ohne', currentTime: 0 },
+        ];
+        if (runde === 2) {
+          neue.push(...animationen);
+        }
+        return animationen as unknown as Animation[];
+      };
+      await melden({ art: 'erfolg', titel: n('Gespeichert.') });
+      oeffnen();
+      await melden({ art: 'erfolg', titel: n('Noch eins.') });
+      expect(element.parentElement?.tagName).toBe('DIALOG');
+      expect(neue.map((animation) => animation.currentTime)).toEqual([1500, 0, 0]);
+    });
+  });
+
+  it('bleibt ohne offenen Dialog an seinem Platz und ohne Popover', async () => {
+    const { element, melden } = await toasts();
+    const platz = element.parentNode;
+    const zu = document.body.appendChild(document.createElement('dialog'));
+    try {
+      await melden({ art: 'fehler', titel: n('Ging nicht.') });
+      expect(element.parentNode).toBe(platz);
+      expect(element.hasAttribute('popover')).toBe(false);
+    } finally {
+      zu.remove();
+    }
   });
 
   it('hält die Zeit bei Maus und Fokus an', async () => {

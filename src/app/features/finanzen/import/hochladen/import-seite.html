@@ -20,9 +20,10 @@
   }
 </div>
 
-@if (ladefehler(); as grund) {
+@if (ladefehler(); as fehler) {
   <app-hinweis-box
-    [text]="('finanzen.ladefehler' | text) + ' ' + grund"
+    [text]="('finanzen.ladefehler' | text) + ' ' + fehler.grund"
+    [fehlerId]="fehler.fehlerId"
     [aktionText]="'aktion.erneutVersuchen' | text"
     (aktion)="laden()"
   />
@@ -81,9 +82,10 @@
         {{ offen.text | text }}
         <a [routerLink]="offen.ziel">{{ offen.link | text }}</a>
       </app-hinweis-box>
-    } @else if (importLadefehler(); as grund) {
+    } @else if (importLadefehler(); as fehler) {
       <app-hinweis-box
-        [text]="('finanzen.import.ladefehler' | text) + ' ' + grund"
+        [text]="('finanzen.import.ladefehler' | text) + ' ' + fehler.grund"
+        [fehlerId]="fehler.fehlerId"
         [aktionText]="'aktion.erneutVersuchen' | text"
         (aktion)="importLaden()"
       />

@@ -79,9 +79,10 @@
 </button>
 @if (offen()) {
   <div class="einzeln" [id]="gruppe() + '-einzeln'">
-    @if (ladefehler(); as grund) {
+    @if (ladefehler(); as fehler) {
       <app-hinweis-box
-        [text]="('finanzen.import.pruefen.dubletten.ladefehler' | text) + ' ' + grund"
+        [text]="('finanzen.import.pruefen.dubletten.ladefehler' | text) + ' ' + fehler.grund"
+        [fehlerId]="fehler.fehlerId"
         [aktionText]="'aktion.erneutVersuchen' | text"
         (aktion)="laden()"
       />

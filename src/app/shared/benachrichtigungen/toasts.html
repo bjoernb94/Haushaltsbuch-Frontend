@@ -19,6 +19,9 @@
           @if (toast.text) {
             <p class="text">{{ toast.text | nachricht }}</p>
           }
+          @if (toast.fehlerId; as id) {
+            <app-fehler-id [id]="id" />
+          }
           @if (toast.link; as link) {
             <a
               class="link"

@@ -194,6 +194,13 @@ describe('Benachrichtigungen', () => {
     });
   });
 
+  it('behält die Fehler-ID im Center', () => {
+    const b = dienst();
+    b.melden({ art: 'fehler', titel: n('Kaputt'), fehlerId: '4bf92f3577b34da6a3ce929d0e0e4736' });
+    b.schliessen(b.toasts()[0].id);
+    expect(b.eintraege()[0].fehlerId).toBe('4bf92f3577b34da6a3ce929d0e0e4736');
+  });
+
   describe('sessionStorage', () => {
     function gespeichert() {
       return JSON.parse(sessionStorage.getItem(SPEICHER) ?? 'null') as {
@@ -253,6 +260,7 @@ describe('Benachrichtigungen', () => {
         eintrag,
         { ...eintrag, text: { schluessel: 'gemeinsam.meldung.konto.angelegtText' } },
         { ...eintrag, link: { ziel: '/start', text: n('Link') } },
+        { ...eintrag, fehlerId: '4bf92f3577b34da6a3ce929d0e0e4736' },
         mitParameter({ name: 3 }),
         mitParameter({ name: { typ: 'datum', wert: '2026-12-17' } }),
         mitParameter({ name: { typ: 'uhrzeit', wert: '2026-12-17T10:00:00.000Z' } }),
@@ -268,6 +276,8 @@ describe('Benachrichtigungen', () => {
         { ...eintrag, text: 'Fertig' },
         { ...eintrag, link: { ziel: '/start', text: 'Ansehen' } },
         { ...eintrag, link: null },
+        { ...eintrag, fehlerId: '<b>x</b>' },
+        { ...eintrag, fehlerId: 42 },
         { ...eintrag, art: 'neu' },
         { ...eintrag, zeit: 'gestern' },
         { ...eintrag, titel: { schluessel: 'gibt.es.nicht' } },
