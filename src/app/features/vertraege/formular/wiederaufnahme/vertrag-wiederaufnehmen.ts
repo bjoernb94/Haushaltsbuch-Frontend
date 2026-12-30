@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder } from '@angular/forms';
-import { distinctUntilChanged, map } from 'rxjs';
+import { map } from 'rxjs';
 import { VertragAntwort } from '../../../../core/api/api';
 import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
 import { Nachricht } from '../../../../core/benachrichtigungen/nachricht';
@@ -148,10 +148,11 @@ export class VertragWiederaufnehmen {
         .pipe(takeUntilDestroyed())
         .subscribe(() => this.fehler.geaendert(feld as WiederaufnahmeFeld));
     }
+    // Jede Änderung meldet neu, ohne distinctUntilChanged: Wer zu den Ausgangswerten zurückkehrt und wieder tippt,
+    // meldet wieder Eingaben, auch wenn dazwischen jemand anders „keine Eingaben“ gemeldet hat.
     this.formular.valueChanges
       .pipe(
         map(() => JSON.stringify(this.formular.getRawValue()) !== this.ausgangswerte),
-        distinctUntilChanged(),
         takeUntilDestroyed(),
       )
       .subscribe((geaendert) => this.ungespeichert.melden(geaendert));

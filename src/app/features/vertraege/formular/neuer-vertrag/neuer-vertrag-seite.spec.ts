@@ -48,16 +48,19 @@ async function erstellen(
     control.value = wert;
     control.dispatchEvent(new Event(control.tagName === 'SELECT' ? 'change' : 'input'));
   };
-  const absenden = async () => {
+  const ausfuellen = () => {
     setzen('anbieter', 'Anbieter');
     setzen('kategorieId', 'k1');
     setzen('betrag', '19,99');
     setzen('zahlweise', 'MONATLICH');
     setzen('beginn', '2027-01-01');
+  };
+  const absenden = async () => {
+    ausfuellen();
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     await fixture.whenStable();
   };
-  return { fixture, el, navigieren, absenden };
+  return { fixture, el, navigieren, absenden, ausfuellen };
 }
 
 describe('NeuerVertragSeite', () => {
@@ -135,6 +138,16 @@ describe('NeuerVertragSeite', () => {
       },
     });
     expect(navigieren).toHaveBeenCalledWith(['/vertraege']);
+  });
+
+  it('legt bei doppeltem Absenden nur einmal an, auch bevor die Sperre gezeichnet ist', async () => {
+    const anlegen = vi.fn(() => NEVER);
+    const { el, ausfuellen } = await erstellen({ kategorien: () => of([...KATEGORIEN]), anlegen });
+    ausfuellen();
+    const form = el.querySelector('form')!;
+    form.dispatchEvent(new Event('submit'));
+    form.dispatchEvent(new Event('submit'));
+    expect(anlegen).toHaveBeenCalledTimes(1);
   });
 
   it('nennt in der Meldung die Bezeichnung, wenn es eine gibt', async () => {

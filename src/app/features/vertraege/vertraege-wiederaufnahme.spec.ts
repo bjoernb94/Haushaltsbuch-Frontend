@@ -469,6 +469,20 @@ describe('Vertrag wieder aufnehmen', () => {
       expect(dialog()?.querySelector('[data-fehlerbox]')).toBeNull();
     });
 
+    it('meldet jede Änderung neu, auch nach den Ausgangswerten und einem „keine Eingaben“ von außen', async () => {
+      const { setzen } = await seite('/vertraege/stream/wiederaufnehmen');
+      const eingaben = TestBed.inject(UngespeicherteEingaben);
+      await setzen('betrag', '15,99');
+      expect(eingaben.vorhanden()).toBe(true);
+      await setzen('betrag', '');
+      expect(eingaben.vorhanden()).toBe(false);
+      await setzen('betrag', '15,99');
+      expect(eingaben.vorhanden()).toBe(true);
+      eingaben.melden(false);
+      await setzen('betrag', '16,99');
+      expect(eingaben.vorhanden()).toBe(true);
+    });
+
     it('200: schickt die Werte, schließt, lädt neu und meldet es', async () => {
       wiederaufnehmen.mockReturnValue(of(STREAMING));
       const { setzen, absenden, url, dialog } = await seite('/vertraege/stream/wiederaufnehmen');

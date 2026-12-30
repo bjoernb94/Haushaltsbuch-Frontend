@@ -201,6 +201,16 @@ describe('KontoBearbeitenSeite', () => {
       expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(false);
     });
 
+    it('speichert bei doppeltem Absenden nur einmal, auch bevor die Sperre gezeichnet ist', async () => {
+      const aendern = vi.fn(() => NEVER);
+      const { el, setzen } = await erstellen({ aendern });
+      await setzen('name', 'Gemeinsames Konto');
+      const form = el.querySelector('form')!;
+      form.dispatchEvent(new Event('submit'));
+      form.dispatchEvent(new Event('submit'));
+      expect(aendern).toHaveBeenCalledTimes(1);
+    });
+
     it('sendet gesperrte Angaben unverändert mit', async () => {
       const aendern = vi.fn(() => of(KONTO_DETAILS));
       const { absenden } = await erstellen(
@@ -394,6 +404,15 @@ describe('KontoBearbeitenSeite', () => {
         },
       });
       expect(navigieren).toHaveBeenCalledWith(['/finanzen']);
+    });
+
+    it('löscht bei einem Doppelklick in der Rückfrage nur einmal', async () => {
+      const loeschen = vi.fn(() => NEVER);
+      const { imDialog, loeschenFragen } = await erstellen({ loeschen });
+      await loeschenFragen();
+      imDialog('Konto löschen').click();
+      imDialog('Konto löschen').click();
+      expect(loeschen).toHaveBeenCalledTimes(1);
     });
 
     it('lässt die Rückfrage offen, solange gelöscht wird, und nach einem Fehler', async () => {

@@ -229,10 +229,11 @@ export class VertragFormular implements OnInit {
         this.fehler.entfernen(BLENDET_AUS[feld] ?? []);
       });
     }
+    // Jede Änderung meldet neu, ohne distinctUntilChanged: Wer zu den Ausgangswerten zurückkehrt und wieder tippt,
+    // meldet wieder Eingaben, auch wenn dazwischen jemand anders „keine Eingaben“ gemeldet hat.
     this.formular.valueChanges
       .pipe(
         map(() => JSON.stringify(this.formular.getRawValue()) !== this.ausgangswerte),
-        distinctUntilChanged(),
         takeUntilDestroyed(),
       )
       .subscribe((geaendert) => this.ungespeichert.melden(geaendert));

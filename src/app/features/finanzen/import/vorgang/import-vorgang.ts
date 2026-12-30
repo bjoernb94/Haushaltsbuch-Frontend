@@ -253,7 +253,10 @@ export class ImportVorgang {
       this.frage.set(false);
       return;
     }
-    // Solange verworfen wird, nimmt der Dialog „Verwerfen“ nicht noch einmal an (sendet).
+    // Selbst sperren: Das `sendet` des Dialogs gilt erst nach dem nächsten Rendern, ein Doppelklick wäre schneller.
+    if (this.verwirft()) {
+      return;
+    }
     this.verwirft.set(true);
     this.kontoimporte.verwerfen(this.id()).subscribe({
       next: () => this.weg(),

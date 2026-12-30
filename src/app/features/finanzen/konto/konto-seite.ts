@@ -346,6 +346,14 @@ export class KontoSeite {
     this.laden();
   }
 
+  /**
+   * Stabil über Einfügen und Löschen, damit der Zustand einer Zeile (z. B. die offene Info-Blase) bei ihrer Buchung
+   * bleibt. Nur der berechnete Anfangsbestand hat keine ID; es gibt ihn höchstens einmal je Konto.
+   */
+  protected schluessel(buchung: MonatsbuchungAntwort): string {
+    return buchung.id ?? buchung.herkunft;
+  }
+
   /** Bearbeitbare Buchungen haben einen Stift; nur dann rückt die Monatssumme an die Kante der Beträge. */
   protected readonly mitStift = computed(() => !!this.konto()?.bearbeitbar);
 

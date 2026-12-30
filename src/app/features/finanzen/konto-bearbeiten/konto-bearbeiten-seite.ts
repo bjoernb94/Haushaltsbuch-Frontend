@@ -122,6 +122,10 @@ export class KontoBearbeitenSeite {
   }
 
   protected speichern(konto: BankkontoDetailsAntwort, eingabe: KontoEingabe): void {
+    // Selbst sperren: Das gerenderte `disabled` gilt erst nach dem nächsten Rendern, ein Doppelklick wäre schneller.
+    if (this.sendet()) {
+      return;
+    }
     this.sendet.set(true);
     this.speicherfehler.set(null);
     this.bankkonten
@@ -158,6 +162,10 @@ export class KontoBearbeitenSeite {
       if (!this.loescht()) {
         this.loeschFrage.set(false);
       }
+      return;
+    }
+    // Selbst sperren: Das gerenderte `disabled` gilt erst nach dem nächsten Rendern, ein Doppelklick wäre schneller.
+    if (this.loescht()) {
       return;
     }
     this.loescht.set(true);

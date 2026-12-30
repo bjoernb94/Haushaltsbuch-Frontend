@@ -1950,6 +1950,20 @@ describe('VertragFormular', () => {
       expect(eingaben.vorhanden()).toBe(false);
     });
 
+    it('meldet jede Änderung neu, auch nach einem „keine Eingaben“ von außen (ohne distinctUntilChanged)', async () => {
+      const { setzen } = await offen();
+      const eingaben = TestBed.inject(UngespeicherteEingaben);
+      await setzen('notiz', 'x');
+      await setzen('notiz', '');
+      expect(eingaben.vorhanden()).toBe(false);
+      await setzen('notiz', 'x');
+      expect(eingaben.vorhanden()).toBe(true);
+      // Z. B. nach einem Neubeginn: Die nächste Eingabe muss wieder zählen, obwohl sie wie die letzte „geändert“ ist.
+      eingaben.melden(false);
+      await setzen('notiz', 'xy');
+      expect(eingaben.vorhanden()).toBe(true);
+    });
+
     it('belegt den Anteil vor und schickt ihn geändert zurück', async () => {
       const { fixture, el, feld, setzen, host } = await offen({
         ...inEuro(VERTRAG),

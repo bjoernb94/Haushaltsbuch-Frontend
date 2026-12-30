@@ -107,6 +107,10 @@ export class BuchungLoeschen {
       }
       return;
     }
+    // Selbst sperren: Das gerenderte `disabled` gilt erst nach dem nächsten Rendern, ein Doppelklick wäre schneller.
+    if (this.loescht()) {
+      return;
+    }
     this.loescht.set(true);
     this.buchungen
       .loeschen(this.kontoId(), buchung.id, buchung.version ?? 0)

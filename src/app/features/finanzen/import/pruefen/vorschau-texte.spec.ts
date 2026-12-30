@@ -57,10 +57,12 @@ describe('vorschau-texte', () => {
         titel: '2 Dateien werden ausgelassen',
         zeilen: [
           {
+            id: 'd2',
             titel: 'Kontoauszug_2023-02.pdf lässt sich nicht lesen',
             text: 'Vielleicht hilft es, den Auszug bei deiner Bank neu herunterzuladen.',
           },
           {
+            id: 'd3',
             titel: 'Kontoauszug_2024-08.pdf ist mit einem Passwort geschützt',
             text: 'Entferne den Schutz und wähle die Datei noch einmal aus.',
           },
@@ -86,6 +88,7 @@ describe('vorschau-texte', () => {
       titel: '1 Datei wird ausgelassen',
       zeilen: [
         {
+          id: 'd1',
           titel: 'umsaetze.csv ist kein Kontoauszug von ING',
           text:
             'Daten vom 01.02.2023 bis 28.02.2023 fehlen deshalb. ' +
@@ -102,10 +105,13 @@ describe('vorschau-texte', () => {
         titel: 'Bei 2 Dateien fehlen vielleicht Buchungen',
         zeilen: [
           {
+            id: 'AUSGLEICH-2024-07-31',
             titel: 'In Kontoauszug_2024-08.pdf konnten wir nicht alle Buchungen lesen',
             text: 'Ein Ausgleich über -12,50\u00a0€ hält deinen Kontostand richtig.',
           },
           {
+            // Zwei Ausgleiche an einem Tag: gezählt, damit der Schlüssel eindeutig bleibt.
+            id: 'AUSGLEICH-2024-07-31-1',
             titel: 'In Kontoauszug_2024-08.pdf konnten wir nicht alle Buchungen lesen',
             text: 'Ein Ausgleich hält deinen Kontostand richtig.',
           },
@@ -118,11 +124,13 @@ describe('vorschau-texte', () => {
   it('benennt Ergänztes wie auf der Kontoseite, mit Grund und Betrag', () => {
     expect(ergaenztZeilen(VORSCHAU, u)).toEqual([
       {
+        id: 'AUSGLEICH-2024-08-31',
         titel: 'Ausgleich August 2024',
         text: 'Daten vom 01.08.2024 bis 31.08.2024 fehlen. Davor 2.105,30\u00a0€, danach 2.264,15\u00a0€',
         betrag: '+158,85\u00a0€',
       },
       {
+        id: 'ANFANGSBESTAND-2022-10-31',
         titel: 'Anfangsbestand',
         text: 'Am 31.10.2022, aus deinem ältesten Auszug',
         betrag: '1.412,08\u00a0€',
@@ -130,6 +138,7 @@ describe('vorschau-texte', () => {
     ]);
     expect(ergaenztZeilen(VORSCHAU_KLEIN, u)).toEqual([
       {
+        id: 'ANFANGSBESTAND-2026-11-30',
         titel: 'Anfangsbestand',
         text: 'Am 30.11.2026, wird aus deinem Kontostand berechnet',
         betrag: 'Noch offen',
