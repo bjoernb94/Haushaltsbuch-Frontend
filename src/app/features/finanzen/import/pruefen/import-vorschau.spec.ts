@@ -617,6 +617,39 @@ describe('ImportVorschau', () => {
     expect(melden).toHaveBeenCalled();
   });
 
+  it('lässt eine Wahl nach dem Verlassen weiterlaufen, meldet ihren Fehler aber nicht mehr', async () => {
+    const antwort = new Subject<KontoimportVorschauAntwort>();
+    const { el, stabil, fixture, veraendert } = await erstellen({
+      importe: { entscheidungenSpeichern: vi.fn(() => antwort) },
+    });
+    el.querySelectorAll<HTMLInputElement>('app-vorschau-nicht-gefunden input')[1].click();
+    await stabil();
+    // „Zurück“ zu Schritt 1, bevor das Backend antwortet: Die Anfrage bleibt bestellt.
+    fixture.destroy();
+    expect(antwort.observed).toBe(true);
+
+    antwort.error(new HttpErrorResponse({ status: 500, error: { code: 'X' } }));
+    expect(melden).not.toHaveBeenCalled();
+    expect(veraendert).not.toHaveBeenCalled();
+  });
+
+  it('meldet nach dem Verlassen auch einen inzwischen fortgegangenen Import nicht mehr', async () => {
+    const antwort = new Subject<KontoimportVorschauAntwort>();
+    const { el, stabil, fixture, veraendert } = await erstellen({
+      importe: { entscheidungenSpeichern: vi.fn(() => antwort) },
+    });
+    el.querySelectorAll<HTMLInputElement>('app-vorschau-nicht-gefunden input')[1].click();
+    await stabil();
+    fixture.destroy();
+    // Ohne Sperre ginge veraendert an die zerstörte Komponente; Angular warnt dann mit NG0953.
+    const warnen = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    antwort.error(new HttpErrorResponse({ status: 404, error: { code: 'NICHT_GEFUNDEN' } }));
+    expect(warnen).not.toHaveBeenCalled();
+    warnen.mockRestore();
+    expect(veraendert).not.toHaveBeenCalled();
+    expect(melden).not.toHaveBeenCalled();
+  });
+
   it('sagt, wenn nichts neu ist, und bietet keinen Import an', async () => {
     const { el, text, alle } = await erstellen({
       vorschauen: [{ ...VORSCHAU, neueBuchungen: 0 }],

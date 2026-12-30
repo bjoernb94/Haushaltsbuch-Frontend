@@ -197,6 +197,7 @@ export class ImportVorschau {
 
   private timer: ReturnType<typeof setTimeout> | undefined;
   private speichern: Subscription | undefined;
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
     effect(() => {
@@ -211,7 +212,7 @@ export class ImportVorschau {
       }
     });
     // Wer die Seite verlässt, bevor die Verzögerung um ist, verliert die letzte Antwort nicht.
-    inject(DestroyRef).onDestroy(() => {
+    this.destroyRef.onDestroy(() => {
       if (this.timer !== undefined) {
         clearTimeout(this.timer);
         const v = this.vorschau();
@@ -279,6 +280,11 @@ export class ImportVorschau {
         this.ladung.set(vorschau);
       },
       error: (error: unknown) => {
+        // Nach dem Verlassen läuft die Anfrage weiter, damit die Wahl nicht verloren geht; ein Fehler meldet sich
+        // dann aber nicht mehr auf einer anderen Seite, und an eine zerstörte Komponente geht nichts mehr hinaus.
+        if (this.destroyRef.destroyed) {
+          return;
+        }
         this.ausstehend.set(false);
         // Gilt wieder, was das Backend gespeichert hat.
         this.auswahl.set(auswahlAus(v));
