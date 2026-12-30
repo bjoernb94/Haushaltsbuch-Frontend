@@ -172,6 +172,16 @@ describe('KontoNeuSeite', () => {
   });
 
   describe('Prüfen', () => {
+    it('legt bei doppeltem Absenden nur einmal an, auch bevor die Sperre gezeichnet ist', async () => {
+      const anlegen = vi.fn(() => NEVER);
+      const { el, ausfuellen } = await erstellen({ anlegen });
+      await ausfuellen();
+      const form = el.querySelector('form')!;
+      form.dispatchEvent(new Event('submit'));
+      form.dispatchEvent(new Event('submit'));
+      expect(anlegen).toHaveBeenCalledTimes(1);
+    });
+
     it('zeigt beim Absenden alle Pflichtfehler und die Box, ohne zu senden', async () => {
       const anlegen = vi.fn();
       const { el, absenden, fehlerAm } = await erstellen({ anlegen });

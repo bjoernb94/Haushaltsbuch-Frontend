@@ -156,6 +156,14 @@ describe('Datenexport', () => {
     });
   });
 
+  it('fordert bei einem Doppelklick nur einmal an, auch bevor der Knopf gesperrt gezeichnet ist', async () => {
+    await oeffnen(of(KEINER));
+    datenexportAnfordern.mockReturnValue(new Subject<DatenexportAntwort>());
+    knopf().click();
+    knopf().click();
+    expect(datenexportAnfordern).toHaveBeenCalledTimes(1);
+  });
+
   it('429 EXPORT_ZU_FRUEH: eigener Toast, der Stand lädt neu', async () => {
     await oeffnen(of(KEINER));
     datenexport.mockReturnValue(of(versendet(inStunden(5))));

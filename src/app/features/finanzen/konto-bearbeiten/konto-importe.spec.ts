@@ -158,6 +158,15 @@ describe('KontoImporte', () => {
     expect(geloescht).not.toHaveBeenCalled();
   });
 
+  it('löscht bei einem Doppelklick in der Rückfrage nur einmal', async () => {
+    const verwerfen = vi.fn(() => new Subject<void>());
+    const { imDialog, fragen } = await erstellen(IMPORTE.slice(0, 1), { verwerfen });
+    await fragen();
+    imDialog('Import löschen').click();
+    imDialog('Import löschen').click();
+    expect(verwerfen).toHaveBeenCalledTimes(1);
+  });
+
   it('lässt die Rückfrage offen, solange gelöscht wird, und nach einem Fehler mit Toast', async () => {
     const antwort = new Subject<void>();
     const { fixture, dialog, imDialog, fragen, geloescht } = await erstellen(IMPORTE.slice(0, 1), {

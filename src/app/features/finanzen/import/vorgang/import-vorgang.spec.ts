@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { Observable, of, Subject, throwError } from 'rxjs';
+import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import { KontoimportAntwort } from '../../../../core/api/api';
 import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
 import { Seitenaktionen } from '../../../../shared/seitenaktionen/seitenaktionen';
@@ -212,6 +212,18 @@ describe('ImportVorgang', () => {
     await klicken('Import abbrechen');
     await klicken('Verwerfen');
     expect(navigieren).toHaveBeenCalledWith(['/finanzen']);
+  });
+
+  it('verwirft bei einem Doppelklick nur einmal', async () => {
+    const verwerfen = vi.fn(() => NEVER);
+    const { el, klicken } = await erstellen({ importe: { verwerfen } });
+    await klicken('Import abbrechen');
+    const knopf = [...el.querySelectorAll<HTMLButtonElement>('dialog button')].find(
+      (b) => b.textContent?.trim() === 'Verwerfen',
+    )!;
+    knopf.click();
+    knopf.click();
+    expect(verwerfen).toHaveBeenCalledTimes(1);
   });
 
   it('bleibt, wenn das Verwerfen scheitert, und meldet es', async () => {
