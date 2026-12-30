@@ -15,9 +15,10 @@
   </button>
 </div>
 
-@if (ladefehler(); as grund) {
+@if (ladefehler(); as fehler) {
   <app-hinweis-box
-    [text]="('finanzen.formular.ladefehler' | text) + ' ' + grund"
+    [text]="('finanzen.formular.ladefehler' | text) + ' ' + fehler.grund"
+    [fehlerId]="fehler.fehlerId"
     [aktionText]="'aktion.erneutVersuchen' | text"
     (aktion)="laden()"
   />

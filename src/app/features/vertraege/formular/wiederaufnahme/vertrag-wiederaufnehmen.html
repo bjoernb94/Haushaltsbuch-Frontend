@@ -36,9 +36,10 @@
         }
       </div>
 
-      @if (seite.fehler(); as grund) {
+      @if (seite.fehler(); as fehler) {
         <app-hinweis-box
-          [text]="('vertrag.ladefehler.vertrag' | text) + ' ' + grund"
+          [text]="('vertrag.ladefehler.vertrag' | text) + ' ' + fehler.grund"
+          [fehlerId]="fehler.fehlerId"
           [aktionText]="'aktion.erneutVersuchen' | text"
           (aktion)="seite.laden()"
         />

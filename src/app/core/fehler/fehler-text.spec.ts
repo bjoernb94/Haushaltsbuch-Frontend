@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { fehlerGrund, fehlerSchluessel } from './fehler-text';
+import { fehlerGrund, fehlerId, fehlerSchluessel } from './fehler-text';
 
 const NICHT_ERREICHBAR = 'gemeinsam.fehler.grund.nichtErreichbar';
 const UNERWARTET = 'gemeinsam.fehler.grund.unerwartet';
@@ -51,5 +51,24 @@ describe('fehlerSchluessel', () => {
     expect(fehlerSchluessel(antwort(403, { code: 'NUR_FUER_INHABER' }))).toBe(
       'gemeinsam.fehler.nurFuerInhaber',
     );
+  });
+});
+
+describe('fehlerId', () => {
+  const ID = '4bf92f3577b34da6a3ce929d0e0e4736';
+
+  it('nennt bei einem unerwarteten Fehler die Trace-ID des Backends', () => {
+    expect(fehlerId(antwort(500, { code: 'INTERNER_FEHLER', traceId: ID }))).toBe(ID);
+    expect(fehlerId(antwort(400, { code: 'ANFRAGE_UNGUELTIG', traceId: ID }))).toBe(ID);
+    expect(fehlerId(antwort(418, { code: 'GIBT_ES_NICHT', traceId: ID }))).toBe(ID);
+  });
+
+  it('fehlt ohne Trace-ID, bei nicht erreichbarem Server und beim Konto eines anderen Mitglieds', () => {
+    expect(fehlerId(antwort(500, { code: 'INTERNER_FEHLER' }))).toBeNull();
+    expect(fehlerId(antwort(503, { code: 'KEYCLOAK_NICHT_ERREICHBAR', traceId: ID }))).toBeNull();
+    expect(fehlerId(antwort(502, '<html>'))).toBeNull();
+    expect(fehlerId(antwort(0))).toBeNull();
+    expect(fehlerId(antwort(403, { code: 'NUR_FUER_INHABER', traceId: ID }))).toBeNull();
+    expect(fehlerId(new Error('x'))).toBeNull();
   });
 });

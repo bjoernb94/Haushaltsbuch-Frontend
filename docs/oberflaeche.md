@@ -21,7 +21,10 @@ README): Zeigt ein Artboard eine solche Rückmeldung als Box, ist das Artboard f
   (#377): Oben verdeckten sie Überschrift und Felder, an denen man gerade arbeitet, unten erreicht man sie mit dem
   Daumen. Dort halten sie 8&nbsp;px Abstand über dem, was unten liegt und `data-fuss` trägt (Tab-Leiste, Blätter von
   unten; nur, was bis an den Rand reicht), und über der Tastatur (`visualViewport`), sonst 16&nbsp;px über dem sicheren
-  Rand. Am Desktop oben rechts unter der Glocke, neueste oben. Erfolg, Info und Warnung verschwinden nach
+  Rand. Am Desktop oben rechts unter der Glocke, neueste oben. Über einem modalen Dialog (alle Dialoge der App öffnen
+  mit `showModal()`) hängt der Stapel im obersten Dialog und steht dort als Popover in der obersten Ebene: Außerhalb
+  wäre er verdeckt und inert, das „×“ und „Kopieren“ eines Fehler-Toasts ließen sich nicht bedienen. Beim Umhängen
+  laufen Einblenden und Zeitbalken weiter, ohne Toasts oder Dialog steht er wieder in `App`. Erfolg, Info und Warnung verschwinden nach
   einer Zeit, die mit der Wichtigkeit wächst (Warnung mit Zeitbalken); Fehler und `dauerhaft` bleiben, bis man sie
   schließt. Maus oder Fokus halten die Zeit an, damit niemand beim Lesen unterbrochen wird. Der Stapel ist begrenzt:
   Ein neuer Toast schiebt den ältesten zeitgesteuerten ins Center, Fehler gehen nie verloren. Fehler als `alert`,
@@ -76,6 +79,14 @@ Nach einer Aktion (Speichern, Löschen, Schalter, Anmeldung, Registrierung) meld
 `fehlerSchluessel()`, also den Grund mit „Bitte versuche es später erneut.“ bzw. „Bitte versuche es erneut.“ Ladefehler
 bleiben in der Hinweis-Box mit „Erneut versuchen“; die Seite stellt ihren Satz vor den Grund („Die Verträge konnten
 nicht geladen werden. Der Server ist gerade nicht erreichbar.“).
+
+Bei einem unerwarteten Fehler steht unter dem Text die **Fehler-ID** (`traceId` der Fehlerantwort, `fehlerId()` in
+`core/fehler/fehler-text.ts`), ganz und mit „Kopieren“ (Baustein `shared/fehler-id`): im Toast, im Meldungscenter und
+in der Hinweis-Box eines Ladefehlers (`ladefehler()` liefert Grund und ID). Dieselbe ID steht in jeder Logzeile der
+Anfrage im Backend, so findet der Betreiber den Fehler, wenn ein Nutzer sie ihm nennt. Fehlt sie (ältere Backends,
+Tracing aus) oder war der Server nicht erreichbar, steht nichts da. Ohne Zwischenablage im Browser (über HTTP außer
+localhost) fehlt nur der Knopf; ein Klick markiert die ID ganz. Eine Kachel der Startseite, deren Code nicht lädt, hat
+keine: Da kam keine Antwort des Backends.
 
 `CSRF_TOKEN_UNGUELTIG` kommt nur, wenn das Cookie `XSRF-TOKEN` fehlt oder verfälscht ist (wann das Backend es
 setzt: [Ablauf für die SPA](https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/api.md#ablauf-für-die-spa)).

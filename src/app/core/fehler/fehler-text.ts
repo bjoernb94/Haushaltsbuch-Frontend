@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Schluessel } from '../sprache/schluessel';
-import { problemCode } from './problem';
+import { problemCode, problemTraceId } from './problem';
 
 // Rein, ohne DI: HaushaltZustand (und damit AuthService) braucht fehlerGrund(), ohne über Benachrichtigungen einen
 // Import-Zyklus zu bilden.
@@ -31,6 +31,17 @@ export function fehlerSchluessel(error: unknown): Schluessel {
   return nichtErreichbar(error)
     ? 'gemeinsam.fehler.erneut.nichtErreichbar'
     : 'gemeinsam.fehler.erneut.unerwartet';
+}
+
+/**
+ * Fehler-ID zu {@link fehlerGrund}: die Trace-ID des Backends, aber nur bei einem unerwarteten Fehler, damit der Nutzer
+ * sie dem Betreiber nennen kann. Nicht, wenn der Server nicht erreichbar war (es kam keine Antwort des Backends), und
+ * nicht bei {@code NUR_FUER_INHABER} (kein Fehler im Programm). Sonst und ohne Trace-ID {@code null}.
+ */
+export function fehlerId(error: unknown): string | null {
+  return nichtErreichbar(error) || problemCode(error) === 'NUR_FUER_INHABER'
+    ? null
+    : problemTraceId(error);
 }
 
 function nichtErreichbar(error: unknown): boolean {

@@ -1,7 +1,8 @@
-@if (ladefehler(); as grund) {
+@if (ladefehler(); as fehler) {
   <h1 class="nur-mobil">{{ 'seite.import' | text }}</h1>
   <app-hinweis-box
-    [text]="('finanzen.import.lesen.ladefehler' | text) + ' ' + grund"
+    [text]="('finanzen.import.lesen.ladefehler' | text) + ' ' + fehler.grund"
+    [fehlerId]="fehler.fehlerId"
     [aktionText]="'aktion.erneutVersuchen' | text"
     (aktion)="laden()"
   />

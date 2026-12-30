@@ -34,7 +34,12 @@
       }
     }
   </svg>
-  <span>{{ text() }}<ng-content /></span>
+  <span class="inhalt">
+    <span>{{ text() }}<ng-content /></span>
+    @if (fehlerId(); as id) {
+      <app-fehler-id [id]="id" ton="box" />
+    }
+  </span>
 </div>
 @if (aktionText(); as beschriftung) {
   <button type="button" class="knopf knopf-abbrechen" (click)="aktion.emit()">

@@ -90,6 +90,9 @@
             @if (eintrag.text) {
               <p class="text">{{ eintrag.text | nachricht }}</p>
             }
+            @if (eintrag.fehlerId; as id) {
+              <app-fehler-id [id]="id" />
+            }
             <div class="fuss">
               <span class="wann">{{ wann(eintrag) }}</span>
               @if (eintrag.link; as link) {

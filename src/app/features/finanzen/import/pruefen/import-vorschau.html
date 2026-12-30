@@ -1,4 +1,4 @@
-@if (ladefehler(); as grund) {
+@if (ladefehler(); as fehler) {
   <!-- Wie im Canvas „Ladefehler“: Die Dateien liegen noch im Backend, „Erneut versuchen“ lädt die Vorschau neu. -->
   <h1 class="nur-mobil">{{ 'finanzen.import.pruefen.titel' | text }}</h1>
   <p class="konto">
@@ -7,7 +7,8 @@
     }}</b>
   </p>
   <app-hinweis-box
-    [text]="('finanzen.import.lesen.ladefehler' | text) + ' ' + grund"
+    [text]="('finanzen.import.lesen.ladefehler' | text) + ' ' + fehler.grund"
+    [fehlerId]="fehler.fehlerId"
     [aktionText]="'aktion.erneutVersuchen' | text"
     (aktion)="laden()"
   />

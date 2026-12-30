@@ -7,6 +7,7 @@
       <app-hinweis-box
         class="ladefehler"
         [text]="('navigation.bereicheLadefehler' | text) + ' ' + (grund | text)"
+        [fehlerId]="komponentenFehlerId()"
         [aktionText]="'aktion.erneutVersuchen' | text"
         (aktion)="komponentenLaden()"
       />

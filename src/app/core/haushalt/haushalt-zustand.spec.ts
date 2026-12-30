@@ -27,6 +27,7 @@ describe('HaushaltZustand', () => {
     expect(zustand.komponenten()).toEqual([]);
     expect(zustand.komponentenFehler()).toBe(false);
     expect(zustand.komponentenFehlerGrund()).toBeNull();
+    expect(zustand.komponentenFehlerId()).toBeNull();
     expect(zustand.ohneHaushalt()).toBe(false);
   });
 
@@ -45,12 +46,18 @@ describe('HaushaltZustand', () => {
   it('merkt sich einen Ladefehler mit Grund und lädt erneut', () => {
     let fertig = false;
     zustand.laden().subscribe(() => (fertig = true));
-    http.expectOne(HAUSHALT_URL).flush(null, { status: 500, statusText: 'Server Error' });
+    http
+      .expectOne(HAUSHALT_URL)
+      .flush(
+        { code: 'INTERNER_FEHLER', traceId: '4bf92f3577b34da6a3ce929d0e0e4736' },
+        { status: 500, statusText: 'Server Error' },
+      );
 
     expect(fertig).toBe(true);
     expect(zustand.komponenten()).toEqual([]);
     expect(zustand.komponentenFehler()).toBe(true);
     expect(zustand.komponentenFehlerGrund()).toBe('gemeinsam.fehler.grund.unerwartet');
+    expect(zustand.komponentenFehlerId()).toBe('4bf92f3577b34da6a3ce929d0e0e4736');
 
     zustand.laden().subscribe();
     http.expectOne(HAUSHALT_URL).flush(null, { status: 502, statusText: 'Bad Gateway' });

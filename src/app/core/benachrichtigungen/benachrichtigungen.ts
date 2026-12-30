@@ -22,6 +22,11 @@ export interface Meldung {
     abschnitt?: string;
     abfrage?: Readonly<Record<string, string>>;
   };
+  /**
+   * Fehler-ID eines unerwarteten Fehlers (Trace-ID des Backends, {@code fehlerId()}), zum Kopieren für den Betreiber;
+   * bleibt auch im Center.
+   */
+  fehlerId?: string;
   /** Bleibt wie ein Fehler stehen, bis man sie schließt. */
   dauerhaft?: boolean;
 }
@@ -187,7 +192,7 @@ export class Benachrichtigungen {
     if (toast.vorLogin || !this.auth.angemeldet()) {
       return;
     }
-    const { art, titel, text, link, id, zeit } = toast;
+    const { art, titel, text, link, fehlerId, id, zeit } = toast;
     const eintrag: Eintrag = {
       id,
       art,
@@ -196,6 +201,7 @@ export class Benachrichtigungen {
       gelesen,
       ...(text && { text }),
       ...(link && { link }),
+      ...(fehlerId && { fehlerId }),
     };
     this.eintraegeSetzen([eintrag, ...this._eintraege()]);
   }
@@ -252,7 +258,7 @@ export class Benachrichtigungen {
     if (typeof eintrag !== 'object' || eintrag === null) {
       return false;
     }
-    const { id, art, zeit, gelesen, titel, text, link } = eintrag as Partial<Eintrag>;
+    const { id, art, zeit, gelesen, titel, text, link, fehlerId } = eintrag as Partial<Eintrag>;
     return (
       typeof id === 'string' &&
       typeof art === 'string' &&
@@ -261,7 +267,8 @@ export class Benachrichtigungen {
       typeof gelesen === 'boolean' &&
       this.anzeigbar(titel) &&
       (text === undefined || this.anzeigbar(text)) &&
-      (link === undefined || (typeof link?.ziel === 'string' && this.anzeigbar(link.text)))
+      (link === undefined || (typeof link?.ziel === 'string' && this.anzeigbar(link.text))) &&
+      (fehlerId === undefined || (typeof fehlerId === 'string' && /^[0-9a-f]{32}$/.test(fehlerId)))
     );
   }
 

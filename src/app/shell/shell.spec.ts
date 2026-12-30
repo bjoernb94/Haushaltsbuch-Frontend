@@ -45,6 +45,7 @@ describe('Shell', () => {
             komponentenFehlerGrund: computed(() =>
               komponentenFehler() ? 'gemeinsam.fehler.grund.nichtErreichbar' : null,
             ),
+            komponentenFehlerId: computed(() => null),
             laden: komponentenLaden,
             ohneHaushalt,
           },

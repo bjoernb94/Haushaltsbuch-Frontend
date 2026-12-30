@@ -6,9 +6,10 @@
     [aktionText]="'aktion.zurueckZu' | text: { seite: ('seite.finanzen' | text) }"
     (aktion)="zurueck()"
   />
-} @else if (fehler(); as grund) {
+} @else if (fehler(); as fehler) {
   <app-hinweis-box
-    [text]="('finanzen.kontoseite.ladefehler' | text) + ' ' + grund"
+    [text]="('finanzen.kontoseite.ladefehler' | text) + ' ' + fehler.grund"
+    [fehlerId]="fehler.fehlerId"
     [aktionText]="'aktion.erneutVersuchen' | text"
     (aktion)="laden()"
   />

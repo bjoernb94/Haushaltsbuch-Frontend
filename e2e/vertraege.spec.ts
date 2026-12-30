@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { problem, TRACE_ID } from './antwort';
 import { backendSimulieren, BEISPIEL_VERTRAEGE, tabsEinzeilig, toasts } from './backend-mock';
 import { hoehen } from './kuerzung';
 
@@ -350,6 +351,19 @@ test.describe('Seite Verträge', () => {
 
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page.locator('app-vertrag-zeile')).toHaveCount(BEISPIEL_VERTRAEGE.length);
+  });
+
+  test('zeigt bei einem unerwarteten Ladefehler die Fehler-ID des Backends', async ({ page }) => {
+    await backendSimulieren(page, { angemeldet: true, vertraege: BEISPIEL_VERTRAEGE });
+    await page.route(liste, (route) => problem(route, 500, 'INTERNER_FEHLER'));
+    await page.goto('/vertraege');
+
+    const box = page.getByRole('alert');
+    await expect(box).toContainText(
+      'Die Verträge konnten nicht geladen werden. Es ist ein unerwarteter Fehler aufgetreten.',
+    );
+    await expect(box.locator('app-fehler-id code')).toHaveText(TRACE_ID);
+    await expect(box.getByRole('button', { name: 'Fehler-ID kopieren' })).toBeVisible();
   });
 
   test('Titel und „Neuer Vertrag“ bleiben am Desktop in der Kopfzeile oben', async ({ page }) => {

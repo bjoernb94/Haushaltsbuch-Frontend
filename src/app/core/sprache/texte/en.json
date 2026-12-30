@@ -89,7 +89,14 @@
         "passwortEingeben": "Please enter your password.",
         "emailEingeben": "Please enter your email address."
       },
-      "nurFuerInhaber": "Only the person who created the account can change or delete it."
+      "nurFuerInhaber": "Only the person who created the account can change or delete it.",
+      "id": {
+        "beschriftung": "Error ID",
+        "kopieren": "Copy",
+        "kopiert": "Copied",
+        "kopierenLabel": "Copy error ID",
+        "kopiertAnsage": "Error ID copied"
+      }
     },
     "meldung": {
       "art": {

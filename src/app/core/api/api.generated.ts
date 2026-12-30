@@ -1208,6 +1208,8 @@ export interface components {
             instance?: string;
             status: number;
             title?: string;
+            /** @description Trace-ID der Anfrage (W3C Trace Context, 32 Hex-Zeichen), dieselbe wie im Log; fehlt, wenn das Tracing aus ist. */
+            traceId?: string;
             type?: string;
         };
         ProfilAntwort: {

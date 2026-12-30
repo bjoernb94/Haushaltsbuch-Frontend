@@ -89,7 +89,14 @@
         "passwortEingeben": "Bitte gib dein Passwort ein.",
         "emailEingeben": "Bitte gib deine E-Mail-Adresse ein."
       },
-      "nurFuerInhaber": "Nur wer das Konto angelegt hat, kann es ändern oder löschen."
+      "nurFuerInhaber": "Nur wer das Konto angelegt hat, kann es ändern oder löschen.",
+      "id": {
+        "beschriftung": "Fehler-ID",
+        "kopieren": "Kopieren",
+        "kopiert": "Kopiert",
+        "kopierenLabel": "Fehler-ID kopieren",
+        "kopiertAnsage": "Fehler-ID kopiert"
+      }
     },
     "meldung": {
       "art": {

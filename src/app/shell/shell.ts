@@ -43,6 +43,7 @@ export class Shell {
   private readonly haushalt = inject(HaushaltZustand);
 
   protected readonly komponentenFehler = this.haushalt.komponentenFehlerGrund;
+  protected readonly komponentenFehlerId = this.haushalt.komponentenFehlerId;
   protected readonly aktionen = inject(Seitenaktionen).aktionen;
 
   constructor() {

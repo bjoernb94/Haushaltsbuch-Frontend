@@ -1,8 +1,9 @@
 <h1 class="nur-mobil">{{ 'seite.vertraege' | text }}</h1>
 
-@if (fehler(); as grund) {
+@if (fehler(); as fehler) {
   <app-hinweis-box
-    [text]="('vertrag.ladefehler.liste' | text) + ' ' + grund"
+    [text]="('vertrag.ladefehler.liste' | text) + ' ' + fehler.grund"
+    [fehlerId]="fehler.fehlerId"
     [aktionText]="'aktion.erneutVersuchen' | text"
     (aktion)="laden()"
   />

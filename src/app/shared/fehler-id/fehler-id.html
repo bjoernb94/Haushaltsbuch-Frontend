@@ -1,0 +1,37 @@
+<span class="kopf"
+  >{{ 'gemeinsam.fehler.id.beschriftung' | text }}
+  @if (kannKopieren) {
+    <button
+      type="button"
+      class="kopieren"
+      [attr.aria-label]="'gemeinsam.fehler.id.kopierenLabel' | text"
+      (click)="kopieren()"
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        @if (kopiert()) {
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M8 12.5l2.8 2.8L16 10"></path>
+        } @else {
+          <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+          <path d="M5 15V6a2 2 0 0 1 2-2h9"></path>
+        }
+      </svg>
+      {{ (kopiert() ? 'gemeinsam.fehler.id.kopiert' : 'gemeinsam.fehler.id.kopieren') | text }}
+    </button>
+  }
+  <span class="sr-only" aria-live="polite">{{
+    kopiert() ? ('gemeinsam.fehler.id.kopiertAnsage' | text) : ''
+  }}</span>
+</span>
+<!-- Umbruch nur in der Mitte: Zwei Hälften liest man leichter ab als eine abgehängte Ziffer. -->
+<code class="id">{{ vorne() }}<wbr />{{ hinten() }}</code>

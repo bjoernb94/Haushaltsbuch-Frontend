@@ -1,6 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import type { VertragAntwort } from '../src/app/core/api/api';
-import { antwort, problem } from './antwort';
+import { antwort, problem, TRACE_ID } from './antwort';
 import { backendSimulieren, BEISPIEL_VERTRAEGE, toasts } from './backend-mock';
 
 const KFZ = 'Kfz-Versicherung';
@@ -145,7 +145,14 @@ test.describe('Vertrag löschen', () => {
 
   test('Serverfehler: allgemeiner Text, `detail` wird nie gezeigt, erneut möglich', async ({
     page,
+    context,
+    browserName,
   }) => {
+    // Headless erlaubt nur Chromium das Kopieren nicht von selbst; Firefox und WebKit kennen die Berechtigung nicht.
+    const chromium = browserName === 'chromium';
+    if (chromium) {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    }
     await page.route(
       '/api/vertraege/kfz?version=0',
       (route) => problem(route, 500, 'INTERNER_FEHLER', 'English detail'),
@@ -160,6 +167,17 @@ test.describe('Vertrag löschen', () => {
       'Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.',
     );
     await expect(page.getByText('English detail')).toHaveCount(0);
+    // Die Trace-ID des Backends, ganz und zum Kopieren, damit man sie dem Betreiber nennen kann.
+    await expect(toasts(page).getByRole('alert').locator('app-fehler-id')).toContainText(
+      `Fehler-ID Kopieren ${TRACE_ID}`,
+    );
+    await toasts(page).getByRole('button', { name: 'Fehler-ID kopieren' }).click();
+    await expect(toasts(page).getByRole('button', { name: 'Fehler-ID kopieren' })).toHaveText(
+      'Kopiert',
+    );
+    if (chromium) {
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(TRACE_ID);
+    }
 
     await loeschenBestaetigen(page);
     await expect(toasts(page).getByText(`„${KFZ}“ wurde gelöscht.`)).toBeVisible();

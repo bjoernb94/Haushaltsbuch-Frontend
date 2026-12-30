@@ -1,0 +1,71 @@
+@use 'masse' as *;
+
+// Design System, Baustein Fehler-ID: oben Beschriftung und „Kopieren“, darunter die ID ganz.
+:host {
+  display: flex;
+  flex-direction: column;
+  margin-top: $abstand-1;
+  font-size: $schrift-hinweis;
+  // Zeilenhöhe wie im Canvas, keine Skala.
+  line-height: 1.45;
+}
+
+.kopf {
+  display: flex;
+  align-items: center;
+  gap: $abstand-2;
+  font-weight: 600;
+  color: var(--app-text-gedaempft);
+}
+
+.id {
+  font-family: inherit;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-text);
+  // Ein Klick markiert die ganze ID, falls Kopieren nicht geht. Passt sie nicht, bricht sie in der Mitte um
+  // (<wbr>), erst wenn auch eine Hälfte nicht passt, irgendwo.
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+.kopieren {
+  display: inline-flex;
+  align-items: center;
+  gap: $abstand-1;
+  // Mindesthöhe wie der Link eines Toasts.
+  min-height: 32px;
+  padding: 0 $abstand-2;
+  margin-left: -$abstand-1;
+  border: 0;
+  border-radius: $radius-mittel;
+  background: transparent;
+  color: var(--app-gruen);
+  font: inherit;
+  font-size: $schrift-beschriftung;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--app-hover);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--app-gruen-fokus-rand);
+    outline-offset: 2px;
+  }
+}
+
+// In der Hinweis-Box alles in deren Textfarbe; Hover unterstreicht wie ein Link der Box.
+:host(.in-box) {
+  .kopf,
+  .id,
+  .kopieren {
+    color: inherit;
+  }
+
+  .kopieren:hover {
+    background: transparent;
+    text-decoration: underline;
+  }
+}
