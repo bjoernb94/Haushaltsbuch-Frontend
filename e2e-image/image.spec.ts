@@ -180,11 +180,39 @@ test.describe('Weiterleitung ans Backend', () => {
     expect(kopfzeilen).toMatchObject({
       cookie: 'SESSION=abc',
       'x-xsrf-token': 'token',
-      host: '127.0.0.1',
-      'x-forwarded-host': '127.0.0.1',
+      host: '127.0.0.1:18080',
+      'x-forwarded-host': '127.0.0.1:18080',
       'x-forwarded-proto': 'http',
+      'x-forwarded-port': '18080',
     });
   });
+
+  // Hinter Caddy (TLS endet dort): dessen Werte gelten, nicht die des nginx im Container (http, 8080).
+  const proxyFaelle: { name: string; von: Record<string, string>; port: string }[] = [
+    {
+      name: 'mit Port',
+      von: { 'X-Forwarded-Host': 'haushalt.local:8443', 'X-Forwarded-Port': '8443' },
+      port: '8443',
+    },
+    { name: 'Port nur im Host', von: { 'X-Forwarded-Host': 'haushalt.local:8443' }, port: '8443' },
+    { name: 'ohne Port', von: { 'X-Forwarded-Host': 'haushalt.local' }, port: '443' },
+  ];
+  for (const { name, von, port } of proxyFaelle) {
+    test(`Protokoll, Host und Port des Reverse Proxys gehen ans Backend (${name})`, async ({
+      request,
+    }) => {
+      const antwort = await request.get('/api/anmeldung', {
+        headers: { 'X-Forwarded-Proto': 'https', 'X-Forwarded-For': '192.0.2.7', ...von },
+      });
+      const { kopfzeilen } = await antwort.json();
+      expect(kopfzeilen).toMatchObject({
+        'x-forwarded-proto': 'https',
+        'x-forwarded-host': von['X-Forwarded-Host'],
+        'x-forwarded-port': port,
+      });
+      expect(kopfzeilen['x-forwarded-for']).toMatch(/^192\.0\.2\.7, /);
+    });
+  }
 
   // Kontoauszüge: je Datei bis 10 MB (IM-10), eine Anfrage je Datei; mehr lehnt nginx selbst ab.
   test('ein Kontoauszug mit 10 MB geht ans Backend, einer mit 12 MB nicht', async ({ request }) => {

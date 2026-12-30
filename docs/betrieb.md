@@ -12,7 +12,11 @@ npm run image
 
 Das Image (`Containerfile`) baut die App und liefert sie mit nginx ohne Root-Rechte auf Port 8080
 aus. nginx leitet `/api`, `/actuator/health/systemstatus`, `/actuator/health/wechselkurse` und `/actuator/info` an `BACKEND_URL` weiter
-(Standard `http://backend:8080`), damit die Cookies beim selben Origin bleiben (ADR 0019). Eine Anfrage darf bis
+(Standard `http://backend:8080`), damit die Cookies beim selben Origin bleiben (ADR 0019). Dabei gibt es `Host` mit
+Port weiter und reicht `X-Forwarded-Proto`, `-Host` und `-Port` eines Reverse Proxys davor (Caddy im Betriebspaket,
+TLS endet dort) unverändert durch. Fehlt einer, setzt nginx ihn selbst: Protokoll und Host der Anfrage, den Port aus
+dem Host oder 443 bzw. 80. Nicht den Port im Container (8080), denn das Backend baut daraus absolute URLs wie den
+`Location`-Header. Den Headern glaubt nur das Backend, und nur aus dem internen Netz. Eine Anfrage darf bis
 11&nbsp;MB groß sein (`client_max_body_size`, wie `max-request-size` im Backend): Kontoauszüge gehen einzeln, je
 höchstens 10&nbsp;MB; `npm run image:pruefen` prüft das mit 10 und 12&nbsp;MB. Darüber antwortet nginx selbst mit 413,
 ohne Problem-JSON. `npm run image` gibt
