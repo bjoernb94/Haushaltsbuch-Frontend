@@ -9,6 +9,7 @@ import {
   inject,
   Injector,
   input,
+  linkedSignal,
   output,
   signal,
   untracked,
@@ -49,6 +50,7 @@ import { inDenBlick } from '../../../shared/in-den-blick/in-den-blick';
 import { KontoEingabe } from '../bankkonto.service';
 import { KONTOTYP_TEXT } from '../kontotyp-texte';
 import { IbanFeld } from './iban-feld';
+import { KontoAbgleich, kontoAbgleichen, KontoQuelle } from './konto-abgleich';
 import {
   aenderungAus,
   ANDERE_BANK,
@@ -84,7 +86,7 @@ let letztesFormular = 0;
  * zum Lesen, wenn das Backend sie sperrt (KB-4, KB-8), und mit „Kontostand am …“, wenn der Nutzer ihn eingegeben hat
  * (KB-7); nach {@link stand} (409) beginnt es mit dem nächsten Stand neu, sonst bleiben die Eingaben. Inhaber und Sichtbarkeit fehlen, solange ein Haushalt aus einer Person besteht (HR-9). Fehler wie
  * in allen Formularen ({@link Formularfehler}); ohne Fehler meldet es {@link speichern}, das Speichern und die
- * Antwort liegen bei der Seite, die Fehler zurückgibt über {@link fehlerAntwort}.
+ * Antwort liegen bei der Seite, die Fehler zurückgibt über {@link speicherfehlerZeigen}.
  */
 @Component({
   selector: 'app-konto-formular',
@@ -114,8 +116,6 @@ export class KontoFormular {
    */
   readonly stand = input(0);
   readonly sendet = input(false);
-  /** Fehler der letzten Anfrage, {@code null} wenn es keinen gibt. */
-  readonly fehlerAntwort = input<unknown>(null);
   /** Für einen Absende-Knopf außerhalb des Formulars ({@code form}-Attribut). */
   readonly formularId = input<string | null>(null);
 
@@ -143,6 +143,15 @@ export class KontoFormular {
 
   private ausgangswerte = '';
   protected readonly werte = signal<KontoWerte>(this.formular.getRawValue());
+  /**
+   * Ausgangswerte: die des Kontos oder die Vorgabe. Ein neuer Stand desselben Kontos (nach dem Löschen eines Imports)
+   * bringt nur die Sperren neu; nach {@link stand} (409) ersetzt der nächste alle Eingaben. Was zuletzt übernommen
+   * wurde, steht im vorigen Wert ({@link kontoAbgleichen}).
+   */
+  private readonly abgleich = linkedSignal<KontoQuelle, KontoAbgleich>({
+    source: () => ({ konto: this.konto(), stand: this.stand(), waehrung: this.vorgabeWaehrung() }),
+    computation: (quelle, vorher) => kontoAbgleichen(quelle, vorher?.value),
+  });
 
   protected readonly bankOptionen = computed(() =>
     this.banken().map((bank) => ({ wert: bankWert(bank), bank })),
@@ -239,39 +248,28 @@ export class KontoFormular {
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.werte.set(this.formular.getRawValue()));
     this.destroyRef.onDestroy(() => this.ungespeichert.melden(false));
-    // Ausgangswerte: die des Kontos oder die Vorgabe. Ein neuer Stand desselben Kontos (nach dem Löschen eines Imports)
-    // bringt nur die Sperren neu; nach {@link stand} (409) ersetzt der nächste alle Eingaben.
-    let vorher: BankkontoDetailsAntwort | null = null;
-    let vorherStand = 0;
+    // Führt den Schritt aus, den abgleich bestimmt.
     effect(() => {
-      const konto = this.konto();
-      const stand = this.stand();
-      const waehrung = this.vorgabeWaehrung();
+      const abgleich = this.abgleich();
       untracked(() => {
-        if (konto === vorher && stand !== vorherStand) {
-          return; // wartet auf den neuen Stand des Kontos
+        if (abgleich.schritt === 'beginnen') {
+          this.beginnen(abgleich.konto, abgleich.waehrung);
+        } else if (abgleich.schritt === 'auffrischen') {
+          this.auffrischen(abgleich.alt, abgleich.konto);
         }
-        if (
-          konto &&
-          vorher &&
-          konto !== vorher &&
-          konto.id === vorher.id &&
-          stand === vorherStand
-        ) {
-          this.auffrischen(vorher, konto);
-        } else {
-          this.beginnen(konto, waehrung);
-        }
-        vorher = konto;
-        vorherStand = stand;
       });
     });
-    effect(() => {
-      const antwort = this.fehlerAntwort();
-      if (antwort) {
-        untracked(() => this.antwortZeigen(antwort));
-      }
-    });
+  }
+
+  /** Zeigt den Fehler des Speicherns: an den Feldern, sonst als Toast. Die Seite ruft es nach jedem Fehlversuch. */
+  speicherfehlerZeigen(antwort: unknown): void {
+    // Beim Bearbeiten heißt 409 „veraltet“; das behandelt die Seite, bevor es hier ankommt.
+    const felder = !this.konto() && problemCode(antwort) === 'KONFLIKT' ? IBAN_VERGEBEN : undefined;
+    if (this.fehler.antwort(antwort, felder)) {
+      this.fehlerZeigen();
+    } else {
+      fehlerMelden(this.benachrichtigungen, FEHLER_SPEICHERN, antwort);
+    }
   }
 
   /** Vorbelegung und Ausgangswerte zählen nicht als Änderung; Fehler zu früheren Eingaben gelten nicht mehr. */
@@ -357,16 +355,6 @@ export class KontoFormular {
     const feld = id.startsWith(`${this.idPrefix}-`) ? id.slice(this.idPrefix.length + 1) : '';
     if (Object.hasOwn(this.formular.controls, feld)) {
       nachDemKlick(() => this.fehler.verlassen(feld as KontoFeld));
-    }
-  }
-
-  private antwortZeigen(antwort: unknown): void {
-    // Beim Bearbeiten heißt 409 „veraltet“; das behandelt die Seite, bevor es hier ankommt.
-    const felder = !this.konto() && problemCode(antwort) === 'KONFLIKT' ? IBAN_VERGEBEN : undefined;
-    if (this.fehler.antwort(antwort, felder)) {
-      this.fehlerZeigen();
-    } else {
-      fehlerMelden(this.benachrichtigungen, FEHLER_SPEICHERN, antwort);
     }
   }
 

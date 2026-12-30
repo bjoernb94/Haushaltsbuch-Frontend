@@ -358,6 +358,23 @@ describe('KontoNeuSeite', () => {
       expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(true);
     });
 
+    it('meldet jeden Fehlversuch, auch zweimal dieselbe Antwort', async () => {
+      const fehler = new HttpErrorResponse({ status: 0 });
+      const anlegen = vi.fn().mockReturnValue(throwError(() => fehler));
+      const { ausfuellen, absenden } = await erstellen({ anlegen });
+      await ausfuellen();
+      await absenden();
+      await absenden();
+      expect(anlegen).toHaveBeenCalledTimes(2);
+      expect(melden).toHaveBeenCalledTimes(2);
+      for (const [nachricht] of melden.mock.calls) {
+        expect(nachricht).toMatchObject({
+          art: 'fehler',
+          titel: { schluessel: 'gemeinsam.meldung.bankkonto.speichernFehler' },
+        });
+      }
+    });
+
     it('bricht ohne Anfrage ab', async () => {
       const anlegen = vi.fn();
       const { el, navigieren } = await erstellen({ anlegen });

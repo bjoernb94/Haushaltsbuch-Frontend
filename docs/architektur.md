@@ -243,10 +243,16 @@ protected laden(): void { this.ladung.reload(); } // „Erneut versuchen“
   stehen.
 - Was nach dem Laden geschehen soll (Fokus nach dem Löschen), wartet in einem `effect` auf `status()` und den Stand,
   nicht in einem Callback des Ladens.
-- Formulare übernehmen den geladenen Stand in einem `effect` ins `FormControl`; die Antwort des Speicherns geht mit
-  `ladung.set(antwort)` in die Resource, so gilt sie als neuer Stand (Währung, Komponenten). Was auch nach dem
-  Verlassen der Seite noch ankommen muss (Komponenten an `HaushaltZustand`), ruft die Antwort des Speicherns selbst
-  auf: Nach dem Zerstören nimmt die Resource nichts mehr an.
+- Formulare übernehmen den geladenen Stand in einem `effect` ins `FormControl`. Hängt der Schritt vom vorigen Stand
+  ab (Kontoformular: neu beginnen, nur auffrischen oder auf das Konto nach 409 warten), entscheidet ihn ein
+  `linkedSignal` über `previous`, der `effect` führt ihn nur aus. Die Antwort des Speicherns geht mit
+  `ladung.set(antwort)` in die Resource, so gilt sie als neuer Stand (Währung, Komponenten).
+- Was jeder geladene Stand außerhalb der Seite bewirkt (Komponenten an `HaushaltZustand`), steht als `tap` im
+  `stream` der Resource, nicht in einem `effect`. Was auch nach dem Verlassen der Seite noch ankommen muss, ruft die
+  Antwort des Speicherns selbst auf: Nach dem Zerstören nimmt die Resource nichts mehr an.
+- Den Fehler des Speicherns gibt die Seite dem Formular über eine Methode (`viewChild`, `speicherfehlerZeigen()`),
+  nicht als `input`: Er ist ein Ereignis, und dieselbe Antwort zweimal muss zweimal erscheinen. Ist das Formular
+  schon fort (Seite verlassen, Dialog zu), zeigt niemand mehr etwas an.
 - Schreibende Aufrufe (Speichern, Löschen) bleiben `subscribe()`.
 - Nicht `httpResource`: Die Services bleiben die API-Schicht (ADR 0018), Specs mocken sie weiter per `useValue`.
 

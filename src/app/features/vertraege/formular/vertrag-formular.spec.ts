@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, signal } from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NEVER, ReplaySubject, Subject } from 'rxjs';
 import {
@@ -106,7 +106,7 @@ function validierung(...felder: [string, string][]): HttpErrorResponse {
       [kategorien]="kategorien"
       vorgabeWaehrung="EUR"
       [sendet]="sendet()"
-      [fehlerAntwort]="fehler()"
+      #formular
       (speichern)="gespeichert.push($event)"
       (abbrechen)="abgebrochen = abgebrochen + 1"
     />
@@ -118,7 +118,11 @@ function validierung(...felder: [string, string][]): HttpErrorResponse {
 class Host {
   readonly kategorien = KATEGORIEN;
   readonly sendet = signal(false);
-  readonly fehler = signal<unknown>(null);
+  private readonly formular = viewChild.required<VertragFormular>('formular');
+  /** Wie die Seite nach einem Fehlversuch. */
+  fehler(antwort: unknown): void {
+    this.formular().speicherfehlerZeigen(antwort);
+  }
   readonly zweites = signal(false);
   readonly gespeichert: Required<VertragEingabe>[] = [];
   abgebrochen = 0;
@@ -580,7 +584,7 @@ describe('VertragFormular', () => {
       Kosten: ['waehrung', 'zahlungsweg', 'anteilProzent'],
       Laufzeit: ['verlaengerung', 'kuendigungsfristMonate'],
     };
-    host.fehler.set(
+    host.fehler(
       validierung(
         ...Object.values(felder).flatMap((namen) =>
           namen.map((n): [string, string] => [n, 'NotNull']),
@@ -656,7 +660,7 @@ describe('VertragFormular', () => {
 
   it('bildet Feldfehler des Backends auf die Felder ab und fokussiert das erste', async () => {
     const { host, fixture, feld, fehlerText, box } = await erstellen();
-    host.fehler.set(
+    host.fehler(
       validierung(['preise[0].betrag', 'Positive'], ['laufzeitende', 'LaufzeitendeNachBeginn']),
     );
     await fixture.whenStable();
@@ -668,7 +672,7 @@ describe('VertragFormular', () => {
 
   it('entfernt beim Ändern nur den Fehler dieses Feldes, die Box erst mit dem letzten', async () => {
     const { host, fixture, setzen, fehlerText, box } = await erstellen();
-    host.fehler.set(validierung(['anbieter', 'NotNull'], ['preise[0].betrag', 'NotNull']));
+    host.fehler(validierung(['anbieter', 'NotNull'], ['preise[0].betrag', 'NotNull']));
     await fixture.whenStable();
 
     setzen('anbieter', 'A');
@@ -701,7 +705,7 @@ describe('VertragFormular', () => {
   ])('%s: Fehler-Toast statt Box, der Fokus bleibt', async (_, fehler, text) => {
     const { host, fixture, el, box } = await erstellen();
     const vorher = document.activeElement;
-    host.fehler.set(fehler);
+    host.fehler(fehler);
     await fixture.whenStable();
     expect(melden).toHaveBeenCalledExactlyOnceWith({
       art: 'fehler',
@@ -855,7 +859,7 @@ describe('VertragFormular', () => {
 
     it('springt bei Feldfehlern des Backends zum ersten betroffenen Tab', async () => {
       const { el, fixture, host } = await erstellen();
-      host.fehler.set(validierung(['laufzeitende', 'LaufzeitendeNachBeginn']));
+      host.fehler(validierung(['laufzeitende', 'LaufzeitendeNachBeginn']));
       await fixture.whenStable();
       expect(tabs(el)[3].getAttribute('aria-selected')).toBe('true');
       expect(text(tabs(el)[3])).toBe('Laufzeit 1, 1 Fehler');
@@ -866,7 +870,7 @@ describe('VertragFormular', () => {
       const { el, fixture, host } = await erstellen();
       tabs(el)[1].click();
       await fixture.whenStable();
-      host.fehler.set(new HttpErrorResponse({ status: 500 }));
+      host.fehler(new HttpErrorResponse({ status: 500 }));
       await fixture.whenStable();
       expect(tabs(el)[1].getAttribute('aria-selected')).toBe('true');
     });
@@ -1175,7 +1179,7 @@ describe('VertragFormular', () => {
       const { host, fixture, hinzufuegen, zeilenFehler, fehlerText } = await imTabPreise();
       await hinzufuegen();
       await hinzufuegen();
-      host.fehler.set(
+      host.fehler(
         validierung(
           ['preise[0].gueltigAb', 'ErsterPreisAbBeginn'],
           ['preise[1].gueltigAb', 'PreisNichtVorBeginn'],
@@ -1193,7 +1197,7 @@ describe('VertragFormular', () => {
       await hinzufuegen();
       await hinzufuegen();
       await eingeben(1, 'gueltigAb', '2028-01-01');
-      host.fehler.set(
+      host.fehler(
         validierung(['preise[1].betrag', 'NotNull'], ['preise[2].gueltigAb', 'GueltigAbEindeutig']),
       );
       await fixture.whenStable();
@@ -1423,7 +1427,7 @@ describe('VertragFormular', () => {
     it('zeigt einen Fehler zur Einheit unter „Erhöhung um“', async () => {
       const { el, host, fixture, feld, einschalten } = await imTabPreise();
       await einschalten();
-      host.fehler.set(validierung(['preissteigerung.art', 'NotNull']));
+      host.fehler(validierung(['preissteigerung.art', 'NotNull']));
       await fixture.whenStable();
       const art = feld<HTMLSelectElement>('steigerungsart');
       expect(art.getAttribute('aria-invalid')).toBe('true');
@@ -1467,7 +1471,7 @@ describe('VertragFormular', () => {
     it('ordnet Feldfehler des Backends den Feldern zu', async () => {
       const { host, fixture, einschalten, fehlerText } = await imTabPreise();
       await einschalten();
-      host.fehler.set(
+      host.fehler(
         validierung(
           ['preissteigerung.prozent', 'PassenderWert'],
           ['preisgarantieBis', 'PlausiblesDatum'],
@@ -1662,7 +1666,7 @@ describe('VertragFormular', () => {
       const { host, el, fixture, hinzufuegen, eingeben, zeilenFehler } = await imTabKosten();
       await hinzufuegen();
       await hinzufuegen();
-      host.fehler.set(
+      host.fehler(
         new HttpErrorResponse({
           status: 400,
           error: {
@@ -1697,7 +1701,7 @@ describe('VertragFormular', () => {
       await hinzufuegen();
       await hinzufuegen();
       await eingeben(1, 'bezeichnung', 'Router');
-      host.fehler.set(
+      host.fehler(
         validierung(['einmalkosten[0].betrag', 'NotNull'], ['einmalkosten[1].betrag', 'Positive']),
       );
       await fixture.whenStable();

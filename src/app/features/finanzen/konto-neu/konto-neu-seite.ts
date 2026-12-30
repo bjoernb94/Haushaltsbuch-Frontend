@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { forkJoin, map } from 'rxjs';
@@ -49,7 +56,7 @@ export class KontoNeuSeite {
   protected readonly daten = geladen(this.ladung);
   protected readonly ladefehler = ladefehler(this.ladung);
   protected readonly sendet = signal(false);
-  protected readonly speicherfehler = signal<unknown>(null);
+  private readonly formular = viewChild(KontoFormular);
   protected readonly formularId = 'konto-neu';
 
   constructor() {
@@ -71,7 +78,6 @@ export class KontoNeuSeite {
       return;
     }
     this.sendet.set(true);
-    this.speicherfehler.set(null);
     this.bankkonten
       .anlegen(anfrage)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -98,7 +104,7 @@ export class KontoNeuSeite {
         },
         error: (error: unknown) => {
           this.sendet.set(false);
-          this.speicherfehler.set(error);
+          this.formular()?.speicherfehlerZeigen(error);
         },
       });
   }

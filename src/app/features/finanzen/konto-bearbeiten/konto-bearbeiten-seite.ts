@@ -83,7 +83,6 @@ export class KontoBearbeitenSeite {
   );
 
   protected readonly sendet = signal(false);
-  protected readonly speicherfehler = signal<unknown>(null);
   protected readonly loeschFrage = signal(false);
   protected readonly loescht = signal(false);
   protected readonly formularId = 'konto-bearbeiten';
@@ -127,7 +126,6 @@ export class KontoBearbeitenSeite {
       return;
     }
     this.sendet.set(true);
-    this.speicherfehler.set(null);
     this.bankkonten
       .aendern(konto.id, {
         ...eingabe,
@@ -150,7 +148,7 @@ export class KontoBearbeitenSeite {
         error: (error: unknown) => {
           this.sendet.set(false);
           if (!this.konfliktOderFort(error, 'gemeinsam.meldung.bankkonto.konfliktBearbeiten')) {
-            this.speicherfehler.set(error);
+            this.formular()?.speicherfehlerZeigen(error);
           }
         },
       });

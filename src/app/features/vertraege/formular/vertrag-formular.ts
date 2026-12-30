@@ -4,7 +4,6 @@ import {
   Component,
   computed,
   DestroyRef,
-  effect,
   ElementRef,
   inject,
   Injector,
@@ -12,7 +11,6 @@ import {
   OnInit,
   output,
   signal,
-  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -89,7 +87,7 @@ let letztesFormular = 0;
  * führen zum ersten Tab mit Fehler. Fehler wie in allen Formularen ({@link Formularfehler}): Feldregeln aus der
  * OpenAPI, geprüft beim Verlassen eines Felds und beim Absenden; ohne Fehler meldet es
  * {@link speichern}; das Speichern und die Antwort darauf liegen bei der Seite, die Fehler zurückgibt
- * über {@link fehlerAntwort}. Mit {@link vertrag} bearbeitet es diesen Vertrag, sonst legt es einen
+ * über {@link speicherfehlerZeigen}. Mit {@link vertrag} bearbeitet es diesen Vertrag, sonst legt es einen
  * neuen an.
  */
 @Component({
@@ -126,8 +124,6 @@ export class VertragFormular implements OnInit {
   /** Neuer Vertrag: die Währung des Haushalts als Vorbelegung (ADR 0030 im Backend). */
   readonly vorgabeWaehrung = input<Waehrung | null>(null);
   readonly sendet = input(false);
-  /** Fehler der letzten Anfrage, {@code null} wenn es keinen gibt. */
-  readonly fehlerAntwort = input<unknown>(null);
   /** Für einen Absende-Knopf außerhalb des Formulars ({@code form}-Attribut). */
   readonly formularId = input<string | null>(null);
   /** Rechts daneben eine Zusammenfassung der Eingaben (ab 901 px), für „Neuer Vertrag“. */
@@ -241,16 +237,15 @@ export class VertragFormular implements OnInit {
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.werte.set(this.formular.getRawValue()));
     this.destroyRef.onDestroy(() => this.ungespeichert.melden(false));
-    effect(() => {
-      const antwort = this.fehlerAntwort();
-      if (antwort) {
-        untracked(() =>
-          this.fehler.antwort(antwort)
-            ? this.fehlerZeigen()
-            : fehlerMelden(this.benachrichtigungen, FEHLER_SPEICHERN, antwort),
-        );
-      }
-    });
+  }
+
+  /** Zeigt den Fehler des Speicherns: an den Feldern, sonst als Toast. Die Seite ruft es nach jedem Fehlversuch. */
+  speicherfehlerZeigen(antwort: unknown): void {
+    if (this.fehler.antwort(antwort)) {
+      this.fehlerZeigen();
+    } else {
+      fehlerMelden(this.benachrichtigungen, FEHLER_SPEICHERN, antwort);
+    }
   }
 
   ngOnInit(): void {
