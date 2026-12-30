@@ -536,6 +536,7 @@ describe('Bearbeiten', () => {
       einmalkosten: '0',
       naechstePreisaenderung: null,
       preisverlauf: [],
+      preiszeilen: [],
       prognose: [],
       vertragsende: null,
       kuendigung: {

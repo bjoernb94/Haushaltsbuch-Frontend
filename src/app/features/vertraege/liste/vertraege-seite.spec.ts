@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, Subject, throwError } from 'rxjs';
-import { VertragAntwort, VertragsuebersichtAntwort } from '../../../core/api/api';
+import { Anzeigezeile, VertragAntwort, VertragsuebersichtAntwort } from '../../../core/api/api';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import { VERTRAEGE_ROUTES } from '../vertraege.routes';
@@ -65,6 +65,7 @@ const BERECHNET: Omit<
   einmalkosten: '0',
   naechstePreisaenderung: null,
   preisverlauf: [],
+  preiszeilen: [],
   prognose: [],
   vertragsende: null,
   wiederaufnahme: null,
@@ -190,6 +191,17 @@ const MIT_PREISEN: VertragAntwort = {
   berechnet: {
     ...JAEHRLICH.berechnet,
     naechstePreisaenderung: { ab: '2027-01-01', betrag: '620', art: 'ANGEKUENDIGT' },
+    preiszeilen: [
+      { ab: '2023-01-01', betrag: '549', art: 'FRUEHER', automatisch: false, errechnet: false },
+      { ab: '2026-01-01', betrag: '600', art: 'AKTUELL', automatisch: false, errechnet: false },
+      {
+        ab: '2027-01-01',
+        betrag: '620',
+        art: 'ANGEKUENDIGT',
+        automatisch: false,
+        errechnet: false,
+      },
+    ],
     prognose: [{ ab: '2028-01-01', betrag: '635.5' }],
   },
 };
@@ -881,6 +893,18 @@ describe('VertraegeSeite', () => {
         art: 'FRUEHER' as const,
         automatisch: true,
       });
+      const zeile = (
+        jahr: number,
+        wert: string,
+        anders: Partial<Anzeigezeile> = {},
+      ): Anzeigezeile => ({
+        ab: `${jahr}-11-12`,
+        betrag: wert,
+        art: 'FRUEHER',
+        automatisch: true,
+        errechnet: false,
+        ...anders,
+      });
       const automatisch: VertragAntwort = {
         ...JAEHRLICH,
         id: 'auto',
@@ -900,6 +924,15 @@ describe('VertraegeSeite', () => {
           preisverlauf: [
             { ab: '2020-11-12', betrag: '100', art: 'GEZAHLT' },
             { ab: '2026-11-12', betrag: '110.4', art: 'ERRECHNET' },
+          ],
+          preiszeilen: [
+            zeile(2020, '100', { automatisch: false }),
+            zeile(2021, '102'),
+            zeile(2022, '104.04'),
+            zeile(2023, '106.12'),
+            zeile(2024, '108.24'),
+            zeile(2025, '108.24'),
+            zeile(2026, '110.4', { art: 'AKTUELL', automatisch: false, errechnet: true }),
           ],
           prognose: [{ ab: '2027-11-12', betrag: '112.61' }],
         },
@@ -930,6 +963,48 @@ describe('VertraegeSeite', () => {
       element.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1].click();
       await stabil();
       expect(eintraege(element)['Aktueller Betrag']).toBe('110,40 € jährlich · errechnet');
+    });
+
+    it('Tab Preisverlauf: Reihenfolge und „aktuell“ wie in der Antwort, auch bei errechneter Stufe', async () => {
+      const zeile = (
+        ab: string,
+        wert: string,
+        anders: Partial<Anzeigezeile> = {},
+      ): Anzeigezeile => ({
+        ab,
+        betrag: wert,
+        art: 'FRUEHER',
+        automatisch: false,
+        errechnet: false,
+        ...anders,
+      });
+      auflisten.mockReturnValue(
+        of([
+          {
+            ...MIT_PREISEN,
+            betragErrechnet: true,
+            berechnet: {
+              ...MIT_PREISEN.berechnet,
+              // Absichtlich nicht nach Datum und mit „aktuell“ an der gespeicherten Zeile: Die SPA
+              // sortiert und deutet nichts um (ADR 0010).
+              preiszeilen: [
+                zeile('2026-01-01', '600', { art: 'AKTUELL' }),
+                zeile('2023-01-01', '549'),
+                zeile('2026-06-01', '615', { errechnet: true }),
+              ],
+              prognose: [],
+            },
+          },
+        ]),
+      );
+      const { element } = await seite('/vertraege/strom?tab=preise');
+      const liste = [...element.querySelectorAll('app-vertrag-preise .preise > ul > li')];
+      expect(liste.map(text)).toEqual([
+        'ab 01.01.2026: 600,00 € · aktuell',
+        'ab 01.01.2023: 549,00 €',
+        'ab 01.06.2026: 615,00 € · errechnet',
+      ]);
+      expect(liste.map((li) => li.className)).toEqual(['aktuell', 'frueher', 'frueher']);
     });
 
     it('Tab Preisverlauf ohne Änderungen: „Preis hinzufügen“ öffnet Bearbeiten im Tab Preisverlauf', async () => {

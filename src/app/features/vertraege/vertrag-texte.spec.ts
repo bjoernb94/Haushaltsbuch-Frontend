@@ -6,12 +6,12 @@ import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import {
   aktuelleDarstellung,
   endeText,
-  errechnetText,
   fristDauerText,
   infoUmrechnung,
   kategorieText,
   kuendigungAnzeige,
   laufzeitZeile,
+  preisText,
   steigerungText,
   vertragName,
   vorbei,
@@ -151,13 +151,25 @@ describe('Vertragstexte', () => {
   });
 
   describe('Preise', () => {
-    it('errechneter Preis, „aktuell“ nur beim aktuellen', () => {
-      const preis = { ab: '2027-01-01', betrag: '110.4' };
-      expect(errechnetText(preis, true, 'EUR', DE)).toBe(
+    it('Kennzeichen aus der Zeile: „aktuell“ nur nach der Art, dazu automatisch oder errechnet', () => {
+      const zeile = {
+        ab: '2027-01-01',
+        betrag: '110.4',
+        art: 'AKTUELL',
+        automatisch: false,
+        errechnet: true,
+      } as const;
+      expect(preisText(zeile, 'EUR', DE)).toBe(
         'ab 01.01.2027: 110,40\u00a0€ · aktuell · errechnet',
       );
-      expect(errechnetText(preis, false, 'EUR', DE)).toBe(
+      expect(preisText({ ...zeile, art: 'FRUEHER' }, 'EUR', DE)).toBe(
         'ab 01.01.2027: 110,40\u00a0€ · errechnet',
+      );
+      expect(
+        preisText({ ...zeile, art: 'FRUEHER', automatisch: true, errechnet: false }, 'EUR', DE),
+      ).toBe('ab 01.01.2027: 110,40\u00a0€ · automatisch');
+      expect(preisText({ ...zeile, art: 'ANGEKUENDIGT', errechnet: false }, 'EUR', DE)).toBe(
+        'ab 01.01.2027: 110,40\u00a0€ · angekündigt',
       );
     });
 

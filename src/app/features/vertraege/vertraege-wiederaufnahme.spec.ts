@@ -70,6 +70,7 @@ function vertrag(
       einmalkosten: '0',
       naechstePreisaenderung: null,
       preisverlauf: [],
+      preiszeilen: [],
       prognose: [],
       vertragsende: null,
       wiederaufnahme: null,
@@ -139,6 +140,10 @@ const MUSIK = vertrag({
     preisverlauf: [
       { ab: '2023-04-01', betrag: '9.99', art: 'GEZAHLT' },
       { ab: '2025-02-01', betrag: '10.99', art: 'GEZAHLT' },
+    ],
+    preiszeilen: [
+      { ab: '2023-04-01', betrag: '9.99', art: 'FRUEHER', automatisch: false, errechnet: false },
+      { ab: '2025-02-01', betrag: '10.99', art: 'AKTUELL', automatisch: false, errechnet: false },
     ],
   },
 });

@@ -5,6 +5,7 @@ type Schemas = components['schemas'];
 export type AbgedeckterZeitraumAntwort = Schemas['AbgedeckterZeitraumAntwort'];
 export type AnmeldungAnfrage = Schemas['AnmeldungAnfrage'];
 export type AnstehendeKuendigung = Schemas['AnstehendeKuendigung'];
+export type Anzeigezeile = Schemas['Anzeigezeile'];
 export type BankAntwort = Schemas['BankAntwort'];
 export type BankkontoAenderung = Schemas['BankkontoAenderung'];
 export type BankkontoAnfrage = Schemas['BankkontoAnfrage'];

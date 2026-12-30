@@ -620,6 +620,14 @@ export interface components {
             /** Format: date */
             zum: string;
         };
+        Anzeigezeile: {
+            /** Format: date */
+            ab: string;
+            art: components["schemas"]["Preiszeilenart"];
+            automatisch: boolean;
+            betrag: string;
+            errechnet: boolean;
+        };
         AusgelasseneDateiAntwort: {
             /** Format: date */
             fehltBis: string | null;
@@ -1372,6 +1380,7 @@ export interface components {
             kuendigung: components["schemas"]["Kuendigung"];
             naechstePreisaenderung: components["schemas"]["Preisaenderung"] | null;
             preisverlauf: components["schemas"]["Preispunkt"][];
+            preiszeilen: components["schemas"]["Anzeigezeile"][];
             prognose: components["schemas"]["Prognosepreis"][];
             status: components["schemas"]["Vertragsstatus"];
             /** Format: date */
