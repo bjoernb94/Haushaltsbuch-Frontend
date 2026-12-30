@@ -481,10 +481,11 @@ Neuladen) zum Konto.
 - Jede Wahl bei Dubletten und nicht gefundenen Buchungen gilt sofort in der Seite und geht gleich mit allen
   Entscheidungen als `PUT …/entscheidungen` ans Backend; die Zahlen und der Hauptknopf kommen aus dessen Antwort. Bis
   dahin ist „Importieren“ gesperrt (`aria-disabled`, der Fokus bleibt), damit niemand eine alte Zahl bestätigt; scheitert
-  das Speichern, gilt wieder die gespeicherte Wahl, mit Toast. Die Antwort zum Kontostand geht dagegen 500&nbsp;ms nach
-  der letzten Änderung (beim Verlassen sofort); sie ändert die Zahl im Knopf nicht und geht beim Importieren mit. Ein
-  Betrag, der sich nicht lesen lässt, geht nicht hinaus. Beim Vergleich ohne Pflicht ist „Ja“ vorgewählt, gesendet
-  wird es erst, wenn der Nutzer es wählt.
+  das Speichern, gilt wieder die gespeicherte Wahl, mit Toast. Wer die Seite vorher verlässt (z.&nbsp;B. „Zurück“),
+  bricht den `PUT` nicht ab, damit die Wahl nicht verloren geht; ein Fehler meldet sich dann nicht mehr. Die Antwort
+  zum Kontostand geht dagegen 500&nbsp;ms nach der letzten Änderung (beim Verlassen sofort); sie ändert die Zahl im
+  Knopf nicht und geht beim Importieren mit. Ein Betrag, der sich nicht lesen lässt, geht nicht hinaus. Beim Vergleich
+  ohne Pflicht ist „Ja“ vorgewählt, gesendet wird es erst, wenn der Nutzer es wählt.
 - „Importieren“ prüft zuerst die Kontostand-Frage (Fehler am Feld, Fokus dorthin), sendet dann `POST …/uebernahme` mit
   `buchungsstand` und allen Entscheidungen und führt zum Konto mit dauerhaftem Erfolgs-Toast (PR-7).
   `VORSCHAU_VERALTET` lädt neu und zeigt die Info-Box (PR-12), `KEINE_NEUEN_BUCHUNGEN` einen Info-Toast und lädt neu,

@@ -81,6 +81,13 @@ der gewählten Währung. Namen der Währungen („EUR – Euro“) stehen in `co
   einer Änderung neu. Welche Services Zustand halten dürfen, steht unter [Zustand](architektur.md#zustand).
 - **Daten laden** mit `rxResource`, `geladen()` und `ladefehler()`; jede Seite mit Daten hat Lade-, Fehler- (mit
   „Erneut versuchen“) und Leerzustand ([Daten laden](architektur.md#daten-laden)).
+- **Schreibende Handler sperren selbst** (`if (this.sendet()) return;`) über ein eigenes Signal, das sie vor der
+  Anfrage setzen. Ein gerendertes `disabled` oder ein `input` wie `sendet` am Formular gilt erst nach dem nächsten
+  Rendern, und das kommt auch zoneless nicht zwischen den beiden Klicks eines Doppelklicks
+  (`e2e/doppelklick.spec.ts`).
+- **Listen, die sich ändern,** verfolgen ihre Einträge über eine stabile ID (`track buchung.id`), nie über `$index`:
+  Sonst behält eine Zeile ihren Zustand (z.&nbsp;B. eine offene Info-Blase), während sie schon einen anderen Eintrag
+  zeigt.
 - **Kein Import zwischen Fachmodulen:** Gemeinsames gehört nach `core/` oder `shared/`; die Startseite kennt die
   Fachmodule nur über ihre Kacheln ([Kacheln der Startseite](architektur.md#kacheln-der-startseite)).
 - **API-Typen** nur aus `core/api/api.ts`; die `*.generated.ts` nie von Hand ändern
