@@ -605,6 +605,18 @@ export const SZENARIEN: Record<string, Szenario> = {
       await page.getByRole('dialog', { name: 'Dein Konto' }).waitFor();
     },
   },
+  'nutzermenue-lange-email': {
+    beschreibung: 'Nutzermenü mit langer E-Mail-Adresse, umbrochen nur nach @ und Punkten',
+    pfad: '/start',
+    backend: {
+      ...STANDARD_BACKEND,
+      konto: { email: 'maximilian.mustermann-schmidt@familie-beispielhausen.de' },
+    },
+    schritte: async (page) => {
+      await nutzerKnopf(page).click();
+      await page.getByRole('dialog', { name: 'Dein Konto' }).waitFor();
+    },
+  },
   glocke: {
     beschreibung: 'Benachrichtigungszentrale offen',
     pfad: '/start',

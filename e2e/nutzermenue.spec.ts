@@ -61,7 +61,7 @@ test('über 640 px hängt das Panel am Knopf, mit Vorname und Pfeil', async ({ p
 
   const knopf = (await nutzerKnopf(page).boundingBox())!;
   const box = (await panel(page).boundingBox())!;
-  expect(box.width).toBe(280);
+  expect(box.width).toBe(320);
   expect(box.y).toBeGreaterThanOrEqual(knopf.y + knopf.height);
   expect(Math.round(box.x + box.width)).toBe(Math.round(knopf.x + knopf.width));
   await expect(panel(page).locator('.griff')).toBeHidden();

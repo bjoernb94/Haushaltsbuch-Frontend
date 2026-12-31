@@ -105,6 +105,19 @@ describe('Nutzermenue', () => {
     expect(document.activeElement).toBe(panel());
   });
 
+  it('teilt die E-Mail vor dem letzten @, ohne Leerzeichen dazwischen', async () => {
+    nutzer.set({ ...MAX, email: '"max@muster"@familie-beispiel.de' });
+    const { element, oeffnen } = await menue();
+    await oeffnen();
+    const email = element.querySelector('.email')!;
+    expect(email.textContent).toBe('"max@muster"@familie-beispiel.de');
+    expect([...email.querySelectorAll('.email-teil')].map((t) => t.textContent)).toEqual([
+      '"max@muster"',
+      '@familie-beispiel.de',
+    ]);
+    expect(email.querySelectorAll('wbr')).toHaveLength(1);
+  });
+
   it('Escape schließt und gibt den Fokus zurück', async () => {
     const { fixture, knopf, panel, oeffnen } = await menue();
     await oeffnen();

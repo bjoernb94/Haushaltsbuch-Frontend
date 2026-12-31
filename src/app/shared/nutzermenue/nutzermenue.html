@@ -53,7 +53,15 @@
         <span class="initialen initialen-gross" aria-hidden="true">{{ initialen() }}</span>
         <div class="angaben">
           <span class="name">{{ profil.vorname }} {{ profil.name }}</span>
-          <span class="email">{{ profil.email }}</span>
+          <!-- Teile ohne Leerzeichen dazwischen: Vorleser und Kopieren sehen die Adresse am Stück. -->
+          <span class="email">
+            @for (teil of emailTeile(); track $index) {
+              @if (!$first) {
+                <wbr />
+              }
+              <span class="email-teil">{{ teil }}</span>
+            }
+          </span>
         </div>
       </div>
       <!-- Ohne Haushalt führten die Einstellungen nur zurück zu Schritt 2 der Registrierung. -->

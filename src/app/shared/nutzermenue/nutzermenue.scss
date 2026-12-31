@@ -84,7 +84,7 @@ $handy: 640px;
   top: calc(100% + 8px);
   right: 0;
   z-index: 31;
-  width: 280px;
+  width: 320px;
   box-sizing: border-box;
   padding: $abstand-2;
   display: flex;
@@ -144,6 +144,12 @@ $handy: 640px;
   font-weight: 500;
   line-height: 1.4;
   color: var(--app-text-gedaempft);
+}
+
+// Jeder Teil wandert als Ganzes in die nächste Zeile; nur ein Teil, der allein zu breit ist, bricht in sich.
+.email-teil {
+  display: inline-block;
+  max-width: 100%;
   overflow-wrap: anywhere;
 }
 

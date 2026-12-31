@@ -226,7 +226,7 @@ export async function backendSimulieren(
     kursFehlt = false,
     wechselkurse = WECHSELKURSE_AKTUELL as WechselkurseStand | null,
     waehrung = HAUSHALT_WAEHRUNG,
-    konto = {} as Partial<Pick<ProfilAntwort, 'sprache' | 'format'>>,
+    konto = {} as Partial<Pick<ProfilAntwort, 'email' | 'sprache' | 'format'>>,
     datenexport = KEIN_EXPORT as DatenexportAntwort | null,
   } = {},
 ) {
