@@ -1,8 +1,3 @@
-@if (zumAktuellen()) {
-  <button type="button" class="knopf-text heute-leiste" (click)="zumLaufenden()">
-    {{ 'gemeinsam.monatswahl.zumAktuellen' | text }}
-  </button>
-}
 <button
   type="button"
   class="pfeil"
@@ -36,7 +31,14 @@
     [attr.aria-label]="'gemeinsam.monatswahl.oeffnen' | text: { monat: name() }"
     (click)="oeffnen()"
   >
-    {{ name() }}
+    <!-- Alle Monatsnamen des Jahres liegen unsichtbar im selben Rasterfeld: Der Name ist so breit wie der längste, die
+         Pfeile springen beim Blättern nicht. -->
+    <span class="name"
+      ><span>{{ name() }}</span>
+      @for (platz of platzhalter(); track $index) {
+        <span class="platz" aria-hidden="true">{{ platz }}</span>
+      }
+    </span>
     <svg
       width="18"
       height="18"
@@ -145,12 +147,15 @@
             class="monat"
             [class.leer]="!zelle.mitBuchungen"
             [class.laufend]="zelle.laufend"
-            [attr.aria-label]="zelle.label"
             [attr.aria-current]="zelle.gewaehlt ? 'true' : null"
             [disabled]="zelle.gesperrt"
             (click)="waehlen(zelle.monat)"
           >
-            {{ zelle.kurz }}
+            <!-- Der volle Name als Text, nicht als aria-label: Sonst wiche er vom sichtbaren Kurznamen ab (axe
+                 label-content-name-mismatch). -->
+            <span aria-hidden="true">{{ zelle.kurz }}</span><span class="sr-only">{{
+              zelle.label
+            }}</span>
             <span class="punkt" [class.ohne]="!zelle.mitBuchungen" aria-hidden="true"></span>
           </button>
         }

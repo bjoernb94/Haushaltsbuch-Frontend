@@ -4,12 +4,7 @@ import type {
   MonatsbuchungAntwort,
   Waehrung,
 } from '../src/app/core/api/api';
-
-/**
- * Wie viele Buchungen eine Seite mindestens sammelt, bevor sie endet. Im Backend 50; hier weniger, damit die Beispiele
- * wie im Canvas nach zwei Monaten „Ältere Buchungen anzeigen“ zeigen.
- */
-const JE_SEITE = 12;
+import { LAUFENDER_MONAT } from './finanzuebersicht-mock';
 
 /** Höchstens so viele Treffer liefert eine Suche, die neuesten zuerst; gibt es mehr, meldet sie {@code weitereTreffer}. */
 const HOECHSTENS_TREFFER = 200;
@@ -112,13 +107,28 @@ function summe(buchungen: MonatsbuchungAntwort[]): string | null {
     : zweiStellen(gespeichert.reduce((s, b) => s + Number(b.betragMitVorzeichen), 0));
 }
 
+/** Ein Monat wie im Backend: Einnahmen und Ausgaben ohne Anfangsbestand und Ausgleich, beide positiv (KO-8). */
+function alsMonat(monat: string, liste: MonatsbuchungAntwort[]): BuchungsmonatAntwort {
+  const betraege = liste
+    .filter((b) => b.richtung !== null)
+    .map((b) => Number(b.betragMitVorzeichen));
+  const summeVon = (werte: number[]) => werte.reduce((s, b) => s + b, 0);
+  return {
+    monat,
+    buchungen: liste,
+    summe: summe(liste),
+    einnahmen: zweiStellen(summeVon(betraege.filter((b) => b > 0))),
+    ausgaben: zweiStellen(-summeVon(betraege.filter((b) => b < 0))),
+  };
+}
+
 function nachMonaten(buchungen: MonatsbuchungAntwort[]): BuchungsmonatAntwort[] {
   const monate = new Map<string, MonatsbuchungAntwort[]>();
   for (const b of [...buchungen].sort((x, y) => y.datum.localeCompare(x.datum))) {
     const monat = b.datum.slice(0, 7);
     monate.set(monat, [...(monate.get(monat) ?? []), b]);
   }
-  return [...monate].map(([monat, liste]) => ({ monat, buchungen: liste, summe: summe(liste) }));
+  return [...monate].map(([monat, liste]) => alsMonat(monat, liste));
 }
 
 /** Treffer wie im Backend: Text irgendwo, Betrag und Datum als Anfang; Anfangsbestand nur über Betrag und Datum. */
@@ -136,49 +146,92 @@ function trifft(b: MonatsbuchungAntwort, suche: URLSearchParams): boolean {
 
 const BETRAG = /^([0-9]+(\.[0-9]{0,2})?)?$/;
 const DATUM = /^([0-9]{4}(-([0-9]{0,2}|[0-9]{2}-[0-9]{0,2}))?)?$/;
+const MONAT = /^([0-9]{4}-(0[1-9]|1[0-2]))?$/;
 
 /**
- * {@code GET …/buchungen} (docs/api/finanzen.md im Backend, „Buchungen auflisten“): ganze Monate, bis eine Seite
- * {@link JE_SEITE} gespeicherte Buchungen hat; mit Suche die neuesten {@link HOECHSTENS_TREFFER} Treffer auf einmal. Ein
- * Wert in anderer Form: {@code null} (400 {@code ANFRAGE_UNGUELTIG}).
+ * {@code GET …/buchungen} (docs/api/finanzen.md im Backend, „Buchungen auflisten“): ohne Suche genau ein Monat, ohne
+ * {@code monat} der laufende, davor oder danach die nächste Grenze, auch leer; mit Suche die neuesten
+ * {@link HOECHSTENS_TREFFER} Treffer auf einmal. Ein Wert in anderer Form: {@code null} (400 {@code ANFRAGE_UNGUELTIG}).
  */
 export function buchungsliste(
   buchungen: MonatsbuchungAntwort[],
   waehrung: Waehrung,
   anfrage: URLSearchParams,
 ): BuchungslisteAntwort | null {
-  if (!BETRAG.test(anfrage.get('betrag') ?? '') || !DATUM.test(anfrage.get('datum') ?? '')) {
+  if (
+    !BETRAG.test(anfrage.get('betrag') ?? '') ||
+    !DATUM.test(anfrage.get('datum') ?? '') ||
+    !MONAT.test(anfrage.get('monat') ?? '')
+  ) {
     return null;
   }
+  const alle = nachMonaten(buchungen);
+  const grenzen = {
+    waehrung,
+    ersterMonat: alle.at(-1)?.monat ?? null,
+    // Der laufende oder, mit einer Buchung danach, deren Monat.
+    letzterMonat: alle.length ? [alle[0].monat, LAUFENDER_MONAT].sort().at(-1)! : null,
+    laufenderMonat: LAUFENDER_MONAT,
+    monateMitBuchungen: alle.map((m) => m.monat),
+  };
   if (['suche', 'betrag', 'datum'].some((p) => anfrage.get(p))) {
     const treffer = buchungen
       .filter((b) => trifft(b, anfrage))
       .sort((x, y) => y.datum.localeCompare(x.datum));
     return {
-      waehrung,
+      ...grenzen,
       monate: nachMonaten(treffer.slice(0, HOECHSTENS_TREFFER)),
-      naechsterMonat: null,
       weitereTreffer: treffer.length > HOECHSTENS_TREFFER,
     };
   }
-  const ab = anfrage.get('monat');
-  const alle = nachMonaten(buchungen).filter((m) => !ab || m.monat <= ab);
-  const seite: BuchungsmonatAntwort[] = [];
-  let anzahl = 0;
-  while (seite.length < alle.length && anzahl < JE_SEITE) {
-    const monat = alle[seite.length];
-    seite.push(monat);
-    anzahl += monat.buchungen.filter((b) => b.richtung !== null).length;
+  if (!grenzen.ersterMonat || !grenzen.letzterMonat) {
+    return { ...grenzen, monate: [], weitereTreffer: false };
   }
+  const gewuenscht = anfrage.get('monat') || LAUFENDER_MONAT;
+  const monat =
+    gewuenscht < grenzen.ersterMonat
+      ? grenzen.ersterMonat
+      : gewuenscht > grenzen.letzterMonat
+        ? grenzen.letzterMonat
+        : gewuenscht;
   return {
-    waehrung,
-    monate: seite,
-    naechsterMonat: alle[seite.length]?.monat ?? null,
+    ...grenzen,
+    monate: [alle.find((m) => m.monat === monat) ?? alsMonat(monat, [])],
     weitereTreffer: false,
   };
 }
 
-/** Haushaltskonto wie im Artboard „Konto“: Dezember und November, davor Oktober zum Nachladen. */
+/**
+ * Ältere Monate des Haushaltskontos wie im Artboard „Konto“: von September 2026 zurück bis zur ersten Buchung im
+ * November 2022, damit man blättern kann; im August 2024 keine Buchung (Monat ohne Buchungen).
+ */
+function aeltereMonate(): MonatsbuchungAntwort[] {
+  const liste: MonatsbuchungAntwort[] = [];
+  for (let i = 1; i < 48; i++) {
+    const erster = new Date(Date.UTC(2026, 9 - i, 1));
+    const monat = erster.toISOString().slice(0, 7);
+    if (monat === '2024-08') {
+      continue;
+    }
+    const ende = new Date(Date.UTC(erster.getUTCFullYear(), erster.getUTCMonth() + 1, 0));
+    const tag = (t: number) => `${monat}-${String(t).padStart(2, '0')}`;
+    liste.push(
+      buchung('Muster GmbH', ende.toISOString().slice(0, 10), '3450.00', { zweck: 'Gehalt' }),
+      buchung('Supermarkt', tag(24), zweiStellen(-(58.45 + ((i * 7) % 40))), {
+        zweck: 'Kartenzahlung',
+      }),
+      buchung('Stadtwerke', tag(18), '-92.00', { zweck: 'Abschlag Strom' }),
+      buchung('Tanken', tag(12), zweiStellen(-(54.1 + ((i * 3) % 20))), {
+        zweck: 'Tankstelle Nord',
+      }),
+      buchung('Umbuchung Rücklagen', tag(5), '-150.00'),
+      buchung('Hausverwaltung Nord', tag(1), '-980.00', { zweck: 'Miete' }),
+    );
+  }
+  return liste;
+}
+
+/** Haushaltskonto wie im Artboard „Konto“: Dezember bis Oktober 2026, davor {@link aeltereMonate}. */
 export const BUCHUNGEN_HAUSHALT: MonatsbuchungAntwort[] = [
   buchung('Weihnachtsbaum', '2026-12-19', '-39.90', { art: 'offen' }),
   buchung('Stadtwerke Musterstadt', '2026-12-18', '-92.00', { zweck: 'Abschlag Strom Dezember' }),
@@ -197,6 +250,7 @@ export const BUCHUNGEN_HAUSHALT: MonatsbuchungAntwort[] = [
   buchung('Muster GmbH', '2026-10-30', '3450.00', { zweck: 'Gehalt Oktober' }),
   buchung('Möbelhaus', '2026-10-24', '-1234.50', { zweck: 'Regal und Lampe' }),
   buchung('Hausverwaltung Nord', '2026-10-01', '-980.00', { zweck: 'Miete Oktober' }),
+  ...aeltereMonate(),
 ];
 
 /** Rücklagen wie im Artboard „KontoRuecklagen“: Anfangsbestand aus dem eingegebenen Kontostand. */

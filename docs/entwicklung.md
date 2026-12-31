@@ -169,7 +169,7 @@ auseinanderlaufen ([`oberflaeche.md`](oberflaeche.md)).
 
 Im Canvas stehen Farben nur als `var(--app-…, <Wert>)`: Der Canvas stellt die Tokens des Design Systems als
 CSS-Variablen bereit, und sein Farbwähler schreibt sie so. Farben von SVGs stehen dafür in `style`, nicht in
-Attributen wie `stroke="…"`. Abstände, Radien und Schriftgrößen kommen nur aus den Skalen. Nach jeder Änderung am
+Attributen wie `stroke="…"`. Abstände, Radien, Schriftgrößen und Deckkraft kommen nur aus den Skalen. Nach jeder Änderung am
 Canvas oder am Design System den geänderten Stand laden (Ordner mit `project/`) und
 `npm run design:pruefen -- <Ordner>` ausführen; das Skript prüft auch, dass `styles.scss` und `_masse.scss` zu den
 Tokens passen. In der CI läuft es nicht, weil sie den Canvas nicht laden kann.
@@ -191,7 +191,9 @@ bzw. Auswahlrad des Systems. Es bleibt ein echtes select: Tastatur, Screenreader
 Schriftgrößen, Radien und Abstände (`gap`, `padding`, `margin`) kommen aus `src/styles/_masse.scss`
 (`@use 'masse' as *;`, Include-Pfad `src/styles`) und heißen wie im Design System: `$abstand-1` bis `$abstand-12`
 (Zahl × 4 px) und `$abstand-halb`, `$radius-klein` bis `$radius-pille`, `$schrift-klein` bis `$schrift-anzeige`.
-Feste Werte nur für Ausnahmen mit Kommentar: 1-px-Linien, Zeilenhöhen, Layoutmaße. Farben nur als `--app-*`.
+Deckkraft (`opacity`) nur `$deckkraft-gedimmt` für alles, was gerade nicht gilt (gesperrt, ausgeschaltet, Inhalt, der
+bei einem Wechsel neu lädt); 0 und 1 nur für Übergänge. Feste Werte nur für Ausnahmen mit Kommentar: 1-px-Linien,
+Zeilenhöhen, Layoutmaße. Farben nur als `--app-*`.
 
 ## Namen und Sprache
 

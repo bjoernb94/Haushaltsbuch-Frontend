@@ -125,6 +125,12 @@ a {
 }
 
 // Nur für Screenreader sichtbar.
+// Was gerade nicht gilt: ausgeschaltet, gespeichert wird, oder beim Wechsel stehen bleibt, bis das Neue da ist (#404).
+.gedimmt {
+  opacity: $deckkraft-gedimmt;
+  transition: opacity 0.15s;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

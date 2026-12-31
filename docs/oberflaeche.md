@@ -374,33 +374,44 @@ Spalte mit klebender Fußleiste, schmal ohne Karte mit der Leiste „Abbrechen |
 - Den Zinssatz gibt es nur ohne Girokonto (KA-11); ist er ausgeblendet, wird er nicht gesendet.
 - Inhaber und Sichtbarkeit fehlen, solange ein Haushalt aus einer Person besteht (HR-9); das Backend setzt sie.
 
-Die Seite eines Kontos (`/finanzen/konten/:id`, ein Klick auf seine Zeile) lädt das Konto und die erste Seite seiner
-Buchungen getrennt; ein Fehler bei einem von beiden zeigt die Hinweis-Box, „Erneut versuchen“ lädt beide neu, 404 wie
-bei „Konto bearbeiten“.
+Die Seite eines Kontos (`/finanzen/konten/:id`, ein Klick auf seine Zeile) zeigt einen Kalendermonat (KO-12) und lädt
+das Konto und diesen Monat getrennt; ein Fehler beim ersten Laden zeigt die Hinweis-Box, „Erneut versuchen“ lädt
+beide neu, 404 wie bei „Konto bearbeiten“.
 
 - Oben Bank, Kontotyp und Zinssatz (KO-11) mit den Labels „Nur für dich sichtbar“ und „Konto von …“
   (`inhaberVorname`), daneben „Konto bearbeiten“, bis 900&nbsp;px hinter „…“ im Kopf. Ob der Nutzer es ändern darf,
   sagt `bearbeitbar`; die SPA leitet das nicht aus `inhaberId` ab. Ohne das Recht fehlen „Konto bearbeiten“ und das
   Menü am Konto in der Übersicht (HR-3).
-- Kennzahlen Kontostand und Stand, ohne Kontoauszug „–“; dazu Einnahmen und Ausgaben im laufenden Kalendermonat bis
-  heute („Ausgaben 12/2026“, Monat und Beträge, beide positiv, vom Backend), aus Auszügen und von Hand. Der Info-Knopf
-  sagt, dass nach dem letzten Auszug Gebuchtes fehlt, bis es importiert oder von Hand erfasst ist (KO-8, KO-9).
-  Ohne Buchungen
-  stattdessen nur „Noch keine Buchungen“, ohne Suche (KO-7), mit „Kontoauszüge importieren“, wenn man es bearbeiten
-  darf.
+- Kennzahlen Kontostand und Stand, ohne Kontoauszug „–“; dazu Einnahmen und Ausgaben im gewählten Monat („Ausgaben
+  03/2024“, Monat und Beträge, beide positiv, aus `monate[0]` vom Backend), aus Auszügen und von Hand. Im laufenden
+  Monat (ob er es ist, sagt `laufenderMonat`) sagt der Info-Knopf „bis heute“ und dass nach dem letzten Auszug
+  Gebuchtes fehlt, bis es importiert oder von Hand erfasst ist; in einem vergangenen „Alle Buchungen im März 2024“
+  (KO-8, KO-9). Ohne Buchungen stattdessen nur „Noch keine Buchungen“, ohne Suche und Monatswahl (KO-7), mit
+  „Kontoauszüge importieren“, wenn man es bearbeiten darf.
 - Hat das Konto einen offenen Import, der gelesen wird oder gelesen ist (`offenerImport`: `LESEN`, `PRUEFEN`,
   `FEHLGESCHLAGEN`), steht oben der Hinweis mit dem Weg zu ihm; „Importieren“ führt dann ebenfalls dorthin (LE-5).
-- Die Buchungen kommen nach Monaten, wie das Backend sie liefert, mit seiner Summe. „Ältere Buchungen anzeigen“ hängt
-  ab `naechsterMonat` die nächste Seite an; danach steht der Fokus auf dem ersten neuen Monat, denn der Knopf kann
-  wegfallen. Ein Fehler dabei ist ein Toast, die Liste bleibt.
+- Der Monat steht in der Adresse (`?monat=JJJJ-MM`), ohne Angabe der laufende; eine Angabe in anderer Form gilt als
+  keine. Neben der Suche steht rechts die Monatswahl (`shared/monatswahl`, bis 900&nbsp;px darunter in voller Breite)
+  mit den Grenzen `ersterMonat` und `letzterMonat` und den Punkten aus `monateMitBuchungen`. Ein Wechsel ersetzt den
+  Eintrag im Verlauf (`replaceUrl`), Zurück verlässt also die Seite; nennt das Backend an einer Grenze einen anderen
+  Monat, übernimmt die Adresse ihn (`konto-monat.ts`).
+- Beim Wechsel zeigt die Monatswahl sofort den neuen Monat; Kennzahlen und Liste des alten bleiben stehen und sind
+  nach 300&nbsp;ms gedimmt (`$deckkraft-gedimmt`, `aria-busy`), bis der neue da ist. Bei schnellem Blättern zählt nur
+  der zuletzt gewählte. Danach sagt ein Status den Monat an („März 2024“, ohne Buchungen „März 2024, keine
+  Buchungen“); der Fokus bleibt in der Monatswahl. Scheitert ein Wechsel, kommt ein Fehler-Toast, Monatswahl und
+  Adresse gehen zum gezeigten Monat zurück.
+- Ohne Suche eine Karte für den Monat mit der Summe des Backends. Ein Monat ohne Buchungen ist kein Fehler: Karte mit
+  seiner Überschrift und „Keine Buchungen in diesem Monat“, am eigenen Konto „Fehlt ein Kontoauszug? Kontoauszüge
+  importieren“, die Kennzahlen 0,00&nbsp;€.
 - Labels je `kennzeichen`; Anfangsbestand und Ausgleich benennt die SPA selbst, ihr Betrag steht ohne die Farben von
   Ein- und Ausgabe, der Info-Knopf am Label erklärt die Berechnung aus `berechnung`.
 - Die Suche fragt 300&nbsp;ms nach dem letzten Tastendruck (Leeren sofort) und schickt die Eingabe immer als `suche`,
   dazu als `betrag` und `datum`, wenn sie sich im Format des Nutzers so lesen lässt (`buchung-suche.ts`): „1.234,50“
   bzw. „1,234.50“ wird `1234.50`, „18.12.2026“ `2026-12-18`, „12.2026“ `2026-12`. Ohne Jahr („18.12.“) bleibt es beim
   Text, denn das Backend sucht Daten nur ab dem Jahr.
-- Eine Suche liefert höchstens 200 Treffer, die neuesten zuerst, ohne „Ältere Buchungen anzeigen“; die Monatssummen
-  gelten für diese Treffer. Meldet das Backend `weitereTreffer`, steht unter der Liste „Mehr als 200 Treffer. Bitte
+- Die Suche geht über alle Monate (KO-5), als eigene Anfrage neben der des Monats; solange sie läuft, ist die
+  Monatswahl weg, die Kennzahlen bleiben beim gewählten Monat, Leeren zeigt ihn wieder ohne neue Anfrage. Sie liefert
+  höchstens 200 Treffer, die neuesten zuerst, je Monat eine Karte; die Monatssummen gelten für diese Treffer. Meldet das Backend `weitereTreffer`, steht unter der Liste „Mehr als 200 Treffer. Bitte
   genauer suchen.“ (`role="status"` wie „Keine Buchung gefunden.“). Die Zahl steht im Text, das Backend liefert sie
   nicht mit; ändert sich die Grenze dort, ändert sich der Text mit.
 
@@ -423,11 +434,13 @@ Die Hauptaktion, die Stifte und die Menüs gibt es nur bei `bearbeitbar`.
   die letzte Buchung, sagt die Rückfrage, dass das Konto danach keinen Kontostand hat. Im Dialog und aus dem Menü
   dieselbe Rückfrage (`buchung-dialog/buchung-loeschen`); aus dem Menü steht sie direkt über der Seite, ohne den
   Dialog darunter.
-- Nach dem Speichern lädt die Seite Konto und Liste neu. Nach dem Erfassen leert sie die Suche und lädt Seiten nach,
-  bis der Monat der neuen Buchung da ist, scrollt zu ihr und setzt den Fokus auf ihren Stift (breit auf „…“); erst
-  wenn der Router nach dem Schließen die alte Scrollposition hergestellt hat (`KontoNavigation.schliesst`). Nach
-  Ändern und Löschen bleiben alle geladenen Monate, der Fokus geht zurück an Stift bzw. „…“ oder an die Überschrift
-  des Monats.
+- Der Dialog nimmt `?monat=` mit, damit Schließen auch ohne Verlauf in den Monat zurückführt.
+- Nach dem Speichern lädt die Seite Konto und Liste neu (`nach-aenderung.ts`). Nach Erfassen und Ändern wechselt sie
+  in den Monat der Buchung (auch rückdatiert, auch nach geändertem Datum), scrollt zu ihr und setzt den Fokus auf
+  ihren Stift (breit auf „…“); erst wenn der Router nach dem Schließen die alte Scrollposition hergestellt hat
+  (`KontoNavigation.schliesst`), dann kommt auch der Monat in die Adresse. Nach dem Erfassen leert sie die Suche; nach
+  dem Ändern bleibt eine Suche stehen, der Monat der Buchung gilt, sobald man sie leert. Nach dem Löschen bleibt sie
+  im Monat, der Fokus geht an seine Überschrift; nach 409 lädt sie den Monat neu.
 - Fehler: Feldfehler am Feld, sonst ein Fehler-Toast; Dialog und Eingaben bleiben. 409 `KONFLIKT` oder
   `AUS_KONTOAUSZUG`: Info-Toast, die Seite lädt neu und der Dialog füllt sich mit dem neuen Stand (er bleibt offen).
   404: Info-Toast, der Dialog schließt. Hat inzwischen jemand die erste Buchung erfasst (`NichtAenderbar` an

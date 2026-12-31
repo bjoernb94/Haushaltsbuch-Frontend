@@ -66,27 +66,19 @@ button {
   }
 }
 
-// Knopf Art Text, wie „Rückgängig“ in den Kopfleisten.
-.knopf-text {
-  flex: none;
-  min-height: 44px;
-  padding: 0 $abstand-2;
-  border: 0;
-  border-radius: $radius-feld;
-  background: transparent;
-  font-size: $schrift-eingabe;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--app-gruen);
+// Alle Namen im selben Rasterfeld, sichtbar nur der gewählte; Ziffern gleich breit.
+.name {
+  display: inline-grid;
+  justify-items: center;
+  font-variant-numeric: tabular-nums;
 
-  &:hover {
-    background: var(--app-hover);
-    color: var(--app-gruen-dunkel);
+  > span {
+    grid-area: 1 / 1;
   }
+}
 
-  &:focus-visible {
-    outline-offset: -3px;
-  }
+.platz {
+  visibility: hidden;
 }
 
 .anker {
@@ -277,10 +269,6 @@ button {
 @media (max-width: 900px) {
   :host {
     justify-content: space-between;
-  }
-
-  .heute-leiste {
-    display: none;
   }
 
   .anker {

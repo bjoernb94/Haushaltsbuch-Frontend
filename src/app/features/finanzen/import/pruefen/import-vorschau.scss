@@ -92,6 +92,6 @@ a.leiste-knopf {
 // Solange eine Auswahl beim Backend ist, gedimmt wie gesperrt; nur aria-disabled, damit der Fokus auf dem Knopf bleibt.
 .knopf[aria-disabled='true'],
 .leiste-knopf[aria-disabled='true'] {
-  opacity: 0.6;
+  opacity: $deckkraft-gedimmt;
   cursor: progress;
 }

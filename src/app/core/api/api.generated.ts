@@ -706,7 +706,6 @@ export interface components {
         BankkontoDetailsAntwort: {
             abgedeckteZeitraeume: components["schemas"]["AbgedeckterZeitraumAntwort"][];
             abweichungVomAuszug: components["schemas"]["KontoAbweichungVomAuszugAntwort"] | null;
-            aktuellerMonat: components["schemas"]["MonatsbilanzAntwort"] | null;
             /** Format: int64 */
             anzahlBuchungen: number;
             bank: components["schemas"]["BankAntwort"];
@@ -803,13 +802,18 @@ export interface components {
         /** @enum {string} */
         Buchungskennzeichen: "VON_HAND_ERFASST" | "NOCH_NICHT_IM_AUSZUG" | "AUTOMATISCH_BERECHNET";
         BuchungslisteAntwort: {
+            ersterMonat: string | null;
+            laufenderMonat: string;
+            letzterMonat: string | null;
             monate: components["schemas"]["BuchungsmonatAntwort"][];
-            naechsterMonat: string | null;
+            monateMitBuchungen: string[];
             waehrung: components["schemas"]["Waehrung"];
             weitereTreffer: boolean;
         };
         BuchungsmonatAntwort: {
+            ausgaben: string;
             buchungen: components["schemas"]["MonatsbuchungAntwort"][];
+            einnahmen: string;
             monat: string;
             summe: string | null;
         };
@@ -1119,11 +1123,6 @@ export interface components {
         };
         /** @enum {string} */
         Kuendigungsart: "KUENDIGEN_BIS" | "MONATLICH_KUENDBAR" | "ENDET" | "KEINE_LAUFZEIT" | "NICHT_KUENDBAR" | "GEKUENDIGT" | "WIEDER_AB" | "BEENDET" | "STORNIERT";
-        MonatsbilanzAntwort: {
-            ausgaben: string;
-            einnahmen: string;
-            monat: string;
-        };
         MonatsbuchungAntwort: {
             angabenAenderbar: boolean;
             berechnung: components["schemas"]["BerechneteBuchungAntwort"] | null;

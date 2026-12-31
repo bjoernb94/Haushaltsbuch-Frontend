@@ -12,12 +12,7 @@ import type {
   MonatsbuchungAntwort,
 } from '../src/app/core/api/api';
 import { antwort, problem } from './antwort';
-import {
-  finanzuebersicht,
-  monatsbilanz,
-  umgerechnet,
-  zwischensumme,
-} from './finanzuebersicht-mock';
+import { finanzuebersicht, umgerechnet, zwischensumme } from './finanzuebersicht-mock';
 import { HAUSHALT_WAEHRUNG, Umrechnung } from './vertraege-mock';
 import { importeSimulieren, KontoMitImport } from './import-mock';
 import {
@@ -130,7 +125,6 @@ function alsDetails(konto: SimuliertesKonto, ziel: Umrechnung): BankkontoDetails
     // Laut Auszug je Konto angegeben, die Abweichung daraus wie im Backend (KS-9).
     kontostandLautAuszug: konto.kontostandLautAuszug ?? null,
     abweichungVomAuszug: abweichungVomAuszug(konto),
-    aktuellerMonat: monatsbilanz(konto),
     ersterBuchungstag: ersterBuchungstag(konto),
   };
 }

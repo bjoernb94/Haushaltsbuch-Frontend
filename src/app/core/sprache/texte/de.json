@@ -195,7 +195,7 @@
         "nichtGefunden": "Der Import vom {datum} wurde inzwischen gelöscht."
       },
       "buchungen": {
-        "aeltereFehler": "Ältere Buchungen konnten nicht geladen werden."
+        "monatFehler": "Der Monat konnte nicht geladen werden."
       },
       "buchung": {
         "erfasst": "„{name}“ wurde erfasst.",
@@ -754,7 +754,9 @@
       "suche": "Buchungen suchen",
       "sucheBeispiel": "Suchen, z. B. Supermarkt oder {betrag}",
       "summe": "Summe",
-      "mehr": "Ältere Buchungen anzeigen",
+      "monatLeer": "Keine Buchungen in diesem Monat",
+      "auszugFehlt": "Fehlt ein Kontoauszug?",
+      "ansageLeer": "{monat}, keine Buchungen",
       "keineTreffer": "Keine Buchung gefunden.",
       "weitereTreffer": "Mehr als 200 Treffer. Bitte genauer suchen.",
       "buchungen": "Buchungen",
@@ -797,6 +799,7 @@
         "ausgabenMonat": "Ausgaben {monat}",
         "info": {
           "monat": "Alle Buchungen in diesem Monat bis heute, aus Kontoauszügen und von Hand.",
+          "vergangen": "Alle Buchungen im {monat}, aus Kontoauszügen und von Hand.",
           "umbuchungenVon": "Umbuchungen von deinen anderen Konten zählen mit.",
           "umbuchungenAuf": "Umbuchungen auf deine anderen Konten zählen mit.",
           "nachStand": "Was nach dem letzten Auszug vom {datum} gebucht wurde, fehlt, bis du es importierst oder von Hand erfasst.",

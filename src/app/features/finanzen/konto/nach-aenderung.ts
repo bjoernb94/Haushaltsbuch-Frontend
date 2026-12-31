@@ -9,64 +9,41 @@ export type Aenderung =
   | { art: 'veraltet' };
 
 /**
- * Ziel des Neuladens: Seiten nachladen, bis {@code bisMonat} geladen ist (oder es keine weitere gibt), dann den Fokus
- * auf den Stift der Buchung bzw. die Überschrift ihres Monats setzen.
+ * Ziel des Neuladens: welcher Monat danach gewählt ist ({@code null}: der gewählte bleibt) und wohin der Fokus geht,
+ * auf den Stift der Buchung oder die Überschrift ihres Monats.
  */
 export interface Nachladeziel {
-  bisMonat: string | null;
+  monat: string | null;
   fokus: { buchung: string } | { monat: string } | null;
 }
 
 /** {@code JJJJ-MM} eines ISO-Datums. */
 export const monatVon = (datum: string) => datum.slice(0, 7);
 
-/** Der ältere von zwei Monaten {@code JJJJ-MM}; ohne einen der andere. */
-function aelter(a: string | null, b: string | null): string | null {
-  if (!a || !b) {
-    return a ?? b;
-  }
-  return a < b ? a : b;
-}
-
 /**
- * Das Ziel nach einer Änderung. Neu erfasst: bis zu ihrem Monat, damit man sie sieht, auch rückdatiert. Geändert oder
- * gelöscht: alles, was schon geladen war, damit man seine Stelle behält, beim Ändern auch bis zu einem neuen, älteren
- * Datum. {@code aeltester} ist der älteste bisher geladene Monat.
+ * Das Ziel nach einer Änderung. Erfasst oder geändert: der Monat der Buchung, damit man sie sieht, auch rückdatiert
+ * oder auf ein anderes Datum verschoben; der Fokus auf ihren Stift. Gelöscht: im Monat bleiben, der Fokus auf seine
+ * Überschrift.
  */
-export function nachladeziel(aenderung: Aenderung, aeltester: string | null): Nachladeziel {
+export function nachladeziel(aenderung: Aenderung): Nachladeziel {
   switch (aenderung.art) {
     case 'erfasst':
-      return {
-        bisMonat: monatVon(aenderung.buchung.datum),
-        fokus: { buchung: aenderung.buchung.id },
-      };
     case 'geaendert':
       return {
-        bisMonat: aelter(aeltester, monatVon(aenderung.buchung.datum)),
+        monat: monatVon(aenderung.buchung.datum),
         fokus: { buchung: aenderung.buchung.id },
       };
     case 'geloescht':
-      return {
-        bisMonat: aelter(aeltester, monatVon(aenderung.buchung.datum)),
-        fokus: { monat: monatVon(aenderung.buchung.datum) },
-      };
+      return { monat: null, fokus: { monat: monatVon(aenderung.buchung.datum) } };
     case 'veraltet':
-      return { bisMonat: aeltester, fokus: null };
+      return { monat: null, fokus: null };
   }
 }
 
-/** Ob noch eine Seite fehlt: Der älteste geladene Monat ist jünger als das Ziel, und es gibt eine weitere. */
-export function mehrNoetig(
-  ziel: Nachladeziel,
-  aeltester: string | null,
-  naechsterMonat: string | null,
-): boolean {
-  return !!ziel.bisMonat && !!naechsterMonat && (!aeltester || aeltester > ziel.bisMonat);
-}
-
 /**
- * Wohin der Fokus nach dem Löschen geht: die Überschrift des Monats der Buchung, ist er leer geworden, die des
- * nächstälteren, sonst die des letzten Monats; {@code null} ohne Monate. {@code monate} neueste zuerst.
+ * Wohin der Fokus nach dem Löschen geht: die Überschrift des Monats der Buchung, ist er bei einer Suche ohne Treffer
+ * geblieben, die des nächstälteren, sonst die des letzten Monats; {@code null} ohne Monate. {@code monate} neueste
+ * zuerst. Ohne Suche steht der Monat immer da, auch leer.
  */
 export function monatFuerFokus(monat: string, monate: readonly string[]): string | null {
   return monate.find((m) => m <= monat) ?? monate.at(-1) ?? null;

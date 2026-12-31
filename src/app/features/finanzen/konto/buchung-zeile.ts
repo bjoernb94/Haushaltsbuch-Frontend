@@ -133,6 +133,7 @@ export class BuchungZeile {
     berechnungInfo(this.buchung(), {
       text: this.sprache.text.bind(this.sprache),
       format: this.format(),
+      sprache: this.sprache.aktuell(),
       waehrung: this.waehrung(),
     }),
   );

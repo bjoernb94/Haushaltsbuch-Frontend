@@ -27,7 +27,7 @@
 
   &:disabled {
     cursor: progress;
-    opacity: 0.6;
+    opacity: $deckkraft-gedimmt;
   }
 
   @media (min-width: 901px) {

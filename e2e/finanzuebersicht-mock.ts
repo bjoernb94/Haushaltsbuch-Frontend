@@ -3,7 +3,6 @@ import type {
   BankkontoAntwort,
   Betrag,
   FinanzuebersichtAntwort,
-  MonatsbilanzAntwort,
   MonatsbuchungAntwort,
   StartseitenkontoAntwort,
   Waehrung,
@@ -41,7 +40,9 @@ export function zwischensumme(konten: BankkontoAntwort[], ziel: Umrechnung): Bet
 }
 
 /** Einnahmen und Ausgaben (positiv) im laufenden Monat, ohne Anfangsbestand und Ausgleich; ohne Buchungen keine (KO-8). */
-export function monatsbilanz(konto: KontoFuerKennzahlen): MonatsbilanzAntwort | null {
+export function monatsbilanz(
+  konto: KontoFuerKennzahlen,
+): { monat: string; einnahmen: string; ausgaben: string } | null {
   if (!konto.kontostand) {
     return null;
   }

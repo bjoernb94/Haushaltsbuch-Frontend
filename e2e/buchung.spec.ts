@@ -119,10 +119,10 @@ test.describe('Buchung', () => {
       'Das Datum liegt in der Zukunft.',
     );
 
-    await box.getByLabel('Datum *').fill('2026-09-30');
+    await box.getByLabel('Datum *').fill('2022-10-31');
     await box.getByRole('button', { name: 'Buchung speichern' }).click();
     await expect(fehlerAm(box, 'Datum *')).toHaveAccessibleDescription(
-      'Bitte wähle ein Datum ab dem 01.10.2026. Alles davor steckt schon im Anfangsbestand.',
+      'Bitte wähle ein Datum ab dem 01.11.2022. Alles davor steckt schon im Anfangsbestand.',
     );
 
     await box.getByLabel('Datum *').fill('2026-12-19');
@@ -136,12 +136,12 @@ test.describe('Buchung', () => {
     await expect(toasts(page).getByRole('status')).toContainText('„Tanken“ wurde erfasst.');
   });
 
-  test('nach dem Erfassen in einem älteren Monat leert sie die Suche und lädt bis zur neuen Buchung', async ({
+  test('nach dem Erfassen in einem älteren Monat leert sie die Suche und wechselt in den Monat der Buchung', async ({
     page,
   }) => {
     await oeffnen(page, HAUSHALTSKONTO);
-    await page.getByRole('searchbox', { name: 'Buchungen suchen' }).fill('miete');
-    await expect(page.locator('app-buchung-zeile')).toHaveCount(3);
+    await page.getByRole('searchbox', { name: 'Buchungen suchen' }).fill('Miete Dezember');
+    await expect(page.locator('app-buchung-zeile')).toHaveCount(1);
 
     await page.getByRole('link', { name: 'Buchung erfassen' }).click();
     const box = dialog(page);
@@ -154,11 +154,8 @@ test.describe('Buchung', () => {
 
     await expect(box).toBeHidden();
     await expect(page.getByRole('searchbox', { name: 'Buchungen suchen' })).toHaveValue('');
-    await expect(page.locator('section.karte h2')).toHaveText([
-      'Dezember 2026',
-      'November 2026',
-      'Oktober 2026',
-    ]);
+    await expect(page.locator('section.karte h2')).toHaveText(['Oktober 2026']);
+    await expect(page).toHaveURL(/\/haushalt\?monat=2026-10$/);
     const knopf = mehr(page, 'Flohmarkt vom 15.10.2026');
     await expect(knopf).toBeFocused();
     await expect(knopf).toBeInViewport();
@@ -478,6 +475,8 @@ test.describe('Buchung', () => {
     expect((await anfrage).postDataJSON()).toMatchObject({ kontostand: '1100' });
     await expect(page).toHaveURL(/\/finanzen\/konten\/ruecklagen$/);
     await expect(kontostand(page)).toHaveText('1.628,62 €');
+    // Der Anfangsbestand steht im November.
+    await page.getByRole('button', { name: /^Voriger Monat: / }).click();
     await expect(zeile(page, 'Anfangsbestand')).toContainText('1.100,00 €');
   });
 });
