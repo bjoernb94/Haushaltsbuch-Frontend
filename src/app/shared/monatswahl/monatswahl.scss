@@ -1,0 +1,313 @@
+@use 'masse' as *;
+
+// Nach dem Baustein „Monatswahl“ (bausteine.css, hb-monatswahl…): „Zum aktuellen Monat“ | ‹ | Monatsname | ›.
+// Ab 901 px rechtsbündig in der Zeile der Seite, bis 900 px über die ganze Breite mit dem Namen in der Mitte.
+:host {
+  display: flex;
+  align-items: center;
+  gap: $abstand-2;
+  min-width: 0;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--app-gruen-fokus-rand);
+    outline-offset: 2px;
+  }
+}
+
+// Trefferfläche 44 px wie alle Bedienelemente, klein 40 px (Jahr in der Ebene).
+.pfeil {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1.5px solid var(--app-rand);
+  border-radius: $radius-feld;
+  background: var(--app-flaeche);
+  color: var(--app-text);
+
+  &:disabled {
+    border-color: var(--app-trenner);
+    color: var(--app-platzhalter);
+    cursor: default;
+  }
+}
+
+.pfeil-klein {
+  width: 40px;
+  height: 40px;
+  border-radius: $radius-mittel;
+}
+
+.titel {
+  display: inline-flex;
+  align-items: center;
+  gap: $abstand-2;
+  min-height: 44px;
+  padding: 0 $abstand-3;
+  border: 0;
+  border-radius: $radius-feld;
+  background: transparent;
+  font-size: $schrift-abschnitt;
+  font-weight: 800;
+  color: var(--app-text);
+  white-space: nowrap;
+
+  svg {
+    flex: none;
+    color: var(--app-text-gedaempft);
+  }
+}
+
+// Knopf Art Text, wie „Rückgängig“ in den Kopfleisten.
+.knopf-text {
+  flex: none;
+  min-height: 44px;
+  padding: 0 $abstand-2;
+  border: 0;
+  border-radius: $radius-feld;
+  background: transparent;
+  font-size: $schrift-eingabe;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--app-gruen);
+
+  &:hover {
+    background: var(--app-hover);
+    color: var(--app-gruen-dunkel);
+  }
+
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+}
+
+.anker {
+  position: relative;
+  min-width: 0;
+}
+
+.hintergrund {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.ebene {
+  position: absolute;
+  top: calc(100% + #{$abstand-2});
+  right: 0;
+  z-index: 31;
+  // Breite des Popovers aus dem Design System.
+  width: 320px;
+  box-sizing: border-box;
+  padding: $abstand-4;
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-3;
+  border: 1px solid var(--app-trenner);
+  border-radius: $radius-karte;
+  background: var(--app-flaeche);
+  box-shadow: 0 12px 32px var(--app-schatten-menue);
+  color: var(--app-text);
+}
+
+.ebene-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $abstand-3;
+  font-size: $schrift-abschnitt;
+  font-weight: 800;
+}
+
+.schliessen {
+  width: 44px;
+  height: 44px;
+  margin: -#{$abstand-2} -#{$abstand-2} -#{$abstand-2} 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: $radius-mittel;
+  background: transparent;
+  color: var(--app-text);
+}
+
+.jahr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $abstand-2;
+
+  b {
+    font-size: $schrift-eingabe;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.raster {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $abstand-1;
+}
+
+.monat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $abstand-1;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: $radius-mittel;
+  background: transparent;
+  font-size: $schrift-text;
+  font-weight: 700;
+  color: var(--app-text);
+
+  &.leer {
+    font-weight: 500;
+    color: var(--app-text-gedaempft);
+  }
+
+  &.laufend {
+    box-shadow: inset 0 0 0 1.5px var(--app-rand);
+  }
+
+  &[aria-current='true'] {
+    background: var(--app-gruen);
+    color: var(--app-auf-gruen-text);
+    box-shadow: none;
+
+    .punkt {
+      background: var(--app-auf-gruen-text);
+    }
+  }
+
+  &:disabled {
+    font-weight: 500;
+    color: var(--app-platzhalter);
+    cursor: default;
+  }
+}
+
+// Punkt 4 px: „mit Buchungen“.
+.punkt {
+  width: 4px;
+  height: 4px;
+  border-radius: $radius-pille;
+  background: var(--app-gruen);
+
+  &.ohne {
+    background: transparent;
+  }
+}
+
+.fuss {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $abstand-3;
+  padding-top: $abstand-3;
+  border-top: 1px solid var(--app-trenner-innen);
+  font-size: $schrift-hinweis;
+  color: var(--app-text-gedaempft);
+}
+
+.legende {
+  display: inline-flex;
+  align-items: center;
+  gap: $abstand-2;
+}
+
+.heute-ebene {
+  min-height: 44px;
+  padding: 0 $abstand-2;
+  border: 0;
+  border-radius: $radius-mittel;
+  background: transparent;
+  font-size: $schrift-beschriftung;
+  font-weight: 700;
+  color: var(--app-gruen);
+}
+
+@keyframes blatt-auf {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (min-width: 901px) {
+  :host {
+    justify-content: flex-end;
+  }
+
+  .ebene-kopf {
+    display: none;
+  }
+
+  .pfeil:not(:disabled):hover,
+  .titel:hover,
+  .monat:not(:disabled):not([aria-current='true']):hover,
+  .heute-ebene:hover {
+    background: var(--app-hover);
+  }
+}
+
+@media (max-width: 900px) {
+  :host {
+    justify-content: space-between;
+  }
+
+  .heute-leiste {
+    display: none;
+  }
+
+  .anker {
+    flex: 1 1 auto;
+    display: flex;
+    justify-content: center;
+  }
+
+  // Blatt von unten über die ganze Breite; die Abdunkelung ist ein Schatten, der den Rest des Fensters bedeckt.
+  .ebene {
+    position: fixed;
+    inset: auto 0 0;
+    width: auto;
+    padding: $abstand-4 $abstand-4 calc(#{$abstand-6} + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: $radius-gross $radius-gross 0 0;
+    box-shadow: 0 0 0 100vmax var(--app-abdunkeln);
+    animation: blatt-auf 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .monat {
+    min-height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ebene {
+    animation: none;
+  }
+}

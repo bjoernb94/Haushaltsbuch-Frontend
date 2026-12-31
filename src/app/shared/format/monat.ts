@@ -6,6 +6,11 @@ export function monatText(zeit: Date, sprache: string): string {
   return new Intl.DateTimeFormat(sprache, { month: 'long', year: 'numeric' }).format(zeit);
 }
 
+/** Nur der Monat, kurz, z. B. „Mär“ (Monatswahl). Ein Name wie bei {@link monatText}, folgt also der Sprache. */
+export function monatKurzText(zeit: Date, sprache: string): string {
+  return new Intl.DateTimeFormat(sprache, { month: 'short' }).format(zeit);
+}
+
 /** Ein ISO-Monat oder -Tag als Datum am ersten des Monats, für {@link monatText} (lokale Zeit wie dort). */
 export function monatAus(iso: string): Date {
   const [jahr, monat] = iso.split('-').map(Number);

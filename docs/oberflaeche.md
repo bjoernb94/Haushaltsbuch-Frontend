@@ -248,6 +248,10 @@ alle anderen Maße stehen im Canvas.
 - **Menü an einer Listenzeile** („…“, Baustein Menü) ist `shared/zeilenmenue`: nur ab 901 px, dort auch per
   Rechtsklick auf die Zeile; Pfeiltasten, Pos1, Ende, Esc (Fokus zurück auf „…“) und Tab. Bis 900 px öffnet ein
   Tippen die Zeile, dort stehen alle Aktionen. Die Einträge legt die Zeile hinein (`button appMenueEintrag`).
+- **Monatswahl** (`shared/monatswahl`, Baustein Monatswahl) meldet nur die Wahl; den Monat hält die Seite, die
+  Grenzen und den laufenden Monat liefert das Backend. Ihre Ebene (breit Popover, schmal Blatt von unten) ist wie
+  das Nutzermenü nicht modal: Esc, ein Klick daneben und Tab hinaus schließen sie, denn sie ist eine Auswahl, keine
+  Rückfrage. Esc, Klick daneben und Wahl geben den Fokus an den Monatsnamen zurück.
 - **Wo „Löschen“ steht:** immer am Objekt selbst (Details, Dialog), damit es in jeder Breite erreichbar ist; breit
   zusätzlich als Abkürzung im Menü der Zeile, abgesetzt als letzter Eintrag, mit derselben Rückfrage (Vertrag,
   Buchung). Nimmt das Löschen viel mit (Konto mit allen Buchungen, Benutzerkonto), steht es nur abgesetzt in einer
