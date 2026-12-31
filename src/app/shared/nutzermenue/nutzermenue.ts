@@ -82,6 +82,15 @@ export class Nutzermenue {
     const nutzer = this.nutzer();
     return nutzer ? initialen(nutzer.vorname, nutzer.name) : '';
   });
+  /**
+   * Die E-Mail in zwei Teilen, damit eine lange Adresse vor dem letzten „@“ umbricht statt an einem Bindestrich
+   * oder mitten im Wort.
+   */
+  protected readonly emailTeile = computed(() => {
+    const email = this.nutzer()?.email ?? '';
+    const at = email.lastIndexOf('@');
+    return at > 0 ? [email.slice(0, at), email.slice(at)] : [email];
+  });
 
   constructor() {
     effect(() => this.panel()?.nativeElement.focus());
