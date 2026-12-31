@@ -50,6 +50,22 @@
     },
     "verbindungPruefen": "Please check your connection and try again.",
     "aendernGesperrt": "Changing this is not possible right now.",
+    "monatswahl": {
+      "voriger": "Previous month: {monat}",
+      "vorigerKurz": "Previous month",
+      "naechster": "Next month: {monat}",
+      "naechsterKurz": "Next month",
+      "oeffnen": "{monat}, choose month",
+      "titel": "Choose month",
+      "hintergrund": "Close month picker",
+      "vorigesJahr": "Previous year: {jahr}",
+      "naechstesJahr": "Next year: {jahr}",
+      "monatOhneBuchungen": "{monat}, no transactions",
+      "monatAktuell": "{monat}, current month",
+      "monatAktuellOhneBuchungen": "{monat}, current month, no transactions",
+      "mitBuchungen": "with transactions",
+      "zumAktuellen": "Go to current month"
+    },
     "komponente": {
       "FINANZUEBERSICHT": "Financial overview",
       "VERTRAGSUEBERSICHT": "Contracts",
