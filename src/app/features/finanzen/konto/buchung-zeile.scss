@@ -86,8 +86,9 @@
 }
 
 // Die Zeile hat keinen Innenabstand, „…“ steht an ihrer Kante; das Menü schließt bündig damit ab (wie im Canvas) und
-// verdeckt so „…“ der Zeilen darunter ganz statt halb.
-:host ::ng-deep .menue {
+// verdeckt so „…“ der Zeilen darunter ganz statt halb. Mit app-zeilenmenue im Selektor, sonst gleich spezifisch wie
+// die Regel im Zeilenmenü, und welche gilt, hinge von der Reihenfolge der eingefügten Stile ab (axe: target-size).
+:host ::ng-deep app-zeilenmenue .menue {
   right: 0;
 }
 
