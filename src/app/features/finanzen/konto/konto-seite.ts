@@ -47,6 +47,7 @@ import { BuchungZeile } from './buchung-zeile';
 import { importAktion, offenerImportHinweis } from './konto-import';
 import { bilanzKennzahlen, kontostandInfo } from './konto-info-texte';
 import { kontoMonat } from './konto-monat';
+import { KontoWischen } from './konto-wischen';
 import { KontoNavigation } from './konto-navigation';
 import { Aenderung, monatFuerFokus, Nachladeziel, nachladeziel } from './nach-aenderung';
 
@@ -84,6 +85,7 @@ interface Monat {
     DatumPipe,
     HinweisBox,
     InfoTitel,
+    KontoWischen,
     Monatswahl,
     RouterLink,
     RouterOutlet,

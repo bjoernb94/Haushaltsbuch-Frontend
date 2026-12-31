@@ -23,6 +23,7 @@ import {
 } from './buchung-testdaten';
 import { SUCHE_VERZOEGERUNG } from './buchung-suche';
 import { DIMMEN_NACH } from './konto-monat';
+import { KontoWischen } from './konto-wischen';
 import { KontoSeite } from './konto-seite';
 
 const melden = vi.fn();
@@ -103,6 +104,9 @@ async function seite({
   const gewaehlt = () => (monatswahl().componentInstance as Monatswahl).monat();
   const karten = () => [...el.querySelectorAll('section.karte h2')].map((h) => text(h));
   const ansage = () => text(el.querySelector('.buchungen > [role="status"]'));
+  const liste = () => fixture.debugElement.query(By.css('section.buchungen'));
+  const wischen = (richtung: 'vor' | 'zurueck') =>
+    liste().injector.get(KontoWischen).gewischt.emit(richtung);
   return {
     fixture,
     instanz,
@@ -117,6 +121,7 @@ async function seite({
     gewaehlt,
     karten,
     ansage,
+    wischen,
     abrufen,
     auflisten,
   };
@@ -415,6 +420,25 @@ describe('KontoSeite', () => {
       expect(karten()).toEqual(['Oktober 2026']);
       expect(gewaehlt()).toBe('2026-10');
       expect(router.url).toBe('/finanzen/konten/haushalt?monat=2026-10');
+    });
+
+    it('blättert per Wischen einen Monat wie mit den Pfeilen, an den Grenzen nicht (KO-2)', async () => {
+      const { wischen, stabil, karten, router, ansage, auflisten } = await seite();
+      wischen('vor');
+      await stabil();
+      expect(karten()).toEqual(['Dezember 2026']);
+      expect(auflisten).toHaveBeenCalledTimes(1);
+      wischen('zurueck');
+      await stabil();
+      expect(karten()).toEqual(['November 2026']);
+      expect(router.url).toBe('/finanzen/konten/haushalt?monat=2026-11');
+      expect(ansage()).toBe('November 2026');
+      wischen('zurueck');
+      await stabil();
+      wischen('zurueck');
+      await stabil();
+      expect(karten()).toEqual(['Oktober 2026']);
+      expect(auflisten).toHaveBeenCalledTimes(3);
     });
 
     it('zeigt einen leeren Monat als Karte mit Hinweis und Importlink', async () => {
