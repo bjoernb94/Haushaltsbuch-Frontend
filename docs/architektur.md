@@ -132,7 +132,8 @@ src/app/
     start/       Startseite: kacheln.ts und die Platzhalter-Kacheln der Komponenten ohne eigene Kachel
     vertraege/   oben Service, Routen und Texte, darunter liste/, details/, formular/ und kachel/
   shared/      Bausteine für mehrere Features: Toasts, Dialoge, Chips, Format, Formular, Kopf- und Fußzeile,
-               Glocke, Herkunft, Hinweis-Box, Kachel, Nutzermenü, Seitenaktionen, Zeilenmenü, Zurück-Link, Zustände …
+               Glocke, Herkunft, Hinweis-Box, Kachel, Monatswahl, Nutzermenü, Seitenaktionen, Zeilenmenü, Zurück-Link,
+               Zustände …
   shell/       Rahmen der angemeldeten Seiten: hauptmenue/ (Seitenleiste, Tab-Leiste), sitzung/ (Dialoge)
 src/styles.scss          Farb-Tokens (--app-*) und Grundstile
 src/styles/_masse.scss   Skalen für Schrift, Radien und Abstände

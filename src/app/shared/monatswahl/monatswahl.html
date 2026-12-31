@@ -1,0 +1,193 @@
+@if (zumAktuellen()) {
+  <button type="button" class="knopf-text heute-leiste" (click)="zumLaufenden()">
+    {{ 'gemeinsam.monatswahl.zumAktuellen' | text }}
+  </button>
+}
+<button
+  type="button"
+  class="pfeil"
+  [attr.aria-label]="'gemeinsam.monatswahl.voriger' | text: { monat: voriger() }"
+  [title]="'gemeinsam.monatswahl.vorigerKurz' | text"
+  [disabled]="ohneZurueck()"
+  (click)="zurueck()"
+>
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M15 6l-6 6 6 6"></path>
+  </svg>
+</button>
+<div class="anker">
+  <button
+    #titelKnopf
+    type="button"
+    class="titel"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="offen()"
+    [attr.aria-controls]="offen() ? ebeneId : null"
+    [attr.aria-label]="'gemeinsam.monatswahl.oeffnen' | text: { monat: name() }"
+    (click)="oeffnen()"
+  >
+    {{ name() }}
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 9l6 6 6-6"></path>
+    </svg>
+  </button>
+  @if (offen()) {
+    <button
+      #hintergrund
+      type="button"
+      class="hintergrund"
+      tabindex="-1"
+      [attr.aria-label]="'gemeinsam.monatswahl.hintergrund' | text"
+      (click)="schliessen()"
+    ></button>
+    <div
+      #ebene
+      [id]="ebeneId"
+      class="ebene"
+      role="dialog"
+      [attr.aria-label]="'gemeinsam.monatswahl.titel' | text"
+      (keydown.escape)="schliessen()"
+      (focusout)="fokusVerlassen($event)"
+    >
+      <div class="ebene-kopf">
+        <span>{{ 'gemeinsam.monatswahl.titel' | text }}</span>
+        <button
+          type="button"
+          class="schliessen"
+          [attr.aria-label]="'aktion.schliessen' | text"
+          (click)="schliessen()"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12"></path>
+            <path d="M18 6L6 18"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="jahr">
+        <button
+          type="button"
+          class="pfeil pfeil-klein"
+          [attr.aria-label]="'gemeinsam.monatswahl.vorigesJahr' | text: { jahr: jahr() - 1 }"
+          [disabled]="ohneJahrZurueck()"
+          (click)="jahrWechseln(-1, $event)"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M15 6l-6 6 6 6"></path>
+          </svg>
+        </button>
+        <b aria-live="polite">{{ jahr() }}</b>
+        <button
+          type="button"
+          class="pfeil pfeil-klein"
+          [attr.aria-label]="'gemeinsam.monatswahl.naechstesJahr' | text: { jahr: jahr() + 1 }"
+          [disabled]="ohneJahrVor()"
+          (click)="jahrWechseln(1, $event)"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 6l6 6-6 6"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="raster">
+        @for (zelle of zellen(); track zelle.monat) {
+          <button
+            type="button"
+            class="monat"
+            [class.leer]="!zelle.mitBuchungen"
+            [class.laufend]="zelle.laufend"
+            [attr.aria-label]="zelle.label"
+            [attr.aria-current]="zelle.gewaehlt ? 'true' : null"
+            [disabled]="zelle.gesperrt"
+            (click)="waehlen(zelle.monat)"
+          >
+            {{ zelle.kurz }}
+            <span class="punkt" [class.ohne]="!zelle.mitBuchungen" aria-hidden="true"></span>
+          </button>
+        }
+      </div>
+      <div class="fuss">
+        <span class="legende"
+          ><span class="punkt" aria-hidden="true"></span
+          >{{ 'gemeinsam.monatswahl.mitBuchungen' | text }}</span
+        >
+        @if (zumAktuellen()) {
+          <button type="button" class="heute-ebene" (click)="zumLaufenden()">
+            {{ 'gemeinsam.monatswahl.zumAktuellen' | text }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+</div>
+<button
+  type="button"
+  class="pfeil"
+  [attr.aria-label]="'gemeinsam.monatswahl.naechster' | text: { monat: naechster() }"
+  [title]="'gemeinsam.monatswahl.naechsterKurz' | text"
+  [disabled]="ohneVor()"
+  (click)="vor()"
+>
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M9 6l6 6-6 6"></path>
+  </svg>
+</button>
