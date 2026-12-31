@@ -55,7 +55,9 @@ describe('Monatswahl', () => {
 
   it('nennt die Pfeile mit ihrem Ziel und meldet den Monat davor und danach', async () => {
     const { knopf, klicken, titel, gewaehlt } = await aufbauen();
-    expect(titel().textContent?.trim()).toBe('März 2024');
+    expect(titel().querySelector('.name > span:not(.platz)')?.textContent?.trim()).toBe(
+      'März 2024',
+    );
     expect(titel().getAttribute('aria-label')).toBe('März 2024, Monat wählen');
     expect(titel().getAttribute('aria-haspopup')).toBe('dialog');
     expect(titel().getAttribute('aria-expanded')).toBe('false');
@@ -76,14 +78,23 @@ describe('Monatswahl', () => {
     expect(letzter.knopf('Voriger Monat: November 2026')?.disabled).toBe(false);
   });
 
-  it('zeigt „Zum aktuellen Monat“ nur, wenn ein anderer Monat gewählt ist', async () => {
-    const anderer = await aufbauen('2024-03');
-    const heute = anderer.element.querySelector<HTMLButtonElement>('.heute-leiste');
-    expect(heute?.textContent?.trim()).toBe('Zum aktuellen Monat');
-    await anderer.klicken(heute);
-    expect(anderer.gewaehlt()).toEqual(['2026-12']);
-    expect(anderer.element.querySelector('.heute-leiste')).toBeNull();
-    expect(document.activeElement).toBe(anderer.titel());
+  it('hat neben den Pfeilen kein „Zum aktuellen Monat“, nur in der Ebene', async () => {
+    const { element } = await aufbauen('2024-03');
+    expect(element.querySelector('.ebene')).toBeNull();
+    expect(element.textContent).not.toContain('Zum aktuellen Monat');
+  });
+
+  it('hält den Namen so breit wie den längsten Monat des Jahres, die Pfeile springen nicht', async () => {
+    const { element, titel } = await aufbauen('2024-03');
+    const name = titel().querySelector('.name')!;
+    expect(name.querySelector(':scope > span:not(.platz)')?.textContent?.trim()).toBe('März 2024');
+    const platz = [...name.querySelectorAll('.platz')];
+    expect(platz).toHaveLength(12);
+    expect(platz.map((p) => p.textContent?.trim())).toContain('September 2024');
+    expect(platz.every((p) => p.getAttribute('aria-hidden') === 'true')).toBe(true);
+    // Der zugängliche Name bleibt der des gewählten Monats.
+    expect(titel().getAttribute('aria-label')).toBe('März 2024, Monat wählen');
+    expect(element).toBeTruthy();
   });
 
   it('öffnet die Ebene mit dem Jahr des Monats und dem Fokus auf dem gewählten', async () => {
@@ -93,20 +104,9 @@ describe('Monatswahl', () => {
     expect(titel().getAttribute('aria-controls')).toBe(ebene()?.id);
     expect(ebene()?.getAttribute('aria-label')).toBe('Monat wählen');
     expect(jahr()).toBe('2024');
-    expect(monate().map((m) => m.textContent?.trim())).toEqual([
-      'Jan',
-      'Feb',
-      'Mär',
-      'Apr',
-      'Mai',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Dez',
-    ]);
+    expect(
+      monate().map((m) => m.querySelector('[aria-hidden="true"]')?.textContent?.trim()),
+    ).toEqual(['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez']);
     const maerz = monate()[2];
     expect(maerz.getAttribute('aria-current')).toBe('true');
     expect(monate().filter((m) => m.hasAttribute('aria-current'))).toHaveLength(1);
@@ -116,23 +116,27 @@ describe('Monatswahl', () => {
   it('nennt die Monate mit Zusatz für „ohne Buchungen“ und den laufenden', async () => {
     const { klicken, titel, monate, knopf } = await aufbauen();
     await klicken(titel());
-    expect(monate()[2].getAttribute('aria-label')).toBe('März 2024');
-    expect(monate()[7].getAttribute('aria-label')).toBe('August 2024, ohne Buchungen');
+    expect(monate()[2].querySelector('.sr-only')?.textContent).toBe('März 2024');
+    expect(monate()[7].querySelector('.sr-only')?.textContent).toBe('August 2024, ohne Buchungen');
     expect(monate()[2].querySelector('.punkt.ohne')).toBeNull();
     expect(monate()[7].querySelector('.punkt.ohne')).not.toBeNull();
 
     await klicken(knopf('Nächstes Jahr: 2025'));
     await klicken(knopf('Nächstes Jahr: 2026'));
-    expect(monate()[11].getAttribute('aria-label')).toBe('Dezember 2026, aktueller Monat');
+    expect(monate()[11].querySelector('.sr-only')?.textContent).toBe(
+      'Dezember 2026, aktueller Monat',
+    );
     expect(monate()[11].classList).toContain('laufend');
-    expect(monate()[10].getAttribute('aria-label')).toBe('November 2026, ohne Buchungen');
+    expect(monate()[10].querySelector('.sr-only')?.textContent).toBe(
+      'November 2026, ohne Buchungen',
+    );
   });
 
   it('nennt den laufenden Monat ohne Buchungen und zeigt im Fuß dann kein „Zum aktuellen Monat“', async () => {
     const { fixture, element, klicken, titel, monate } = await aufbauen('2026-12');
     fixture.componentInstance.mitBuchungen.set([]);
     await klicken(titel());
-    expect(monate()[11].getAttribute('aria-label')).toBe(
+    expect(monate()[11].querySelector('.sr-only')?.textContent).toBe(
       'Dezember 2026, aktueller Monat, ohne Buchungen',
     );
     expect(element.querySelector('.fuss')?.textContent?.trim()).toBe('mit Buchungen');
@@ -153,7 +157,7 @@ describe('Monatswahl', () => {
     ).toBe(true);
     expect(monate()[10].disabled).toBe(false);
     // Ohne Zusatz „ohne Buchungen“: gesperrte Monate sind nicht wählbar.
-    expect(monate()[0].getAttribute('aria-label')).toBe('Januar 2022');
+    expect(monate()[0].querySelector('.sr-only')?.textContent).toBe('Januar 2022');
     // Der eben bediente Pfeil ist gesperrt, der Fokus steht auf dem anderen.
     expect(document.activeElement).toBe(knopf('Nächstes Jahr: 2023'));
 
@@ -173,7 +177,9 @@ describe('Monatswahl', () => {
     expect(ebene()).toBeNull();
     expect(titel().getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(titel());
-    expect(titel().textContent?.trim()).toBe('August 2024');
+    expect(titel().querySelector('.name > span:not(.platz)')?.textContent?.trim()).toBe(
+      'August 2024',
+    );
   });
 
   it('schließt mit Escape und gibt den Fokus an den Monatsnamen', async () => {
@@ -220,7 +226,7 @@ describe('Monatswahl', () => {
     expect(titel().getAttribute('aria-label')).toBe('March 2024, choose month');
     expect(knopf('Previous month: February 2024')).not.toBeNull();
     await klicken(titel());
-    expect(monate()[2].textContent?.trim()).toBe('Mar');
-    expect(monate()[7].getAttribute('aria-label')).toBe('August 2024, no transactions');
+    expect(monate()[2].querySelector('[aria-hidden="true"]')?.textContent?.trim()).toBe('Mar');
+    expect(monate()[7].querySelector('.sr-only')?.textContent).toBe('August 2024, no transactions');
   });
 });

@@ -136,7 +136,7 @@ src/app/
                Zustände …
   shell/       Rahmen der angemeldeten Seiten: hauptmenue/ (Seitenleiste, Tab-Leiste), sitzung/ (Dialoge)
 src/styles.scss          Farb-Tokens (--app-*) und Grundstile
-src/styles/_masse.scss   Skalen für Schrift, Radien und Abstände
+src/styles/_masse.scss   Skalen für Schrift, Radien, Abstände und Deckkraft
 src/styles/_dialog.scss  Mixin für Dialoge
 ```
 
@@ -254,6 +254,10 @@ protected laden(): void { this.ladung.reload(); } // „Erneut versuchen“
 - Den Fehler des Speicherns gibt die Seite dem Formular über eine Methode (`viewChild`, `speicherfehlerZeigen()`),
   nicht als `input`: Er ist ein Ereignis, und dieselbe Antwort zweimal muss zweimal erscheinen. Ist das Formular
   schon fort (Seite verlassen, Dialog zu), zeigt niemand mehr etwas an.
+- Steht ein Teil der Anfrage in der Adresse (Monat der Kontoseite, `?monat=`), ist er ein `linkedSignal` über die
+  Eingabe der Route: Es folgt der Adresse, wenn sie sich von außen ändert, aber nicht dem, was die Seite selbst
+  hineinschreibt (`replaceUrl`) oder solange ein Dialog schließt (`konto-monat.ts`). Bei einem Wechsel bleibt der alte
+  Stand über `geladen()` stehen; ein Fehler dann ist ein Toast, die Hinweis-Box nur, solange nichts zu sehen ist.
 - Schreibende Aufrufe (Speichern, Löschen) bleiben `subscribe()`.
 - Nicht `httpResource`: Die Services bleiben die API-Schicht (ADR 0018), Specs mocken sie weiter per `useValue`.
 

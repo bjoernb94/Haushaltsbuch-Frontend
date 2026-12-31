@@ -68,7 +68,6 @@ export type KontoLoeschungAnfrage = Schemas['KontoLoeschungAnfrage'];
 export type KontoLoeschungAntwort = Schemas['KontoLoeschungAntwort'];
 export type Kuendigung = Schemas['Kuendigung'];
 export type Kuendigungsart = Schemas['Kuendigungsart'];
-export type MonatsbilanzAntwort = Schemas['MonatsbilanzAntwort'];
 export type MonatsbuchungAntwort = Schemas['MonatsbuchungAntwort'];
 export type NutzerFormatAenderung = Schemas['NutzerFormatAenderung'];
 export type NutzerSpracheAenderung = Schemas['NutzerSpracheAenderung'];

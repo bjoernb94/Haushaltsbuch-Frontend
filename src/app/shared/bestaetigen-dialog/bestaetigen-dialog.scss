@@ -1,3 +1,4 @@
+@use 'masse' as *;
 @use '../formular/formular';
 @use 'dialog';
 
@@ -8,5 +9,5 @@
 
 // Solange die Anfrage läuft, gedimmt wie gesperrt; nur aria-disabled, damit der Fokus auf dem Knopf bleibt.
 .knopf[aria-disabled='true'] {
-  opacity: 0.6;
+  opacity: $deckkraft-gedimmt;
 }

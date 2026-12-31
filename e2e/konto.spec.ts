@@ -12,6 +12,21 @@ const HAUSHALTSKONTO = '/finanzen/konten/haushalt';
 
 const monate = (page: Page) => page.locator('section.karte h2');
 const suche = (page: Page) => page.getByRole('searchbox', { name: 'Buchungen suchen' });
+const monatswahl = (page: Page) => page.getByRole('button', { name: /, Monat wählen$/ });
+const voriger = (page: Page) => page.getByRole('button', { name: /^Voriger Monat: / });
+const naechster = (page: Page) => page.getByRole('button', { name: /^Nächster Monat: / });
+
+/** Öffnet die Monatswahl und wählt einen Monat; das Jahr blättert sie mit den Pfeilen. */
+async function monatWaehlen(page: Page, jahr: number, monat: string) {
+  await monatswahl(page).click();
+  const ebene = page.getByRole('dialog', { name: 'Monat wählen' });
+  const angezeigt = ebene.locator('.jahr b');
+  for (let j = Number(await angezeigt.textContent()); j > jahr; j--) {
+    await ebene.getByRole('button', { name: /^Voriges Jahr/ }).click();
+    await expect(angezeigt).toHaveText(String(j - 1));
+  }
+  await ebene.getByRole('button', { name: new RegExp(`^${monat} ${jahr}`) }).click();
+}
 
 test.describe('Konto', () => {
   test('öffnet sich aus der Finanzübersicht mit Kennzahlen und Buchungen nach Monaten', async ({
@@ -38,7 +53,8 @@ test.describe('Konto', () => {
       '0,00 €',
       '1.488,55 €',
     ]);
-    await expect(monate(page)).toHaveText(['Dezember 2026', 'November 2026']);
+    await expect(monate(page)).toHaveText(['Dezember 2026']);
+    await expect(monatswahl(page)).toHaveAccessibleName('Dezember 2026, Monat wählen');
     const dezember = page.getByRole('region', { name: 'Dezember 2026' });
     await expect(dezember.locator('.monat > span')).toHaveText('Summe -1.488,55 €');
     await expect(
@@ -46,29 +62,169 @@ test.describe('Konto', () => {
     ).toHaveText('noch nicht im Auszug');
   });
 
-  test('lädt mit „Ältere Buchungen anzeigen“ die nächsten Monate', async ({ page }) => {
+  test('blättert mit den Pfeilen monatsweise und ersetzt dabei die Adresse (KO-12)', async ({
+    page,
+  }) => {
+    await backendSimulieren(page, { angemeldet: true, bankkonten: BEISPIEL_BANKKONTEN });
+    await page.goto('/finanzen');
+    await page.getByRole('link', { name: 'Haushaltskonto öffnen' }).click();
+    await expect(monate(page)).toHaveText(['Dezember 2026']);
+    // Dezember ist der letzte wählbare Monat.
+    await expect(naechster(page)).toBeDisabled();
+
+    await voriger(page).click();
+    await expect(page).toHaveURL(/\/haushalt\?monat=2026-11$/);
+    await expect(monate(page)).toHaveText(['November 2026']);
+    await expect(page.locator('.kennzahl > span').nth(2)).toHaveText('Einnahmen 11/2026');
+    await expect(voriger(page)).toBeFocused();
+    await expect(page.locator('.buchungen > [role="status"]')).toHaveText('November 2026');
+    await voriger(page).click();
+    await expect(monate(page)).toHaveText(['Oktober 2026']);
+
+    // Jeder Wechsel ersetzt den Eintrag: Zurück verlässt die Seite.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/finanzen$/);
+  });
+
+  test('wählt jeden Monat mit zwei Klicks, auch einen ohne Buchungen (KO-12)', async ({ page }) => {
     await backendSimulieren(page, { angemeldet: true, bankkonten: BEISPIEL_BANKKONTEN });
     await page.goto(HAUSHALTSKONTO);
-    const anfrage = page.waitForRequest((r) => r.url().includes('/buchungen?monat=2026-10'));
-    await page.getByRole('button', { name: 'Ältere Buchungen anzeigen' }).click();
-    await anfrage;
+    await monatWaehlen(page, 2024, 'August');
+    await expect(page).toHaveURL(/\?monat=2024-08$/);
+    await expect(monate(page)).toHaveText(['August 2024']);
+    const leer = page.locator('.monat-leer');
+    await expect(leer).toContainText('Keine Buchungen in diesem Monat');
+    await expect(leer.getByRole('link', { name: 'Kontoauszüge importieren' })).toHaveAttribute(
+      'href',
+      '/finanzen/importieren?konto=haushalt',
+    );
+    await expect(page.locator('.kennzahl b').nth(2)).toHaveText('0,00 €');
+    await expect(page.locator('.kennzahl b').nth(3)).toHaveText('0,00 €');
+    await expect(page.locator('.buchungen > [role="status"]')).toHaveText(
+      'August 2024, keine Buchungen',
+    );
 
-    await expect(monate(page)).toHaveText(['Dezember 2026', 'November 2026', 'Oktober 2026']);
-    await expect(page.getByRole('button', { name: 'Ältere Buchungen anzeigen' })).toBeHidden();
-    await expect(page.getByRole('heading', { name: 'Oktober 2026' })).toBeFocused();
+    await monatWaehlen(page, 2023, 'Mai');
+    await expect(monate(page)).toHaveText(['Mai 2023']);
+    await expect(page.locator('.kennzahl > span').nth(3)).toHaveText('Ausgaben 05/2023');
   });
+
+  test('lässt die Pfeile beim Blättern stehen, auch wenn der Monatsname kürzer wird', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await backendSimulieren(page, { angemeldet: true, bankkonten: BEISPIEL_BANKKONTEN });
+    await page.goto(`${HAUSHALTSKONTO}?monat=2024-03`);
+    await expect(page.getByText('Zum aktuellen Monat')).toHaveCount(0);
+    const lage = async () =>
+      Promise.all([voriger(page), naechster(page)].map(async (k) => (await k.boundingBox())!.x));
+    const vorher = await lage();
+    await voriger(page).click();
+    await expect(monatswahl(page)).toHaveAccessibleName('Februar 2024, Monat wählen');
+    expect(await lage()).toEqual(vorher);
+  });
+
+  test('öffnet mit ?monat= diesen Monat und übernimmt eine Grenze in die Adresse', async ({
+    page,
+  }) => {
+    await backendSimulieren(page, { angemeldet: true, bankkonten: BEISPIEL_BANKKONTEN });
+    await page.goto(`${HAUSHALTSKONTO}?monat=2024-03`);
+    await expect(monate(page)).toHaveText(['März 2024']);
+    await expect(monatswahl(page)).toHaveAccessibleName('März 2024, Monat wählen');
+    const ausgaben = page.locator('.kennzahl').nth(3);
+    await ausgaben.getByRole('button', { name: 'Info zu Ausgaben 03/2024' }).click();
+    await expect(ausgaben.locator('.blase li').first()).toHaveText(
+      'Alle Buchungen im März 2024, aus Kontoauszügen und von Hand.',
+    );
+
+    await page.goto(`${HAUSHALTSKONTO}?monat=2019-01`);
+    await expect(monate(page)).toHaveText(['November 2022']);
+    await expect(page).toHaveURL(/\?monat=2022-11$/);
+    await expect(voriger(page)).toBeDisabled();
+  });
+
+  test('lässt beim Wechsel den alten Monat gedimmt stehen, bis der neue da ist', async ({
+    page,
+  }) => {
+    await backendSimulieren(page, { angemeldet: true, bankkonten: BEISPIEL_BANKKONTEN });
+    await page.goto(HAUSHALTSKONTO);
+    await expect(monate(page)).toHaveText(['Dezember 2026']);
+    let weiter: () => void = () => undefined;
+    const gehalten = new Promise<void>((fertig) => (weiter = fertig));
+    await page.route(/\/buchungen\?monat=2026-11$/, async (route) => {
+      await gehalten;
+      await route.fallback();
+    });
+    await voriger(page).click();
+    // Die Monatswahl zeigt sofort den neuen Monat, Liste und Kennzahlen bleiben beim alten.
+    await expect(monatswahl(page)).toHaveAccessibleName('November 2026, Monat wählen');
+    await expect(monate(page)).toHaveText(['Dezember 2026']);
+    await expect(page.locator('.buchungen')).toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('.kennzahlen')).toHaveClass(/gedimmt/);
+    weiter();
+    await expect(monate(page)).toHaveText(['November 2026']);
+    await expect(page.locator('.buchungen')).not.toHaveAttribute('aria-busy');
+  });
+
+  test('meldet einen Fehler beim Wechsel und bleibt beim vorigen Monat', async ({ page }) => {
+    await backendSimulieren(page, { angemeldet: true, bankkonten: BEISPIEL_BANKKONTEN });
+    await page.goto(HAUSHALTSKONTO);
+    await expect(monate(page)).toHaveText(['Dezember 2026']);
+    await page.route(/\/buchungen\?monat=2026-11$/, (route) =>
+      problem(route, 500, 'INTERNER_FEHLER'),
+    );
+    await voriger(page).click();
+    await expect(page.getByText('Der Monat konnte nicht geladen werden.')).toBeVisible();
+    await expect(monate(page)).toHaveText(['Dezember 2026']);
+    await expect(monatswahl(page)).toHaveAccessibleName('Dezember 2026, Monat wählen');
+    await expect(page).toHaveURL(/\?monat=2026-12$/);
+  });
+
+  test('wechselt nach dem Erfassen in einem anderen Monat dorthin und fokussiert die Buchung', async ({
+    page,
+  }) => {
+    await backendSimulieren(page, { angemeldet: true, bankkonten: BEISPIEL_BANKKONTEN });
+    await page.goto(HAUSHALTSKONTO);
+    await page.getByRole('link', { name: 'Buchung erfassen' }).click();
+    const box = page.getByRole('dialog', { name: 'Buchung erfassen' });
+    await box.getByLabel('Name *').fill('Konzertkarten');
+    await box.getByLabel('Betrag *').fill('42');
+    await box.getByLabel('Datum *').fill('2023-05-12');
+    await box.getByRole('button', { name: 'Buchung speichern' }).click();
+    await expect(box).toBeHidden();
+    await expect(monate(page)).toHaveText(['Mai 2023']);
+    await expect(page).toHaveURL(/\/haushalt\?monat=2023-05$/);
+    const zeile = page.locator('app-buchung-zeile', { hasText: 'Konzertkarten' });
+    await expect(zeile.locator('app-zeilenmenue .mehr')).toBeFocused();
+  });
+
+  test(
+    'bis 900 px: Monatswahl in voller Breite unter der Suche, Monat im Blatt',
+    { tag: '@mobil' },
+    async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await backendSimulieren(page, { angemeldet: true, bankkonten: BEISPIEL_BANKKONTEN });
+      await page.goto(HAUSHALTSKONTO);
+      const feld = (await suche(page).boundingBox())!;
+      const wahl = (await page.locator('app-monatswahl').boundingBox())!;
+      expect(wahl.y).toBeGreaterThan(feld.y + feld.height);
+      expect(Math.round(wahl.width)).toBe(Math.round(feld.width));
+      await monatWaehlen(page, 2025, 'Juni');
+      await expect(monate(page)).toHaveText(['Juni 2025']);
+    },
+  );
 
   test('sucht nach Text und nach Beträgen im Format des Nutzers (KO-5)', async ({ page }) => {
     await backendSimulieren(page, { angemeldet: true, bankkonten: BEISPIEL_BANKKONTEN });
     await page.goto(HAUSHALTSKONTO);
 
     await suche(page).fill('miete');
-    await expect(page.locator('app-buchung-zeile b')).toHaveText([
-      'Hausverwaltung Nord',
-      'Hausverwaltung Nord',
-      'Hausverwaltung Nord',
-    ]);
-    await expect(page.getByRole('button', { name: 'Ältere Buchungen anzeigen' })).toBeHidden();
+    // Über alle Monate, je Monat eine Karte; die Monatswahl ist solange weg (KO-5).
+    await expect(monate(page)).toHaveCount(49);
+    await expect(monate(page).first()).toHaveText('Dezember 2026');
+    await expect(monate(page).last()).toHaveText('November 2022');
+    await expect(monatswahl(page)).toHaveCount(0);
+    await expect(page.locator('.kennzahl > span').nth(2)).toHaveText('Einnahmen 12/2026');
 
     const anfrage = page.waitForRequest((r) => r.url().includes('betrag=1234.50'));
     await suche(page).fill('1.234,50');
@@ -79,7 +235,8 @@ test.describe('Konto', () => {
     await expect(page.getByText('Keine Buchung gefunden.')).toBeVisible();
 
     await suche(page).fill('');
-    await expect(monate(page)).toHaveText(['Dezember 2026', 'November 2026']);
+    await expect(monate(page)).toHaveText(['Dezember 2026']);
+    await expect(monatswahl(page)).toBeVisible();
   });
 
   test('findet im englischen Format mit „1,234.50“ dieselbe Buchung', async ({ page }) => {
@@ -97,7 +254,8 @@ test.describe('Konto', () => {
 
   test('zeigt Zinssatz, Label und Anfangsbestand mit Info (KO-4, KO-11)', async ({ page }) => {
     await backendSimulieren(page, { angemeldet: true, bankkonten: [RUECKLAGEN_MIT_BUCHUNGEN] });
-    await page.goto('/finanzen/konten/ruecklagen');
+    // Der Anfangsbestand steht am 30.11.2026.
+    await page.goto('/finanzen/konten/ruecklagen?monat=2026-11');
     await expect(page.getByText('Deutsche Bank · Tagesgeld · 2,25 % pro Jahr')).toBeVisible();
     await expect(page.locator('.angaben app-chip')).toHaveText('Nur für dich sichtbar');
     const anfang = page.locator('app-buchung-zeile', { hasText: 'Anfangsbestand' });
@@ -142,7 +300,7 @@ test.describe('Konto', () => {
     await expect(page.getByText('Dein Konto konnte nicht geladen werden.')).toBeVisible();
     fehler = false;
     await page.getByRole('button', { name: 'Erneut versuchen' }).click();
-    await expect(monate(page)).toHaveText(['Dezember 2026', 'November 2026']);
+    await expect(monate(page)).toHaveText(['Dezember 2026']);
   });
 
   test('„Konto bearbeiten“ führt hin und mit „Abbrechen“ zurück zum Konto', async ({ page }) => {

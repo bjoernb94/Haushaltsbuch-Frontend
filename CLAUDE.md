@@ -84,7 +84,7 @@ Each rule is described, with its reason, in the linked file.
   (https://claude.ai/artifact/1mDWVeKNzU1Mp3Co6TFD7H) first. After every change to canvas or design system,
   download it (Artifact `read` with `paths`/`out_dir`, keeping `project/`) and run `npm run design:pruefen -- <dir>`.
 - **Styling** (`entwicklung.md#konventionen`): no UI library; colours only as `--app-*` tokens (canvas: `var(--app-…, <value>)`,
-  SVG colours via `style`); font sizes, radii and spacing only from `src/styles/_masse.scss` (exceptions with a
+  SVG colours via `style`); font sizes, radii, spacing and opacity only from `src/styles/_masse.scss` (exceptions with a
   comment); every `<select>` inside `app-auswahl`; icons as inline SVG.
 - **Texts only as keys** (ADR 0039, `architektur.md#übersetzung`): new or changed UI text goes into
   `core/sprache/texte/de.json` and `en.json` and is used via `| text` or `SpracheZustand.text()`, never written into

@@ -1,10 +1,14 @@
-import { BankkontoDetailsAntwort, MonatsbuchungAntwort } from '../../../core/api/api';
+import {
+  BankkontoDetailsAntwort,
+  BuchungsmonatAntwort,
+  MonatsbuchungAntwort,
+} from '../../../core/api/api';
 import { Format } from '../../../core/sprache/formate';
 import { TextFunktion } from '../../../core/sprache/schluessel';
 import { anzahlText } from '../../../shared/format/anzahl';
 import { geldMitVorzeichenText, geldText } from '../../../shared/format/betrag.pipe';
 import { datumText } from '../../../shared/format/datum.pipe';
-import { monatZiffernText } from '../../../shared/format/monat';
+import { monatAus, monatText, monatZiffernText } from '../../../shared/format/monat';
 
 // Sätze der Info-Knöpfe auf der Kontoseite: am Kontostand (KS-9), an Einnahmen und Ausgaben (KO-8) und am Label
 // „automatisch berechnet“ (BU-6). Nur ausgewählt und formatiert; Beträge, Zeiträume und Gründe kommen fertig vom
@@ -14,6 +18,8 @@ import { monatZiffernText } from '../../../shared/format/monat';
 export interface InfoUmgebung {
   text: TextFunktion;
   format: Format;
+  /** Für Monatsnamen („März 2024“): sie folgen der Sprache, nicht dem Format. */
+  sprache: string;
   waehrung: string;
 }
 
@@ -65,41 +71,51 @@ export interface Kennzahl {
 }
 
 /**
- * Einnahmen und Ausgaben im laufenden Monat bis heute, z. B. „Ausgaben 12/2026“ (KO-8); Monat und Beträge, beide
- * positiv, vom Backend. Mit Auszug der Hinweis, dass danach Gebuchtes fehlt; ohne Buchungen „–“ (KO-9).
+ * Einnahmen und Ausgaben des gezeigten Monats, z. B. „Ausgaben 03/2024“ (KO-8); Monat und Beträge, beide positiv, vom
+ * Backend. Im laufenden Monat (ob er es ist, sagt {@code laufenderMonat} vom Backend) gilt „bis heute“, mit Auszug
+ * dazu der Hinweis, dass danach Gebuchtes fehlt; in einem vergangenen alle Buchungen des Monats. Ohne Eintrag im Konto
+ * ({@code monat} {@code null}) „–“ (KO-9).
  */
 export function bilanzKennzahlen(
-  konto: BankkontoDetailsAntwort,
+  monat: BuchungsmonatAntwort | null,
+  laufenderMonat: string,
+  konto: Pick<BankkontoDetailsAntwort, 'stand'>,
   u: InfoUmgebung,
 ): { einnahmen: Kennzahl; ausgaben: Kennzahl } {
-  const bilanz = konto.aktuellerMonat;
-  if (!bilanz) {
+  if (!monat) {
     const info = [u.text('finanzen.kontoseite.bilanz.info.ohneBuchungen')];
     return {
       einnahmen: { titel: u.text('finanzen.kontoseite.bilanz.einnahmen'), wert: null, info },
       ausgaben: { titel: u.text('finanzen.kontoseite.bilanz.ausgaben'), wert: null, info },
     };
   }
-  const monat = monatZiffernText(bilanz.monat, u.format);
-  const zeitraum = [
-    u.text('finanzen.kontoseite.bilanz.info.monat'),
-    ...(konto.stand
+  const ziffern = monatZiffernText(monat.monat, u.format);
+  const zeitraum =
+    monat.monat === laufenderMonat
       ? [
-          u.text('finanzen.kontoseite.bilanz.info.nachStand', {
-            datum: datumText(konto.stand, u.format),
-          }),
+          u.text('finanzen.kontoseite.bilanz.info.monat'),
+          ...(konto.stand
+            ? [
+                u.text('finanzen.kontoseite.bilanz.info.nachStand', {
+                  datum: datumText(konto.stand, u.format),
+                }),
+              ]
+            : []),
         ]
-      : []),
-  ];
+      : [
+          u.text('finanzen.kontoseite.bilanz.info.vergangen', {
+            monat: monatText(monatAus(monat.monat), u.sprache),
+          }),
+        ];
   return {
     einnahmen: {
-      titel: u.text('finanzen.kontoseite.bilanz.einnahmenMonat', { monat }),
-      wert: geldText(bilanz.einnahmen, u.waehrung, u.format),
+      titel: u.text('finanzen.kontoseite.bilanz.einnahmenMonat', { monat: ziffern }),
+      wert: geldText(monat.einnahmen, u.waehrung, u.format),
       info: [...zeitraum, u.text('finanzen.kontoseite.bilanz.info.umbuchungenVon')],
     },
     ausgaben: {
-      titel: u.text('finanzen.kontoseite.bilanz.ausgabenMonat', { monat }),
-      wert: geldText(bilanz.ausgaben, u.waehrung, u.format),
+      titel: u.text('finanzen.kontoseite.bilanz.ausgabenMonat', { monat: ziffern }),
+      wert: geldText(monat.ausgaben, u.waehrung, u.format),
       info: [...zeitraum, u.text('finanzen.kontoseite.bilanz.info.umbuchungenAuf')],
     },
   };

@@ -873,18 +873,10 @@ export const SZENARIEN: Record<string, Szenario> = {
     pfad: '/finanzen/konten/haushalt',
     ganzeSeite: true,
   },
-  'konto-aeltere': {
-    beschreibung: 'Konto nach „Ältere Buchungen anzeigen“: Oktober angehängt, Fokus darauf',
-    pfad: '/finanzen/konten/haushalt',
-    schritte: async (page) => {
-      await page.getByRole('button', { name: 'Ältere Buchungen anzeigen' }).click();
-      await page.getByRole('heading', { name: 'Oktober 2026' }).waitFor();
-    },
-  },
   'konto-ruecklagen': {
     beschreibung:
       'Tagesgeld mit Zinssatz, privat, nur Buchungen von Hand und Anfangsbestand mit offener Info (KontoRuecklagen)',
-    pfad: '/finanzen/konten/ruecklagen',
+    pfad: '/finanzen/konten/ruecklagen?monat=2026-11',
     backend: { angemeldet: true, bankkonten: [RUECKLAGEN_MIT_BUCHUNGEN] },
     ausnahmen: [
       {
@@ -911,14 +903,12 @@ export const SZENARIEN: Record<string, Szenario> = {
     backend: { angemeldet: true, bankkonten: [ERSTES_BANKKONTO] },
   },
   'konto-suche': {
-    beschreibung: 'Konto mit Suche nach „86,40“: alle Treffer, ohne „Ältere Buchungen anzeigen“',
+    beschreibung: 'Konto mit Suche nach „86,40“: alle Treffer über alle Monate, ohne Monatswahl',
     pfad: '/finanzen/konten/haushalt',
     schritte: async (page) => {
       await page.getByRole('searchbox', { name: 'Buchungen suchen' }).fill('86,40');
       await page.waitForResponse((r) => r.url().includes('betrag=86.40'));
-      await page
-        .getByRole('button', { name: 'Ältere Buchungen anzeigen' })
-        .waitFor({ state: 'hidden' });
+      await page.locator('app-monatswahl').waitFor({ state: 'detached' });
     },
   },
   'konto-keine-treffer': {

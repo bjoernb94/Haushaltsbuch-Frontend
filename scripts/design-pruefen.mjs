@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Prüft einen geladenen Stand des Design-Canvas „Haushaltsbuch“ oder des Design Systems selbst (#147):
-// Farben nur als Token-Verweis var(--app-…), Abstände, Radien und Schriftgrößen nur aus den Skalen (#124).
+// Farben nur als Token-Verweis var(--app-…), Abstände, Radien und Schriftgrößen nur aus den Skalen (#124), Deckkraft
+// nur aus der Skala deckkraft (#404).
 // Außerdem: Die Tokens im Canvas stimmen mit src/styles.scss und src/styles/_masse.scss überein.
 //
 // Aufruf: npm run design:pruefen -- <Ordner>   (der Ordner enthält project/ wie im Canvas bzw. Design System)
@@ -41,14 +42,14 @@ const farbToken = new Map(
 );
 const tokenZuFarbe = new Map([...farbToken].map(([name, wert]) => [wert, name]));
 const skala = (familie) => new Set(familie.tokens.map((t) => parseFloat(t.value)));
-const massNamen = new Set(
-  [tokens.spacing, tokens.radius, tokens.schriftgroesse].flatMap((f) =>
-    f.tokens.map((t) => t.name),
-  ),
-);
+// Ohne Familie deckkraft (älterer Stand des Design Systems) gilt nur 0 und 1.
+const deckkraft = tokens.deckkraft ?? { tokens: [] };
+const massFamilien = [tokens.spacing, tokens.radius, tokens.schriftgroesse, deckkraft];
+const massNamen = new Set(massFamilien.flatMap((f) => f.tokens.map((t) => t.name)));
 const abstaende = skala(tokens.spacing);
 const radien = skala(tokens.radius);
 const schriften = skala(tokens.schriftgroesse);
+const deckkraefte = skala(deckkraft);
 // Layoutmaße ohne Token (README des Design Systems): Platz für die Tab-Leiste unten.
 const LAYOUT = new Set([84]);
 
@@ -77,7 +78,7 @@ const masse = readFileSync(join(repo, 'src/styles/_masse.scss'), 'utf8');
 const codeMasse = new Map(
   [...masse.matchAll(/^\$([a-z0-9-]+):\s*([^;]+);/gm)].map((m) => [m[1], m[2]]),
 );
-for (const familie of [tokens.spacing, tokens.radius, tokens.schriftgroesse]) {
+for (const familie of massFamilien) {
   for (const t of familie.tokens) {
     if (codeMasse.get(t.name) !== t.value) {
       fehler.push(
@@ -111,7 +112,7 @@ function farbenPruefen(datei, text) {
   rest = ohne(rest, /data-props='[^']*'/g);
   for (const v of rest.matchAll(VERWEIS)) {
     const [ganz, name, ersatz] = v;
-    if (/^(abstand|radius|schrift)-/.test(name)) {
+    if (/^(abstand|radius|schrift|deckkraft)-/.test(name)) {
       if (!massNamen.has(name)) melden(datei, text, v.index, `--${name} ist kein Token`);
       continue;
     }
@@ -166,6 +167,18 @@ function massePruefen(datei, text) {
   }
 }
 
+// 4. Deckkraft: 0, 1 oder ein Wert der Skala; in @keyframes frei (Übergänge, README des Design Systems).
+const DECKKRAFT = /(?<![\w-])opacity\s*:\s*(-?\d*\.?\d+)/g;
+
+function deckkraftPruefen(datei, text) {
+  const ohneUebergaenge = ohne(text, /@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g);
+  for (const m of ohneUebergaenge.matchAll(DECKKRAFT)) {
+    const wert = Number(m[1]);
+    if (wert === 0 || wert === 1 || deckkraefte.has(wert)) continue;
+    melden(datei, text, m.index, `Deckkraft ${m[1]} liegt nicht auf der Skala`);
+  }
+}
+
 // Canvas: Artboards und Stylesheets. Design System: die Vorschauen der Bausteine, ohne das Cover (Dekoration).
 const dateien = readdirSync(projekt, { recursive: true })
   .filter(
@@ -177,6 +190,7 @@ for (const datei of dateien) {
   const text = readFileSync(join(projekt, datei), 'utf8');
   farbenPruefen(datei, text);
   massePruefen(datei, text);
+  deckkraftPruefen(datei, text);
 }
 
 if (fehler.length > 0) {

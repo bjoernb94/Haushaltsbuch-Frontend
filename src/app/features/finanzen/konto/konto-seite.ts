@@ -3,7 +3,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   effect,
   inject,
   Injector,
@@ -15,7 +14,7 @@ import {
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
-import { debounce, distinctUntilChanged, of, Subscription, timer } from 'rxjs';
+import { debounce, distinctUntilChanged, of, timer } from 'rxjs';
 import {
   BankkontoDetailsAntwort,
   BuchungslisteAntwort,
@@ -23,8 +22,6 @@ import {
   MonatsbuchungAntwort,
 } from '../../../core/api/api';
 import { istNegativ } from '../../../core/dezimal/dezimal';
-import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
-import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
 import { FormatZustand } from '../../../core/sprache/format-zustand';
 import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
@@ -37,6 +34,7 @@ import { prozentText } from '../../../shared/format/prozent';
 import { zahlEingabeText } from '../../../shared/format/zahl-eingabe';
 import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import { InfoTitel } from '../../../shared/info-knopf/info-titel';
+import { Monatswahl } from '../../../shared/monatswahl/monatswahl';
 import { seitenaktionenMelden } from '../../../shared/seitenaktionen/seitenaktionen';
 import { geladen, ladefehler } from '../../../shared/zustaende/ladezustand';
 import { BankkontoService } from '../bankkonto.service';
@@ -48,14 +46,9 @@ import { buchungssuche, SUCHE_VERZOEGERUNG } from './buchung-suche';
 import { BuchungZeile } from './buchung-zeile';
 import { importAktion, offenerImportHinweis } from './konto-import';
 import { bilanzKennzahlen, kontostandInfo } from './konto-info-texte';
+import { kontoMonat } from './konto-monat';
 import { KontoNavigation } from './konto-navigation';
-import {
-  Aenderung,
-  mehrNoetig,
-  monatFuerFokus,
-  Nachladeziel,
-  nachladeziel,
-} from './nach-aenderung';
+import { Aenderung, monatFuerFokus, Nachladeziel, nachladeziel } from './nach-aenderung';
 
 const UEBERSICHT = '/finanzen';
 
@@ -68,15 +61,17 @@ interface Monat {
 }
 
 /**
- * Seite eines Kontos (KO-1 bis KO-7, KO-11): oben Bank, Kontotyp und Zinssatz mit den Labels zur Sichtbarkeit, daneben
- * ab 901 px „Konto bearbeiten“ (bis 900 px hinter „…“ im Kopf), darunter die Kennzahlen Kontostand und Stand (Einnahmen
- * und Ausgaben folgen mit #358), die Suche und die Buchungen nach Monaten. „Ältere Buchungen anzeigen“ hängt die
- * nächste Seite an, solange das Backend einen {@code naechsterMonat} nennt. Die Suche fragt erst, wenn eine Weile
- * nichts getippt wurde, und schickt die Eingabe als Text, Betrag und Datum ({@link buchungssuche}). Ein Konto eines
- * anderen Mitglieds ({@code bearbeitbar} {@code false}) ist nur zum Ansehen da, mit „Konto von …“, ohne „Buchung
- * erfassen“ und ohne Stifte. „Buchung erfassen“ (Hauptaktion) und der Stift an einer Buchung öffnen den Dialog als
- * Kind-Route ({@code BuchungDialog}), ab 901 px „…“ an der Buchung mit denselben Aktionen; „Löschen“ dort fragt gleich
- * auf der Seite ({@code BuchungLoeschen}). Nach einer Änderung lädt die Seite Konto und Liste neu ({@link nachAenderung}).
+ * Seite eines Kontos (KO-1 bis KO-12): oben Bank, Kontotyp und Zinssatz mit den Labels zur Sichtbarkeit, daneben
+ * ab 901 px „Konto bearbeiten“ (bis 900 px hinter „…“ im Kopf), darunter die Kennzahlen Kontostand, Stand und
+ * Einnahmen und Ausgaben des gewählten Monats, die Suche mit der Monatswahl und eine Karte mit den Buchungen des
+ * Monats. Welcher Monat, wie er lädt und in der Adresse steht ({@code ?monat=}), hält {@link kontoMonat}. Die Suche
+ * geht über alle Monate (eigene Ressource, Treffer nach Monaten); solange sie läuft, ist die Monatswahl weg, die
+ * Kennzahlen bleiben beim Monat. Sie fragt erst, wenn eine Weile nichts getippt wurde, und schickt die Eingabe als
+ * Text, Betrag und Datum ({@link buchungssuche}). Ein Konto eines anderen Mitglieds ({@code bearbeitbar}
+ * {@code false}) ist nur zum Ansehen da, mit „Konto von …“, ohne „Buchung erfassen“ und ohne Stifte. „Buchung
+ * erfassen“ (Hauptaktion) und der Stift an einer Buchung öffnen den Dialog als Kind-Route ({@code BuchungDialog}),
+ * ab 901 px „…“ an der Buchung mit denselben Aktionen; „Löschen“ dort fragt gleich auf der Seite
+ * ({@code BuchungLoeschen}). Nach einer Änderung lädt die Seite Konto und Liste neu ({@link nachAenderung}).
  * „Importieren“ ({@link importAktion}) und der Hinweis auf einen offenen Import kommen aus {@code konto-import.ts}.
  */
 @Component({
@@ -89,6 +84,7 @@ interface Monat {
     DatumPipe,
     HinweisBox,
     InfoTitel,
+    Monatswahl,
     RouterLink,
     RouterOutlet,
     TextPipe,
@@ -104,13 +100,13 @@ export class KontoSeite {
   private readonly sprache = inject(SpracheZustand);
   private readonly format = inject(FormatZustand).aktuell;
   private readonly router = inject(Router);
-  private readonly benachrichtigungen = inject(Benachrichtigungen);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   protected readonly navigation = inject(KontoNavigation);
 
   /** Aus der Route ({@code konten/:id}). */
   readonly id = input.required<string>();
+  /** {@code ?monat=JJJJ-MM} (KO-12); ohne der laufende Monat. */
+  readonly monat = input<string>();
 
   /** Jedes „Erneut versuchen“ zählt hoch und lädt Konto und Buchungen neu. */
   private readonly stand = signal(0);
@@ -122,65 +118,91 @@ export class KontoSeite {
   /** Das Konto; {@code null}, solange es zum ersten Mal lädt. Der Dialog liest es von hier. */
   readonly konto: Signal<BankkontoDetailsAntwort | null> = geladen(this.kontoLadung);
 
+  /** Nach einer Änderung im Dialog: welcher Monat danach gilt und wohin der Fokus geht. */
+  private readonly ziel = signal<Nachladeziel | null>(null);
+
+  protected readonly wahl = kontoMonat({
+    id: this.id,
+    stand: this.stand,
+    adresse: this.monat,
+    wartet: computed(() => this.ziel() !== null),
+  });
+
   /** Was im Suchfeld steht; gefragt wird erst nach {@link SUCHE_VERZOEGERUNG}, Leeren gilt sofort. */
   protected readonly eingabe = signal('');
   /** Gesucht wird mit diesem Text; nach dem Erfassen leert die Seite ihn sofort, ohne auf die Verzögerung zu warten. */
   private readonly suchtext = signal('');
   protected readonly filter = computed(() => buchungssuche(this.suchtext(), this.format()));
 
-  private readonly buchungLadung = rxResource({
-    params: () => ({ id: this.id(), stand: this.stand(), filter: this.filter() }),
-    stream: ({ params }) => this.buchungen.auflisten(params.id, params.filter ?? {}),
+  /** Die Suche über alle Monate (KO-5); ohne Eingabe fragt sie nicht. */
+  private readonly sucheLadung = rxResource({
+    params: () => {
+      const filter = this.filter();
+      return filter ? { id: this.id(), stand: this.stand(), filter } : undefined;
+    },
+    stream: ({ params }) => this.buchungen.auflisten(params.id, params.filter),
   });
-  /** Erste Seite der Liste; bleibt stehen, während eine Suche lädt. */
-  private readonly ersteSeite = geladen(this.buchungLadung);
-  /** Mit „Ältere Buchungen anzeigen“ angehängte Seiten; eine neue erste Seite verwirft sie. */
-  private readonly weitere = linkedSignal<BuchungslisteAntwort | null, BuchungslisteAntwort[]>({
-    source: this.ersteSeite,
-    computation: () => [],
+  /** Treffer der Suche; bleiben stehen, während sie neu lädt, und fallen beim Leeren weg. */
+  private readonly treffer = linkedSignal<
+    { suche: boolean; wert: BuchungslisteAntwort | undefined },
+    BuchungslisteAntwort | null
+  >({
+    source: () => ({
+      suche: !!this.filter(),
+      wert: this.sucheLadung.hasValue() ? this.sucheLadung.value() : undefined,
+    }),
+    computation: ({ suche, wert }, vorher) => (suche ? (wert ?? vorher?.value ?? null) : null),
   });
-  protected readonly mehrLaedt = signal(false);
-  private mehrAnfrage: Subscription | null = null;
-
-  /** Nach einer Änderung im Dialog: bis wohin nachladen und wohin danach der Fokus geht. */
-  private readonly ziel = signal<Nachladeziel | null>(null);
 
   private readonly kontoFehler = ladefehler(this.kontoLadung);
-  private readonly buchungFehler = ladefehler(this.buchungLadung);
-  protected readonly fehler = computed(() => this.kontoFehler() ?? this.buchungFehler());
+  private readonly sucheFehler = ladefehler(this.sucheLadung);
+  protected readonly fehler = computed(
+    () => this.kontoFehler() ?? this.wahl.fehler() ?? (this.filter() ? this.sucheFehler() : null),
+  );
   /** Gelöscht oder nicht (mehr) sichtbar: statt „Erneut versuchen“ zurück zur Übersicht. */
   protected readonly nichtGefunden = computed(
     () =>
       !this.kontoLadung.isLoading() && problemCode(this.kontoLadung.error()) === 'NICHT_GEFUNDEN',
   );
 
-  protected readonly seiten = computed(() => {
-    const erste = this.ersteSeite();
-    return erste ? [erste, ...this.weitere()] : [];
-  });
+  /** Mit Suche ihre Treffer (bis sie da sind, der Monat), sonst der Monat. */
+  private readonly liste = computed(() => this.treffer() ?? this.wahl.daten());
+  /** Die Karten der Liste; ein Monat ohne Buchungen hat seine eigene ({@link leererMonat}). */
   protected readonly monate = computed<Monat[]>(() => {
+    const liste = this.liste();
     const sprache = this.sprache.aktuell();
     const format = this.format();
-    return this.seiten().flatMap(({ monate, waehrung }) =>
-      monate.map((antwort) => ({
+    return (liste?.monate ?? [])
+      .filter((antwort) => antwort.buchungen.length)
+      .map((antwort) => ({
         id: `monat-${antwort.monat}`,
         name: monatText(monatAus(antwort.monat), sprache),
         summe:
-          antwort.summe === null ? null : geldMitVorzeichenText(antwort.summe, waehrung, format),
+          antwort.summe === null
+            ? null
+            : geldMitVorzeichenText(antwort.summe, liste!.waehrung, format),
         antwort,
-      })),
-    );
+      }));
   });
-  protected readonly naechsterMonat = computed(() => this.seiten().at(-1)?.naechsterMonat ?? null);
+  /** Der gewählte Monat ohne Buchungen, ohne Suche: Karte mit Hinweis und, am eigenen Konto, dem Weg zum Import. */
+  protected readonly leererMonat = computed(() => {
+    const monat = this.wahl.monat();
+    return !this.filter() && monat && !monat.buchungen.length
+      ? {
+          id: `monat-${monat.monat}`,
+          name: monatText(monatAus(monat.monat), this.sprache.aktuell()),
+        }
+      : null;
+  });
+  /** Nur ohne Suche: Deren Treffer laden nicht mit dem Monat. */
+  protected readonly listeGedimmt = computed(() => !this.filter() && this.wahl.gedimmt());
   /** Mehr Treffer, als das Backend liefert: Statt zu blättern, bittet die Seite, genauer zu suchen. */
-  protected readonly weitereTreffer = computed(
-    () => !!this.filter() && !!this.ersteSeite()?.weitereTreffer,
-  );
+  protected readonly weitereTreffer = computed(() => !!this.treffer()?.weitereTreffer);
   /** Währung der Liste, für die Zeilen und den Dialog. */
-  readonly waehrung = computed(() => this.seiten()[0]?.waehrung ?? this.konto()?.waehrung ?? '');
-  /** Ohne Buchungen und ohne Suche: Leerzustand statt Kennzahlen, Suche und Liste (KO-7). */
+  readonly waehrung = computed(() => this.wahl.daten()?.waehrung ?? this.konto()?.waehrung ?? '');
+  /** Ohne Eintrag im Konto und ohne Suche: Leerzustand statt Kennzahlen, Suche und Liste (KO-7). */
   protected readonly leer = computed(
-    () => !this.filter() && this.ersteSeite()?.monate.length === 0,
+    () => !this.filter() && this.wahl.daten()?.monate.length === 0,
   );
 
   protected readonly kopfText = computed(() => {
@@ -206,6 +228,7 @@ export class KontoSeite {
   private readonly umgebung = computed(() => ({
     text: this.sprache.text.bind(this.sprache),
     format: this.format(),
+    sprache: this.sprache.aktuell(),
     waehrung: this.konto()?.waehrung ?? '',
   }));
   /** Sätze am Kontostand (KS-9); ohne Abweichung vom Auszug keine, dann kein Knopf. */
@@ -213,10 +236,13 @@ export class KontoSeite {
     const konto = this.konto();
     return konto ? kontostandInfo(konto, this.umgebung()) : [];
   });
-  /** Einnahmen und Ausgaben des letzten ganz abgedeckten Monats (KO-8, KO-9). */
+  /** Einnahmen und Ausgaben des gewählten Monats, auch während einer Suche (KO-8, KO-9). */
   protected readonly bilanz = computed(() => {
     const konto = this.konto();
-    return konto ? bilanzKennzahlen(konto, this.umgebung()) : null;
+    const daten = this.wahl.daten();
+    return konto && daten
+      ? bilanzKennzahlen(this.wahl.monat(), daten.laufenderMonat, konto, this.umgebung())
+      : null;
   });
   protected readonly suchePlatzhalter = computed(() =>
     this.sprache.text('finanzen.kontoseite.sucheBeispiel', {
@@ -249,7 +275,10 @@ export class KontoSeite {
         },
         neu: konto?.bearbeitbar
           ? {
-              ziel: this.router.createUrlTree(buchungErfassenPfad(konto.id)),
+              // Mit dem Monat: Schließen kehrt zu ihm zurück.
+              ziel: this.router.createUrlTree(buchungErfassenPfad(konto.id), {
+                queryParams: { monat: this.monat() },
+              }),
               text: this.sprache.text('finanzen.buchung.erfassen'),
               ueberDerSeite: this.navigation.state,
             }
@@ -273,48 +302,35 @@ export class KontoSeite {
         takeUntilDestroyed(),
       )
       .subscribe((text) => this.suchtext.set(text));
-    // Nach einer Änderung: Seiten nachladen, bis das Ziel erreicht ist, dann den Fokus setzen.
+    // Nach einer Änderung: warten, bis der Dialog zu und alles neu geladen ist, dann Adresse und Fokus.
     effect(() => {
-      // mehrLaedt mitlesen: Bricht die neue erste Seite eine Anfrage ab, beginnt sie hier neu.
       const ziel = this.ziel();
       if (
         !ziel ||
         this.navigation.schliesst() ||
-        this.mehrLaedt() ||
-        this.buchungLadung.isLoading() ||
-        this.kontoLadung.isLoading()
+        this.kontoLadung.isLoading() ||
+        this.wahl.ladung.isLoading() ||
+        this.sucheLadung.isLoading()
       ) {
         return;
       }
-      const aeltester = this.monate().at(-1)?.antwort.monat ?? null;
-      const naechster = this.naechsterMonat();
       untracked(() => {
-        if (mehrNoetig(ziel, aeltester, naechster)) {
-          this.mehrLaden(false);
-        } else {
-          this.ziel.set(null);
-          this.fokusNachAenderung(ziel);
-        }
-      });
-    });
-    // Eine neue erste Seite (Suche, neues Konto) bricht das Nachladen ab, sonst hinge es die falsche an.
-    effect(() => {
-      this.ersteSeite();
-      untracked(() => {
-        this.mehrAnfrage?.unsubscribe();
-        this.mehrLaedt.set(false);
+        this.ziel.set(null);
+        this.wahl.adresseAbgleichen();
+        this.fokusNachAenderung(ziel);
       });
     });
   }
 
   protected laden(): void {
+    this.wahl.vormerken(null);
     this.stand.update((stand) => stand + 1);
   }
 
-  /** Eine Buchung der geladenen Seiten; der Dialog öffnet sie zum Bearbeiten. */
+  /** Eine Buchung des gezeigten Monats oder der Treffer; der Dialog öffnet sie zum Bearbeiten. */
   buchung(id: string): MonatsbuchungAntwort | null {
-    for (const seite of this.seiten()) {
-      for (const monat of seite.monate) {
+    for (const liste of [this.treffer(), this.wahl.daten()]) {
+      for (const monat of liste?.monate ?? []) {
         const buchung = monat.buchungen.find((b) => b.id === id);
         if (buchung) {
           return buchung;
@@ -327,23 +343,28 @@ export class KontoSeite {
   /** Nach einer Änderung, bis alles neu geladen ist; der Dialog belegt erst danach mit dem neuen Stand vor. */
   readonly laedtNeu = computed(() => this.ziel() !== null);
 
-  /** Ob die erste Seite geladen ist; vorher weiß der Dialog nicht, ob es die Buchung gibt. */
-  readonly listeGeladen = computed(() => this.ersteSeite() !== null);
+  /** Ob der Monat geladen ist; vorher weiß der Dialog nicht, ob es die Buchung gibt. */
+  readonly listeGeladen = computed(() => this.wahl.daten() !== null);
 
   /**
-   * Nach einer Änderung im Dialog: Konto (Kontostand, Stand) und Liste neu laden, bis zum Ziel aus
-   * {@link nachladeziel}; nach dem Erfassen ohne Suche, damit die neue Buchung zu sehen ist.
+   * Nach einer Änderung im Dialog: Konto (Kontostand, Stand) und Liste neu laden, im Monat aus {@link nachladeziel}.
+   * Nach dem Erfassen ohne Suche, damit die neue Buchung zu sehen ist; nach dem Ändern bleibt eine Suche stehen, der
+   * Monat der Buchung gilt, sobald man sie leert.
    */
   nachAenderung(aenderung: Aenderung): void {
-    const aeltester = this.monate().at(-1)?.antwort.monat ?? null;
     if (aenderung.art === 'erfasst') {
       this.eingabe.set('');
       this.suchtext.set('');
     }
-    this.ziel.set(nachladeziel(aenderung, aeltester));
-    this.mehrAnfrage?.unsubscribe();
-    this.mehrLaedt.set(false);
-    this.laden();
+    const ziel = nachladeziel(aenderung);
+    this.ziel.set(ziel);
+    this.wahl.vormerken(ziel.monat);
+    this.stand.update((stand) => stand + 1);
+  }
+
+  /** Wahl in der Monatswahl: sofort zeigen und laden, der Fokus bleibt in der Monatswahl. */
+  protected monatWaehlen(monat: string): void {
+    this.wahl.waehlen(monat);
   }
 
   /**
@@ -359,7 +380,7 @@ export class KontoSeite {
 
   protected bearbeiten(buchung: MonatsbuchungAntwort): void {
     if (buchung.id) {
-      this.navigation.bearbeiten(this.id(), buchung.id);
+      this.navigation.bearbeiten(this.id(), buchung.id, this.monat());
     }
   }
 
@@ -372,49 +393,13 @@ export class KontoSeite {
   }
 
   /**
-   * „Ältere Buchungen anzeigen“; danach steht der Fokus auf dem ersten neuen Monat, denn der Knopf kann wegfallen.
-   * Beim Nachladen nach einer Änderung ({@code fokus} {@code false}) setzt ihn erst das Ende.
-   */
-  protected mehrLaden(fokus = true): void {
-    const monat = this.naechsterMonat();
-    if (!monat || this.mehrLaedt()) {
-      return;
-    }
-    this.mehrLaedt.set(true);
-    this.mehrAnfrage = this.buchungen
-      .auflisten(this.id(), { monat })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (seite) => {
-          this.mehrLaedt.set(false);
-          this.weitere.update((weitere) => [...weitere, seite]);
-          if (fokus) {
-            const erster = seite.monate[0]?.monat;
-            afterNextRender(() => document.getElementById(`monat-${erster}`)?.focus(), {
-              injector: this.injector,
-            });
-          }
-        },
-        error: (error: unknown) => {
-          this.mehrLaedt.set(false);
-          this.ziel.set(null);
-          fehlerMelden(
-            this.benachrichtigungen,
-            { schluessel: 'gemeinsam.meldung.buchungen.aeltereFehler' },
-            error,
-          );
-        },
-      });
-  }
-
-  /**
    * Auf den Stift der Buchung (ab 901 px ist er ausgeblendet, dann auf „…“ derselben Zeile), nach dem Löschen auf die
    * Überschrift ihres Monats; die Zeile steht mittig.
    */
   private fokusNachAenderung({ fokus }: Nachladeziel): void {
     afterNextRender(
       () => {
-        const monate = this.monate().map(({ antwort }) => antwort.monat);
+        const monate = (this.liste()?.monate ?? []).map((m) => m.monat);
         const monat = fokus && 'monat' in fokus ? monatFuerFokus(fokus.monat, monate) : null;
         const id =
           fokus && 'buchung' in fokus ? `stift-${fokus.buchung}` : monat ? `monat-${monat}` : null;

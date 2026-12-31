@@ -1,4 +1,8 @@
-import { BuchungslisteAntwort, MonatsbuchungAntwort } from '../../../core/api/api';
+import {
+  BuchungslisteAntwort,
+  BuchungsmonatAntwort,
+  MonatsbuchungAntwort,
+} from '../../../core/api/api';
 
 /** Eine importierte Ausgabe; Tests ändern einzelne Angaben. */
 export const AUSGABE: MonatsbuchungAntwort = {
@@ -72,33 +76,76 @@ export const ANFANGSBESTAND: MonatsbuchungAntwort = {
   },
 };
 
-/** Erste Seite: Dezember mit Summe, November mit einer Buchung (ohne Summe), danach Oktober. */
-export const ERSTE_SEITE: BuchungslisteAntwort = {
+/** Ein Monat der Liste; Einnahmen und Ausgaben rechnet sonst das Backend. */
+export function buchungsmonat(
+  monat: string,
+  buchungen: MonatsbuchungAntwort[],
+  angaben: Partial<BuchungsmonatAntwort> = {},
+): BuchungsmonatAntwort {
+  return { monat, summe: null, einnahmen: '0', ausgaben: '0', buchungen, ...angaben };
+}
+
+/** Das Konto hat Buchungen von Oktober bis Dezember 2026, Dezember ist der laufende Monat. */
+const GRENZEN = {
   waehrung: 'EUR',
-  monate: [
-    { monat: '2026-12', summe: '-126.30', buchungen: [NICHT_IM_AUSZUG, AUSGABE] },
-    { monat: '2026-11', summe: null, buchungen: [EINNAHME] },
-  ],
-  naechsterMonat: '2026-10',
+  ersterMonat: '2026-10',
+  laufenderMonat: '2026-12',
+  letzterMonat: '2026-12',
+  monateMitBuchungen: ['2026-12', '2026-11', '2026-10'],
   weitereTreffer: false,
+} as const satisfies Partial<BuchungslisteAntwort>;
+
+export const MIETE: MonatsbuchungAntwort = {
+  ...AUSGABE,
+  id: 'b-4',
+  datum: '2026-10-01',
+  name: 'Miete',
 };
 
-export const ZWEITE_SEITE: BuchungslisteAntwort = {
-  waehrung: 'EUR',
+const MONATE: Record<string, BuchungsmonatAntwort> = {
+  '2026-12': buchungsmonat('2026-12', [NICHT_IM_AUSZUG, AUSGABE], {
+    summe: '-126.30',
+    ausgaben: '126.30',
+  }),
+  '2026-11': buchungsmonat('2026-11', [EINNAHME], { einnahmen: '3450.00' }),
+  '2026-10': buchungsmonat('2026-10', [MIETE], { ausgaben: '86.40' }),
+};
+
+/**
+ * Antwort ohne Suche wie vom Backend: genau ein Monat, ohne Angabe der laufende, außerhalb von erstem und letztem der
+ * nächste wählbare, sonst auch leer.
+ */
+export function monatsliste(
+  monat: string = GRENZEN.laufenderMonat,
+  monate: Record<string, BuchungsmonatAntwort> = MONATE,
+): BuchungslisteAntwort {
+  const gilt =
+    monat < GRENZEN.ersterMonat
+      ? GRENZEN.ersterMonat
+      : monat > GRENZEN.letzterMonat
+        ? GRENZEN.letzterMonat
+        : monat;
+  return { ...GRENZEN, monate: [monate[gilt] ?? buchungsmonat(gilt, [])] };
+}
+
+/** Der laufende Monat Dezember 2026. */
+export const DEZEMBER: BuchungslisteAntwort = monatsliste();
+
+/** Treffer einer Suche über alle Monate, neueste zuerst. */
+export const TREFFER: BuchungslisteAntwort = {
+  ...GRENZEN,
   monate: [
-    {
-      monat: '2026-10',
-      summe: null,
-      buchungen: [{ ...AUSGABE, id: 'b-4', datum: '2026-10-01', name: 'Miete' }],
-    },
+    buchungsmonat('2026-12', [AUSGABE], { ausgaben: '126.30' }),
+    buchungsmonat('2026-10', [MIETE]),
   ],
-  naechsterMonat: null,
-  weitereTreffer: false,
 };
 
 export const OHNE_BUCHUNGEN: BuchungslisteAntwort = {
   waehrung: 'EUR',
+  ersterMonat: null,
+  laufenderMonat: '2026-12',
+  letzterMonat: null,
   monate: [],
-  naechsterMonat: null,
+  monateMitBuchungen: [],
   weitereTreffer: false,
 };

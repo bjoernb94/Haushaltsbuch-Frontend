@@ -46,8 +46,10 @@ export class KontoNavigation {
     });
   }
 
-  bearbeiten(kontoId: string, buchungId: string): void {
+  /** Mit dem Monat der Seite ({@code ?monat=}), damit Schließen zu ihm zurückkehrt, auch ohne Verlauf. */
+  bearbeiten(kontoId: string, buchungId: string, monat: string | undefined): void {
     void this.router.navigate(buchungPfad(kontoId, buchungId), {
+      queryParams: { monat },
       scroll: 'manual',
       state: this.state,
     });
@@ -55,14 +57,18 @@ export class KontoNavigation {
 
   /**
    * Schließt den Dialog: zurück im Verlauf, wenn die Seite ihn geöffnet hat (so führt die Zurück-Taste nicht wieder
-   * hinein), sonst zur Seite des Kontos. Ungespeicherte Eingaben fragt der Guard der Route.
+   * hinein), sonst zur Seite des Kontos, im Monat aus der Adresse des Dialogs. Ungespeicherte Eingaben fragt der Guard der Route.
    */
   schliessen(kontoId: string): void {
     this.schliesst.set(true);
     if ((this.location.getState() as Record<string, unknown> | null)?.[INTERN]) {
       this.location.back();
     } else {
-      void this.router.navigate(kontoPfad(kontoId), { replaceUrl: true, scroll: 'manual' });
+      void this.router.navigate(kontoPfad(kontoId), {
+        queryParamsHandling: 'preserve',
+        replaceUrl: true,
+        scroll: 'manual',
+      });
     }
   }
 }

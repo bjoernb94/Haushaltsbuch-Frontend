@@ -195,7 +195,7 @@
         "nichtGefunden": "The import of {datum} has been deleted in the meantime."
       },
       "buchungen": {
-        "aeltereFehler": "Older transactions could not be loaded."
+        "monatFehler": "The month could not be loaded."
       },
       "buchung": {
         "erfasst": "“{name}” has been added.",
@@ -754,7 +754,9 @@
       "suche": "Search transactions",
       "sucheBeispiel": "Search, e.g. supermarket or {betrag}",
       "summe": "Total",
-      "mehr": "Show older transactions",
+      "monatLeer": "No transactions in this month",
+      "auszugFehlt": "Missing a statement?",
+      "ansageLeer": "{monat}, no transactions",
       "keineTreffer": "No transaction found.",
       "weitereTreffer": "More than 200 results. Please refine your search.",
       "buchungen": "Transactions",
@@ -797,6 +799,7 @@
         "ausgabenMonat": "Expenses {monat}",
         "info": {
           "monat": "All transactions this month so far, from statements and entered by hand.",
+          "vergangen": "All transactions in {monat}, from statements and entered by hand.",
           "umbuchungenVon": "Transfers from your other accounts are included.",
           "umbuchungenAuf": "Transfers to your other accounts are included.",
           "nachStand": "Anything booked after the latest statement from {datum} is missing until you import it or enter it by hand.",

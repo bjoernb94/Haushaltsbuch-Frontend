@@ -4,11 +4,11 @@ import { Format } from '../../../core/sprache/formate';
 import { testText } from '../../../core/sprache/sprache-testdaten';
 import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
 import { KONTO_DETAILS } from '../konto-formular/konto-testdaten';
-import { ANFANGSBESTAND } from './buchung-testdaten';
-import { berechnungInfo, kontostandInfo } from './konto-info-texte';
+import { ANFANGSBESTAND, buchungsmonat } from './buchung-testdaten';
+import { berechnungInfo, bilanzKennzahlen, kontostandInfo } from './konto-info-texte';
 
-const DE = { text: testText, format: 'de-DE' as Format, waehrung: 'EUR' };
-const EN = { ...DE, format: 'en-GB' as Format };
+const DE = { text: testText, format: 'de-DE' as Format, sprache: 'de', waehrung: 'EUR' };
+const EN = { ...DE, format: 'en-GB' as Format, sprache: 'en' };
 
 async function englisch() {
   await TestBed.inject(SpracheZustand).wechseln('en');
@@ -188,5 +188,53 @@ describe('berechnungInfo (BU-6)', () => {
 
   it('hat ohne Berechnung keine Sätze', () => {
     expect(berechnung({ ...ANFANGSBESTAND, berechnung: null }, DE)).toEqual([]);
+  });
+});
+
+describe('bilanzKennzahlen (KO-8, KO-9)', () => {
+  const MAERZ = buchungsmonat('2024-03', [], { einnahmen: '2500', ausgaben: '1873.4' });
+  const titelUndWert = (k: ReturnType<typeof bilanzKennzahlen>) =>
+    [k.einnahmen, k.ausgaben].map((z) => [z.titel, z.wert && leer(z.wert)]);
+
+  it('nennt im laufenden Monat „bis heute“ und, mit Auszug, was danach fehlt', () => {
+    const k = bilanzKennzahlen(MAERZ, '2024-03', { stand: '2024-03-20' }, DE);
+    expect(titelUndWert(k)).toEqual([
+      ['Einnahmen 03/2024', '2.500,00 €'],
+      ['Ausgaben 03/2024', '1.873,40 €'],
+    ]);
+    expect(k.einnahmen.info).toEqual([
+      'Alle Buchungen in diesem Monat bis heute, aus Kontoauszügen und von Hand.',
+      'Was nach dem letzten Auszug vom 20.03.2024 gebucht wurde, fehlt, bis du es importierst oder von Hand erfasst.',
+      'Umbuchungen von deinen anderen Konten zählen mit.',
+    ]);
+  });
+
+  it('nennt in einem vergangenen Monat alle Buchungen des Monats, ohne den Stand', () => {
+    const k = bilanzKennzahlen(MAERZ, '2026-12', { stand: '2026-12-20' }, DE);
+    expect(k.ausgaben.info).toEqual([
+      'Alle Buchungen im März 2024, aus Kontoauszügen und von Hand.',
+      'Umbuchungen auf deine anderen Konten zählen mit.',
+    ]);
+  });
+
+  it('auf Englisch, mit dem Monatsnamen der Sprache', async () => {
+    await englisch();
+    const k = bilanzKennzahlen(MAERZ, '2026-12', { stand: null }, EN);
+    expect(titelUndWert(k)).toEqual([
+      ['Income 03/2024', '€2,500.00'],
+      ['Expenses 03/2024', '€1,873.40'],
+    ]);
+    expect(k.einnahmen.info[0]).toBe(
+      'All transactions in March 2024, from statements and entered by hand.',
+    );
+  });
+
+  it('zeigt ohne Eintrag im Konto „–“ und erklärt, wann Einnahmen und Ausgaben erscheinen', () => {
+    const k = bilanzKennzahlen(null, '2026-12', { stand: null }, DE);
+    expect(titelUndWert(k)).toEqual([
+      ['Einnahmen', null],
+      ['Ausgaben', null],
+    ]);
+    expect(k.einnahmen.info).toEqual(['Erscheinen, sobald das Konto Buchungen hat.']);
   });
 });

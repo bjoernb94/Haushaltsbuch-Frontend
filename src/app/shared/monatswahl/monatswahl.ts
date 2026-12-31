@@ -73,11 +73,15 @@ export class Monatswahl {
   private readonly hintergrund = viewChild<ElementRef<HTMLButtonElement>>('hintergrund');
 
   protected readonly name = computed(() => this.monatName(this.monat()));
+  /** Alle Monate des Jahres, unsichtbar unter dem Namen: Er ist so breit wie der längste. */
+  protected readonly platzhalter = computed(() =>
+    monateDesJahres(jahrVon(this.monat())).map((monat) => this.monatName(monat)),
+  );
   protected readonly ohneZurueck = computed(() => this.monat() <= this.ersterMonat());
   protected readonly ohneVor = computed(() => this.monat() >= this.letzterMonat());
   protected readonly voriger = computed(() => this.monatName(monatPlus(this.monat(), -1)));
   protected readonly naechster = computed(() => this.monatName(monatPlus(this.monat(), 1)));
-  /** Nur wenn ein anderer Monat gewählt ist und der laufende wählbar ist. */
+  /** „Zum aktuellen Monat“ in der Ebene: nur wenn ein anderer Monat gewählt ist und der laufende wählbar ist. */
   protected readonly zumAktuellen = computed(
     () =>
       this.monat() !== this.laufenderMonat() &&
@@ -138,7 +142,7 @@ export class Monatswahl {
     this.gewaehlt.emit(monat);
   }
 
-  /** „Zum aktuellen Monat“: Danach verschwindet der Knopf links der Pfeile, darum der Fokus auf den Monatsnamen. */
+  /** „Zum aktuellen Monat“ in der Ebene: Sie schließt, der Fokus geht auf den Monatsnamen. */
   protected zumLaufenden(): void {
     this.schliessen();
     this.gewaehlt.emit(this.laufenderMonat());

@@ -13,7 +13,8 @@
     [aktionText]="'aktion.erneutVersuchen' | text"
     (aktion)="laden()"
   />
-} @else if (konto() && seiten().length) {
+} @else if (konto() && wahl.daten()) {
+  @let d = wahl.daten()!;
   @let k = konto()!;
   <!-- Angaben zum Konto und daneben die Aktion dazu; im Kopf würde sie den Kontonamen kürzen (KO-6). -->
   <div class="angaben">
@@ -80,8 +81,13 @@
     </section>
   } @else {
     <!-- Reine Kennzahlen ohne Aktionen. Der Info-Knopf am Kontostand nennt den Betrag laut Auszug (KS-9). Einnahmen und
-         Ausgaben im laufenden Monat bis heute, wie das Backend sie liefert (KO-8, KO-9). -->
-    <div class="kennzahlen">
+         Ausgaben im gewählten Monat, wie das Backend sie liefert, auch während einer Suche (KO-8, KO-9). Beim Wechsel
+         bleibt der alte Monat stehen, nach 300 ms gedimmt, bis der neue da ist. -->
+    <div
+      class="kennzahlen"
+      [class.gedimmt]="wahl.gedimmt()"
+      [attr.aria-busy]="wahl.gedimmt() || null"
+    >
       <div class="kennzahl info-anker">
         <span
           ><app-info-titel [titel]="'finanzen.konto.kontostand' | text" [saetze]="kontostandInfo()"
@@ -129,61 +135,91 @@
       }
     </div>
 
-    <div class="suche">
-      <label class="sr-only" for="buchung-suche">{{ 'finanzen.kontoseite.suche' | text }}</label>
-      <input
-        id="buchung-suche"
-        type="search"
-        autocomplete="off"
-        [placeholder]="suchePlatzhalter()"
-        [value]="eingabe()"
-        (input)="suchen($event)"
-      />
+    <!-- Suche und rechts die Monatswahl, bis 900 px untereinander. Die Suche geht über alle Monate; solange sie läuft,
+         ist die Monatswahl weg (KO-5, KO-12). -->
+    <div class="werkzeuge">
+      <div class="suche">
+        <label class="sr-only" for="buchung-suche">{{ 'finanzen.kontoseite.suche' | text }}</label>
+        <input
+          id="buchung-suche"
+          type="search"
+          autocomplete="off"
+          [placeholder]="suchePlatzhalter()"
+          [value]="eingabe()"
+          (input)="suchen($event)"
+        />
+      </div>
+      @if (!filter() && d.ersterMonat && d.letzterMonat && wahl.gewaehlt(); as gewaehlt) {
+        <app-monatswahl
+          class="monatswahl"
+          [monat]="gewaehlt"
+          [ersterMonat]="d.ersterMonat"
+          [letzterMonat]="d.letzterMonat"
+          [monateMitBuchungen]="d.monateMitBuchungen"
+          [laufenderMonat]="d.laufenderMonat"
+          (gewaehlt)="monatWaehlen($event)"
+        />
+      }
     </div>
 
-    <!-- Je Monat eine Karte wie die Banken der Finanzübersicht; Summe ab zwei Buchungen (KO-2). -->
-    @for (monat of monate(); track monat.id) {
-      <section class="karte" [attr.aria-labelledby]="monat.id">
-        <div class="monat" [class.mit-stift]="mitStift()">
-          <h2 [id]="monat.id" tabindex="-1">{{ monat.name }}</h2>
-          @if (monat.summe; as summe) {
-            <span
-              ><span class="sr-only">{{ 'finanzen.kontoseite.summe' | text }} </span
-              >{{ summe }}</span
-            >
+    <section
+      class="buchungen"
+      [class.gedimmt]="listeGedimmt()"
+      [attr.aria-label]="'finanzen.kontoseite.buchungen' | text"
+      [attr.aria-busy]="listeGedimmt() || null"
+    >
+      <!-- Ohne Suche eine Karte für den gewählten Monat, mit Suche je Monat eine; Summe ab zwei Buchungen (KO-2). -->
+      @for (m of monate(); track m.id) {
+        <section class="karte" [attr.aria-labelledby]="m.id">
+          <div class="monat" [class.mit-stift]="mitStift()">
+            <h2 [id]="m.id" tabindex="-1">{{ m.name }}</h2>
+            @if (m.summe; as summe) {
+              <span
+                ><span class="sr-only">{{ 'finanzen.kontoseite.summe' | text }} </span
+                >{{ summe }}</span
+              >
+            }
+          </div>
+          @for (buchung of m.antwort.buchungen; track schluessel(buchung)) {
+            <app-buchung-zeile
+              [buchung]="buchung"
+              [waehrung]="waehrung()"
+              [mitStift]="mitStift()"
+              (bearbeiten)="bearbeiten(buchung)"
+              (loeschen)="loeschen.fragen(buchung)"
+            />
           }
-        </div>
-        @for (buchung of monat.antwort.buchungen; track schluessel(buchung)) {
-          <app-buchung-zeile
-            [buchung]="buchung"
-            [waehrung]="waehrung()"
-            [mitStift]="mitStift()"
-            (bearbeiten)="bearbeiten(buchung)"
-            (loeschen)="loeschen.fragen(buchung)"
-          />
+        </section>
+      } @empty {
+        @if (filter()) {
+          <p class="keine" role="status">{{ 'finanzen.kontoseite.keineTreffer' | text }}</p>
         }
-      </section>
-    } @empty {
-      <p class="keine" role="status">{{ 'finanzen.kontoseite.keineTreffer' | text }}</p>
-    }
-    <!-- Eine Suche liefert höchstens 200 Treffer, die neuesten zuerst; gibt es mehr, steht das unter der Liste. -->
-    @if (weitereTreffer()) {
-      <p class="keine" role="status">{{ 'finanzen.kontoseite.weitereTreffer' | text }}</p>
-    }
+      }
+      <!-- Monat ohne Buchungen: kein Fehler. Am eigenen Konto der Weg zum Import, falls ein Auszug fehlt. -->
+      @if (leererMonat(); as leerer) {
+        <section class="karte" [attr.aria-labelledby]="leerer.id">
+          <div class="monat">
+            <h2 [id]="leerer.id" tabindex="-1">{{ leerer.name }}</h2>
+          </div>
+          <div class="monat-leer">
+            <b>{{ 'finanzen.kontoseite.monatLeer' | text }}</b>
+            @if (importZiel(); as ziel) {
+              <span
+                >{{ 'finanzen.kontoseite.auszugFehlt' | text }}
+                <a [routerLink]="ziel">{{ 'finanzen.konto.importieren' | text }}</a></span
+              >
+            }
+          </div>
+        </section>
+      }
+      <!-- Eine Suche liefert höchstens 200 Treffer, die neuesten zuerst; gibt es mehr, steht das unter der Liste. -->
+      @if (weitereTreffer()) {
+        <p class="keine" role="status">{{ 'finanzen.kontoseite.weitereTreffer' | text }}</p>
+      }
 
-    @if (naechsterMonat()) {
-      <div class="mehr">
-        <button
-          type="button"
-          class="knopf knopf-sekundaer"
-          [attr.aria-disabled]="mehrLaedt()"
-          [attr.aria-busy]="mehrLaedt()"
-          (click)="mehrLaden()"
-        >
-          {{ (mehrLaedt() ? 'gemeinsam.laedt' : 'finanzen.kontoseite.mehr') | text }}
-        </button>
-      </div>
-    }
+      <!-- Nach einer Wahl in der Monatswahl: der Monat, sobald er da ist; der Fokus bleibt, wo er ist. -->
+      <p class="sr-only" role="status">{{ wahl.ansage() }}</p>
+    </section>
   }
 } @else {
   <p class="laedt" role="status">{{ 'gemeinsam.laedt' | text }}</p>

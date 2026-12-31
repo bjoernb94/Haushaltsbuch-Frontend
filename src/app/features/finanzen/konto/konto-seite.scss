@@ -58,8 +58,37 @@ h1 {
   color: var(--app-ausgabe);
 }
 
+// Suche und rechts die Monatswahl; bis 900 px untereinander, die Monatswahl dann in voller Breite.
+.werkzeuge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $abstand-3 $abstand-4;
+}
+
+.monatswahl {
+  margin-left: auto;
+}
+
+// Bis 900 px untereinander, beide in voller Breite.
+@media (max-width: 900px) {
+  .suche,
+  .monatswahl {
+    flex: 1 1 100%;
+    max-width: none;
+    margin-left: 0;
+  }
+}
+
+.buchungen {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-4;
+}
+
 // Baustein Feld ohne sichtbare Beschriftung.
 .suche {
+  flex: 1 1 280px; // Grundbreite im Canvas (Layoutmaß)
   max-width: 420px; // Breite des Suchfelds im Canvas (Layoutmaß)
 
   input {
@@ -142,17 +171,27 @@ h1 {
   color: var(--app-text-gedaempft);
 }
 
-.mehr {
+// Monat ohne Buchungen, unter seiner Überschrift.
+.monat-leer {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: $abstand-2;
+  padding: $abstand-6 $abstand-4 $abstand-8;
+  border-top: 1px solid var(--app-trenner-innen);
+  text-align: center;
+  font-size: $schrift-text;
+  line-height: 1.45; // Zeilenhöhe
+  color: var(--app-text-gedaempft);
 
-  .knopf {
-    flex: none;
-    padding: 0 $abstand-6;
+  b {
+    font-size: $schrift-eingabe;
+    font-weight: 800;
+    color: var(--app-text);
+  }
 
-    &[aria-disabled='true'] {
-      cursor: progress;
-    }
+  a {
+    font-weight: 700;
   }
 }
 

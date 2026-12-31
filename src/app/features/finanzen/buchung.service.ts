@@ -10,9 +10,9 @@ import {
 } from '../../core/api/api';
 
 /**
- * Was die Liste der Buchungen filtert (docs/api/finanzen.md im Backend, „Buchungen auflisten“). Ohne Angabe wird
- * geblättert, mit {@code monat} ab diesem Monat (naechsterMonat der vorigen Seite); mit {@code suche}, {@code betrag}
- * oder {@code datum} kommen alle Treffer auf einmal.
+ * Was die Liste der Buchungen filtert (docs/api/finanzen.md im Backend, „Buchungen auflisten“). Ohne Suche kommt genau
+ * ein Monat: ohne {@code monat} der laufende, sonst dieser (vor dem ersten oder nach dem letzten die Grenze); mit
+ * {@code suche}, {@code betrag} oder {@code datum} kommen alle Treffer auf einmal, {@code monat} gilt dann nicht.
  */
 export interface Buchungsfilter {
   monat?: string;
@@ -39,7 +39,8 @@ export class BuchungService {
   private readonly http = inject(HttpClient);
 
   /**
-   * Buchungen nach Monaten, neueste zuerst, mit Anfangsbestand und Ausgleich (KO-2 bis KO-5). Nicht sichtbar oder
+   * Buchungen eines Monats oder die Treffer einer Suche nach Monaten, neueste zuerst, mit Anfangsbestand und Ausgleich
+   * (KO-2 bis KO-5, KO-12). Nicht sichtbar oder
    * gelöscht: 404 {@code NICHT_GEFUNDEN}.
    */
   auflisten(bankkontoId: string, filter: Buchungsfilter = {}): Observable<BuchungslisteAntwort> {
