@@ -162,11 +162,14 @@
       }
     </div>
 
+    <!-- Bis 900 px blättert auch Wischen über die Buchungen den Monat (KO-2). -->
     <section
       class="buchungen"
       [class.gedimmt]="listeGedimmt()"
       [attr.aria-label]="'finanzen.kontoseite.buchungen' | text"
       [attr.aria-busy]="listeGedimmt() || null"
+      [appKontoWischen]="!filter()"
+      (gewischt)="wahl.blaettern($event)"
     >
       <!-- Ohne Suche eine Karte für den gewählten Monat, mit Suche je Monat eine; Summe ab zwei Buchungen (KO-2). -->
       @for (m of monate(); track m.id) {

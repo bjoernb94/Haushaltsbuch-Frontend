@@ -400,6 +400,11 @@ beide neu, 404 wie bei „Konto bearbeiten“.
   der zuletzt gewählte. Danach sagt ein Status den Monat an („März 2024“, ohne Buchungen „März 2024, keine
   Buchungen“); der Fokus bleibt in der Monatswahl. Scheitert ein Wechsel, kommt ein Fehler-Toast, Monatswahl und
   Adresse gehen zum gezeigten Monat zurück.
+- Bis 900&nbsp;px blättert auch Wischen mit dem Finger über die Buchungen (`konto-wischen.ts`, KO-2): nach links der
+  nächste, nach rechts der vorige Monat, an den Grenzen nichts, während einer Suche gar nicht. Es zählt ab 60&nbsp;px
+  waagerecht und mindestens 1,5-mal so weit wie senkrecht; `touch-action: pan-y pinch-zoom` lässt Scrollen und Zoomen
+  beim Browser. Es ist eine Ergänzung, alles bleibt mit den Pfeilen erreichbar. Einen Übergang gibt es
+  nicht: Inhalt bewegt sich in der App nirgends, nur Ebenen darüber (Blatt, Dialog, Toast).
 - Ohne Suche eine Karte für den Monat mit der Summe des Backends. Ein Monat ohne Buchungen ist kein Fehler: Karte mit
   seiner Überschrift und „Keine Buchungen in diesem Monat“, am eigenen Konto „Fehlt ein Kontoauszug? Kontoauszüge
   importieren“, die Kennzahlen 0,00&nbsp;€.

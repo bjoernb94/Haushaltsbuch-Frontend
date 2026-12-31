@@ -6,9 +6,10 @@ import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachricht
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
 import { monatAus, monatText } from '../../../shared/format/monat';
-import { Monat } from '../../../shared/monatswahl/monate';
+import { imZeitraum, Monat, monatPlus } from '../../../shared/monatswahl/monate';
 import { geladen, Ladefehler, ladefehler } from '../../../shared/zustaende/ladezustand';
 import { BuchungService } from '../buchung.service';
+import { Blaetterrichtung } from './konto-wischen';
 
 /** Erst so lange nach dem Wechsel dimmt der alte Monat ab; schnelle Antworten flackern so nicht. */
 export const DIMMEN_NACH = 300;
@@ -157,28 +158,45 @@ export function kontoMonat(quelle: KontoMonatQuelle) {
     onCleanup(() => clearTimeout(zeitgeber));
   });
 
+  const aktuell = computed(() => gewaehlt() ?? monat()?.monat ?? null);
+
+  /** Wahl im Baustein oder Wischen: sofort zeigen, laden, in die Adresse. */
+  function waehlen(wert: Monat): void {
+    ansage.set('');
+    ansagen.set(true);
+    gewaehlt.set(wert);
+    if (wert === untracked(angefragt)) {
+      versuch.update((n) => n + 1);
+    } else {
+      angefragt.set(wert);
+    }
+    adresseSetzen(wert);
+  }
+
   return {
     ladung,
     daten,
     monat,
     /** Für die Monatswahl: gewählt oder, ohne Angabe, der gezeigte. */
-    gewaehlt: computed(() => gewaehlt() ?? monat()?.monat ?? null),
+    gewaehlt: aktuell,
     gedimmt: gedimmt.asReadonly(),
     ansage: ansage.asReadonly(),
     /** Ladefehler für die Seite, solange kein Monat zu sehen ist; sonst bleibt er stehen (Toast). */
     fehler: computed<Ladefehler | null>(() => (monat() ? null : ladeFehler())),
 
-    /** Wahl im Baustein: sofort zeigen, laden, in die Adresse. */
-    waehlen(wert: Monat): void {
-      ansage.set('');
-      ansagen.set(true);
-      gewaehlt.set(wert);
-      if (wert === untracked(angefragt)) {
-        versuch.update((n) => n + 1);
-      } else {
-        angefragt.set(wert);
+    waehlen,
+
+    /** Wischen (KO-2): einen Monat weiter wie mit den Pfeilen; an den Grenzen nichts. */
+    blaettern(richtung: Blaetterrichtung): void {
+      const von = untracked(aktuell);
+      const d = untracked(daten);
+      if (!von || !d?.ersterMonat || !d.letzterMonat) {
+        return;
       }
-      adresseSetzen(wert);
+      const ziel = monatPlus(von, richtung === 'vor' ? 1 : -1);
+      if (imZeitraum(ziel, d.ersterMonat, d.letzterMonat)) {
+        waehlen(ziel);
+      }
     },
 
     /**
