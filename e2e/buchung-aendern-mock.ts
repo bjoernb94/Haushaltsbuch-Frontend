@@ -118,6 +118,10 @@ function alsAntwort(b: MonatsbuchungAntwort, konto: KontoMitBuchungen): BuchungA
     name: b.name!,
     nameLautBank: b.nameLautBank,
     verwendungszweck: b.verwendungszweck,
+    buchungstext: null,
+    mandat: null,
+    referenz: null,
+    gegenIban: null,
   };
 }
 
@@ -149,6 +153,10 @@ export function buchungErfassen(route: Route, konto: KontoMitBuchungen) {
     name: anfrage.name.trim(),
     nameLautBank: null,
     verwendungszweck: anfrage.verwendungszweck?.trim() || null,
+    buchungstext: null,
+    mandat: null,
+    referenz: null,
+    gegenIban: null,
     nameAenderbar: true,
     angabenAenderbar: true,
     loeschbar: true,

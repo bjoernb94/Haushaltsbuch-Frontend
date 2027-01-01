@@ -503,6 +503,9 @@ Neuladen) zum Konto.
   ergänzt“, „Gelesene Dateien“ nach Jahren (ein einziges Jahr aufgeklappt). Die Texte bauen `vorschau-texte.ts` und
   `dubletten-texte.ts` aus Codes und Werten; die SPA rechnet nichts. Ohne lesbare Datei nur die Fehler-Box und die
   Gründe, ohne neue Buchungen eine Info-Box und kein „Importieren“, bis eine Dublette behalten wird (PR-14).
+  Füllt der Import aber leere Angaben an vorhandenen Buchungen (`vervollstaendigteBuchungen`, #411), erklärt die
+  Info-Box das, und der Hauptknopf heißt „48 Buchungen ergänzen“, schmal „Ergänzen“. Mit neuen Buchungen bleibt er,
+  und der Info-Knopf an „Schon vorhanden“ nennt die Zahl der ergänzten.
 - Dubletten (`dubletten-datei.ts`, PR-3, PR-4, PR-11): je Datei eine Auswahl für alle, darunter jede Dublette einzeln;
   weicht eine ab, ist für alle nichts gewählt und „Einzeln gewählt“ steht da (als Status, damit Screenreader den
   Wechsel ansagen). Unsichere Treffer tragen den Chip „Unsicher“. Eine Datei ist offen, solange sie nicht ausgelassen
@@ -520,7 +523,9 @@ Neuladen) zum Konto.
   Knopf nicht und geht beim Importieren mit. Ein Betrag, der sich nicht lesen lässt, geht nicht hinaus. Beim Vergleich
   ohne Pflicht ist „Ja“ vorgewählt, gesendet wird es erst, wenn der Nutzer es wählt.
 - „Importieren“ prüft zuerst die Kontostand-Frage (Fehler am Feld, Fokus dorthin), sendet dann `POST …/uebernahme` mit
-  `buchungsstand` und allen Entscheidungen und führt zum Konto mit dauerhaftem Erfolgs-Toast (PR-7).
+  `buchungsstand` und allen Entscheidungen und führt zum Konto mit dauerhaftem Erfolgs-Toast (PR-7), der neue und
+  ergänzte Buchungen nennt. Hat der Import nur ergänzt, löscht das Backend ihn danach (`id` ist `null`); die SPA geht
+  ebenso zum Konto.
   `VORSCHAU_VERALTET` lädt neu und zeigt die Info-Box (PR-12), `KEINE_NEUEN_BUCHUNGEN` einen Info-Toast und lädt neu,
   `IMPORT_NICHT_AENDERBAR` und 404 lassen die Seite dem Zustand des Imports folgen. Ohne Server ein dauerhafter
   Fehler-Toast, die Vorschau bleibt.

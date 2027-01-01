@@ -37,6 +37,10 @@ const ANTWORT: BuchungAntwort = {
   name: 'Konzertkarten',
   nameLautBank: null,
   verwendungszweck: null,
+  buchungstext: null,
+  mandat: null,
+  referenz: null,
+  gegenIban: null,
 };
 
 beforeEach(() => {

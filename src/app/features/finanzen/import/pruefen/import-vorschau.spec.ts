@@ -15,6 +15,7 @@ import {
   VORSCHAU_DUBLETTEN,
   VORSCHAU_KLEIN,
   VORSCHAU_NICHTS_NEU,
+  VORSCHAU_NUR_ERGAENZEN,
   VORSCHAU_UNLESBAR,
 } from './vorschau-testdaten';
 
@@ -33,6 +34,7 @@ const UEBERNOMMEN = {
   buchungen: 1210,
   ausgelassen: 2,
   nurDubletten: 0,
+  vervollstaendigteBuchungen: 0,
 };
 
 async function erstellen({
@@ -658,6 +660,67 @@ describe('ImportVorschau', () => {
       'Keine neuen Buchungen. Alles aus deinen Dateien ist schon im Konto.',
     );
     expect(alle('.fuss button, .fuss a')).toEqual(['Abbrechen', 'Zurück']);
+  });
+
+  it('bietet ohne neue Buchungen an, vorhandene zu ergänzen, und meldet es danach (#411)', async () => {
+    const { el, text, alle, knopf, stabil, service, navigieren } = await erstellen({
+      vorschauen: [VORSCHAU_NUR_ERGAENZEN],
+      importe: {
+        uebernehmen: vi.fn(() =>
+          of({
+            ...UEBERNOMMEN,
+            id: null,
+            buchungen: 0,
+            ausgelassen: 0,
+            vervollstaendigteBuchungen: 5,
+          }),
+        ),
+      },
+    });
+    expect(text(el.querySelector('app-hinweis-box'))).toBe(
+      'Diese Buchungen sind schon da. Wir ergänzen Angaben wie Buchungstext und Mandat.',
+    );
+    expect(alle('.fuss button, .fuss a')).toEqual(['Abbrechen', 'Zurück', '5 Buchungen ergänzen']);
+    expect(text(el.querySelector('.leiste .sichern'))).toBe('Ergänzen');
+    knopf('5 Buchungen ergänzen').click();
+    await stabil();
+    expect(service.uebernehmen).toHaveBeenCalledOnce();
+    expect(melden).toHaveBeenCalledWith({
+      art: 'erfolg',
+      titel: {
+        schluessel: 'finanzen.import.pruefen.meldung.ergaenzt',
+        parameter: { anzahl: 5, zahl: { typ: 'anzahl', wert: 5 } },
+      },
+      dauerhaft: true,
+    });
+    expect(navigieren).toHaveBeenCalledWith(['/finanzen', 'konten', 'giro'], { replaceUrl: true });
+  });
+
+  it('nennt ergänzte Buchungen neben neuen im Überblick und im Toast (#411)', async () => {
+    const { el, text, knopf, stabil } = await erstellen({
+      vorschauen: [{ ...VORSCHAU, vervollstaendigteBuchungen: 2 }],
+      importe: { uebernehmen: vi.fn(() => of({ ...UEBERNOMMEN, vervollstaendigteBuchungen: 48 })) },
+    });
+    expect(el.querySelector('app-hinweis-box[art="info"]')).toBeNull();
+    el.querySelectorAll<HTMLButtonElement>('.kennzahl app-info-knopf button')[0].click();
+    await stabil();
+    expect(text(el.querySelectorAll('.kennzahl app-info-knopf')[0])).toContain(
+      '2 davon bekommen fehlende Angaben wie Buchungstext und Mandat.',
+    );
+    knopf('1.210 Buchungen importieren').click();
+    await stabil();
+    expect(melden).toHaveBeenCalledWith(
+      expect.objectContaining({
+        titel: {
+          schluessel: 'finanzen.import.pruefen.meldung.importiertErgaenzt',
+          parameter: {
+            anzahl: 1210,
+            zahl: { typ: 'anzahl', wert: 1210 },
+            ergaenzt: { typ: 'anzahl', wert: 48 },
+          },
+        },
+      }),
+    );
   });
 
   it('zeigt ohne lesbare Datei die Gründe, aber keinen Import (PR-13)', async () => {

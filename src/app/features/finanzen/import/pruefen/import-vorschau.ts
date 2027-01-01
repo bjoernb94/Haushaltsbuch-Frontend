@@ -70,6 +70,26 @@ const SPEICHERN_VERZOEGERUNG_MS = 500;
 
 const FEHLER_IMPORT: Nachricht = { schluessel: 'finanzen.import.pruefen.meldung.fehler' };
 
+const anzahl = (n: number) => ({ anzahl: n, zahl: { typ: 'anzahl' as const, wert: n } });
+
+/** „1.210 Buchungen wurden importiert.“, „…, 48 ergänzt.“ oder „48 Buchungen wurden ergänzt.“ */
+function importiertTitel(antwort: KontoimportUebernahmeAntwort): Nachricht {
+  const ergaenzt = antwort.vervollstaendigteBuchungen;
+  if (!ergaenzt) {
+    return {
+      schluessel: 'finanzen.import.pruefen.meldung.importiert',
+      parameter: anzahl(antwort.buchungen),
+    };
+  }
+  if (!antwort.buchungen) {
+    return { schluessel: 'finanzen.import.pruefen.meldung.ergaenzt', parameter: anzahl(ergaenzt) };
+  }
+  return {
+    schluessel: 'finanzen.import.pruefen.meldung.importiertErgaenzt',
+    parameter: { ...anzahl(antwort.buchungen), ergaenzt: { typ: 'anzahl', wert: ergaenzt } },
+  };
+}
+
 /** Das Konto des Imports, so weit die Vorschau es braucht. */
 export type VorschauKonto = Pick<BankkontoDetailsAntwort, 'id' | 'name' | 'bank' | 'waehrung'>;
 
@@ -77,8 +97,9 @@ export type VorschauKonto = Pick<BankkontoDetailsAntwort, 'id' | 'name' | 'bank'
  * „Import prüfen“, Schritt 2 von 2 (PR-1 bis PR-13): Überblick, Kontostand-Frage, auffällige Dateien, „Automatisch
  * ergänzt“ und die gelesenen Dateien nach Jahren, alles aus der Vorschau des Backends. Jede Antwort zum Kontostand
  * geht verzögert als Entscheidung ans Backend, die Zahlen kommen aus dessen Antwort. Erst „1.210 Buchungen
- * importieren“ speichert (PR-7), danach das Konto mit Toast. Hat sich das Konto inzwischen geändert (409
- * {@code VORSCHAU_VERALTET}, PR-12), lädt sie neu und sagt es in einer Info-Box. „Zurück“ führt zu Schritt 1 mit den
+ * importieren“ speichert (PR-7), danach das Konto mit Toast. Ohne neue Buchungen, aber mit Angaben für vorhandene
+ * ({@code vervollstaendigteBuchungen}, #411), heißt der Knopf „48 Buchungen ergänzen“; ohne beides gibt es keinen.
+ * Hat sich das Konto inzwischen geändert (409 {@code VORSCHAU_VERALTET}, PR-12), lädt sie neu und sagt es in einer Info-Box. „Zurück“ führt zu Schritt 1 mit den
  * Dateien (PR-8), „Abbrechen“ meldet {@link abbrechen}; die Rückfrage stellt die Seite des Imports.
  */
 @Component({
@@ -161,16 +182,25 @@ export class ImportVorschau {
     // Keine Datei ließ sich lesen (PR-13): kein Überblick, kein Import, nur „Zurück“.
     const lesbar = v.dateienGelesen > 0;
     const zahl = (n: number) => ({ anzahl: n, zahl: anzahlText(n, u.format) });
+    const neu = v.neueBuchungen > 0;
+    const ergaenzt = v.vervollstaendigteBuchungen;
     return {
       v,
       lesbar,
-      mitImport: lesbar && v.neueBuchungen > 0,
+      mitImport: lesbar && (neu || ergaenzt > 0),
+      // Nur Angaben an vorhandenen Buchungen: Statt „Keine neuen Buchungen“ erklärt eine Box, was geschieht.
+      nurErgaenzen: lesbar && !neu && ergaenzt > 0,
       dateien: dateienText(v, u),
       kennzahlen: {
         neu: anzahlText(v.neueBuchungen, u.format),
         vorhanden: anzahlText(v.schonVorhanden, u.format),
         vorhandenInfo: v.schonVorhanden
-          ? [u.text('finanzen.import.pruefen.kennzahl.vorhandenInfo')]
+          ? [
+              u.text('finanzen.import.pruefen.kennzahl.vorhandenInfo'),
+              ...(ergaenzt
+                ? [u.text('finanzen.import.pruefen.kennzahl.vorhandenErgaenzt', zahl(ergaenzt))]
+                : []),
+            ]
           : [],
         zeitraum: zeitraumText(v, u),
         danach: v.kontostandDanach ? geldText(v.kontostandDanach, u.waehrung, u.format) : null,
@@ -180,7 +210,15 @@ export class ImportVorschau {
       ergaenzt: ergaenztZeilen(v, u),
       ergaenztSatz: u.text(ergaenztSatz(v)),
       jahre: jahre(v, u),
-      importText: u.text('finanzen.import.pruefen.importieren', zahl(v.neueBuchungen)),
+      importText: neu
+        ? u.text('finanzen.import.pruefen.importieren', zahl(v.neueBuchungen))
+        : u.text('finanzen.import.pruefen.ergaenzen', zahl(ergaenzt)),
+      kurzText: u.text(
+        neu ? 'finanzen.import.pruefen.importierenKurz' : 'finanzen.import.pruefen.ergaenzenKurz',
+      ),
+      sendetText: u.text(
+        neu ? 'finanzen.import.pruefen.wirdImportiert' : 'finanzen.import.pruefen.wirdErgaenzt',
+      ),
       umgebung: u,
     };
   }
@@ -317,7 +355,10 @@ export class ImportVorschau {
     return { ...kontostand, ...entscheidungenAus(this.auswahl()) };
   }
 
-  /** „1.210 Buchungen importieren“: Die Anfrage trägt alle Entscheidungen, eine wartende Speicherung entfällt. */
+  /**
+   * „1.210 Buchungen importieren“ oder „48 Buchungen ergänzen“: Die Anfrage trägt alle Entscheidungen, eine wartende
+   * Speicherung entfällt.
+   */
   protected importieren(): void {
     const v = this.vorschau();
     if (
@@ -346,14 +387,14 @@ export class ImportVorschau {
     });
   }
 
+  /**
+   * Der Toast nennt neue und ergänzte Buchungen. Hat der Import nur ergänzt, gibt es ihn danach nicht mehr
+   * ({@code id} ist {@code null}); die SPA geht wie immer zum Konto.
+   */
   private importiert(antwort: KontoimportUebernahmeAntwort): void {
-    const anzahl = (n: number) => ({ anzahl: n, zahl: { typ: 'anzahl' as const, wert: n } });
     this.benachrichtigungen.melden({
       art: 'erfolg',
-      titel: {
-        schluessel: 'finanzen.import.pruefen.meldung.importiert',
-        parameter: anzahl(antwort.buchungen),
-      },
+      titel: importiertTitel(antwort),
       ...(antwort.ausgelassen
         ? {
             text: {

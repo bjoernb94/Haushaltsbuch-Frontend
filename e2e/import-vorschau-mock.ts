@@ -33,6 +33,7 @@ function gebaut(eintrag: KontoimportAntwort): KontoimportVorschauAntwort {
     buchungsstand: 1,
     neueBuchungen: gelesen.length * 26,
     schonVorhanden: 0,
+    vervollstaendigteBuchungen: 0,
     von: gelesen.length ? '2026-12-01' : null,
     bis: gelesen.length ? '2026-12-20' : null,
     kontostandDanach: gelesen.length ? '2480.50' : null,
@@ -191,16 +192,18 @@ export function vorschauSimulieren(
   if (fehler) {
     return fehler;
   }
-  if (!v.neueBuchungen) {
+  if (!v.neueBuchungen && !v.vervollstaendigteBuchungen) {
     return problem(route, 409, 'KEINE_NEUEN_BUCHUNGEN', 'No new bookings.');
   }
+  // Hat er nur vervollständigt, löscht das Backend den Import danach: keine id.
   zustand('UEBERNOMMEN');
   konto.offenerImport = null;
   delete konto.importVorschau;
   return antwort<KontoimportUebernahmeAntwort>(route, {
-    id: eintrag.id,
+    id: v.neueBuchungen ? eintrag.id : null,
     bankkontoId: konto.id,
     buchungen: v.neueBuchungen,
+    vervollstaendigteBuchungen: v.vervollstaendigteBuchungen,
     ausgelassen: v.ausgelassen.length,
     nurDubletten: 0,
   });
