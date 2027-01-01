@@ -59,11 +59,6 @@ describe('VertragService', () => {
     expect(fertig).toBe(true);
   });
 
-  it('ruft die Kategorien ab', () => {
-    service.kategorien().subscribe();
-    http.expectOne({ method: 'GET', url: '/api/vertraege/kategorien' }).flush([]);
-  });
-
   it('ruft die Übersicht ab', () => {
     service.uebersicht().subscribe();
     http.expectOne({ method: 'GET', url: '/api/vertraege/uebersicht' }).flush({});

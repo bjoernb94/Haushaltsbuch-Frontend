@@ -1,10 +1,11 @@
 <div class="feld" [class.mit-punkt]="!!punkt()">
-  <label [for]="feldId()">{{ beschriftung() }}</label>
+  <label [for]="feldId()">{{ beschriftung() }} *</label>
   <app-auswahl>
     @if (punkt(); as farbe) {
       <span class="punkt im-feld" aria-hidden="true" [style.background]="farbe"></span>
     }
     <select
+      #auswahl
       [id]="feldId()"
       [attr.data-feld]="feldId()"
       [disabled]="gesperrt()"
@@ -12,7 +13,10 @@
       [attr.aria-describedby]="fehler() ? fehlerId() : null"
       (change)="aendern($event)"
     >
-      <option value="" disabled [selected]="!wert()">{{ 'gemeinsam.bitteWaehlen' | text }}</option>
+      @if (!wert()) {
+        <!-- Nur der leere Zustand im Feld, nicht zur Wahl: Die Kategorie ist Pflicht. -->
+        <option value="" disabled hidden selected>{{ 'gemeinsam.bitteWaehlen' | text }}</option>
+      }
       @for (gruppe of gruppen(); track gruppe.art) {
         <optgroup [label]="gruppe.titel | text">
           @for (eintrag of gruppe.eintraege; track eintrag.id) {
@@ -23,9 +27,22 @@
           }
         </optgroup>
       }
+      @if (anlegen()) {
+        <hr />
+        <option [value]="neuWert">{{ 'gemeinsam.kategorieauswahl.neu' | text }}</option>
+      }
     </select>
   </app-auswahl>
   @if (fehler(); as text) {
     <p class="feldfehler" [id]="fehlerId()">{{ text }}</p>
   }
 </div>
+@if (neuOffen() && anlegen(); as vorgabe) {
+  <app-kategorie-neu
+    [feldId]="feldId()"
+    [vorgabe]="vorgabe"
+    [katalog]="alle()"
+    (angelegt)="neuAngelegt($event)"
+    (abbrechen)="neuSchliessen()"
+  />
+}

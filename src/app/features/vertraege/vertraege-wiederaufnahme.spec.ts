@@ -251,7 +251,7 @@ describe('Vertrag wieder aufnehmen', () => {
     const dialog = () =>
       element.querySelector<HTMLDialogElement>('app-vertrag-wiederaufnehmen dialog');
     const feld = <T extends HTMLElement = HTMLInputElement>(name: string) =>
-      dialog()?.querySelector<T>(`[formcontrolname="${name}"]`) ?? null;
+      dialog()?.querySelector<T>(`[formcontrolname="${name}"], [data-feld$="-${name}"]`) ?? null;
     const setzen = async (name: string, wert: string) => {
       const control = feld(name)!;
       control.value = wert;

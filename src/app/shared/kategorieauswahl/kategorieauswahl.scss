@@ -8,7 +8,9 @@
 @include formular.feldtexte;
 
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-3;
 }
 
 // Baustein Punkt einer Kategorie (hb-kat-punkt): Die Farbe steht nur neben dem Namen, nie allein.
@@ -40,6 +42,13 @@
   @supports (appearance: base-select) {
     option {
       gap: $abstand-3;
+    }
+
+    // Trennt „Neue Kategorie anlegen …“ von den Kategorien.
+    hr {
+      margin: $abstand-1 0;
+      border: 0;
+      border-top: 1px solid var(--app-trenner-innen);
     }
 
     optgroup {

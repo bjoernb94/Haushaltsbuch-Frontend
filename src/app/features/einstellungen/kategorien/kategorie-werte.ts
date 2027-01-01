@@ -6,7 +6,7 @@ import {
   Kategoriefarbe,
   Komponente,
 } from '../../../core/api/api';
-import { KATEGORIEFARBEN } from '../../../core/kategorien/kategorie-texte';
+import { farbvorschlag } from '../../../core/kategorien/kategorie-namen';
 import { textBereinigen } from '../../../core/pruefung/pruefung';
 
 /**
@@ -61,15 +61,6 @@ export interface KategorieWerte {
   farbe: Kategoriefarbe;
   /** Nur beim Bearbeiten wählbar; neue Kategorien sind sichtbar. */
   ausgeblendet: boolean;
-}
-
-/** Vorschlag beim Anlegen: die erste Farbe der Palette, die in der Art noch frei ist, sonst Grau (AN-20). */
-export function farbvorschlag(
-  katalog: readonly KategorieAntwort[],
-  art: Kategorieart,
-): Kategoriefarbe {
-  const belegt = new Set(katalog.filter((k) => k.art === art).map((k) => k.farbe));
-  return KATEGORIEFARBEN.find((farbe) => !belegt.has(farbe)) ?? 'GRAU';
 }
 
 /** Neu: Ausgabe; die Verwendung ist die gebuchte, mit beiden zunächst Buchungen. */
@@ -195,9 +186,4 @@ export function ersatzKandidaten(
       (!vertraege || k.fuerVertraege) &&
       (!buchungen || k.fuerBuchungen),
   );
-}
-
-/** Der Vergleich beim Namen: ohne Groß- und Kleinschreibung, wie im Backend. */
-export function nameVergleich(name: string): string {
-  return name.trim().toLocaleLowerCase();
 }

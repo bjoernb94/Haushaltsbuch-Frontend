@@ -288,7 +288,7 @@ test.describe('Vertrag bearbeiten', () => {
       version: 0,
       anbieter: 'Musterversicherung AG',
       bezeichnung: KFZ,
-      kategorieId: 'kategorie-2',
+      kategorieId: 'kat-versicherung',
       vertragsnummer: 'KFZ-4711-23',
       waehrung: 'EUR',
       preise: [{ gueltigAb: '2023-01-01', betrag: '586.80' }],

@@ -1,10 +1,10 @@
+import { Standardnamen } from '../../../core/kategorien/kategorie-namen';
 import { testText } from '../../../core/sprache/sprache-testdaten';
 import {
   kategorieFehlerText,
   kategorieFeld,
   kategorieFeldId,
   kategoriePruefen,
-  Standardnamen,
 } from './kategorie-formular';
 import { leereWerte, werteAus } from './kategorie-werte';
 import { TEST_KATALOG } from './kategorien-testdaten';

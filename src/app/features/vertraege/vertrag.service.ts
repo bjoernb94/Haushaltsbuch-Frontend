@@ -6,7 +6,6 @@ import {
   VertragAnfrage,
   VertragAntwort,
   VertragEinmalkostenAnfrage,
-  VertragKategorieAntwort,
   VertragPreisAnfrage,
   VertragPreissteigerungAnfrage,
   VertragsuebersichtAntwort,
@@ -76,10 +75,6 @@ export class VertragService {
    */
   wiederaufnehmen(id: string, anfrage: Eingabe<VertragWiederaufnahme>): Observable<VertragAntwort> {
     return this.http.post<VertragAntwort>(`${VERTRAEGE_URL}/${id}/wiederaufnahme`, anfrage);
-  }
-
-  kategorien(): Observable<VertragKategorieAntwort[]> {
-    return this.http.get<VertragKategorieAntwort[]>(`${VERTRAEGE_URL}/kategorien`);
   }
 
   uebersicht(): Observable<VertragsuebersichtAntwort> {

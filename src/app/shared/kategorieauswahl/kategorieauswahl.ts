@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { KategorieAntwort } from '../../core/api/api';
 import {
   KATEGORIEARTEN,
@@ -10,23 +20,26 @@ import { Schluessel } from '../../core/sprache/schluessel';
 import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import { TextPipe } from '../../core/sprache/text.pipe';
 import { Auswahl } from '../formular/auswahl';
+import { Auswahlkategorie } from './auswahlkategorie';
+import { KategorieNeu, NeueKategorie } from './kategorie-neu';
 
-/** Was die Auswahl von einer Kategorie braucht. */
-export type Auswahlkategorie = Pick<
-  KategorieAntwort,
-  'id' | 'schluessel' | 'name' | 'art' | 'farbe' | 'ausgeblendet'
->;
+export type { Auswahlkategorie } from './auswahlkategorie';
+
+/** Wert der Option „Neue Kategorie anlegen …“; keine Kategorie hat ihn als ID. */
+const NEU = '__neu';
 
 /**
  * Baustein Kategorieauswahl (Grundform): ein natives {@code select} in {@code app-auswahl} mit den Stilen des Felds,
  * gruppiert nach Art, darin alphabetisch nach dem angezeigten Namen. Die Seite gibt nur passende Kategorien; ausgeblendete
  * fehlen, außer der schon gewählten („(ausgeblendet)“, KT-6). Links im Feld der Punkt der gewählten Kategorie; ab
  * 901 px zeigt das aufgeklappte Menü ({@code base-select}, wo der Browser es kann) den Punkt auch vor jedem Eintrag,
- * im Menü des Systems steht nur der Name, der ohnehin die Bedeutung trägt. Pflicht mit „Bitte wählen“ vorweg.
+ * im Menü des Systems steht nur der Name, der ohnehin die Bedeutung trägt. Pflicht mit „Bitte wählen“ vorweg. Mit
+ * {@code anlegen} steht am Ende „Neue Kategorie anlegen …“ (AN-20): Das öffnet darunter {@link KategorieNeu}, die neue
+ * Kategorie meldet {@code angelegt} (damit die Seite sie in ihre Liste nimmt) und danach {@code gewaehlt}.
  */
 @Component({
   selector: 'app-kategorieauswahl',
-  imports: [Auswahl, TextPipe],
+  imports: [Auswahl, KategorieNeu, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kategorieauswahl.html',
   styleUrl: './kategorieauswahl.scss',
@@ -37,12 +50,22 @@ export class Kategorieauswahl {
   readonly feldId = input.required<string>();
   readonly beschriftung = input.required<string>();
   readonly kategorien = input.required<readonly Auswahlkategorie[]>();
-  /** Die gewählte Kategorie; {@code null}: „Bitte wählen“. */
+  /** Die gewählte Kategorie; {@code null}: „Bitte wählen“ im Feld, aber nicht in der Liste. */
   readonly wert = input<string | null>(null);
   readonly fehler = input<string | null>(null);
   readonly gesperrt = input(false);
+  /** Art und Verwendung einer neuen Kategorie; {@code null}: Anlegen gibt es hier nicht. */
+  readonly anlegen = input<NeueKategorie | null>(null);
+  /** Der ganze Katalog für Farbvorschlag und doppelte Namen beim Anlegen; ohne: {@code kategorien}. */
+  readonly katalog = input<readonly Auswahlkategorie[] | null>(null);
 
   readonly gewaehlt = output<string>();
+  readonly angelegt = output<KategorieAntwort>();
+
+  protected readonly neuWert = NEU;
+  protected readonly neuOffen = signal(false);
+  protected readonly alle = computed(() => this.katalog() ?? this.kategorien());
+  private readonly auswahl = viewChild.required<ElementRef<HTMLSelectElement>>('auswahl');
 
   protected readonly fehlerId = computed(() => `${this.feldId()}-fehler`);
 
@@ -77,6 +100,24 @@ export class Kategorieauswahl {
   });
 
   protected aendern(event: Event): void {
-    this.gewaehlt.emit((event.target as HTMLSelectElement).value);
+    const select = event.target as HTMLSelectElement;
+    if (select.value === NEU) {
+      // Die Auswahl bleibt, bis die neue Kategorie da ist.
+      select.value = this.wert() ?? '';
+      this.neuOffen.set(true);
+      return;
+    }
+    this.gewaehlt.emit(select.value);
+  }
+
+  protected neuAngelegt(kategorie: KategorieAntwort): void {
+    this.angelegt.emit(kategorie);
+    this.gewaehlt.emit(kategorie.id);
+    this.neuSchliessen();
+  }
+
+  protected neuSchliessen(): void {
+    this.neuOffen.set(false);
+    this.auswahl().nativeElement.focus();
   }
 }

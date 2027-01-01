@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
-import { defer, forkJoin, map, shareReplay } from 'rxjs';
+import { forkJoin, map } from 'rxjs';
 import { VertragAntwort, VertragsuebersichtAntwort, Waehrung } from '../../../core/api/api';
 import { Benachrichtigungen, Meldung } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
@@ -109,9 +109,6 @@ export class VertraegeSeite {
   readonly fehler = ladefehler(this.ladung);
   /** Läuft nach dem nächsten erfolgreichen Laden, sobald gezeichnet ist (siehe {@link laden}). */
   private danach?: () => void;
-
-  /** Erst beim ersten Bearbeiten laden; nach einem Fehler lädt der nächste Versuch neu. */
-  readonly kategorien$ = defer(() => this.vertraege.kategorien()).pipe(shareReplay(1));
 
   protected readonly navigation = inject(VertragNavigation);
   private readonly ansicht = this.navigation.ansicht;

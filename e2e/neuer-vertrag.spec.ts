@@ -143,7 +143,7 @@ test.describe('Neuer Vertrag', () => {
     expect(await speichernUndAnfrageLesen(page)).toEqual({
       anbieter: 'Neuer Anbieter',
       bezeichnung: 'Mein Vertrag',
-      kategorieId: 'kategorie-2',
+      kategorieId: 'kat-versicherung',
       vertragsnummer: 'V-1',
       waehrung: 'EUR',
       preise: [{ gueltigAb: '2026-01-01', betrag: '19.99' }],
@@ -472,7 +472,7 @@ test.describe('Neuer Vertrag', () => {
 
   test('Kategorien nicht ladbar: Hinweis und erneuter Versuch', async ({ page }) => {
     await backendSimulieren(page, { angemeldet: true });
-    await page.route('/api/vertraege/kategorien', (route) => route.abort(), { times: 1 });
+    await page.route('/api/kategorien', (route) => route.abort(), { times: 1 });
     await page.goto('/vertraege/neu');
 
     await expect(page.getByRole('alert')).toHaveText(

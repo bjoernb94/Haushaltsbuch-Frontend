@@ -1,3 +1,4 @@
+import { farbvorschlag } from '../../../core/kategorien/kategorie-namen';
 import {
   aenderungAnfrage,
   anlegenAnfrage,
@@ -6,7 +7,6 @@ import {
   benutzt,
   buchungenGesperrt,
   ersatzKandidaten,
-  farbvorschlag,
   filterFuer,
   gebuchtAus,
   imFilter,

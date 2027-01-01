@@ -34,25 +34,17 @@
         'vertrag.formular.bezeichnungHinweis' | text
       }}</span>
     </div>
-    <div class="feld">
-      <label [for]="id('kategorieId')">{{ 'vertrag.feld.kategorie' | text }} *</label>
-      <app-auswahl>
-        <select
-          [id]="id('kategorieId')"
-          formControlName="kategorieId"
-          [attr.aria-invalid]="!!fehlerText('kategorieId')"
-          [attr.aria-describedby]="beschreibung('kategorieId')"
-        >
-          <option value="">{{ 'gemeinsam.bitteWaehlen' | text }}</option>
-          @for (kategorie of kategorien(); track kategorie.id) {
-            <option [value]="kategorie.id">{{ kategorieText(kategorie, uebersetzen) }}</option>
-          }
-        </select>
-      </app-auswahl>
-      @if (fehlerText('kategorieId'); as text) {
-        <p class="feldfehler" [id]="id('kategorieId') + '-fehler'">{{ text }}</p>
-      }
-    </div>
+    <app-kategorieauswahl
+      [feldId]="id('kategorieId')"
+      [beschriftung]="'vertrag.feld.kategorie' | text"
+      [kategorien]="auswahl()"
+      [katalog]="katalog()"
+      [wert]="kategorieId() || null"
+      [fehler]="fehlerText('kategorieId')"
+      [anlegen]="neueKategorie"
+      (gewaehlt)="kategorieWaehlen($event)"
+      (angelegt)="kategorieAngelegt.emit($event)"
+    />
     <div class="feld">
       <label [for]="id('vertragsnummer')"
         >{{ 'vertrag.feld.nummer' | text }}

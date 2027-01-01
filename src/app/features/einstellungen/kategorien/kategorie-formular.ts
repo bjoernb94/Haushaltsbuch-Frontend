@@ -1,14 +1,9 @@
-import { Feldfehler, KategorieAntwort, KategorieSchluessel } from '../../../core/api/api';
+import { Feldfehler, KategorieAntwort } from '../../../core/api/api';
+import { nameVergeben, Standardnamen } from '../../../core/kategorien/kategorie-namen';
 import { kategorieName } from '../../../core/kategorien/kategorie-texte';
 import { anfragePruefen, textBereinigen } from '../../../core/pruefung/pruefung';
 import { TextFunktion } from '../../../core/sprache/schluessel';
-import {
-  aenderungAnfrage,
-  anlegenAnfrage,
-  Gebucht,
-  KategorieWerte,
-  nameVergleich,
-} from './kategorie-werte';
+import { aenderungAnfrage, anlegenAnfrage, Gebucht, KategorieWerte } from './kategorie-werte';
 
 /** Felder des Formulars; „Verwenden für“ ist eins, die Regel gilt für beide Schalter. */
 export type KategorieFeld = 'name' | 'art' | 'verwendung' | 'farbe';
@@ -45,9 +40,9 @@ export function kategorieFehlerText(
 ): string | null {
   switch (code) {
     case 'NotNull':
-      return feld === 'name' ? text('einstellungen.kategorien.fehler.nameFehlt') : null;
+      return feld === 'name' ? text('gemeinsam.kategorieformular.nameFehlt') : null;
     case 'NameVergeben':
-      return text('einstellungen.kategorien.fehler.nameVergeben');
+      return text('gemeinsam.kategorieformular.nameVergeben');
     case 'MindestensEineVerwendung':
       return text('einstellungen.kategorien.fehler.mindestensEineVerwendung');
     case 'VerwendungGebraucht':
@@ -58,9 +53,6 @@ export function kategorieFehlerText(
       return null;
   }
 }
-
-/** Die Namen der Standardkategorien je Sprache, für den Vergleich mit neuen Namen. */
-export type Standardnamen = readonly Readonly<Record<KategorieSchluessel, string>>[];
 
 /**
  * Was das Formular prüft: die Feldregeln der Anfrage, dazu was das Backend nicht kann oder erst nach dem Senden
@@ -88,36 +80,11 @@ export function kategoriePruefen(eingabe: {
     if (!fehler.some((f) => f.feld === 'name')) {
       fehler.push({ feld: 'name', code: 'NotNull', parameter: {} });
     }
-  } else if (vergeben(name, kategorie, katalog, standardnamen, text)) {
+  } else if (nameVergeben(name, katalog, standardnamen, text, kategorie?.id)) {
     fehler.push({ feld: 'name', code: 'NameVergeben', parameter: {} });
   }
   if (gebucht === 'beide' && !werte.fuerBuchungen && !werte.fuerVertraege) {
     fehler.push({ feld: 'fuerBuchungen', code: 'MindestensEineVerwendung', parameter: {} });
   }
   return fehler;
-}
-
-function vergeben(
-  name: string,
-  kategorie: KategorieAntwort | null,
-  katalog: readonly KategorieAntwort[],
-  standardnamen: Standardnamen,
-  text: TextFunktion,
-): boolean {
-  const gesucht = nameVergleich(name);
-  return katalog
-    .filter((k) => k.id !== kategorie?.id)
-    .some((k) => {
-      const schluessel = k.schluessel;
-      const namen = schluessel
-        ? [
-            kategorieName(k, text),
-            // Fehlt einer Sprache ein Name, zählt sie für diese Kategorie nicht.
-            ...standardnamen
-              .map((n): string | undefined => n[schluessel])
-              .filter((n) => n !== undefined),
-          ]
-        : [k.name ?? ''];
-      return namen.some((n) => nameVergleich(n) === gesucht);
-    });
 }

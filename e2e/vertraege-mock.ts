@@ -10,6 +10,7 @@ import type {
   VertragAenderung,
   VertragAnfrage,
   VertragAntwort,
+  KategorieAntwort,
   VertragKategorieAntwort,
   VertragPreisAntwort,
   VertragsuebersichtAntwort,
@@ -19,10 +20,12 @@ import type {
   Waehrung,
 } from '../src/app/core/api/api';
 import { antwort, problem } from './antwort';
+import { BEISPIEL_KATEGORIEN } from './kategorien-mock';
 
 /** Die Währung des Haushalts im Test ({@code GET /api/haushalt}). */
 export const HAUSHALT_WAEHRUNG: Waehrung = 'EUR';
 
+/** Die Standardkategorien für Verträge aus dem Katalog ({@code GET /api/kategorien}), so wie ein Vertrag sie nennt. */
 export const KATEGORIEN: VertragKategorieAntwort[] = (
   [
     'STREAMING_ABOS',
@@ -33,7 +36,19 @@ export const KATEGORIEN: VertragKategorieAntwort[] = (
     'GEBUEHREN_BEITRAEGE',
     'SONSTIGES',
   ] as const
-).map((schluessel, i) => ({ id: `kategorie-${i}`, schluessel, name: null, farbe: 'GRAU' }));
+).map((schluessel) =>
+  alsVertragKategorie(BEISPIEL_KATEGORIEN.find((k) => k.schluessel === schluessel)!),
+);
+
+/** Eine Kategorie des Katalogs, wie ein Vertrag sie nennt. */
+export function alsVertragKategorie({
+  id,
+  schluessel,
+  name,
+  farbe,
+}: KategorieAntwort): VertragKategorieAntwort {
+  return { id, schluessel, name, farbe };
+}
 
 const KEINE_KUENDIGUNG: Kuendigung = {
   art: 'KEINE_LAUFZEIT',
@@ -846,6 +861,7 @@ function ausAnfrage(
   id: string,
   version: number,
   bisher: VertragAntwort | null = null,
+  katalog: readonly KategorieAntwort[] = BEISPIEL_KATEGORIEN,
 ): VertragAntwort {
   const { kategorieId, ...rest } = anfrage;
   const { unterbrechungIds, ...felder } = rest as typeof rest & { unterbrechungIds?: string[] };
@@ -904,7 +920,10 @@ function ausAnfrage(
           prozent: anfrage.preissteigerung.prozent ?? null,
         }
       : null,
-    kategorie: KATEGORIEN.find((k) => k.id === kategorieId) ?? KATEGORIEN[0],
+    kategorie: alsVertragKategorie(
+      katalog.find((k) => k.id === kategorieId) ??
+        BEISPIEL_KATEGORIEN.find((k) => k.id === KATEGORIEN[0].id)!,
+    ),
     unterbrechungen,
     berechnet: {
       ...BERECHNET_LEER,
@@ -1113,6 +1132,8 @@ export async function vertraegeSimulieren(
   start: VertragAntwort[],
   zugriff: () => 'ok' | 'abgemeldet' | 'nicht-gebucht',
   umrechnung: () => Umrechnung = () => ({ waehrung: HAUSHALT_WAEHRUNG, kursFehlt: false }),
+  /** Der Katalog von /api/kategorien, auch mit im Test angelegten Kategorien. */
+  katalog: () => readonly KategorieAntwort[] = () => BEISPIEL_KATEGORIEN,
 ) {
   let vertraege = structuredClone(start);
   let naechsteId = 1;
@@ -1130,9 +1151,6 @@ export async function vertraegeSimulieren(
     const url = new URL(anfrage.url());
     const pfad = url.pathname.replace('/api/vertraege', '').replace('/', '');
 
-    if (pfad === 'kategorien') {
-      return antwort<VertragKategorieAntwort[]>(route, KATEGORIEN);
-    }
     if (pfad === 'uebersicht') {
       return antwort<VertragsuebersichtAntwort>(route, uebersicht(vertraege, umrechnung()));
     }
@@ -1145,7 +1163,7 @@ export async function vertraegeSimulieren(
         return ungueltig;
       }
       const id = `neu-${naechsteId++}`;
-      const neu = ausAnfrage(anfrage.postDataJSON(), id, 0);
+      const neu = ausAnfrage(anfrage.postDataJSON(), id, 0, null, katalog());
       vertraege = [...vertraege, neu];
       return antwort<VertragAntwort>(route, neu, {
         status: 201,
@@ -1191,7 +1209,7 @@ export async function vertraegeSimulieren(
       return problem(route, 409, 'KONFLIKT', 'Contract was changed in the meantime.');
     }
     if (aenderung) {
-      const geaendert = ausAnfrage(aenderung, pfad, version + 1, vorhanden);
+      const geaendert = ausAnfrage(aenderung, pfad, version + 1, vorhanden, katalog());
       vertraege = vertraege.map((v) => (v.id === pfad ? geaendert : v));
       return antwort<VertragAntwort>(route, geaendert);
     }

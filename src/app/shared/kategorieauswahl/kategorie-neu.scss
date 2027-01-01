@@ -1,0 +1,50 @@
+@use '../formular/formular';
+@use 'masse' as *;
+
+// „Neue Kategorie anlegen …“ der Kategorieauswahl (bausteine.css, hb-katwahl__neu).
+
+@include formular.felder;
+@include formular.feldtexte;
+@include formular.knoepfe;
+@include formular.knopf-abbrechen;
+
+:host {
+  display: block;
+}
+
+.neu {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-4;
+  padding: $abstand-4;
+  border: 1px solid var(--app-trenner-innen);
+  border-radius: $radius-feld;
+  background: var(--app-details-grund);
+}
+
+.feld input {
+  width: 100%;
+}
+
+.knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: $abstand-3;
+
+  .knopf {
+    flex: 0 0 auto;
+    padding: 0 $abstand-5;
+  }
+}
+
+@media (max-width: 640px) {
+  .knoepfe {
+    flex-direction: column-reverse;
+    gap: $abstand-2;
+
+    .knopf {
+      width: 100%;
+    }
+  }
+}

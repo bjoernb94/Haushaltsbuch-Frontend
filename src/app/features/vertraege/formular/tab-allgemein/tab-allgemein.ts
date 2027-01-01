@@ -1,27 +1,52 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { ControlContainer, FormGroupDirective, ReactiveFormsModule } from '@angular/forms';
-import { VertragKategorieAntwort } from '../../../../core/api/api';
-import { kategorieText } from '../../vertrag-texte';
-import { VertragTab } from '../vertrag-tabs';
-import { Auswahl } from '../../../../shared/formular/auswahl';
-import { TextFunktion } from '../../../../core/sprache/schluessel';
-import { SpracheZustand } from '../../../../core/sprache/sprache-zustand';
+import { KategorieAntwort } from '../../../../core/api/api';
+import { Kategorieauswahl } from '../../../../shared/kategorieauswahl/kategorieauswahl';
+import { NeueKategorie } from '../../../../shared/kategorieauswahl/kategorie-neu';
 import { TextPipe } from '../../../../core/sprache/text.pipe';
+import { VertragTab } from '../vertrag-tabs';
 
-/** Tab Allgemein des Vertragsformulars: Anbieter, Bezeichnung, Kategorie, Nummer und Notiz. */
+/** Eine neue Kategorie im Vertrag ist eine Ausgabe für Verträge (AN-20). */
+const NEUE_KATEGORIE: NeueKategorie = {
+  art: 'AUSGABE',
+  fuerBuchungen: false,
+  fuerVertraege: true,
+  hilfe: 'gemeinsam.kategorieauswahl.hilfeVertrag',
+};
+
+/**
+ * Tab Allgemein des Vertragsformulars: Anbieter, Bezeichnung, Kategorie, Nummer und Notiz. Die Kategorieauswahl zeigt
+ * Ausgaben für Verträge; die gespeicherte bleibt, auch wenn sie nicht mehr passt oder ausgeblendet ist (AN-19).
+ */
 @Component({
   selector: 'app-vertrag-tab-allgemein',
-  imports: [ReactiveFormsModule, Auswahl, TextPipe],
+  imports: [ReactiveFormsModule, Kategorieauswahl, TextPipe],
   viewProviders: [{ provide: ControlContainer, useExisting: FormGroupDirective }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tab-allgemein.html',
   styleUrl: '../_tab.scss',
 })
 export class VertragTabAllgemein extends VertragTab {
-  readonly kategorien = input.required<VertragKategorieAntwort[]>();
+  private readonly formular = inject(FormGroupDirective);
 
-  private readonly sprache = inject(SpracheZustand);
-  protected readonly uebersetzen: TextFunktion = (schluessel, platzhalter) =>
-    this.sprache.text(schluessel, platzhalter);
-  protected readonly kategorieText = kategorieText;
+  /** Der ganze Katalog mit den im Formular angelegten Kategorien. */
+  readonly katalog = input.required<readonly KategorieAntwort[]>();
+  /** Die gewählte Kategorie. */
+  readonly kategorieId = input.required<string>();
+  /** Die gespeicherte Kategorie des Vertrags; {@code null} bei einem neuen. */
+  readonly gespeicherteKategorie = input<string | null>(null);
+
+  readonly kategorieAngelegt = output<KategorieAntwort>();
+
+  protected readonly neueKategorie = NEUE_KATEGORIE;
+  protected readonly auswahl = computed(() => {
+    const gespeichert = this.gespeicherteKategorie();
+    return this.katalog().filter(
+      (k) => (k.art === 'AUSGABE' && k.fuerVertraege) || k.id === gespeichert,
+    );
+  });
+
+  protected kategorieWaehlen(id: string): void {
+    this.formular.form.get('kategorieId')?.setValue(id);
+  }
 }

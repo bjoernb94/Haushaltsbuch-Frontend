@@ -331,7 +331,11 @@
     },
     "kategorieauswahl": {
       "ersatz": "Replacement category",
-      "ausgeblendet": "{name} (hidden)"
+      "ausgeblendet": "{name} (hidden)",
+      "neu": "Create new category …",
+      "gruppe": "New category",
+      "anlegen": "Create",
+      "hilfeVertrag": "As an expense for contracts."
     },
     "unterbrechungsart": {
       "KUENDIGUNG": "Cancelled, then resumed"
@@ -383,6 +387,13 @@
     "umrechnung": {
       "kurs": "Amounts in other currencies are converted to {waehrung} at the exchange rate of {kurs}.",
       "unvollstaendig": "Some values could not be included because of technical problems."
+    },
+    "kategorieformular": {
+      "name": "Name",
+      "namePlatzhalter": "e.g. Pets",
+      "farbe": "Colour",
+      "nameFehlt": "Please enter a name.",
+      "nameVergeben": "This category already exists, maybe it is hidden."
     }
   },
   "meldungscenter": {
@@ -1228,8 +1239,6 @@
         "unterNeuVertraege": "Expense for contracts",
         "unterAusgeblendet": "Hidden · {nutzung}",
         "nochNichtVerwendet": "Not used yet",
-        "name": "Name",
-        "namePlatzhalter": "e.g. Pets",
         "nameStandard": "Default name, shown in your language. If you change it, your name applies in all languages.",
         "art": "Type",
         "artHilfe": {
@@ -1246,15 +1255,12 @@
         "vertraegeNurAusgabe": "Only for expenses.",
         "verwendetVon": "Used by {liste}.",
         "verwendetUnsichtbar": "Used by transactions in accounts you cannot see.",
-        "farbe": "Colour",
         "sichtbar": "Show in selections",
         "sichtbarHilfe": "When off, it is missing from every selection; existing assignments stay.",
         "anlegen": "Create category",
         "loeschen": "Delete category"
       },
       "fehler": {
-        "nameFehlt": "Please enter a name.",
-        "nameVergeben": "This category already exists, maybe it is hidden.",
         "mindestensEineVerwendung": "Please choose at least one use.",
         "verwendungGebraucht": "This use is still needed.",
         "vertraegeNurBeiAusgabe": "Contracts are only available for expenses.",
