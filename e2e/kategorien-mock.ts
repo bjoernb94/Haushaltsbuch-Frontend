@@ -55,7 +55,7 @@ const AUSGABE_BUCHUNGEN = { art: 'AUSGABE', fuerBuchungen: true, fuerVertraege: 
 
 /**
  * Der Katalog wie im Artboard „Kategorien“ (Canvas, EinstellungenKategorien): die Standardkategorien mit Anzahlen,
- * dazu „Haustiere“ (unbenutzt), „Kino“ (ausgeblendet) und „Erstattungen“ (Einnahme). Farben wie im Backend.
+ * dazu „Haustiere“ (unbenutzt), „Kino“ (ausgeblendet) und „Erstattungen“ (Einnahme). Farben wie im Backend (KategorieSchluessel, seit Backend #427 wie im Canvas).
  */
 export const BEISPIEL_KATEGORIEN: KategorieAntwort[] = [
   standard(
@@ -75,12 +75,12 @@ export const BEISPIEL_KATEGORIEN: KategorieAntwort[] = [
   ),
   standard(
     'MOBILFUNK_INTERNET',
-    { ...AUSGABE_BEIDES, farbe: 'ORANGE' },
+    { ...AUSGABE_BEIDES, farbe: 'PINK' },
     { buchungen: 24, vertraege: 2, regeln: 1 },
   ),
   standard(
     'MITGLIEDSCHAFTEN',
-    { ...AUSGABE_BEIDES, farbe: 'PINK' },
+    { ...AUSGABE_BEIDES, farbe: 'ORANGE' },
     { buchungen: 24, vertraege: 2 },
   ),
   standard(
@@ -92,17 +92,17 @@ export const BEISPIEL_KATEGORIEN: KategorieAntwort[] = [
   standard('LEBENSMITTEL', { ...AUSGABE_BUCHUNGEN, farbe: 'GRUEN' }, { buchungen: 212, regeln: 2 }),
   standard(
     'WOHNEN',
-    { ...AUSGABE_BEIDES, farbe: 'BLAU' },
+    { ...AUSGABE_BEIDES, farbe: 'BRAUN' },
     { buchungen: 48, vertraege: 3, regeln: 1 },
   ),
   standard(
     'MOBILITAET',
-    { ...AUSGABE_BEIDES, farbe: 'ORANGE' },
+    { ...AUSGABE_BEIDES, farbe: 'INDIGO' },
     { buchungen: 41, vertraege: 1, regeln: 1 },
   ),
   standard('GESUNDHEIT', { ...AUSGABE_BEIDES, farbe: 'PINK' }, { buchungen: 18, vertraege: 1 }),
-  standard('FREIZEIT', { ...AUSGABE_BEIDES, farbe: 'VIOLETT' }, { buchungen: 64 }),
-  standard('KLEIDUNG', { ...AUSGABE_BUCHUNGEN, farbe: 'GELB' }, { buchungen: 23 }),
+  standard('FREIZEIT', { ...AUSGABE_BEIDES, farbe: 'PFLAUME' }, { buchungen: 64 }),
+  standard('KLEIDUNG', { ...AUSGABE_BUCHUNGEN, farbe: 'OLIV' }, { buchungen: 23 }),
   standard(
     'GEHALT',
     { art: 'EINNAHME', fuerBuchungen: true, fuerVertraege: false, farbe: 'GRUEN' },
