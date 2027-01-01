@@ -34,6 +34,15 @@
           <ng-container *ngTemplateOutlet="pfeil"></ng-container>
         </a>
       </li>
+      <!-- Ein Katalog für Buchungen und Verträge; fehlt, wenn keine der beiden Komponenten gebucht ist. -->
+      @if (mitKategorien()) {
+        <li>
+          <a class="zeile link" routerLink="kategorien" [state]="unterseiteState">
+            {{ 'seite.kategorien' | text }}
+            <ng-container *ngTemplateOutlet="pfeil"></ng-container>
+          </a>
+        </li>
+      }
     </ul>
   </section>
 

@@ -1,0 +1,63 @@
+<fieldset
+  [formGroup]="formular()"
+  class="verwendung"
+  [class.mit-fehler]="!!fehler()"
+  [attr.aria-describedby]="fehler() ? 'kategorie-verwendung-fehler' : null"
+>
+  <legend>{{ 'einstellungen.kategorien.formular.verwendung' | text }} *</legend>
+  <ul>
+    <li>
+      <label class="schalterzeile" [class.gesperrt]="anzeige().buchungenSperre()">
+        <span class="schalterzeile-text">
+          <span class="schalterzeile-titel" id="kategorie-fuer-buchungen-titel">{{
+            'einstellungen.kategorien.formular.buchungen' | text
+          }}</span>
+          <span class="schalterzeile-hilfe" id="kategorie-fuer-buchungen-hilfe">{{
+            anzeige().buchungenText()
+          }}</span>
+        </span>
+        <input
+          id="kategorie-fuer-buchungen"
+          class="schalter"
+          type="checkbox"
+          role="switch"
+          formControlName="fuerBuchungen"
+          [class.gedimmt]="anzeige().buchungenSperre()"
+          [attr.aria-disabled]="anzeige().buchungenSperre() || null"
+          [attr.aria-invalid]="!!fehler()"
+          aria-labelledby="kategorie-fuer-buchungen-titel"
+          aria-describedby="kategorie-fuer-buchungen-hilfe"
+          (click)="schalterKlick($event, anzeige().buchungenSperre())"
+        />
+      </label>
+    </li>
+    <li>
+      <label class="schalterzeile" [class.gesperrt]="anzeige().vertraegeSperre()">
+        <span class="schalterzeile-text">
+          <span class="schalterzeile-titel" id="kategorie-fuer-vertraege-titel">{{
+            'einstellungen.kategorien.formular.vertraege' | text
+          }}</span>
+          <span class="schalterzeile-hilfe" id="kategorie-fuer-vertraege-hilfe">{{
+            anzeige().vertraegeText()
+          }}</span>
+        </span>
+        <input
+          id="kategorie-fuer-vertraege"
+          class="schalter"
+          type="checkbox"
+          role="switch"
+          formControlName="fuerVertraege"
+          [class.gedimmt]="anzeige().vertraegeSperre()"
+          [attr.aria-disabled]="anzeige().vertraegeSperre() || null"
+          [attr.aria-invalid]="!!fehler()"
+          aria-labelledby="kategorie-fuer-vertraege-titel"
+          aria-describedby="kategorie-fuer-vertraege-hilfe"
+          (click)="schalterKlick($event, anzeige().vertraegeSperre())"
+        />
+      </label>
+    </li>
+  </ul>
+  @if (fehler()) {
+    <p class="feldfehler" id="kategorie-verwendung-fehler">{{ fehler() }}</p>
+  }
+</fieldset>

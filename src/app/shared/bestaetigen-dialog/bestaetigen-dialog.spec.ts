@@ -106,6 +106,26 @@ describe('BestaetigenDialog', () => {
     expect(dialog().open).toBe(false);
   });
 
+  it('„Ja“ ist gefährlich, außer die Seite will es primär (Art ändern)', async () => {
+    const { knopf, oeffnen } = await aufbauen();
+    await oeffnen();
+    expect(knopf('Ja, löschen').classList).toContain('knopf-gefahr');
+
+    const primaer = TestBed.createComponent(BestaetigenDialog);
+    primaer.componentRef.setInput('offen', true);
+    primaer.componentRef.setInput('titel', 'Art ändern?');
+    primaer.componentRef.setInput('text', '');
+    primaer.componentRef.setInput('neinText', 'Abbrechen');
+    primaer.componentRef.setInput('jaText', 'Art ändern');
+    primaer.componentRef.setInput('jaArt', 'primaer');
+    await primaer.whenStable();
+    const ja = [...(primaer.nativeElement as HTMLElement).querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'Art ändern',
+    )!;
+    expect(ja.classList).toContain('knopf-primaer');
+    expect(ja.classList).not.toContain('knopf-gefahr');
+  });
+
   describe('offen bis zur Antwort (sendetText)', () => {
     @Component({
       imports: [BestaetigenDialog],

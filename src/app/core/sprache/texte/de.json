@@ -207,6 +207,23 @@
         "konfliktLoeschen": "Die Buchung wurde inzwischen geändert. Bitte prüfen und erneut löschen.",
         "nichtGefunden": "Diese Buchung gibt es nicht mehr.",
         "kontostandInzwischen": "Das Konto hat inzwischen einen Kontostand. Bitte prüfe deine Eingaben und speichere erneut."
+      },
+      "kategorie": {
+        "angelegt": "„{name}“ wurde angelegt.",
+        "gespeichert": "„{name}“ wurde gespeichert.",
+        "ausgeblendet": "„{name}“ ist ausgeblendet.",
+        "eingeblendet": "„{name}“ ist wieder eingeblendet.",
+        "geloescht": "„{name}“ wurde gelöscht.",
+        "ersetzt": "Was sie verwendet hat, steht jetzt bei „{ersatz}“.",
+        "konfliktBearbeiten": "Die Kategorie wurde inzwischen geändert. Bitte prüfen und erneut bearbeiten.",
+        "konfliktLoeschen": "Die Kategorie wurde inzwischen geändert. Bitte prüfen und erneut löschen.",
+        "nichtGefunden": "Diese Kategorie gibt es nicht mehr.",
+        "zuViele": "Kategorie nicht angelegt",
+        "zuVieleText": "Ein Haushalt hat höchstens 100 Kategorien. Lösche eine, die du nicht mehr brauchst.",
+        "speichernFehler": "Die Kategorie konnte nicht gespeichert werden.",
+        "loeschenFehler": "Die Kategorie konnte nicht gelöscht werden.",
+        "ausblendenFehler": "Die Kategorie konnte nicht ausgeblendet werden.",
+        "einblendenFehler": "Die Kategorie konnte nicht eingeblendet werden."
       }
     },
     "laedt": "Wird geladen …",
@@ -271,14 +288,50 @@
       "BEENDET": "Beendet",
       "STORNIERT": "Storniert"
     },
-    "vertragskategorie": {
+    "kategorie": {
       "STREAMING_ABOS": "Streaming & Abos",
       "SOFTWARE_APPS": "Software & Apps",
       "VERSICHERUNG": "Versicherung",
       "MOBILFUNK_INTERNET": "Mobilfunk & Internet",
       "MITGLIEDSCHAFTEN": "Mitgliedschaften",
       "GEBUEHREN_BEITRAEGE": "Gebühren & Beiträge",
-      "SONSTIGES": "Sonstiges"
+      "SONSTIGES": "Sonstiges",
+      "LEBENSMITTEL": "Lebensmittel",
+      "WOHNEN": "Wohnen",
+      "MOBILITAET": "Mobilität",
+      "GESUNDHEIT": "Gesundheit",
+      "FREIZEIT": "Freizeit",
+      "KLEIDUNG": "Kleidung",
+      "GEHALT": "Gehalt",
+      "UMBUCHUNG": "Umbuchung"
+    },
+    "kategoriefarbe": {
+      "GRUEN": "Grün",
+      "OLIV": "Oliv",
+      "TUERKIS": "Türkis",
+      "BLAU": "Blau",
+      "INDIGO": "Indigo",
+      "VIOLETT": "Violett",
+      "PFLAUME": "Pflaume",
+      "PINK": "Pink",
+      "ORANGE": "Orange",
+      "BRAUN": "Braun",
+      "GELB": "Gelb",
+      "GRAU": "Grau"
+    },
+    "kategorieart": {
+      "AUSGABE": "Ausgabe",
+      "EINNAHME": "Einnahme",
+      "UMBUCHUNG": "Zwischen eigenen Konten"
+    },
+    "kategoriegruppe": {
+      "AUSGABE": "Ausgaben",
+      "EINNAHME": "Einnahmen",
+      "UMBUCHUNG": "Zwischen eigenen Konten"
+    },
+    "kategorieauswahl": {
+      "ersatz": "Ersatzkategorie",
+      "ausgeblendet": "{name} (ausgeblendet)"
     },
     "unterbrechungsart": {
       "KUENDIGUNG": "Gekündigt, danach wieder aufgenommen"
@@ -1117,6 +1170,121 @@
       "titel": "Währung des Haushalts",
       "einleitung": "Die Währung deines Haushalts gilt für alle neuen Einträge und für Summen und Übersichten. Bestehende Einträge behalten ihre Währung.",
       "ladefehler": "Die Währung konnte nicht geladen werden."
+    },
+    "kategorien": {
+      "filterLabel": "Kategorien filtern",
+      "filter": {
+        "alle": "Alle",
+        "buchungen": "Buchungen",
+        "vertraege": "Verträge",
+        "ausgeblendet": "Ausgeblendet"
+      },
+      "anzahl": "{anzahl, plural, one {1 Kategorie} other {{zahl} Kategorien}}",
+      "ladefehler": "Die Kategorien konnten nicht geladen werden.",
+      "leer": {
+        "titel": "Noch keine Kategorien",
+        "text": "Mit Kategorien ordnest du deine {fuer, select, beide {Buchungen und Verträge} vertraege {Verträge} other {Buchungen}}, z. B. Lebensmittel oder Versicherung.",
+        "knopf": "Erste Kategorie anlegen"
+      },
+      "filterLeer": {
+        "alle": {
+          "titel": "Keine Kategorien",
+          "text": "Alle Kategorien sind ausgeblendet."
+        },
+        "buchungen": {
+          "titel": "Keine Kategorien für Buchungen",
+          "text": "Schalte bei einer Kategorie „Buchungen“ unter „Verwenden für“ ein."
+        },
+        "vertraege": {
+          "titel": "Keine Kategorien für Verträge",
+          "text": "Schalte bei einer Ausgabe „Verträge“ unter „Verwenden für“ ein."
+        },
+        "ausgeblendet": {
+          "titel": "Keine ausgeblendeten Kategorien",
+          "text": "Blendest du eine Kategorie aus, steht sie hier. Ihre Buchungen und Verträge behalten sie."
+        }
+      },
+      "zeile": {
+        "fuerBeide": "Für Buchungen und Verträge",
+        "fuerBuchungen": "Für Buchungen",
+        "fuerVertraege": "Für Verträge",
+        "standard": "Standardkategorie",
+        "eigene": "Eigene Kategorie",
+        "ausgeblendet": "Ausgeblendet",
+        "nichtVerwendet": "Nicht verwendet",
+        "bearbeiten": "{name} bearbeiten"
+      },
+      "nutzung": {
+        "buchungen": "{anzahl, plural, one {1 Buchung} other {{zahl} Buchungen}}",
+        "vertraege": "{anzahl, plural, one {1 Vertrag} other {{zahl} Verträge}}",
+        "vertraegeDativ": "{anzahl, plural, one {1 Vertrag} other {{zahl} Verträgen}}",
+        "regeln": "{anzahl, plural, one {1 Regel} other {{zahl} Regeln}}"
+      },
+      "ausblenden": "Ausblenden",
+      "einblenden": "Einblenden",
+      "formular": {
+        "titelNeu": "Neue Kategorie",
+        "titelBearbeiten": "Kategorie bearbeiten",
+        "unterNeuVertraege": "Ausgabe für Verträge",
+        "unterAusgeblendet": "Ausgeblendet · {nutzung}",
+        "nochNichtVerwendet": "Noch nicht verwendet",
+        "name": "Name",
+        "namePlatzhalter": "z. B. Haustiere",
+        "nameStandard": "Standardname, erscheint in deiner Sprache. Änderst du ihn, gilt dein Name in allen Sprachen.",
+        "art": "Art",
+        "artHilfe": {
+          "AUSGABE": "Zählt in den Ausgaben. Erstattungen darin mindern die Summe.",
+          "EINNAHME": "Zählt in den Einnahmen.",
+          "UMBUCHUNG": "Geld zwischen deinen Konten, z. B. aufs Tagesgeld. Zählt weder als Einnahme noch als Ausgabe."
+        },
+        "artFest": "Bleibt Ausgabe, solange Verträge die Kategorie verwenden.",
+        "verwendung": "Verwenden für",
+        "buchungen": "Buchungen",
+        "buchungenHilfe": "Von Hand, beim Import und durch Regeln zuordnen.",
+        "vertraege": "Verträge",
+        "vertraegeHilfe": "Bei Verträgen wählbar.",
+        "vertraegeNurAusgabe": "Nur bei Ausgaben.",
+        "verwendetVon": "Verwendet von {liste}.",
+        "verwendetUnsichtbar": "Verwendet von Buchungen in Konten, die du nicht siehst.",
+        "farbe": "Farbe",
+        "sichtbar": "In Auswahlen anzeigen",
+        "sichtbarHilfe": "Ausgeschaltet fehlt sie in jeder Auswahl; bestehende Zuordnungen bleiben.",
+        "anlegen": "Kategorie anlegen",
+        "loeschen": "Kategorie löschen"
+      },
+      "fehler": {
+        "nameFehlt": "Bitte gib einen Namen ein.",
+        "nameVergeben": "Diese Kategorie gibt es schon, vielleicht ist sie ausgeblendet.",
+        "mindestensEineVerwendung": "Bitte wähle mindestens eine Verwendung.",
+        "verwendungGebraucht": "Diese Verwendung wird noch gebraucht.",
+        "vertraegeNurBeiAusgabe": "Verträge gibt es nur bei Ausgaben.",
+        "ersatzFehlt": "Bitte wähle eine Ersatzkategorie, oder blende die Kategorie stattdessen aus.",
+        "ersatzUnbekannt": "Diese Kategorie gibt es nicht mehr. Bitte wähle eine andere.",
+        "ersatzPasstNicht": "Diese Kategorie passt nicht mehr als Ersatz. Bitte wähle eine andere."
+      },
+      "frage": {
+        "artTitel": "Art ändern?",
+        "artText": "{anzahl, plural, one {1 Buchung zählt} other {{zahl} Buchungen zählen}} dann {wirkung}, auch in vergangenen Monaten.",
+        "artWirkung": {
+          "UMBUCHUNG": "weder als Einnahme noch als Ausgabe",
+          "wechsel": "als {neu} statt als {vorher}"
+        },
+        "artName": {
+          "AUSGABE": "Ausgabe",
+          "EINNAHME": "Einnahme",
+          "UMBUCHUNG": "Umbuchung zwischen eigenen Konten"
+        },
+        "artAendern": "Art ändern",
+        "ausblendenTitel": "„{name}“ ausblenden?",
+        "ausblendenText": "Sie fehlt dann in jeder Auswahl, bestehende Zuordnungen bleiben. {anzahl, plural, one {1 Regel ordnet} other {{zahl} Regeln ordnen}} ihr weiter Buchungen zu; du änderst sie in der Finanzübersicht unter Regeln.",
+        "loeschenTitel": "„{name}“ löschen?",
+        "loeschenText": "Sie wird nirgends verwendet. Das lässt sich nicht rückgängig machen.",
+        "ersatzText": "{liste} {anzahl, plural, one {verwendet} other {verwenden}} sie. Wähle, welche Kategorie sie stattdessen bekommen.",
+        "ersatzTextUnsichtbar": "Buchungen in Konten, die du nicht siehst, verwenden sie. Wähle, welche Kategorie sie stattdessen bekommen.",
+        "ersatzWeitere": "Auch Buchungen in Konten, die du nicht siehst, wechseln zur Ersatzkategorie.",
+        "ersetzen": "Löschen und ersetzen",
+        "stattAusblenden": "Stattdessen ausblenden"
+      }
     }
   },
   "seite": {
@@ -1144,7 +1312,8 @@
     "buchungErfassen": "Buchung erfassen",
     "buchungBearbeiten": "Buchung bearbeiten",
     "kontoauszuegeImportieren": "Kontoauszüge importieren",
-    "import": "Import"
+    "import": "Import",
+    "kategorien": "Kategorien"
   },
   "navigation": {
     "hauptmenue": "Hauptmenü",

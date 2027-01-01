@@ -115,6 +115,7 @@ src/app/
     fehler/      Grund und Text allgemeiner Fehler, Texte der Feldfehler
     haushalt/    HaushaltService (HTTP) und HaushaltZustand (gebuchte Komponenten)
     instanz/     Angaben des Betreibers aus instanz.json
+    kategorien/  KategorieService (Katalog für Buchungen und Verträge), Namen, Farben, Sortierung
     komponenten/ Komponenten mit Titel, Icon und verfuegbar
     dezimal/     Dezimalwerte der API als String: vergleichen, Stellen zählen (big.js nur hier)
     pruefung/    Feldregeln aus der OpenAPI anwenden (anfragePruefen)
@@ -125,7 +126,7 @@ src/app/
     waehrung/    Namen und Nachkommastellen der Währungen
   features/    Seiten, lazy geladen, je Backend-Modul ein Ordner
     anmeldung/   login/, registrierung/ (Schritt 1), haushalt-einrichten/ (Schritt 2), anmelde-rahmen/
-    einstellungen/ Einstellungen mit den Unterseiten profil/, waehrung/ und komponenten/
+    einstellungen/ Einstellungen mit den Unterseiten profil/, sprache/, waehrung/, komponenten/ und kategorien/
     rechtliches/ Impressum und Datenschutz, mit und ohne Session erreichbar
     finanzen/    Finanzübersicht: oben Service, Routen und Pfade, darunter uebersicht/, konto-neu/,
                  konto-bearbeiten/ und konto-formular/ (für beide)
@@ -402,7 +403,8 @@ Haushalt (`GET /api/haushalt`, ADR 0034) und setzt sie mit ihm zurück; der Zust
   stehen ausgegraut als „Ausgeschaltet“ ohne Link da. Noch nicht verfügbare bleiben „Demnächst verfügbar“ (Menü)
   und zeigen ihre Platzhalter-Kachel (Startseite), auch wenn sie ausgeschaltet sind. Eine verfügbare Komponente
   ohne eigene Kachel zeigt ihren Platzhalter nur gebucht, weiter als Beispiel markiert. `bereichGuard` leitet alles
-  andere zur Startseite um.
+  andere zur Startseite um; mit mehreren Komponenten genügt eine davon (die Kategorien gehören zu Verträgen und
+  Finanzübersicht).
 - Eine Komponente heißt überall wie im Hauptmenü (`titel` in `core/komponenten`, `komponenteTitel()`): beim
   Einrichten, auf der Startseite, in den Einstellungen und in Meldungen
   (`gemeinsam.komponente.*`). Beim Einrichten sind die verfügbaren

@@ -207,6 +207,23 @@
         "konfliktLoeschen": "The transaction has been changed in the meantime. Please check and delete it again.",
         "nichtGefunden": "This transaction no longer exists.",
         "kontostandInzwischen": "The account now has a balance. Please check your entries and save again."
+      },
+      "kategorie": {
+        "angelegt": "“{name}” was created.",
+        "gespeichert": "“{name}” was saved.",
+        "ausgeblendet": "“{name}” is hidden.",
+        "eingeblendet": "“{name}” is shown again.",
+        "geloescht": "“{name}” was deleted.",
+        "ersetzt": "Everything that used it is now in “{ersatz}”.",
+        "konfliktBearbeiten": "The category has been changed in the meantime. Please check and edit again.",
+        "konfliktLoeschen": "The category has been changed in the meantime. Please check and delete again.",
+        "nichtGefunden": "This category no longer exists.",
+        "zuViele": "Category not created",
+        "zuVieleText": "A household can have at most 100 categories. Delete one you no longer need.",
+        "speichernFehler": "The category could not be saved.",
+        "loeschenFehler": "The category could not be deleted.",
+        "ausblendenFehler": "The category could not be hidden.",
+        "einblendenFehler": "The category could not be shown again."
       }
     },
     "laedt": "Loading …",
@@ -271,14 +288,50 @@
       "BEENDET": "Ended",
       "STORNIERT": "Cancelled before start"
     },
-    "vertragskategorie": {
+    "kategorie": {
       "STREAMING_ABOS": "Streaming & subscriptions",
       "SOFTWARE_APPS": "Software & apps",
       "VERSICHERUNG": "Insurance",
       "MOBILFUNK_INTERNET": "Mobile & internet",
       "MITGLIEDSCHAFTEN": "Memberships",
       "GEBUEHREN_BEITRAEGE": "Fees & contributions",
-      "SONSTIGES": "Other"
+      "SONSTIGES": "Other",
+      "LEBENSMITTEL": "Groceries",
+      "WOHNEN": "Housing",
+      "MOBILITAET": "Transport",
+      "GESUNDHEIT": "Health",
+      "FREIZEIT": "Leisure",
+      "KLEIDUNG": "Clothing",
+      "GEHALT": "Salary",
+      "UMBUCHUNG": "Transfer"
+    },
+    "kategoriefarbe": {
+      "GRUEN": "Green",
+      "OLIV": "Olive",
+      "TUERKIS": "Turquoise",
+      "BLAU": "Blue",
+      "INDIGO": "Indigo",
+      "VIOLETT": "Violet",
+      "PFLAUME": "Plum",
+      "PINK": "Pink",
+      "ORANGE": "Orange",
+      "BRAUN": "Brown",
+      "GELB": "Yellow",
+      "GRAU": "Grey"
+    },
+    "kategorieart": {
+      "AUSGABE": "Expense",
+      "EINNAHME": "Income",
+      "UMBUCHUNG": "Between own accounts"
+    },
+    "kategoriegruppe": {
+      "AUSGABE": "Expenses",
+      "EINNAHME": "Income",
+      "UMBUCHUNG": "Between own accounts"
+    },
+    "kategorieauswahl": {
+      "ersatz": "Replacement category",
+      "ausgeblendet": "{name} (hidden)"
     },
     "unterbrechungsart": {
       "KUENDIGUNG": "Cancelled, then resumed"
@@ -1117,6 +1170,121 @@
       "titel": "Household currency",
       "einleitung": "Your household currency applies to all new entries and to totals and overviews. Existing entries keep their currency.",
       "ladefehler": "The currency could not be loaded."
+    },
+    "kategorien": {
+      "filterLabel": "Filter categories",
+      "filter": {
+        "alle": "All",
+        "buchungen": "Transactions",
+        "vertraege": "Contracts",
+        "ausgeblendet": "Hidden"
+      },
+      "anzahl": "{anzahl, plural, one {1 category} other {{zahl} categories}}",
+      "ladefehler": "The categories could not be loaded.",
+      "leer": {
+        "titel": "No categories yet",
+        "text": "Categories sort your {fuer, select, beide {transactions and contracts} vertraege {contracts} other {transactions}}, e.g. groceries or insurance.",
+        "knopf": "Create first category"
+      },
+      "filterLeer": {
+        "alle": {
+          "titel": "No categories",
+          "text": "All categories are hidden."
+        },
+        "buchungen": {
+          "titel": "No categories for transactions",
+          "text": "Turn on “Transactions” under “Use for” in a category."
+        },
+        "vertraege": {
+          "titel": "No categories for contracts",
+          "text": "Turn on “Contracts” under “Use for” in an expense category."
+        },
+        "ausgeblendet": {
+          "titel": "No hidden categories",
+          "text": "When you hide a category, it appears here. Its transactions and contracts keep it."
+        }
+      },
+      "zeile": {
+        "fuerBeide": "For transactions and contracts",
+        "fuerBuchungen": "For transactions",
+        "fuerVertraege": "For contracts",
+        "standard": "Default category",
+        "eigene": "Own category",
+        "ausgeblendet": "Hidden",
+        "nichtVerwendet": "Not used",
+        "bearbeiten": "Edit {name}"
+      },
+      "nutzung": {
+        "buchungen": "{anzahl, plural, one {1 transaction} other {{zahl} transactions}}",
+        "vertraege": "{anzahl, plural, one {1 contract} other {{zahl} contracts}}",
+        "vertraegeDativ": "{anzahl, plural, one {1 contract} other {{zahl} contracts}}",
+        "regeln": "{anzahl, plural, one {1 rule} other {{zahl} rules}}"
+      },
+      "ausblenden": "Hide",
+      "einblenden": "Show again",
+      "formular": {
+        "titelNeu": "New category",
+        "titelBearbeiten": "Edit category",
+        "unterNeuVertraege": "Expense for contracts",
+        "unterAusgeblendet": "Hidden · {nutzung}",
+        "nochNichtVerwendet": "Not used yet",
+        "name": "Name",
+        "namePlatzhalter": "e.g. Pets",
+        "nameStandard": "Default name, shown in your language. If you change it, your name applies in all languages.",
+        "art": "Type",
+        "artHilfe": {
+          "AUSGABE": "Counts as expenses. Refunds in it reduce the total.",
+          "EINNAHME": "Counts as income.",
+          "UMBUCHUNG": "Money between your accounts, e.g. to savings. Counts neither as income nor as expense."
+        },
+        "artFest": "Stays an expense as long as contracts use the category.",
+        "verwendung": "Use for",
+        "buchungen": "Transactions",
+        "buchungenHilfe": "Assign manually, on import and by rules.",
+        "vertraege": "Contracts",
+        "vertraegeHilfe": "Selectable for contracts.",
+        "vertraegeNurAusgabe": "Only for expenses.",
+        "verwendetVon": "Used by {liste}.",
+        "verwendetUnsichtbar": "Used by transactions in accounts you cannot see.",
+        "farbe": "Colour",
+        "sichtbar": "Show in selections",
+        "sichtbarHilfe": "When off, it is missing from every selection; existing assignments stay.",
+        "anlegen": "Create category",
+        "loeschen": "Delete category"
+      },
+      "fehler": {
+        "nameFehlt": "Please enter a name.",
+        "nameVergeben": "This category already exists, maybe it is hidden.",
+        "mindestensEineVerwendung": "Please choose at least one use.",
+        "verwendungGebraucht": "This use is still needed.",
+        "vertraegeNurBeiAusgabe": "Contracts are only available for expenses.",
+        "ersatzFehlt": "Please choose a replacement category, or hide the category instead.",
+        "ersatzUnbekannt": "This category no longer exists. Please choose another one.",
+        "ersatzPasstNicht": "This category no longer fits as a replacement. Please choose another one."
+      },
+      "frage": {
+        "artTitel": "Change type?",
+        "artText": "{anzahl, plural, one {1 transaction then counts} other {{zahl} transactions then count}} {wirkung}, in past months too.",
+        "artWirkung": {
+          "UMBUCHUNG": "neither as income nor as expense",
+          "wechsel": "as {neu} instead of {vorher}"
+        },
+        "artName": {
+          "AUSGABE": "expense",
+          "EINNAHME": "income",
+          "UMBUCHUNG": "transfer between own accounts"
+        },
+        "artAendern": "Change type",
+        "ausblendenTitel": "Hide “{name}”?",
+        "ausblendenText": "It will then be missing from every selection; existing assignments stay. {anzahl, plural, one {1 rule keeps} other {{zahl} rules keep}} assigning transactions to it; you change them in the finance overview under Rules.",
+        "loeschenTitel": "Delete “{name}”?",
+        "loeschenText": "It is not used anywhere. This cannot be undone.",
+        "ersatzText": "{liste} {anzahl, plural, one {uses} other {use}} it. Choose which category they get instead.",
+        "ersatzTextUnsichtbar": "Transactions in accounts you cannot see use it. Choose which category they get instead.",
+        "ersatzWeitere": "Transactions in accounts you cannot see also move to the replacement category.",
+        "ersetzen": "Delete and replace",
+        "stattAusblenden": "Hide instead"
+      }
     }
   },
   "seite": {
@@ -1144,7 +1312,8 @@
     "buchungErfassen": "Add transaction",
     "buchungBearbeiten": "Edit transaction",
     "kontoauszuegeImportieren": "Import bank statements",
-    "import": "Import"
+    "import": "Import",
+    "kategorien": "Categories"
   },
   "navigation": {
     "hauptmenue": "Main menu",

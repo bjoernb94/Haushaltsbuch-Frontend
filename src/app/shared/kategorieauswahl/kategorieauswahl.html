@@ -1,0 +1,31 @@
+<div class="feld" [class.mit-punkt]="!!punkt()">
+  <label [for]="feldId()">{{ beschriftung() }}</label>
+  <app-auswahl>
+    @if (punkt(); as farbe) {
+      <span class="punkt im-feld" aria-hidden="true" [style.background]="farbe"></span>
+    }
+    <select
+      [id]="feldId()"
+      [attr.data-feld]="feldId()"
+      [disabled]="gesperrt()"
+      [attr.aria-invalid]="!!fehler()"
+      [attr.aria-describedby]="fehler() ? fehlerId() : null"
+      (change)="aendern($event)"
+    >
+      <option value="" disabled [selected]="!wert()">{{ 'gemeinsam.bitteWaehlen' | text }}</option>
+      @for (gruppe of gruppen(); track gruppe.art) {
+        <optgroup [label]="gruppe.titel | text">
+          @for (eintrag of gruppe.eintraege; track eintrag.id) {
+            <option [value]="eintrag.id" [selected]="eintrag.id === wert()">
+              <span class="punkt" aria-hidden="true" [style.background]="eintrag.punkt"></span
+              >{{ eintrag.text }}
+            </option>
+          }
+        </optgroup>
+      }
+    </select>
+  </app-auswahl>
+  @if (fehler(); as text) {
+    <p class="feldfehler" [id]="fehlerId()">{{ text }}</p>
+  }
+</div>

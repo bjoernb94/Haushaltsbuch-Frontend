@@ -58,6 +58,22 @@ describe('SpracheZustand', () => {
     expect(laden).toHaveBeenCalledTimes(2);
   });
 
+  it('liest aus allen Sprachen, die laden, ohne umzuschalten', async () => {
+    let offline = true;
+    const sprache = zustand((s) =>
+      offline ? Promise.reject(new Error('offline')) : texteLaden(s),
+    );
+    // Was nicht lädt, fehlt; das nächste Mal versucht es erneut.
+    expect(await sprache.ausAllenSprachen((t) => t.gemeinsam.kategorie.WOHNEN)).toEqual(['Wohnen']);
+
+    offline = false;
+    expect(await sprache.ausAllenSprachen((t) => t.gemeinsam.kategorie.WOHNEN)).toEqual([
+      'Wohnen',
+      'Housing',
+    ]);
+    expect(sprache.aktuell()).toBe('de');
+  });
+
   it('startet mit der gemerkten Sprache', async () => {
     localStorage.setItem(SPRACHE_SPEICHER, 'en');
     const sprache = zustand();

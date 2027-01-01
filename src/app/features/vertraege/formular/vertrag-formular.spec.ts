@@ -30,8 +30,8 @@ function inEuro(vertrag: VertragAntwort): VertragAntwort {
 }
 
 const KATEGORIEN: VertragKategorieAntwort[] = [
-  { id: 'k1', schluessel: 'VERSICHERUNG', name: null },
-  { id: 'k2', schluessel: null, name: 'Eigene Kategorie' },
+  { id: 'k1', schluessel: 'VERSICHERUNG', name: null, farbe: 'GRAU' },
+  { id: 'k2', schluessel: null, name: 'Eigene Kategorie', farbe: 'GELB' },
 ];
 
 /** Vorschau, in der nur die Kündigung und ggf. die Preise zählen. */

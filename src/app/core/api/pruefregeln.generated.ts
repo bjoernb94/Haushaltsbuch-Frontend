@@ -33,6 +33,8 @@ export type Anfrage =
   | 'HaushaltAnfrage'
   | 'HaushaltKomponentenAenderung'
   | 'HaushaltWaehrungAenderung'
+  | 'KategorieAenderung'
+  | 'KategorieAnfrage'
   | 'KontoLoeschungAnfrage'
   | 'KontoimportEntscheidungen'
   | 'KontoimportUebernahme'
@@ -270,6 +272,71 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
       regeln: [
         { code: 'ErlaubteWaehrung', parameter: {"waehrungen":["EUR","USD","GBP","CHF","DKK","SEK","NOK","PLN","CZK","HUF","RON","ISK","TRY"]} },
         { code: 'NotNull', parameter: {} },
+      ],
+    },
+  },
+  KategorieAenderung: {
+    'art': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'ausgeblendet': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'farbe': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'fuerBuchungen': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'fuerVertraege': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'name': { bereinigt: true,
+      regeln: [
+        { code: 'Size', parameter: {"max":100} },
+      ],
+    },
+    'version': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+  },
+  KategorieAnfrage: {
+    'art': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'farbe': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'fuerBuchungen': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'fuerVertraege': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+      ],
+    },
+    'name': { bereinigt: true,
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+        { code: 'Size', parameter: {"max":100} },
       ],
     },
   },

@@ -357,6 +357,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kategorien": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["kategorienAbrufen"];
+        put?: never;
+        post: operations["kategorieAnlegen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kategorien/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["kategorieAendern"];
+        post?: never;
+        delete: operations["kategorieLoeschen"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/nutzer/ich": {
         parameters: {
             query?: never;
@@ -968,6 +1000,53 @@ export interface components {
             id: string;
             name: string;
         };
+        KategorieAenderung: {
+            art: components["schemas"]["Kategorieart"];
+            ausgeblendet: boolean;
+            farbe: components["schemas"]["Kategoriefarbe"];
+            fuerBuchungen: boolean;
+            fuerVertraege: boolean;
+            name?: string | null;
+            schluessel?: components["schemas"]["KategorieSchluessel"] | null;
+            /** Format: int64 */
+            version: number;
+        };
+        KategorieAnfrage: {
+            art: components["schemas"]["Kategorieart"];
+            farbe: components["schemas"]["Kategoriefarbe"];
+            fuerBuchungen: boolean;
+            fuerVertraege: boolean;
+            name: string;
+        };
+        KategorieAntwort: {
+            art: components["schemas"]["Kategorieart"];
+            ausgeblendet: boolean;
+            farbe: components["schemas"]["Kategoriefarbe"];
+            fuerBuchungen: boolean;
+            fuerVertraege: boolean;
+            /** Format: uuid */
+            id: string;
+            name: string | null;
+            nutzung: components["schemas"]["KategorienutzungAntwort"];
+            schluessel: components["schemas"]["KategorieSchluessel"] | null;
+            /** Format: int64 */
+            version: number;
+        };
+        /** @enum {string} */
+        KategorieSchluessel: "STREAMING_ABOS" | "SOFTWARE_APPS" | "VERSICHERUNG" | "MOBILFUNK_INTERNET" | "MITGLIEDSCHAFTEN" | "GEBUEHREN_BEITRAEGE" | "SONSTIGES" | "LEBENSMITTEL" | "WOHNEN" | "MOBILITAET" | "GESUNDHEIT" | "FREIZEIT" | "KLEIDUNG" | "GEHALT" | "UMBUCHUNG";
+        /** @enum {string} */
+        Kategorieart: "AUSGABE" | "EINNAHME" | "UMBUCHUNG";
+        /** @enum {string} */
+        Kategoriefarbe: "GRUEN" | "TUERKIS" | "BLAU" | "VIOLETT" | "PINK" | "ORANGE" | "GELB" | "GRAU" | "OLIV" | "INDIGO" | "PFLAUME" | "BRAUN";
+        KategorienutzungAntwort: {
+            /** Format: int64 */
+            buchungen: number;
+            /** Format: int64 */
+            regeln: number;
+            /** Format: int64 */
+            vertraege: number;
+            weitereNichtSichtbare: boolean;
+        };
         /** @enum {string} */
         Komponente: "FINANZUEBERSICHT" | "VERTRAGSUEBERSICHT" | "VERSORGUNGSVERTRAEGE" | "PORTFOLIO";
         KontoAbweichungVomAuszugAntwort: {
@@ -1418,13 +1497,12 @@ export interface components {
             faelligAm: string;
         };
         VertragKategorieAntwort: {
+            farbe: components["schemas"]["Kategoriefarbe"];
             /** Format: uuid */
             id: string;
             name: string | null;
-            schluessel: components["schemas"]["VertragKategorieSchluessel"] | null;
+            schluessel: components["schemas"]["KategorieSchluessel"] | null;
         };
-        /** @enum {string} */
-        VertragKategorieSchluessel: "STREAMING_ABOS" | "SOFTWARE_APPS" | "VERSICHERUNG" | "MOBILFUNK_INTERNET" | "MITGLIEDSCHAFTEN" | "GEBUEHREN_BEITRAEGE" | "SONSTIGES";
         VertragPreisAnfrage: {
             automatisch?: boolean | null;
             betrag: string;
@@ -4472,6 +4550,379 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "KONFLIKT";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    kategorienAbrufen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KategorieAntwort"][];
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: KEIN_ZUGRIFF. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KEIN_ZUGRIFF";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    kategorieAnlegen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KategorieAnfrage"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KategorieAntwort"];
+                };
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG" | "KEIN_ZUGRIFF";
+                    };
+                };
+            };
+            /** @description Conflict: ZU_VIELE_KATEGORIEN. */
+            409: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ZU_VIELE_KATEGORIEN";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    kategorieAendern: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KategorieAenderung"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KategorieAntwort"];
+                };
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG" | "KEIN_ZUGRIFF";
+                    };
+                };
+            };
+            /** @description Not Found: NICHT_GEFUNDEN. */
+            404: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
+                };
+            };
+            /** @description Conflict: KONFLIKT. */
+            409: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KONFLIKT";
+                    };
+                };
+            };
+            /** @description Internal Server Error: INTERNER_FEHLER. */
+            500: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "INTERNER_FEHLER";
+                    };
+                };
+            };
+        };
+    };
+    kategorieLoeschen: {
+        parameters: {
+            query: {
+                version: number;
+                ersatzId?: string | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG. */
+            400: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "ANFRAGE_UNGUELTIG" | "VALIDIERUNG";
+                    };
+                };
+            };
+            /** @description Unauthorized: NICHT_ANGEMELDET. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_ANGEMELDET";
+                    };
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF. */
+            403: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "CSRF_TOKEN_UNGUELTIG" | "KEIN_ZUGRIFF";
+                    };
+                };
+            };
+            /** @description Not Found: NICHT_GEFUNDEN. */
+            404: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "NICHT_GEFUNDEN";
+                    };
+                };
+            };
+            /** @description Conflict: KONFLIKT, WIRD_VERWENDET. */
+            409: {
+                headers: {
+                    "Sitzung-Max-Rest": components["headers"]["Sitzung-Max-Rest"];
+                    "Sitzung-Rest": components["headers"]["Sitzung-Rest"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "KONFLIKT" | "WIRD_VERWENDET";
                     };
                 };
             };

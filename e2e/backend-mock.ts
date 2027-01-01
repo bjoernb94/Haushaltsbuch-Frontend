@@ -7,6 +7,7 @@ import type {
   HaushaltAntwort,
   HaushaltKomponentenAenderung,
   HaushaltWaehrungAenderung,
+  KategorieAntwort,
   Komponente,
   KontoLoeschungAnfrage,
   KontoLoeschungAntwort,
@@ -24,6 +25,7 @@ import type { WechselkurseAntwort } from '../src/app/core/systemstatus/wechselku
 import type { InfoAntwort } from '../src/app/core/version/version.service';
 import { antwort, problem } from './antwort';
 import { finanzenSimulieren, SimuliertesKonto } from './finanzen-mock';
+import { BEISPIEL_KATEGORIEN, kategorienSimulieren } from './kategorien-mock';
 import { HAUSHALT_WAEHRUNG, vertraegeSimulieren } from './vertraege-mock';
 
 export {
@@ -33,6 +35,7 @@ export {
   RUECKLAGEN_MIT_BUCHUNGEN,
 } from './finanzen-mock';
 export { BEISPIEL_VERTRAEGE, KATEGORIEN } from './vertraege-mock';
+export { BEISPIEL_KATEGORIEN } from './kategorien-mock';
 
 const KEIN_EXPORT: DatenexportAntwort = {
   status: 'KEINER',
@@ -198,6 +201,9 @@ const ALLE_KOMPONENTEN: Komponente[] = [
  * Ein neu registriertes Konto hat noch keinen Haushalt (Schritt 2, `POST /api/haushalt`); `haushalt: false` simuliert
  * das auch für max@beispiel.de. Ohne Haushalt antworten Komponenten und Haushalt mit 404 `KEIN_HAUSHALT`.
  *
+ * `kategorien` ist der Kategorienkatalog des Haushalts (Einstellungen › Kategorien), erreichbar mit Verträgen oder
+ * Finanzübersicht.
+ *
  * `bankkonten` sind die Konten der Finanzübersicht, je Bank gruppiert wie im Backend; gesperrte Angaben und Anzahl der
  * Buchungen für „Konto bearbeiten“ stehen am Konto (`SimuliertesKonto`).
  *
@@ -220,6 +226,7 @@ export async function backendSimulieren(
     komponenten: gebucht = ALLE_KOMPONENTEN,
     vertraege = [] as VertragAntwort[],
     bankkonten = [] as SimuliertesKonto[],
+    kategorien = BEISPIEL_KATEGORIEN as KategorieAntwort[],
     stage = 'PROD',
     instanz = INSTANZ as InstanzDatei | null,
     sitzung: sitzungStart = { rest: 1800, maxRest: 36000 } as SitzungStand,
@@ -492,5 +499,13 @@ export async function backendSimulieren(
     },
     () => ({ waehrung: haushaltWaehrung, kursFehlt }),
   );
+  await kategorienSimulieren(api, kategorien, () => {
+    if (!session) {
+      return 'abgemeldet';
+    }
+    return komponenten.includes('VERTRAGSUEBERSICHT') || komponenten.includes('FINANZUEBERSICHT')
+      ? 'ok'
+      : 'nicht-gebucht';
+  });
   return { sitzung, exportStand };
 }

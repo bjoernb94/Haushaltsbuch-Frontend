@@ -1,0 +1,40 @@
+@use '../../../shared/formular/formular';
+@use 'masse' as *;
+
+// Felder des Formulars „Kategorie“ wie im Canvas (kategorien.css, kat-*).
+
+@include formular.knoepfe;
+@include formular.knopf-abbrechen;
+@include formular.nur-lesen;
+@include formular.felder;
+@include formular.auswahl;
+@include formular.feldtexte;
+
+.felder {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-5;
+
+  [data-fehlerbox]:focus {
+    outline: none;
+  }
+}
+
+.feld {
+  min-width: 0;
+
+  input {
+    width: 100%;
+  }
+}
+
+.aktionen {
+  padding-top: $abstand-1;
+}
+
+// Bis 900 px stehen „Abbrechen“ und „Sichern“ in der Leiste des Dialogs.
+@media (max-width: 900px) {
+  .aktionen {
+    display: none;
+  }
+}

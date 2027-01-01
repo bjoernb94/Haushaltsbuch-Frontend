@@ -1,7 +1,7 @@
 import { DestroyRef, DOCUMENT, inject, Injectable, signal } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { Platzhalter, Schluessel } from './schluessel';
-import { browserSprache, istSprache, QUELLSPRACHE, Sprache } from './sprachen';
+import { browserSprache, istSprache, QUELLSPRACHE, Sprache, SPRACHEN } from './sprachen';
 import { QUELLTEXTE, Texte, TEXTE_LADEN } from './texte-laden';
 
 /** Gemerkte Sprache im `localStorage`: gilt für alle Tabs dieses Browsers. */
@@ -89,6 +89,17 @@ export class SpracheZustand {
    */
   async vorladen(sprache: Sprache): Promise<void> {
     await this.texte(sprache);
+  }
+
+  /**
+   * Liest aus den Texten jeder Sprache, ohne umzuschalten, z. B. alle Übersetzungen eines Namens. Sprachen, deren Texte
+   * nicht laden (offline), fehlen im Ergebnis; die aktuelle ist immer dabei.
+   */
+  async ausAllenSprachen<T>(lesen: (texte: Texte) => T): Promise<T[]> {
+    const texte = await Promise.all(
+      SPRACHEN.map((sprache) => this.texte(sprache).catch(() => null)),
+    );
+    return texte.filter((t): t is Texte => t !== null).map(lesen);
   }
 
   /**

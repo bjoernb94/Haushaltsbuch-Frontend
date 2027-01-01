@@ -134,19 +134,17 @@ describe('Vertragstexte', () => {
 
   describe('kategorieText', () => {
     it('übersetzt den Schlüssel', () => {
-      expect(kategorieText({ id: 'k', schluessel: 'STREAMING_ABOS', name: null }, testText)).toBe(
+      expect(kategorieText({ schluessel: 'STREAMING_ABOS', name: null }, testText)).toBe(
         'Streaming & Abos',
       );
     });
 
     it('nimmt sonst den Namen', () => {
-      expect(kategorieText({ id: 'k', schluessel: null, name: 'Haustiere' }, testText)).toBe(
-        'Haustiere',
-      );
+      expect(kategorieText({ schluessel: null, name: 'Haustiere' }, testText)).toBe('Haustiere');
     });
 
     it('ohne Schlüssel und Namen leer', () => {
-      expect(kategorieText({ id: 'k', schluessel: null, name: null }, testText)).toBe('');
+      expect(kategorieText({ schluessel: null, name: null }, testText)).toBe('');
     });
   });
 

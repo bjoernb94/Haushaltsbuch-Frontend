@@ -567,7 +567,8 @@ führen zurück zum Konto (KB-3), Löschen zur Finanzübersicht.
 
 Die Einstellungen (`/einstellungen`, über Seitenleiste und Nutzermenü) führen schmal mit „Zurück“ zur Herkunft,
 ohne sie zur Startseite; breit gibt es dort kein „Zurück“. Ihre Unterseiten (`/einstellungen/profil`, `/einstellungen/sprache`,
-`/einstellungen/waehrung`, `/einstellungen/komponenten`, eigene Routen in `einstellungen.routes.ts`) zählen nicht
+`/einstellungen/waehrung`, `/einstellungen/komponenten`, `/einstellungen/kategorien`, eigene Routen in
+`einstellungen.routes.ts`) zählen nicht
 dazu und führen mit „Zurück“ bzw. breit mit dem Pfad „Einstellungen ›“ immer zu den Einstellungen
 (`zurueckZuEinstellungen()`):
 
@@ -609,6 +610,43 @@ Pfeiltasten eine Änderung aus. „Speichern“ ist gesperrt ohne Änderung, wä
 sind.“; `VALIDIERUNG` am Feld (`Formularfehler`), alles andere als Fehler-Toast „Die Währung konnte nicht geändert
 werden.“, die Auswahl bleibt. Jede Änderung am Haushalt antwortet mit dem ganzen Haushalt, die Seiten übernehmen die
 neue `version`; ein 409 heißt, dass anderswo (etwa in einem anderen Tab) Währung oder Komponenten geändert wurden.
+
+### Kategorien
+
+Ein Katalog für Buchungen und Verträge (ADR 0057 im Backend), erreichbar mit einer der beiden Komponenten: Ohne
+beide fehlt der Link in „Haushalt“ und `bereichGuard` lässt nicht hinein. Als einzige Unterseite über die volle
+Breite, mit der Hauptaktion „Neue Kategorie“ im Kopf. Je Art (Ausgaben, Einnahmen, Zwischen eigenen Konten) eine
+Karte, darin alphabetisch nach dem **angezeigten** Namen in der Sprache: Das Backend kennt für Standardkategorien nur
+den Schlüssel, übersetzt werden sie in der SPA (`gemeinsam.kategorie.*`), also sortiert auch sie. Die Anzahlen zählen
+nur, was der Nutzer sieht; Regeln gehören zur Finanzübersicht und fehlen ohne sie.
+
+- **Gebuchte Komponenten:** Mit beiden gibt es die Filter Alle, Buchungen, Verträge, Ausgeblendet, unter dem Namen
+  die Verwendung und im Formular „Verwenden für“. Mit nur einer gelten nur deren Kategorien, die Filter Alle und
+  Ausgeblendet, unter dem Namen „Standardkategorie“ bzw. „Eigene Kategorie“; mit nur Verträgen fehlt im Formular
+  auch die Art (immer Ausgabe für Verträge).
+- **Formular** als Kind-Route (`neu`, `:kategorieId`) über der Seite wie „Buchung erfassen“: breit ein Dialog, bis
+  900 px Vollbild mit „Abbrechen | Titel | Sichern“. Eine unbekannte ID schließt still. Verwendungen, die noch
+  gebraucht werden, sind gesperrt (`aria-disabled`, der Grund steht darunter); nutzen Verträge die Kategorie, bleibt
+  sie Ausgabe. Wer die Art einer Kategorie mit Buchungen ändert, bestätigt erst, wie die Buchungen dann zählen.
+- **Standardnamen:** Ein unveränderter Name geht als `null` mit dem Schlüssel zurück, damit eine neue Farbe in der
+  deutschen Oberfläche nicht den englischen Namen ersetzt. Ein neuer Name darf keinem vorhandenen gleichen, ohne
+  Groß- und Kleinschreibung, auch keinem Standardnamen in **einer anderen Sprache** (`SpracheZustand.ausAllenSprachen()`):
+  sonst stünde er in jener Oberfläche doppelt da. Das Backend vergleicht nur gespeicherte Namen.
+- **Ausblenden und Einblenden:** breit im Zeilenmenü (sofort, mit dem gespeicherten Stand), im Formular in jeder
+  Breite als Schalter „In Auswahlen anzeigen“, der wie jede andere Angabe erst mit Speichern gilt. Ein eigener Knopf
+  im Formular wirkte sofort, verwarf dabei die Eingaben und sah aus wie ein zweites „Abbrechen“. Zielen Regeln auf
+  die Kategorie, fragt Ausblenden nach, im Formular beim Speichern (nach der Rückfrage zur Art).
+- **Löschen:** breit im Zeilenmenü, im Formular als einzige Aktion unter „Abbrechen | Speichern“, abgetrennt, damit
+  es nicht wie ein weiterer Abschluss des Formulars wirkt. Es gilt dem gespeicherten Stand; Eingaben verwirft es,
+  wie das Löschen einer Buchung. Bei einer unbenutzten fragt es einfach nach; eine benutzte braucht eine
+  Ersatzkategorie (gleiche Art, sichtbar, jede gebrauchte Verwendung), Alternative „Stattdessen ausblenden“; nutzen
+  Buchungen in Konten, die der Nutzer nicht sieht, sie, steht das als Hinweis dabei. 409 `WIRD_VERWENDET`
+  (inzwischen benutzt) lädt neu und fragt nach dem Ersatz.
+- **Fehler:** 409 `ZU_VIELE_KATEGORIEN` als Fehler-Toast mit Grund, das Formular bleibt offen. `KONFLIKT` und
+  `NICHT_GEFUNDEN` wie überall ([Konflikte](#konflikte-409)): Info-Toast, neu laden, das Formular belegt mit dem neuen
+  Stand neu vor bzw. schließt.
+- Einen Hinweis für Haushalte mit mehreren Mitgliedern („Änderungen gelten für alle“) gibt es noch nicht: Die API
+  nennt die Zahl der Mitglieder nicht.
 
 ### Sprache und Format
 

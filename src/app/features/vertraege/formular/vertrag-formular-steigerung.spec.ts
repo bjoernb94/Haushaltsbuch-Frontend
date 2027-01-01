@@ -22,7 +22,7 @@ const KEINE: Kuendigung = {
 };
 
 const KATEGORIEN: VertragKategorieAntwort[] = [
-  { id: 'k1', schluessel: 'VERSICHERUNG', name: null },
+  { id: 'k1', schluessel: 'VERSICHERUNG', name: null, farbe: 'GRAU' },
 ];
 
 function antwort(mehr: Partial<VertragVorschauAntwort> = {}): VertragVorschauAntwort {

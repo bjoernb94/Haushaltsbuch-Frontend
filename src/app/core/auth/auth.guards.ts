@@ -81,18 +81,18 @@ export const ohneHaushaltGuard: CanActivateFn = (_route, state) => {
 };
 
 /**
- * Bereich einer Komponente nur, wenn sie gebucht und schon verfügbar ist, sonst zur Startseite.
- * Reine Anzeige, der Schutz liegt im Backend. Konnten die Komponenten nicht geladen werden, gibt
- * es hier einen neuen Versuch.
+ * Bereich einer Komponente nur, wenn sie gebucht und schon verfügbar ist, sonst zur Startseite; bei mehreren reicht
+ * eine davon (Kategorien: Verträge oder Finanzübersicht). Reine Anzeige, der Schutz liegt im Backend. Konnten die
+ * Komponenten nicht geladen werden, gibt es hier einen neuen Versuch.
  */
-export function bereichGuard(komponente: Komponente): CanActivateFn {
+export function bereichGuard(...komponenten: readonly Komponente[]): CanActivateFn {
   return () => {
     const haushalt = inject(HaushaltZustand);
     const router = inject(Router);
     return (haushalt.komponentenFehler() ? haushalt.laden() : of(undefined)).pipe(
       map(
         () =>
-          (haushalt.komponenten().includes(komponente) && istVerfuegbar(komponente)) ||
+          komponenten.some((k) => haushalt.komponenten().includes(k) && istVerfuegbar(k)) ||
           router.parseUrl(STARTSEITE),
       ),
     );

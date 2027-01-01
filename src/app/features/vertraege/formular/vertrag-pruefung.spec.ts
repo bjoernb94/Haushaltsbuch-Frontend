@@ -498,7 +498,7 @@ describe('Bearbeiten', () => {
     anbieter: 'Anbieter',
     waehrung: 'USD',
     bezeichnung: null,
-    kategorie: { id: 'k1', schluessel: 'VERSICHERUNG', name: null },
+    kategorie: { id: 'k1', schluessel: 'VERSICHERUNG', name: null, farbe: 'GRAU' },
     vertragsnummer: null,
     betrag: '586.8',
     preise: [

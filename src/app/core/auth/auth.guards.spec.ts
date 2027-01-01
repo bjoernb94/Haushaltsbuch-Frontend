@@ -143,9 +143,9 @@ describe('bereichGuard', () => {
     });
   });
 
-  function ausfuehren(komponente: Komponente) {
+  function ausfuehren(...komponenten: Komponente[]) {
     const ergebnis = TestBed.runInInjectionContext(() =>
-      bereichGuard(komponente)({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+      bereichGuard(...komponenten)({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
     );
     return firstValueFrom(ergebnis as Observable<boolean | UrlTree>).then((wert) =>
       wert instanceof UrlTree ? TestBed.inject(Router).serializeUrl(wert) : wert,
@@ -156,6 +156,13 @@ describe('bereichGuard', () => {
     gebucht = ['VERTRAGSUEBERSICHT'];
     expect(await ausfuehren('VERTRAGSUEBERSICHT')).toBe(true);
     expect(komponentenLaden).not.toHaveBeenCalled();
+  });
+
+  it('lässt mit mehreren Komponenten hinein, wenn eine davon gebucht ist (Kategorien)', async () => {
+    gebucht = ['FINANZUEBERSICHT'];
+    expect(await ausfuehren('VERTRAGSUEBERSICHT', 'FINANZUEBERSICHT')).toBe(true);
+    gebucht = ['PORTFOLIO'];
+    expect(await ausfuehren('VERTRAGSUEBERSICHT', 'FINANZUEBERSICHT')).toBe('/start');
   });
 
   it('schickt aus nicht gebuchten Bereichen zur Startseite', async () => {

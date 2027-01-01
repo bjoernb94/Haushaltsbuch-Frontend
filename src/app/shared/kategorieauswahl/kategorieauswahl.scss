@@ -1,0 +1,64 @@
+@use '../formular/formular';
+@use 'masse' as *;
+
+// Baustein Kategorieauswahl (bausteine.css, hb-katwahl): ein Feld mit Auswahl, links der Punkt der gewählten Kategorie.
+
+@include formular.felder;
+@include formular.auswahl;
+@include formular.feldtexte;
+
+:host {
+  display: block;
+}
+
+// Baustein Punkt einer Kategorie (hb-kat-punkt): Die Farbe steht nur neben dem Namen, nie allein.
+.punkt {
+  flex: none;
+  display: inline-block;
+  // Layoutmaße wie im Design.
+  width: 12px;
+  height: 12px;
+  border-radius: $radius-pille;
+}
+
+.im-feld {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: $abstand-4;
+  margin: auto 0;
+  pointer-events: none;
+}
+
+.mit-punkt app-auswahl select {
+  padding-left: $abstand-10;
+}
+
+// Im aufgeklappten Menü (base-select, ab 901 px) der Punkt vor dem Namen und die Arten als Überschrift; im Menü des
+// Systems steht nur der Name.
+@media (min-width: 901px) {
+  @supports (appearance: base-select) {
+    option {
+      gap: $abstand-3;
+    }
+
+    optgroup {
+      // Wie die Beschriftung eines Felds.
+      font-size: $schrift-hinweis;
+      font-weight: 800;
+      color: var(--app-text-gedaempft);
+
+      &:not(:first-of-type) {
+        margin-top: $abstand-1;
+        padding-top: $abstand-1;
+        border-top: 1px solid var(--app-trenner-innen);
+      }
+    }
+  }
+}
+
+@supports not (appearance: base-select) {
+  option .punkt {
+    display: none;
+  }
+}

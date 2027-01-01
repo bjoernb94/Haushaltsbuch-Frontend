@@ -1,0 +1,60 @@
+@use 'masse' as *;
+@use '../../../shared/formular/formular';
+@use 'dialog';
+
+// Löschen mit Ersatzkategorie wie im Canvas (kategorien.css, kat-ersatz): Dialog mit Kategorieauswahl, darunter
+// „Stattdessen ausblenden“ als Text-Knopf.
+
+@include formular.knoepfe;
+@include formular.knopf-abbrechen;
+@include formular.knopf-gefahr;
+@include dialog.dialog;
+
+dialog.ersatz {
+  // Layoutmaß wie im Canvas (kat-ersatz).
+  width: min(480px, calc(100vw - 32px));
+  text-align: left;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    gap: $abstand-5;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+// Solange gelöscht wird, gedimmt wie gesperrt; nur aria-disabled, damit der Fokus auf dem Knopf bleibt.
+.knopf[aria-disabled='true'] {
+  opacity: $deckkraft-gedimmt;
+}
+
+// „Text“ im Design System, mittig unter den Knöpfen.
+.knopf-text {
+  flex: none;
+  align-self: center;
+  height: 44px;
+  padding: 0 $abstand-3;
+  border: 0;
+  background: transparent;
+  color: var(--app-gruen);
+  font-size: $schrift-text;
+
+  &:hover {
+    background: var(--app-hover);
+    color: var(--app-gruen-dunkel);
+  }
+
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+}
+
+@media (max-width: 900px) {
+  dialog.ersatz {
+    width: auto;
+    text-align: left;
+  }
+}

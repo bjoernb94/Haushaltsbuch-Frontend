@@ -18,6 +18,7 @@ import {
 
 import { IMPORT_SZENARIEN } from './szenarien-import';
 import { IMPORT_RUECKLAGEN, IMPORTE_SZENARIEN, ZWEI_IMPORTE } from './szenarien-importe';
+import { KATEGORIEN_SZENARIEN } from './szenarien-kategorien';
 import { KONTO_SZENARIEN } from './szenarien-konto';
 
 type Backend = NonNullable<Parameters<typeof backendSimulieren>[1]>;
@@ -1163,6 +1164,8 @@ Object.assign(SZENARIEN, IMPORT_SZENARIEN);
 Object.assign(SZENARIEN, KONTO_SZENARIEN);
 // „Importe“ in „Konto bearbeiten“ (#357).
 Object.assign(SZENARIEN, IMPORTE_SZENARIEN);
+// Einstellungen › Kategorien (#413).
+Object.assign(SZENARIEN, KATEGORIEN_SZENARIEN);
 
 /** Angemeldet mit einem englischen Konto. */
 const ENGLISCH: Szenario['backend'] = {

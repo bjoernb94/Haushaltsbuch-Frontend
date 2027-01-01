@@ -1,0 +1,24 @@
+<ul class="liste">
+  <li>
+    <label class="schalterzeile">
+      <span class="schalterzeile-text">
+        <span class="schalterzeile-titel" id="kategorie-sichtbar-titel">{{
+          'einstellungen.kategorien.formular.sichtbar' | text
+        }}</span>
+        <span class="schalterzeile-hilfe" id="kategorie-sichtbar-hilfe">{{
+          'einstellungen.kategorien.formular.sichtbarHilfe' | text
+        }}</span>
+      </span>
+      <input
+        id="kategorie-sichtbar"
+        class="schalter"
+        type="checkbox"
+        role="switch"
+        [checked]="!ausgeblendet()"
+        aria-labelledby="kategorie-sichtbar-titel"
+        aria-describedby="kategorie-sichtbar-hilfe"
+        (change)="umschalten($event)"
+      />
+    </label>
+  </li>
+</ul>

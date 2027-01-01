@@ -3,7 +3,7 @@ import { inject } from '@angular/core';
 import { Schluessel } from '../../core/sprache/schluessel';
 import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 import { EINSTELLUNGEN } from '../../shared/nutzermenue/nutzermenue';
-import { seitenaktionenMelden } from '../../shared/seitenaktionen/seitenaktionen';
+import { Hauptaktion, seitenaktionenMelden } from '../../shared/seitenaktionen/seitenaktionen';
 
 /**
  * Im Navigations-State: Die Einstellungen haben die Unterseite selbst geöffnet, der vorige Eintrag im
@@ -18,9 +18,12 @@ export const UNTERSEITE_STATE = { [INTERN]: true };
  * Meldet Titel, Pfad „Einstellungen ›“ (ab 901 px), „Zurück“ (bis 900 px) und die schmale Spalte einer
  * Unterseite der Kopfzeile (Injection-Kontext). Die Texte folgen einem Sprachwechsel. Pfad und „Zurück“ führen
  * immer zu den Einstellungen, von dort geöffnet im Verlauf zurück, damit deren „Zurück“ weiter zur ursprünglichen
- * Herkunft führt.
+ * Herkunft führt. Eine Liste über die volle Breite (Kategorien) meldet {@code breit} und ihre Hauptaktion.
  */
-export function zurueckZuEinstellungen(titel: Schluessel): void {
+export function zurueckZuEinstellungen(
+  titel: Schluessel,
+  { breit = false, neu }: { breit?: boolean; neu?: () => Hauptaktion | undefined } = {},
+): void {
   const sprache = inject(SpracheZustand);
   const intern = !!(inject(Location).getState() as Record<string, unknown> | null)?.[INTERN];
   seitenaktionenMelden(() => {
@@ -30,7 +33,8 @@ export function zurueckZuEinstellungen(titel: Schluessel): void {
       titel: sprache.text(titel),
       pfad: { ...ziel, label: null },
       zurueck: { ...ziel, label: sprache.text('aktion.zurueckZu', { seite: text }) },
-      schmal: true,
+      neu: neu?.(),
+      schmal: !breit,
     };
   });
 }

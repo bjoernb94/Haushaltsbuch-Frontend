@@ -1,0 +1,110 @@
+@use '../../../shared/formular/formular';
+@use '../../../shared/layout/sheet';
+@use '../../../shared/zustaende/zustaende';
+@use 'masse' as *;
+
+// „Neue Kategorie“ und „Kategorie bearbeiten“ wie im Canvas (kategorien.css, kat-*): am Desktop ein Dialog in der
+// Fenstermitte, bis 900 px Vollbild mit „Abbrechen | Titel | Sichern“ wie „Buchung erfassen“.
+
+@include zustaende.laedt;
+@include sheet.vollbild;
+// Felder und Speichern stehen in kategorie-felder.scss, „Verwenden für“ in kategorie-verwendung.scss; hier nur
+// Ausblenden bzw. Einblenden und „Kategorie löschen“.
+@include formular.knopf-grundlage;
+@include formular.knopf-abbrechen;
+@include formular.knopf-entfernen;
+
+.rahmen {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.inhalt {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-5;
+}
+
+.leiste-titel {
+  font-size: $schrift-abschnitt;
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.kopf {
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-1;
+}
+
+.titel {
+  margin: 0;
+  font-size: $schrift-titel;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.unter {
+  margin: 0;
+  font-size: $schrift-text;
+  line-height: 1.45; // Zeilenhöhe wie im Design
+  color: var(--app-text-gedaempft);
+}
+
+// Ausblenden bzw. Einblenden und Löschen unter dem Formular, abgesetzt.
+.extra {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: $abstand-3;
+  padding-top: $abstand-4;
+  border-top: 1px solid var(--app-trenner-innen);
+
+  .knopf {
+    flex: none;
+    padding: 0 $abstand-5;
+  }
+}
+
+// Bis 900 px: Titel und Sichern in der Leiste, darunter die Nutzung.
+@media (max-width: 900px) {
+  .titel {
+    display: none;
+  }
+
+  .kopf:not(:has(.unter)) {
+    display: none;
+  }
+}
+
+// Am Desktop ein Dialog in der Fenstermitte, ohne Leiste.
+@media (min-width: 901px) {
+  .sheet {
+    inset: 0;
+    // Breite und Höhe des Dialogs (Layoutmaße wie im Canvas, kat-box).
+    width: min(480px, calc(100% - 32px));
+    height: fit-content;
+    max-height: calc(100vh - 32px);
+    margin: auto;
+    overflow-y: auto;
+    border: 1px solid var(--app-trenner);
+    border-radius: $radius-gross;
+    background: var(--app-flaeche);
+    box-shadow: 0 24px 64px var(--app-schatten-sheet);
+    animation: einblenden 0.22s ease-out;
+  }
+
+  .leiste {
+    display: none;
+  }
+
+  .inhalt {
+    overflow: visible;
+    padding: $abstand-6;
+  }
+}
+
+@include sheet.ohne-bewegung;
