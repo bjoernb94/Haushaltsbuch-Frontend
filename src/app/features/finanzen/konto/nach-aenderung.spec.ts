@@ -13,6 +13,10 @@ const buchung = (datum: string): BuchungAntwort => ({
   name: 'Konzertkarten',
   nameLautBank: null,
   verwendungszweck: null,
+  buchungstext: null,
+  mandat: null,
+  referenz: null,
+  gegenIban: null,
 });
 
 describe('Nach einer Änderung im Dialog', () => {

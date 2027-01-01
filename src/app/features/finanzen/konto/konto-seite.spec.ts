@@ -586,6 +586,10 @@ describe('KontoSeite', () => {
       name: 'Miete',
       nameLautBank: null,
       verwendungszweck: null,
+      buchungstext: null,
+      mandat: null,
+      referenz: null,
+      gegenIban: null,
     } as const;
 
     beforeEach(() => {

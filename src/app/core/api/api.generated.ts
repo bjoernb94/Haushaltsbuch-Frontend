@@ -781,13 +781,17 @@ export interface components {
             bankkontoId: string;
             betrag: string;
             betragMitVorzeichen: string;
+            buchungstext: string | null;
             /** Format: date */
             datum: string;
+            gegenIban: string | null;
             herkunft: components["schemas"]["Buchungsherkunft"];
             /** Format: uuid */
             id: string;
+            mandat: string | null;
             name: string | null;
             nameLautBank: string | null;
+            referenz: string | null;
             richtung: components["schemas"]["Buchungsrichtung"];
             /** Format: int64 */
             version: number;
@@ -1050,9 +1054,11 @@ export interface components {
             /** Format: int32 */
             buchungen: number;
             /** Format: uuid */
-            id: string;
+            id: string | null;
             /** Format: int32 */
             nurDubletten: number;
+            /** Format: int32 */
+            vervollstaendigteBuchungen: number;
         };
         KontoimportVorschauAntwort: {
             abweichungVomAuszug: components["schemas"]["AbweichungVomAuszugAntwort"] | null;
@@ -1083,6 +1089,8 @@ export interface components {
             schonVorhanden: number;
             /** Format: date */
             stand: string | null;
+            /** Format: int32 */
+            vervollstaendigteBuchungen: number;
             /** Format: date */
             von: string | null;
         };
@@ -1128,16 +1136,20 @@ export interface components {
             berechnung: components["schemas"]["BerechneteBuchungAntwort"] | null;
             betrag: string;
             betragMitVorzeichen: string;
+            buchungstext: string | null;
             /** Format: date */
             datum: string;
+            gegenIban: string | null;
             herkunft: components["schemas"]["Buchungsherkunft"];
             /** Format: uuid */
             id: string | null;
             kennzeichen: components["schemas"]["Buchungskennzeichen"] | null;
             loeschbar: boolean;
+            mandat: string | null;
             name: string | null;
             nameAenderbar: boolean;
             nameLautBank: string | null;
+            referenz: string | null;
             richtung: components["schemas"]["Buchungsrichtung"] | null;
             /** Format: int64 */
             version: number | null;

@@ -33,7 +33,7 @@
         [attr.aria-disabled]="ausstehend() || null"
         (click)="importieren()"
       >
-        {{ 'finanzen.import.pruefen.importierenKurz' | text }}
+        {{ a.kurzText }}
       </button>
     }
   </div>
@@ -52,6 +52,9 @@
   @if (a.lesbar && !a.mitImport) {
     <!-- Nur Dubletten: kein „Importieren“, die Vorschau bleibt zum Ansehen (Canvas „nichtsNeu“). -->
     <app-hinweis-box art="info" [text]="'finanzen.import.pruefen.meldung.keineNeuen' | text" />
+  } @else if (a.nurErgaenzen) {
+    <!-- Keine neuen Buchungen, aber Angaben für vorhandene (Canvas „nurErgaenzen“). -->
+    <app-hinweis-box art="info" [text]="'finanzen.import.pruefen.nurErgaenzen' | text" />
   }
   @if (!a.lesbar) {
     <app-hinweis-box [text]="'finanzen.import.pruefen.unlesbar' | text" />
@@ -154,7 +157,7 @@
         [attr.aria-disabled]="ausstehend() || null"
         (click)="importieren()"
       >
-        {{ sendet() ? ('finanzen.import.pruefen.wirdImportiert' | text) : a.importText }}
+        {{ sendet() ? a.sendetText : a.importText }}
       </button>
     }
   </div>

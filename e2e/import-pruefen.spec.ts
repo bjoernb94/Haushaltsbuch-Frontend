@@ -7,6 +7,7 @@ import {
   VORSCHAU_DUBLETTEN,
   VORSCHAU_KLEIN,
   VORSCHAU_NICHTS_NEU,
+  VORSCHAU_NUR_ERGAENZEN,
   VORSCHAU_UNLESBAR,
 } from '../src/app/features/finanzen/import/pruefen/vorschau-testdaten';
 import { backendSimulieren, BEISPIEL_BANKKONTEN, toasts } from './backend-mock';
@@ -191,6 +192,28 @@ test.describe('Import prüfen', () => {
     await expect(toasts(page).getByText('5 Buchungen wurden importiert.')).toBeVisible();
   });
 
+  test('ergänzt ohne neue Buchung Angaben an vorhandenen, per Tastatur (#411)', async ({
+    page,
+  }) => {
+    await backendSimulieren(page, {
+      angemeldet: true,
+      bankkonten: mitVorschau(VORSCHAU_NUR_ERGAENZEN),
+    });
+    await page.goto('/finanzen/importe/offen');
+    await expect(
+      page.getByText(
+        'Diese Buchungen sind schon da. Wir ergänzen Angaben wie Buchungstext und Mandat.',
+      ),
+    ).toBeVisible();
+    await expect(page.getByText('Keine neuen Buchungen', { exact: false })).toHaveCount(0);
+    await expect(kennzahl(page, 'Neue Buchungen')).toHaveText('0');
+    const ergaenzen = page.getByRole('button', { name: '5 Buchungen ergänzen' });
+    await ergaenzen.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/finanzen\/konten\/giro$/);
+    await expect(toasts(page).getByText('5 Buchungen wurden ergänzt.')).toBeVisible();
+  });
+
   test('entscheidet einzelne Dubletten; „Einzeln gewählt“ folgt der Wahl (PR-3, PR-4)', async ({
     page,
   }) => {
@@ -260,5 +283,19 @@ test.describe('Import prüfen', () => {
     await expect(page.locator('.fuss')).toBeHidden();
     await leiste.getByRole('button', { name: 'Importieren' }).click();
     await expect(page).toHaveURL(/\/finanzen\/konten\/giro$/);
+  });
+
+  test('heißt bis 900 px „Ergänzen“, wenn der Import nur ergänzt (#411) @mobil', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 393, height: 852 });
+    await backendSimulieren(page, {
+      angemeldet: true,
+      bankkonten: mitVorschau(VORSCHAU_NUR_ERGAENZEN),
+    });
+    await page.goto('/finanzen/importe/offen');
+    await page.locator('.leiste').getByRole('button', { name: 'Ergänzen' }).click();
+    await expect(page).toHaveURL(/\/finanzen\/konten\/giro$/);
+    await expect(toasts(page).getByText('5 Buchungen wurden ergänzt.')).toBeVisible();
   });
 });

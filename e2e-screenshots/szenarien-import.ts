@@ -9,6 +9,7 @@ import {
   VORSCHAU_DUBLETTEN,
   VORSCHAU_KLEIN,
   VORSCHAU_NICHTS_NEU,
+  VORSCHAU_NUR_ERGAENZEN,
   VORSCHAU_UNLESBAR,
 } from '../src/app/features/finanzen/import/pruefen/vorschau-testdaten';
 import type { SimuliertesKonto } from '../e2e/finanzen-mock';
@@ -274,6 +275,13 @@ export const IMPORT_SZENARIEN: Record<string, Szenario> = {
       'Import prüfen: keine neuen Buchungen, kein Import-Knopf (ImportPruefenNichtsNeu)',
     pfad: '/finanzen/importe/offen',
     backend: { angemeldet: true, bankkonten: pruefen(VORSCHAU_NICHTS_NEU) },
+    ganzeSeite: true,
+  },
+  'import-pruefen-nur-ergaenzen': {
+    beschreibung:
+      'Import prüfen: keine neuen Buchungen, „5 Buchungen ergänzen“ (ImportPruefenNurErgaenzen)',
+    pfad: '/finanzen/importe/offen',
+    backend: { angemeldet: true, bankkonten: pruefen(VORSCHAU_NUR_ERGAENZEN) },
     ganzeSeite: true,
   },
   'import-pruefen-info-kontostand': {

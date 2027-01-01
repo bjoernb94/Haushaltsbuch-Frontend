@@ -15,6 +15,7 @@ export const VORSCHAU: KontoimportVorschauAntwort = {
   buchungsstand: 4,
   neueBuchungen: 1210,
   schonVorhanden: 3,
+  vervollstaendigteBuchungen: 0,
   von: '2022-11-01',
   bis: '2026-12-20',
   kontostandDanach: '2480.50',
@@ -366,6 +367,15 @@ export const VORSCHAU_NICHTS_NEU: KontoimportVorschauAntwort = {
       ],
     },
   ],
+};
+
+/**
+ * Dieselbe Datei, ihre Buchungen kamen aber aus einer CSV ohne Buchungstext und Mandat: Der Auszug ergänzt sie
+ * (ImportPruefenNurErgaenzen).
+ */
+export const VORSCHAU_NUR_ERGAENZEN: KontoimportVorschauAntwort = {
+  ...VORSCHAU_NICHTS_NEU,
+  vervollstaendigteBuchungen: 5,
 };
 
 /** Die einzelnen Dubletten je Datei der Vorschauen oben, wie GET …/vorschau/dateien/{dateiId}/dubletten. */
