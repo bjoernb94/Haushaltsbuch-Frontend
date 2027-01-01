@@ -1,8 +1,11 @@
 import { Location } from '@angular/common';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, UrlTree } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, Observable, of, throwError } from 'rxjs';
+import { Komponente } from '../../core/api/api';
+import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { Systemstatus, SystemstatusService } from '../../core/systemstatus/systemstatus.service';
 import {
   Wechselkursstand,
@@ -19,6 +22,7 @@ describe('EinstellungenSeite', () => {
       stage?: string;
       herkunft?: unknown;
       kurse?: Observable<Wechselkursstand>;
+      komponenten?: Komponente[];
       /** Ohne Antwort hält eine Resource eine offene Aufgabe, {@code whenStable()} käme nie zurück. */
       warten?: boolean;
     } = {},
@@ -39,6 +43,10 @@ describe('EinstellungenSeite', () => {
         {
           provide: WechselkurseService,
           useValue: { lesen: () => optionen.kurse ?? of({ status: 'UNKNOWN' }) },
+        },
+        {
+          provide: HaushaltZustand,
+          useValue: { komponenten: signal(optionen.komponenten ?? []) },
         },
         {
           provide: VersionService,
@@ -172,6 +180,13 @@ describe('EinstellungenSeite', () => {
     zeilen(element, 'Konto')[0].querySelector('a')!.click();
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/einstellungen/profil'));
     expect(TestBed.inject(Location).getState()).toMatchObject({ intern: true });
+  });
+
+  it('verlinkt die Kategorien nur mit Verträgen oder Finanzübersicht', async () => {
+    const element = await seite({ komponenten: ['FINANZUEBERSICHT'] });
+    const haushalt = zeilen(element, 'Haushalt');
+    expect([...haushalt].map((z) => text(z))).toEqual(['Währung', 'Komponenten', 'Kategorien']);
+    expect(haushalt[2].querySelector('a')?.getAttribute('href')).toBe('/einstellungen/kategorien');
   });
 
   it('verlinkt Impressum und Datenschutz mit den Einstellungen als Herkunft', async () => {

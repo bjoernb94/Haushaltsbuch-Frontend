@@ -33,7 +33,7 @@ export const KATEGORIEN: VertragKategorieAntwort[] = (
     'GEBUEHREN_BEITRAEGE',
     'SONSTIGES',
   ] as const
-).map((schluessel, i) => ({ id: `kategorie-${i}`, schluessel, name: null }));
+).map((schluessel, i) => ({ id: `kategorie-${i}`, schluessel, name: null, farbe: 'GRAU' }));
 
 const KEINE_KUENDIGUNG: Kuendigung = {
   art: 'KEINE_LAUFZEIT',

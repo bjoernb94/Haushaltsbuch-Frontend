@@ -110,10 +110,12 @@ test.describe('Stand der Wechselkurse', () => {
     });
     await page.goto('/einstellungen');
     await expect(kurse(page)).toHaveText(/Noch nicht abgerufen/);
-    // Währung und Komponenten sind reine Links; den Haushalt liest nur die Shell (Komponenten), die Übersicht nicht.
+    // Währung, Komponenten und Kategorien sind reine Links; den Haushalt liest nur die Shell (Komponenten), die
+    // Übersicht nicht.
     await expect(abschnitt(page, 'Haushalt').getByRole('link')).toHaveText([
       /^\s*Währung\s*$/,
       /^\s*Komponenten\s*$/,
+      /^\s*Kategorien\s*$/,
     ]);
     expect(haushalt).toEqual(['GET']);
   });

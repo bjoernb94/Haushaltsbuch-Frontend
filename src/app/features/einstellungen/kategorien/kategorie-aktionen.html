@@ -1,0 +1,82 @@
+<!-- KT-7: Zielen Regeln auf die Kategorie, fragt Ausblenden nach. -->
+<app-bestaetigen-dialog
+  [offen]="frage() === 'ausblenden'"
+  [titel]="'einstellungen.kategorien.frage.ausblendenTitel' | text: { name: name() }"
+  [text]="ausblendenText()"
+  [neinText]="'aktion.abbrechen' | text"
+  [jaText]="'einstellungen.kategorien.ausblenden' | text"
+  [sendetText]="'aktion.wirdGespeichert' | text"
+  [sendet]="sendet()"
+  jaArt="primaer"
+  (antwort)="ausblendenAntwort($event)"
+/>
+
+<!-- KT-8: unbenutzt, einfache Rückfrage. -->
+<app-bestaetigen-dialog
+  [offen]="frage() === 'loeschen'"
+  [titel]="'einstellungen.kategorien.frage.loeschenTitel' | text: { name: name() }"
+  [text]="'einstellungen.kategorien.frage.loeschenText' | text"
+  [neinText]="'aktion.abbrechen' | text"
+  [jaText]="'einstellungen.kategorien.formular.loeschen' | text"
+  [sendetText]="'aktion.wirdGeloescht' | text"
+  [sendet]="sendet()"
+  (antwort)="loeschenAntwort($event)"
+/>
+
+<!-- KT-9: benutzt, Ersatzkategorie Pflicht; HK-5: weitere Verwendungen in Konten, die man nicht sieht. -->
+@if (frage() === 'ersatz') {
+  <dialog
+    #ersatzDialog
+    class="ersatz"
+    aria-labelledby="kategorie-ersatz-titel"
+    aria-describedby="kategorie-ersatz-text"
+    (cancel)="ersatzAbbrechen($event)"
+  >
+    <div>
+      <h2 id="kategorie-ersatz-titel">
+        {{ 'einstellungen.kategorien.frage.loeschenTitel' | text: { name: name() } }}
+      </h2>
+      <p id="kategorie-ersatz-text">{{ ersatzText() }}</p>
+    </div>
+    <app-kategorieauswahl
+      feldId="kategorie-ersatz"
+      [beschriftung]="'gemeinsam.kategorieauswahl.ersatz' | text"
+      [kategorien]="kandidaten()"
+      [wert]="ersatz()"
+      [fehler]="ersatzFehler()"
+      (gewaehlt)="ersatzWaehlen($event)"
+    />
+    @if (kategorie()?.nutzung?.weitereNichtSichtbare) {
+      <app-hinweis-box art="info" [text]="'einstellungen.kategorien.frage.ersatzWeitere' | text" />
+    }
+    <div class="aktionen">
+      <button
+        type="button"
+        class="knopf knopf-abbrechen"
+        [disabled]="sendet()"
+        (click)="ersatzAbbrechen()"
+      >
+        {{ 'aktion.abbrechen' | text }}
+      </button>
+      <button
+        type="button"
+        class="knopf knopf-gefahr"
+        [attr.aria-disabled]="sendet() || null"
+        [attr.aria-busy]="sendet() || null"
+        (click)="ersetzen()"
+      >
+        {{ (sendet() ? 'aktion.wirdGeloescht' : 'einstellungen.kategorien.frage.ersetzen') | text }}
+      </button>
+    </div>
+    @if (!kategorie()?.ausgeblendet) {
+      <button
+        type="button"
+        class="knopf knopf-text"
+        [attr.aria-disabled]="sendet() || null"
+        (click)="stattAusblenden()"
+      >
+        {{ 'einstellungen.kategorien.frage.stattAusblenden' | text }}
+      </button>
+    }
+  </dialog>
+}

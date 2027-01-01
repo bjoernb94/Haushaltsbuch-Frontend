@@ -1,0 +1,62 @@
+@use '../../../shared/formular/formular';
+@use 'masse' as *;
+
+// „Verwenden für“ des Formulars „Kategorie“; eigene Komponente, damit die Stile des Formulars im Budget bleiben.
+
+@include formular.schalterzeile;
+@include formular.feldtexte;
+
+:host {
+  display: block;
+}
+
+// „Verwenden für“: zwei Schalter in einer Liste wie im Canvas (kat-verwendung).
+.verwendung {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $abstand-2;
+
+  legend {
+    padding: 0;
+    margin: 0 0 $abstand-2;
+    font-size: $schrift-beschriftung;
+    line-height: 1.4; // Zeilenhöhe wie im Design
+    font-weight: 700;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--app-trenner);
+    border-radius: $radius-feld;
+    background: var(--app-flaeche);
+    overflow: hidden;
+  }
+
+  li + li {
+    border-top: 1px solid var(--app-trenner-innen);
+  }
+
+  &.mit-fehler ul {
+    border-color: var(--app-fehler);
+  }
+}
+
+.schalterzeile {
+  padding: $abstand-3 $abstand-4;
+
+  &.gesperrt {
+    cursor: default;
+  }
+}
+
+// Gesperrt (KT-5): nur aria-disabled, damit der Grund erreichbar bleibt; gedimmt wie gesperrt.
+.schalter.gedimmt {
+  opacity: $deckkraft-gedimmt;
+  cursor: default;
+}

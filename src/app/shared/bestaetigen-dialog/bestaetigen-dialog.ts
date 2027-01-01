@@ -35,6 +35,8 @@ export class BestaetigenDialog {
   /** „Wird gelöscht …“; gesetzt, schließt „Ja“ den Dialog nicht selbst. */
   readonly sendetText = input<string | null>(null);
   readonly sendet = input(false);
+  /** Endgültiges rot („Löschen“), eine Rückfrage zu Folgen, die sich ändern lassen, primär („Art ändern“). */
+  readonly jaArt = input<'gefahr' | 'primaer'>('gefahr');
 
   readonly antwort = output<boolean>();
 

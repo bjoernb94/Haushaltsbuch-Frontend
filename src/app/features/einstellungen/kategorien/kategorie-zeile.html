@@ -1,0 +1,64 @@
+<div class="zeile" [class.menue-offen]="menueOffen()" (contextmenu)="kontextmenue($event)">
+  <button
+    type="button"
+    class="tippen"
+    [id]="'kategorie-' + kategorie().id"
+    [attr.aria-label]="'einstellungen.kategorien.zeile.bearbeiten' | text: { name: name() }"
+    (click)="bearbeiten.emit()"
+  ></button>
+  <span class="punkt" aria-hidden="true" [style.background]="punkt()"></span>
+  <div class="angaben">
+    <span class="name">{{ name() }}</span>
+    <span class="meta">{{ unter() }}</span>
+    @if (kategorie().ausgeblendet) {
+      <span class="chips"
+        ><app-chip ton="neutral">{{
+          'einstellungen.kategorien.zeile.ausgeblendet' | text
+        }}</app-chip></span
+      >
+    }
+  </div>
+  <div class="kosten">
+    @let texte = anzahlen();
+    <span class="haupt">{{
+      texte[0] ?? ('einstellungen.kategorien.zeile.nichtVerwendet' | text)
+    }}</span>
+    @if (texte.length > 1) {
+      <span class="rest">{{ texte.slice(1).join(' · ') }}</span>
+    }
+  </div>
+  <span class="pfeil" aria-hidden="true">
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M9 6l6 6-6 6"></path>
+    </svg>
+  </span>
+  <app-zeilenmenue
+    #menue
+    [label]="'gemeinsam.zeilenmenue.aktionenFuer' | text: { name: name() }"
+    [gesperrt]="gesperrt()"
+  >
+    <button appMenueEintrag (gewaehlt)="bearbeiten.emit()">{{ 'aktion.bearbeiten' | text }}</button>
+    @if (kategorie().ausgeblendet) {
+      <button appMenueEintrag (gewaehlt)="einblenden.emit()">
+        {{ 'einstellungen.kategorien.einblenden' | text }}
+      </button>
+    } @else {
+      <button appMenueEintrag (gewaehlt)="ausblenden.emit()">
+        {{ 'einstellungen.kategorien.ausblenden' | text }}
+      </button>
+    }
+    <div class="menue-trenner" role="separator"></div>
+    <button appMenueEintrag [gefahr]="true" (gewaehlt)="loeschen.emit()">
+      {{ 'aktion.loeschen' | text }}
+    </button>
+  </app-zeilenmenue>
+</div>

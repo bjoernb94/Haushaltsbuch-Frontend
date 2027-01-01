@@ -17,8 +17,10 @@
       {{ neinText() }}
     </button>
     <button
-      class="knopf knopf-gefahr"
+      class="knopf"
       type="button"
+      [class.knopf-gefahr]="jaArt() === 'gefahr'"
+      [class.knopf-primaer]="jaArt() === 'primaer'"
       [attr.aria-disabled]="sendet() || null"
       [attr.aria-busy]="sendet() || null"
       (click)="beantworten(true)"

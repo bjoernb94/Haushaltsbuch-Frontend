@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { STARTSEITE } from '../../core/auth/auth.guards';
+import { HaushaltZustand } from '../../core/haushalt/haushalt-zustand';
 import { FormatZustand } from '../../core/sprache/format-zustand';
 import { TextPipe } from '../../core/sprache/text.pipe';
 import { systemstatusBeobachten } from '../../core/systemstatus/systemstatus.service';
@@ -20,7 +21,7 @@ import { UNTERSEITE_STATE } from './unterseite';
 import { SpracheZustand } from '../../core/sprache/sprache-zustand';
 
 /**
- * Einstellungen: Konto (Profil, Sprache und Format), Haushalt (Währung, Komponenten), Systemstatus mit dem Stand der Wechselkurse, Version und
+ * Einstellungen: Konto (Profil, Sprache und Format), Haushalt (Währung, Komponenten, Kategorien), Systemstatus mit dem Stand der Wechselkurse, Version und
  * Umgebung, rechtliche Links. Der Systemstatus steht in der Shell nur hier. „Zurück“ (bis 900 px in der Kopfzeile; darüber führt die
  * Seitenleiste weiter) führt zur Herkunft, ohne sie zur Startseite; die Unterseiten kehren im Verlauf
  * hierher zurück, damit sie erhalten bleibt.
@@ -45,6 +46,11 @@ export class EinstellungenSeite {
   private readonly zurueck = this.router.parseUrl(this.herkunft ?? STARTSEITE);
 
   protected readonly unterseiteState = UNTERSEITE_STATE;
+
+  private readonly haushalt = inject(HaushaltZustand);
+  protected readonly mitKategorien = computed(() =>
+    this.haushalt.komponenten().some((k) => k === 'VERTRAGSUEBERSICHT' || k === 'FINANZUEBERSICHT'),
+  );
 
   /** Von Impressum und Datenschutz führt „Zurück“ hierher. */
   protected readonly rechtlichState = { [HERKUNFT]: EINSTELLUNGEN };

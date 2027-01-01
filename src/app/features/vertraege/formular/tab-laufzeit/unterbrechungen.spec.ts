@@ -20,7 +20,7 @@ const VERTRAG: VertragAntwort = {
   anbieter: 'Musikdienst',
   waehrung: 'EUR',
   bezeichnung: null,
-  kategorie: { id: 'k1', schluessel: 'STREAMING_ABOS', name: null },
+  kategorie: { id: 'k1', schluessel: 'STREAMING_ABOS', name: null, farbe: 'GRAU' },
   vertragsnummer: null,
   betrag: '10.99',
   betragErrechnet: false,

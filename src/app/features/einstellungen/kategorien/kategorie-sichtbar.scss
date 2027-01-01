@@ -1,0 +1,24 @@
+@use '../../../shared/formular/formular';
+@use 'masse' as *;
+
+// „In Auswahlen anzeigen“ des Formulars „Kategorie“ wie im Canvas (kat-sichtbar).
+
+@include formular.schalterzeile;
+
+:host {
+  display: block;
+}
+
+.liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--app-trenner);
+  border-radius: $radius-feld;
+  background: var(--app-flaeche);
+  overflow: hidden;
+}
+
+.schalterzeile {
+  padding: $abstand-3 $abstand-4;
+}

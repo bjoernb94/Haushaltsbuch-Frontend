@@ -37,7 +37,7 @@ function vertrag(
     anbieter: 'Anbieter',
     waehrung: 'EUR',
     bezeichnung: null,
-    kategorie: { id: 'k', schluessel: 'STREAMING_ABOS', name: null },
+    kategorie: { id: 'k', schluessel: 'STREAMING_ABOS', name: null, farbe: 'GRAU' },
     vertragsnummer: null,
     betrag: '13.99',
     betragErrechnet: false,

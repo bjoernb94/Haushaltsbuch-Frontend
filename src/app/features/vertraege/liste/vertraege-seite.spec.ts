@@ -39,7 +39,7 @@ const LEER = {
   notiz: null,
   kuendbar: true,
   version: 0,
-  kategorie: { id: 'k', schluessel: 'VERSICHERUNG', name: null },
+  kategorie: { id: 'k', schluessel: 'VERSICHERUNG', name: null, farbe: 'GRAU' },
   zahlweise: 'MONATLICH',
   waehrung: 'EUR',
   betrag: '10',

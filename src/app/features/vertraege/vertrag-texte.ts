@@ -12,14 +12,13 @@ import {
   Verlaengerung,
   VertragPreissteigerungAntwort,
   VertragAntwort,
-  VertragKategorieAntwort,
-  VertragKategorieSchluessel,
   VertragUnterbrechungAntwort,
   Vertragsstatus,
   VertragsuebersichtAntwort,
   Zahlungsweg,
   Zahlweise,
 } from '../../core/api/api';
+import { Benannt, kategorieName } from '../../core/kategorien/kategorie-texte';
 import { FormatZustand } from '../../core/sprache/format-zustand';
 import { Schluessel, TextFunktion } from '../../core/sprache/schluessel';
 import { SpracheZustand } from '../../core/sprache/sprache-zustand';
@@ -95,22 +94,9 @@ export const STATUS_TEXT: Record<Vertragsstatus, Schluessel> = {
   STORNIERT: 'gemeinsam.vertragsstatus.STORNIERT',
 };
 
-const KATEGORIE_TEXT: Record<VertragKategorieSchluessel, Schluessel> = {
-  STREAMING_ABOS: 'gemeinsam.vertragskategorie.STREAMING_ABOS',
-  SOFTWARE_APPS: 'gemeinsam.vertragskategorie.SOFTWARE_APPS',
-  VERSICHERUNG: 'gemeinsam.vertragskategorie.VERSICHERUNG',
-  MOBILFUNK_INTERNET: 'gemeinsam.vertragskategorie.MOBILFUNK_INTERNET',
-  MITGLIEDSCHAFTEN: 'gemeinsam.vertragskategorie.MITGLIEDSCHAFTEN',
-  GEBUEHREN_BEITRAEGE: 'gemeinsam.vertragskategorie.GEBUEHREN_BEITRAEGE',
-  SONSTIGES: 'gemeinsam.vertragskategorie.SONSTIGES',
-};
-
 /** Standardkategorien haben einen Schlüssel, eigene Kategorien einen Namen, der bleibt, wie er ist. */
-export function kategorieText(
-  { schluessel, name }: VertragKategorieAntwort,
-  text: TextFunktion,
-): string {
-  return schluessel ? text(KATEGORIE_TEXT[schluessel]) : (name ?? '');
+export function kategorieText(kategorie: Benannt, text: TextFunktion): string {
+  return kategorieName(kategorie, text);
 }
 
 export function vertragName(vertrag: { bezeichnung: string | null; anbieter: string }): string {

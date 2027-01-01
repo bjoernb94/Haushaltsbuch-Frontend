@@ -1,0 +1,65 @@
+import { TestBed } from '@angular/core/testing';
+import { Auswahlkategorie, Kategorieauswahl } from './kategorieauswahl';
+
+const KATEGORIEN: Auswahlkategorie[] = [
+  { id: 'z', schluessel: null, name: 'Zoo', art: 'AUSGABE', farbe: 'GELB', ausgeblendet: false },
+  { id: 'w', schluessel: 'WOHNEN', name: null, art: 'AUSGABE', farbe: 'BLAU', ausgeblendet: false },
+  {
+    id: 'g',
+    schluessel: 'GEHALT',
+    name: null,
+    art: 'EINNAHME',
+    farbe: 'GRUEN',
+    ausgeblendet: false,
+  },
+  { id: 'k', schluessel: null, name: 'Kino', art: 'AUSGABE', farbe: 'VIOLETT', ausgeblendet: true },
+];
+
+describe('Kategorieauswahl', () => {
+  async function aufbauen(wert: string | null = null, fehler: string | null = null) {
+    const fixture = TestBed.createComponent(Kategorieauswahl);
+    fixture.componentRef.setInput('feldId', 'ersatz');
+    fixture.componentRef.setInput('beschriftung', 'Ersatzkategorie');
+    fixture.componentRef.setInput('kategorien', KATEGORIEN);
+    fixture.componentRef.setInput('wert', wert);
+    fixture.componentRef.setInput('fehler', fehler);
+    const gewaehlt: string[] = [];
+    fixture.componentInstance.gewaehlt.subscribe((id) => gewaehlt.push(id));
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const select = element.querySelector('select')!;
+    return { element, select, gewaehlt };
+  }
+
+  it('gruppiert nach Art, sortiert nach Namen und lässt ausgeblendete weg', async () => {
+    const { select, element } = await aufbauen();
+    const gruppen = [...select.querySelectorAll('optgroup')].map((g) => ({
+      titel: g.label,
+      namen: [...g.querySelectorAll('option')].map((o) => o.textContent?.trim()),
+    }));
+    expect(gruppen).toEqual([
+      { titel: 'Ausgaben', namen: ['Wohnen', 'Zoo'] },
+      { titel: 'Einnahmen', namen: ['Gehalt'] },
+    ]);
+    expect(select.value).toBe('');
+    expect(element.querySelector('label')?.textContent).toBe('Ersatzkategorie');
+    expect(element.querySelector('.im-feld')).toBeNull();
+  });
+
+  it('zeigt eine gewählte ausgeblendete Kategorie mit Hinweis und den Punkt im Feld', async () => {
+    const { select, element } = await aufbauen('k');
+    expect(select.selectedOptions[0].textContent?.trim()).toBe('Kino (ausgeblendet)');
+    expect(element.querySelector('.im-feld')).not.toBeNull();
+  });
+
+  it('meldet die Wahl und zeigt Fehler am Feld', async () => {
+    const { select, gewaehlt, element } = await aufbauen(null, 'Bitte wählen.');
+    select.value = 'w';
+    select.dispatchEvent(new Event('change'));
+    expect(gewaehlt).toEqual(['w']);
+    expect(select.getAttribute('aria-invalid')).toBe('true');
+    expect(element.querySelector(`#${select.getAttribute('aria-describedby')}`)?.textContent).toBe(
+      'Bitte wählen.',
+    );
+  });
+});

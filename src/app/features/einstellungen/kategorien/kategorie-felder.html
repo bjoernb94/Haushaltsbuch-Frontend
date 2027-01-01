@@ -1,0 +1,115 @@
+<form
+  id="kategorie-formular"
+  class="felder"
+  [formGroup]="formular()"
+  (ngSubmit)="absenden.emit()"
+  novalidate
+>
+  @if (hinweis(); as text) {
+    <div tabindex="-1" data-fehlerbox>
+      <app-hinweis-box [text]="text" />
+    </div>
+  }
+
+  @let nameFehler = fehler().get('name');
+  @let nameHilfe = anzeige().nameHilfe();
+  <div class="feld">
+    <label [for]="id('name')">{{ 'einstellungen.kategorien.formular.name' | text }} *</label>
+    <input
+      [id]="id('name')"
+      type="text"
+      autocomplete="off"
+      formControlName="name"
+      [placeholder]="'einstellungen.kategorien.formular.namePlatzhalter' | text"
+      [attr.aria-invalid]="!!nameFehler"
+      [attr.aria-describedby]="
+        (nameFehler ? id('name') + '-fehler ' : '') + (nameHilfe ? id('name') + '-hilfe' : '') ||
+        null
+      "
+    />
+    @if (nameFehler) {
+      <p class="feldfehler" [id]="id('name') + '-fehler'">{{ nameFehler }}</p>
+    }
+    @if (nameHilfe) {
+      <p class="feldhinweis" [id]="id('name') + '-hilfe'">{{ nameHilfe }}</p>
+    }
+  </div>
+
+  <!-- Art: fehlt, wenn nur Verträge gebucht sind. Nutzen Verträge die Kategorie, bleibt sie Ausgabe (KT-5). -->
+  @if (anzeige().mitArt()) {
+    @let artFehler = fehler().get('art');
+    <div class="feld">
+      <label [for]="id('art')">{{ 'einstellungen.kategorien.formular.art' | text }} *</label>
+      @if (anzeige().artFest()) {
+        <input
+          [id]="id('art')"
+          class="nur-lesen"
+          type="text"
+          readonly
+          [value]="'gemeinsam.kategorieart.AUSGABE' | text"
+          [attr.aria-describedby]="id('art') + '-hilfe'"
+        />
+        <p class="feldhinweis" [id]="id('art') + '-hilfe'">
+          {{ 'einstellungen.kategorien.formular.artFest' | text }}
+        </p>
+      } @else {
+        <app-auswahl>
+          <select
+            [id]="id('art')"
+            formControlName="art"
+            [attr.aria-invalid]="!!artFehler"
+            [attr.aria-describedby]="
+              (artFehler ? id('art') + '-fehler ' : '') + id('art') + '-hilfe'
+            "
+          >
+            @for (art of arten; track art.wert) {
+              <option [value]="art.wert">{{ art.text | text }}</option>
+            }
+          </select>
+        </app-auswahl>
+        @if (artFehler) {
+          <p class="feldfehler" [id]="id('art') + '-fehler'">{{ artFehler }}</p>
+        }
+        <p class="feldhinweis" [id]="id('art') + '-hilfe'">
+          {{ anzeige().artHilfe() | text }}
+        </p>
+      }
+    </div>
+  }
+
+  <!-- Verwenden für: nur mit Verträgen und Finanzübersicht; sonst gilt die gebuchte. -->
+  @if (anzeige().mitVerwendung()) {
+    <app-kategorie-verwendung
+      [formular]="formular()"
+      [anzeige]="anzeige()"
+      [fehler]="fehler().get('verwendung') ?? null"
+    />
+  }
+
+  <app-farbwahl gruppe="kategorie-farbe" [wert]="werte().farbe" (gewaehlt)="farbe.emit($event)" />
+
+  @if (modus() === 'bearbeiten') {
+    <app-kategorie-sichtbar [formular]="formular()" [ausgeblendet]="werte().ausgeblendet" />
+  }
+
+  <div class="aktionen">
+    <button type="button" class="knopf knopf-abbrechen" (click)="abbrechen.emit()">
+      {{ 'aktion.abbrechen' | text }}
+    </button>
+    <button
+      type="submit"
+      class="knopf knopf-primaer"
+      [disabled]="gesperrt()"
+      [attr.aria-busy]="sendet()"
+    >
+      {{
+        (sendet()
+          ? 'aktion.wirdGespeichert'
+          : modus() === 'neu'
+            ? 'einstellungen.kategorien.formular.anlegen'
+            : 'aktion.speichern'
+        ) | text
+      }}
+    </button>
+  </div>
+</form>

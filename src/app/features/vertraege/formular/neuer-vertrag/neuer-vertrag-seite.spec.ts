@@ -13,7 +13,7 @@ import { NeuerVertragSeite } from './neuer-vertrag-seite';
 const melden = vi.fn();
 beforeEach(() => melden.mockClear());
 
-const KATEGORIEN = [{ id: 'k1', schluessel: 'VERSICHERUNG', name: null }] as const;
+const KATEGORIEN = [{ id: 'k1', schluessel: 'VERSICHERUNG', name: null, farbe: 'GRAU' }] as const;
 
 const HAUSHALT: HaushaltAntwort = {
   version: 0,
