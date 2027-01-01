@@ -1,3 +1,5 @@
+import { KategorieService } from '../../../core/kategorien/kategorie.service';
+import { testKategorie } from '../../../core/kategorien/kategorie-testdaten';
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -258,7 +260,7 @@ describe('VertraegeSeite', () => {
     aendern.mockReset();
     loeschen.mockReset();
     kategorien.mockReset();
-    kategorien.mockReturnValue(of([LEER.kategorie]));
+    kategorien.mockReturnValue(of([testKategorie({ ...LEER.kategorie, fuerVertraege: true })]));
     auflisten.mockReset();
     uebersicht.mockReset();
     auflisten.mockReturnValue(of([JAEHRLICH, BEENDET, PFLICHT]));
@@ -277,8 +279,9 @@ describe('VertraegeSeite', () => {
         },
         {
           provide: VertragService,
-          useValue: { auflisten, uebersicht, aendern, kategorien, loeschen, vorschau: () => NEVER },
+          useValue: { auflisten, uebersicht, aendern, loeschen, vorschau: () => NEVER },
         },
+        { provide: KategorieService, useValue: { abrufen: kategorien } },
       ],
     }).compileComponents();
     // Sonst nur beim Start der App: Ohne folgt der Router der Zurück-Taste (location.back) nicht.
@@ -1400,7 +1403,7 @@ describe('VertraegeSeite', () => {
       );
     });
 
-    it('lädt die Kategorien erst beim ersten Bearbeiten und nur einmal', async () => {
+    it('lädt die Kategorien erst beim Bearbeiten, und bei jedem Öffnen neu', async () => {
       const { stabil } = await seite();
       expect(kategorien).not.toHaveBeenCalled();
       const router = TestBed.inject(Router);
@@ -1410,7 +1413,7 @@ describe('VertraegeSeite', () => {
       await stabil();
       await router.navigateByUrl('/vertraege/alt/bearbeiten');
       await stabil();
-      expect(kategorien).toHaveBeenCalledOnce();
+      expect(kategorien).toHaveBeenCalledTimes(2);
     });
 
     it('lädt nach einem Fehler beim nächsten Versuch neu', async () => {

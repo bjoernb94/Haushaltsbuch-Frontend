@@ -11,6 +11,7 @@ import {
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { VertragAntwort } from '../../../../core/api/api';
 import { problemCode } from '../../../../core/fehler/problem';
+import { KategorieService } from '../../../../core/kategorien/kategorie.service';
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
 import { HinweisBox } from '../../../../shared/hinweis-box/hinweis-box';
 import { geladen, ladefehler } from '../../../../shared/zustaende/ladezustand';
@@ -39,6 +40,7 @@ import { TextPipe } from '../../../../core/sprache/text.pipe';
 })
 export class VertragBearbeiten {
   private readonly vertraege = inject(VertragService);
+  private readonly kategorienService = inject(KategorieService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly ungespeichert = inject(UngespeicherteEingaben);
   private readonly seite = inject(VertraegeSeite);
@@ -49,7 +51,10 @@ export class VertragBearbeiten {
   protected readonly neuerPreis = this.navigation.neuerPreis();
   protected readonly vertrag = this.details.vertrag;
 
-  private readonly kategorienLadung = rxResource({ stream: () => this.seite.kategorien$ });
+  /** Bei jedem Öffnen neu: Eine Kategorie, die hier zuletzt angelegt wurde, steht dann schon darin. */
+  private readonly kategorienLadung = rxResource({
+    stream: () => this.kategorienService.abrufen(),
+  });
   protected readonly kategorien = geladen(this.kategorienLadung);
   protected readonly ladefehler = ladefehler(this.kategorienLadung);
   protected readonly sendet = signal(false);
@@ -79,7 +84,6 @@ export class VertragBearbeiten {
     });
   }
 
-  /** Nach einem Fehler lädt {@code kategorien$} der Seite neu. */
   protected laden(): void {
     this.kategorienLadung.reload();
   }

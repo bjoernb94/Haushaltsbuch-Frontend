@@ -171,6 +171,11 @@
           display: none;
         }
 
+        // Sonst hebt display: flex oben `hidden` auf, z. B. beim leeren Zustand „Bitte wählen“, der nur im Feld steht.
+        &[hidden] {
+          display: none;
+        }
+
         &:hover {
           background: var(--app-hover);
         }

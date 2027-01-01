@@ -331,7 +331,11 @@
     },
     "kategorieauswahl": {
       "ersatz": "Ersatzkategorie",
-      "ausgeblendet": "{name} (ausgeblendet)"
+      "ausgeblendet": "{name} (ausgeblendet)",
+      "neu": "Neue Kategorie anlegen …",
+      "gruppe": "Neue Kategorie",
+      "anlegen": "Anlegen",
+      "hilfeVertrag": "Als Ausgabe für Verträge."
     },
     "unterbrechungsart": {
       "KUENDIGUNG": "Gekündigt, danach wieder aufgenommen"
@@ -383,6 +387,13 @@
     "umrechnung": {
       "kurs": "Beträge in anderen Währungen sind zum Kurs vom {kurs} in {waehrung} umgerechnet.",
       "unvollstaendig": "Nicht alle Werte konnten aufgrund technischer Probleme berücksichtigt werden."
+    },
+    "kategorieformular": {
+      "name": "Name",
+      "namePlatzhalter": "z. B. Haustiere",
+      "farbe": "Farbe",
+      "nameFehlt": "Bitte gib einen Namen ein.",
+      "nameVergeben": "Diese Kategorie gibt es schon, vielleicht ist sie ausgeblendet."
     }
   },
   "meldungscenter": {
@@ -1228,8 +1239,6 @@
         "unterNeuVertraege": "Ausgabe für Verträge",
         "unterAusgeblendet": "Ausgeblendet · {nutzung}",
         "nochNichtVerwendet": "Noch nicht verwendet",
-        "name": "Name",
-        "namePlatzhalter": "z. B. Haustiere",
         "nameStandard": "Standardname, erscheint in deiner Sprache. Änderst du ihn, gilt dein Name in allen Sprachen.",
         "art": "Art",
         "artHilfe": {
@@ -1246,15 +1255,12 @@
         "vertraegeNurAusgabe": "Nur bei Ausgaben.",
         "verwendetVon": "Verwendet von {liste}.",
         "verwendetUnsichtbar": "Verwendet von Buchungen in Konten, die du nicht siehst.",
-        "farbe": "Farbe",
         "sichtbar": "In Auswahlen anzeigen",
         "sichtbarHilfe": "Ausgeschaltet fehlt sie in jeder Auswahl; bestehende Zuordnungen bleiben.",
         "anlegen": "Kategorie anlegen",
         "loeschen": "Kategorie löschen"
       },
       "fehler": {
-        "nameFehlt": "Bitte gib einen Namen ein.",
-        "nameVergeben": "Diese Kategorie gibt es schon, vielleicht ist sie ausgeblendet.",
         "mindestensEineVerwendung": "Bitte wähle mindestens eine Verwendung.",
         "verwendungGebraucht": "Diese Verwendung wird noch gebraucht.",
         "vertraegeNurBeiAusgabe": "Verträge gibt es nur bei Ausgaben.",

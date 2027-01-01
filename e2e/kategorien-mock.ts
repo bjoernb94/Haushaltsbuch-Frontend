@@ -170,7 +170,7 @@ export async function kategorienSimulieren(
   page: Page,
   start: KategorieAntwort[],
   zugriff: () => 'ok' | 'abgemeldet' | 'nicht-gebucht',
-) {
+): Promise<() => readonly KategorieAntwort[]> {
   let kategorien = structuredClone(start);
   let naechsteId = 1;
 
@@ -271,4 +271,5 @@ export async function kategorienSimulieren(
       );
     return route.fulfill({ status: 204 });
   });
+  return () => kategorien;
 }

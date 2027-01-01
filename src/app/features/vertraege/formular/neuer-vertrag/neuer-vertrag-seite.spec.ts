@@ -7,13 +7,17 @@ import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeic
 import { Seitenaktionen } from '../../../../shared/seitenaktionen/seitenaktionen';
 import { HaushaltAntwort } from '../../../../core/api/api';
 import { HaushaltService } from '../../../../core/haushalt/haushalt.service';
+import { KategorieService } from '../../../../core/kategorien/kategorie.service';
+import { testKategorie } from '../../../../core/kategorien/kategorie-testdaten';
 import { VertragService } from '../../vertrag.service';
 import { NeuerVertragSeite } from './neuer-vertrag-seite';
 
 const melden = vi.fn();
 beforeEach(() => melden.mockClear());
 
-const KATEGORIEN = [{ id: 'k1', schluessel: 'VERSICHERUNG', name: null, farbe: 'GRAU' }] as const;
+const KATEGORIEN = [
+  testKategorie({ id: 'k1', schluessel: 'VERSICHERUNG', name: null, fuerVertraege: true }),
+];
 
 const HAUSHALT: HaushaltAntwort = {
   version: 0,
@@ -23,7 +27,10 @@ const HAUSHALT: HaushaltAntwort = {
 
 /** {@code warten}: Ohne Antwort hält die Resource eine offene Aufgabe, {@code whenStable()} käme nie zurück. */
 async function erstellen(
-  service: Partial<VertragService>,
+  {
+    kategorien,
+    ...service
+  }: Partial<VertragService> & { kategorien?: KategorieService['abrufen'] },
   haushalt: Partial<HaushaltService> = { lesen: () => of(HAUSHALT) },
   warten = true,
 ) {
@@ -32,6 +39,7 @@ async function erstellen(
       provideRouter([]),
       { provide: VertragService, useValue: { vorschau: () => NEVER, ...service } },
       { provide: HaushaltService, useValue: haushalt },
+      { provide: KategorieService, useValue: { abrufen: kategorien } },
       { provide: Benachrichtigungen, useValue: { melden } },
     ],
   });
@@ -44,7 +52,9 @@ async function erstellen(
   }
   const el: HTMLElement = fixture.nativeElement;
   const setzen = (name: string, wert: string) => {
-    const control = el.querySelector<HTMLInputElement>(`[formcontrolname="${name}"]`)!;
+    const control = el.querySelector<HTMLInputElement>(
+      `[formcontrolname="${name}"], [data-feld$="-${name}"]`,
+    )!;
     control.value = wert;
     control.dispatchEvent(new Event(control.tagName === 'SELECT' ? 'change' : 'input'));
   };

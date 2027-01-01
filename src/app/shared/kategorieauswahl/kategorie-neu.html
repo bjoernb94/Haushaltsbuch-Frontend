@@ -1,0 +1,49 @@
+<div class="neu" role="group" [attr.aria-label]="'gemeinsam.kategorieauswahl.gruppe' | text">
+  @let fehler = nameFehler();
+  <div class="feld">
+    <label [for]="nameId()">{{ 'gemeinsam.kategorieformular.name' | text }} *</label>
+    <input
+      #nameFeld
+      [id]="nameId()"
+      type="text"
+      autocomplete="off"
+      [value]="name()"
+      [placeholder]="'gemeinsam.kategorieformular.namePlatzhalter' | text"
+      [attr.aria-invalid]="!!fehler"
+      [attr.aria-describedby]="(fehler ? nameId() + '-fehler ' : '') + nameId() + '-hilfe'"
+      (input)="nameGeaendert($event)"
+    />
+    @if (fehler) {
+      <p class="feldfehler" [id]="nameId() + '-fehler'">{{ fehler }}</p>
+    }
+    <p class="feldhinweis" [id]="nameId() + '-hilfe'">{{ vorgabe().hilfe | text }}</p>
+  </div>
+
+  <app-farbwahl
+    [gruppe]="feldId() + '-neu-farbe'"
+    grund="details"
+    [wert]="farbe()"
+    [gesperrt]="sendet()"
+    (gewaehlt)="farbeGewaehlt($event)"
+  />
+
+  <div class="knoepfe">
+    <button
+      type="button"
+      class="knopf knopf-abbrechen"
+      [disabled]="sendet()"
+      (click)="abbrechen.emit()"
+    >
+      {{ 'aktion.abbrechen' | text }}
+    </button>
+    <button
+      type="button"
+      class="knopf knopf-primaer"
+      [disabled]="sendet()"
+      [attr.aria-busy]="sendet()"
+      (click)="anlegen()"
+    >
+      {{ (sendet() ? 'aktion.wirdGespeichert' : 'gemeinsam.kategorieauswahl.anlegen') | text }}
+    </button>
+  </div>
+</div>

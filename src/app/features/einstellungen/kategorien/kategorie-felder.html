@@ -14,13 +14,13 @@
   @let nameFehler = fehler().get('name');
   @let nameHilfe = anzeige().nameHilfe();
   <div class="feld">
-    <label [for]="id('name')">{{ 'einstellungen.kategorien.formular.name' | text }} *</label>
+    <label [for]="id('name')">{{ 'gemeinsam.kategorieformular.name' | text }} *</label>
     <input
       [id]="id('name')"
       type="text"
       autocomplete="off"
       formControlName="name"
-      [placeholder]="'einstellungen.kategorien.formular.namePlatzhalter' | text"
+      [placeholder]="'gemeinsam.kategorieformular.namePlatzhalter' | text"
       [attr.aria-invalid]="!!nameFehler"
       [attr.aria-describedby]="
         (nameFehler ? id('name') + '-fehler ' : '') + (nameHilfe ? id('name') + '-hilfe' : '') ||

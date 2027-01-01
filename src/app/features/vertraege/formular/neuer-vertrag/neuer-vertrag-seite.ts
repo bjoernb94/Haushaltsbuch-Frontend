@@ -11,6 +11,7 @@ import { forkJoin, map } from 'rxjs';
 import { Router } from '@angular/router';
 import { Benachrichtigungen } from '../../../../core/benachrichtigungen/benachrichtigungen';
 import { HaushaltService } from '../../../../core/haushalt/haushalt.service';
+import { KategorieService } from '../../../../core/kategorien/kategorie.service';
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
 import { HinweisBox } from '../../../../shared/hinweis-box/hinweis-box';
 import { seitenaktionenMelden } from '../../../../shared/seitenaktionen/seitenaktionen';
@@ -35,6 +36,7 @@ import { TextPipe } from '../../../../core/sprache/text.pipe';
 })
 export class NeuerVertragSeite {
   private readonly vertraege = inject(VertragService);
+  private readonly kategorien = inject(KategorieService);
   private readonly haushalt = inject(HaushaltService);
   private readonly router = inject(Router);
   private readonly sprache = inject(SpracheZustand);
@@ -45,7 +47,7 @@ export class NeuerVertragSeite {
   private readonly ladung = rxResource({
     stream: () =>
       forkJoin({
-        kategorien: this.vertraege.kategorien(),
+        kategorien: this.kategorien.abrufen(),
         waehrung: this.haushalt.lesen().pipe(map(({ waehrung }) => waehrung)),
       }),
   });

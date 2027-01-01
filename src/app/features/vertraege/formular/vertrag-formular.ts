@@ -18,8 +18,8 @@ import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@a
 import { catchError, distinctUntilChanged, map, of, startWith, switchMap, timer } from 'rxjs';
 import {
   Feldfehler,
+  KategorieAntwort,
   VertragAntwort,
-  VertragKategorieAntwort,
   VertragVorschauAntwort,
   Waehrung,
 } from '../../../core/api/api';
@@ -118,7 +118,8 @@ export class VertragFormular implements OnInit {
   private readonly ungespeichert = inject(UngespeicherteEingaben);
   private readonly benachrichtigungen = inject(Benachrichtigungen);
 
-  readonly kategorien = input.required<VertragKategorieAntwort[]>();
+  /** Der ganze Katalog ({@code GET /api/kategorien}); die Auswahl zeigt davon nur, was zu Verträgen passt. */
+  readonly kategorien = input.required<readonly KategorieAntwort[]>();
   /** Der gespeicherte Stand; die Felder belegt er nur beim Öffnen vor. */
   readonly vertrag = input<VertragAntwort | null>(null);
   /** Neuer Vertrag: die Währung des Haushalts als Vorbelegung (ADR 0030 im Backend). */
@@ -151,6 +152,10 @@ export class VertragFormular implements OnInit {
   });
 
   protected readonly formular = vertragGruppe(this.fb);
+
+  /** Hier angelegte Kategorien: Sie bleiben, auch wenn der Vertrag nicht gespeichert wird. */
+  private readonly neueKategorien = signal<readonly KategorieAntwort[]>([]);
+  protected readonly katalog = computed(() => [...this.kategorien(), ...this.neueKategorien()]);
 
   private ausgangswerte = JSON.stringify(this.formular.getRawValue());
 
@@ -211,7 +216,7 @@ export class VertragFormular implements OnInit {
   });
 
   protected readonly uebersicht = computed(() =>
-    uebersichtAus(this.werte(), this.vorschau(), this.kategorien(), this.darstellung()),
+    uebersichtAus(this.werte(), this.vorschau(), this.katalog(), this.darstellung()),
   );
 
   constructor() {
@@ -246,6 +251,10 @@ export class VertragFormular implements OnInit {
     } else {
       fehlerMelden(this.benachrichtigungen, FEHLER_SPEICHERN, antwort);
     }
+  }
+
+  protected kategorieAngelegt(kategorie: KategorieAntwort): void {
+    this.neueKategorien.update((liste) => [...liste, kategorie]);
   }
 
   ngOnInit(): void {

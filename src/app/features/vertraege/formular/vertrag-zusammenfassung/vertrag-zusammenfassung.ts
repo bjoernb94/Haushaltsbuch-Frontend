@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { VertragKategorieAntwort, VertragVorschauAntwort } from '../../../../core/api/api';
+import { KategorieAntwort, VertragVorschauAntwort } from '../../../../core/api/api';
 import { Dezimal } from '../../../../core/dezimal/dezimal';
 import { geldText } from '../../../../shared/format/betrag.pipe';
 import { datumText } from '../../../../shared/format/datum.pipe';
@@ -31,7 +31,7 @@ export interface Uebersicht {
 export function uebersichtAus(
   w: VertragWerte,
   v: VertragVorschauAntwort | null,
-  kategorien: VertragKategorieAntwort[],
+  kategorien: readonly KategorieAntwort[],
   d: Darstellung,
 ): Uebersicht {
   const anbieter = w.anbieter.trim();

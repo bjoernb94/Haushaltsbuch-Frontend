@@ -20,6 +20,7 @@ import { KategorieAntwort, Kategoriefarbe } from '../../../core/api/api';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
 import { fehlerMelden } from '../../../core/fehler/allgemeiner-fehler';
 import { problemCode } from '../../../core/fehler/problem';
+import { Standardnamen } from '../../../core/kategorien/kategorie-namen';
 import { KategorieService } from '../../../core/kategorien/kategorie.service';
 import { anzahlText } from '../../../shared/format/anzahl';
 import { kategorieName, kategorieNameParameter } from '../../../core/kategorien/kategorie-texte';
@@ -43,7 +44,6 @@ import {
   kategorieFehlerText,
   kategorieFeldId,
   kategoriePruefen,
-  Standardnamen,
 } from './kategorie-formular';
 import { KategorieNavigation } from './kategorie-navigation';
 import {

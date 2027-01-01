@@ -477,6 +477,8 @@ export async function backendSimulieren(
     }
     return route.fulfill({ status: 204 });
   });
+  // Verträge nennen die Kategorien aus dem Katalog, auch im Test angelegte; der steht erst weiter unten.
+  let katalog: () => readonly KategorieAntwort[] = () => kategorien;
   await vertraegeSimulieren(
     api,
     vertraege,
@@ -487,6 +489,7 @@ export async function backendSimulieren(
       return komponenten.includes('VERTRAGSUEBERSICHT') ? 'ok' : 'nicht-gebucht';
     },
     () => ({ waehrung: haushaltWaehrung, kursFehlt }),
+    () => katalog(),
   );
   await finanzenSimulieren(
     api,
@@ -499,7 +502,7 @@ export async function backendSimulieren(
     },
     () => ({ waehrung: haushaltWaehrung, kursFehlt }),
   );
-  await kategorienSimulieren(api, kategorien, () => {
+  katalog = await kategorienSimulieren(api, kategorien, () => {
     if (!session) {
       return 'abgemeldet';
     }

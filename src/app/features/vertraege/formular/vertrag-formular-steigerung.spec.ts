@@ -1,3 +1,4 @@
+import { testKategorie } from '../../../core/kategorien/kategorie-testdaten';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -5,7 +6,7 @@ import { Subject } from 'rxjs';
 import {
   Kuendigung,
   VertragAntwort,
-  VertragKategorieAntwort,
+  KategorieAntwort,
   VertragPreisAntwort,
   VertragVorschauAnfrage,
   VertragVorschauAntwort,
@@ -21,8 +22,15 @@ const KEINE: Kuendigung = {
   zum: null,
 };
 
-const KATEGORIEN: VertragKategorieAntwort[] = [
-  { id: 'k1', schluessel: 'VERSICHERUNG', name: null, farbe: 'GRAU' },
+const KATEGORIEN: KategorieAntwort[] = [
+  testKategorie({
+    id: 'k1',
+    schluessel: 'VERSICHERUNG',
+    name: null,
+    fuerVertraege: true,
+    farbe: 'GRAU',
+  }),
+  testKategorie({ id: 'k2', name: 'Eigene Kategorie', fuerVertraege: true }),
 ];
 
 function antwort(mehr: Partial<VertragVorschauAntwort> = {}): VertragVorschauAntwort {
@@ -169,7 +177,7 @@ describe('VertragFormular: Preissteigerung und automatische Preise', () => {
     };
     tick();
     const feld = (name: string) =>
-      el.querySelector<HTMLInputElement>(`[formcontrolname="${name}"]`)!;
+      el.querySelector<HTMLInputElement>(`[formcontrolname="${name}"], [data-feld$="-${name}"]`)!;
     const setzen = (name: string, wert: string) => {
       const control = feld(name);
       control.value = wert;

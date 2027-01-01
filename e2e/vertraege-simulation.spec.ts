@@ -39,11 +39,10 @@ test.describe('Simulation der Verträge', () => {
     await page.goto('/login');
   });
 
-  test('liefert Liste, Vertrag, Kategorien und Übersicht', async ({ page }) => {
+  test('liefert Liste, Vertrag und Übersicht', async ({ page }) => {
     expect((await api(page, 'GET', '')).json).toHaveLength(BEISPIEL_VERTRAEGE.length);
     expect((await api(page, 'GET', '/kfz')).json.anbieter).toBe('Musterversicherung AG');
     expect((await api(page, 'GET', '/gibts-nicht')).json.code).toBe('NICHT_GEFUNDEN');
-    expect((await api(page, 'GET', '/kategorien')).json).toEqual(KATEGORIEN);
 
     const uebersicht = (await api(page, 'GET', '/uebersicht')).json;
     expect(uebersicht.laufendeVertraege).toBe(6);

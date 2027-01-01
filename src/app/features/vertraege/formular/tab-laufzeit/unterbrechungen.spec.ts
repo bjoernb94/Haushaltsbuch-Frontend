@@ -3,6 +3,7 @@ import { Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NEVER } from 'rxjs';
 import { VertragAntwort, VertragVorschauAnfrage } from '../../../../core/api/api';
+import { testKategorie } from '../../../../core/kategorien/kategorie-testdaten';
 import { UngespeicherteEingaben } from '../../../../core/ungespeichert/ungespeicherte-eingaben';
 import { VertragService } from '../../vertrag.service';
 import { VertragFormular } from '../vertrag-formular';
@@ -76,7 +77,7 @@ const VERTRAG: VertragAntwort = {
   />`,
 })
 class Host {
-  readonly kategorien = [VERTRAG.kategorie];
+  readonly kategorien = [testKategorie({ ...VERTRAG.kategorie, fuerVertraege: true })];
   readonly vertrag = signal<VertragAntwort | null>(VERTRAG);
   private readonly formular = viewChild.required<VertragFormular>('formular');
   /** Wie die Seite nach einem Fehlversuch. */

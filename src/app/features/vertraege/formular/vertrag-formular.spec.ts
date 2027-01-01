@@ -1,3 +1,4 @@
+import { testKategorie } from '../../../core/kategorien/kategorie-testdaten';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -5,7 +6,7 @@ import { NEVER, ReplaySubject, Subject } from 'rxjs';
 import {
   Kuendigung,
   VertragAntwort,
-  VertragKategorieAntwort,
+  KategorieAntwort,
   VertragVorschauAnfrage,
   VertragVorschauAntwort,
 } from '../../../core/api/api';
@@ -29,9 +30,19 @@ function inEuro(vertrag: VertragAntwort): VertragAntwort {
   return JSON.parse(JSON.stringify(vertrag).replaceAll('"USD"', '"EUR"'));
 }
 
-const KATEGORIEN: VertragKategorieAntwort[] = [
-  { id: 'k1', schluessel: 'VERSICHERUNG', name: null, farbe: 'GRAU' },
-  { id: 'k2', schluessel: null, name: 'Eigene Kategorie', farbe: 'GELB' },
+const KATEGORIEN: KategorieAntwort[] = [
+  testKategorie({
+    id: 'k1',
+    schluessel: 'VERSICHERUNG',
+    name: null,
+    fuerVertraege: true,
+    farbe: 'GRAU',
+  }),
+  testKategorie({ id: 'k2', name: 'Eigene Kategorie', fuerVertraege: true }),
+  // Passen nicht: nur für Buchungen, ausgeblendet, Einnahme.
+  testKategorie({ id: 'k3', name: 'Lebensmittel' }),
+  testKategorie({ id: 'k4', name: 'Alt', fuerVertraege: true, ausgeblendet: true }),
+  testKategorie({ id: 'k5', name: 'Gehalt', art: 'EINNAHME', fuerBuchungen: true }),
 ];
 
 /** Vorschau, in der nur die Kündigung und ggf. die Preise zählen. */
@@ -135,7 +146,7 @@ async function erstellen() {
   const el: HTMLElement = fixture.nativeElement;
 
   const feld = <T extends HTMLElement = HTMLInputElement>(name: string) =>
-    el.querySelector<T>(`[formcontrolname="${name}"]`)!;
+    el.querySelector<T>(`[formcontrolname="${name}"], [data-feld$="-${name}"]`)!;
   const setzen = (name: string, wert: string) => {
     const control = feld<HTMLInputElement>(name);
     control.value = wert;
@@ -540,13 +551,14 @@ describe('VertragFormular', () => {
     });
   });
 
-  it('bietet die Kategorien an, Wert ist die id', async () => {
+  it('bietet Ausgaben für Verträge nach Namen an, Wert ist die id, am Ende „Neue Kategorie anlegen …“', async () => {
     const { feld } = await erstellen();
     const optionen = [...feld<HTMLSelectElement>('kategorieId').options];
-    expect(optionen.map((o) => [o.value, o.text])).toEqual([
+    expect(optionen.map((o) => [o.value, o.text.trim()])).toEqual([
       ['', 'Bitte wählen'],
-      ['k1', 'Versicherung'],
       ['k2', 'Eigene Kategorie'],
+      ['k1', 'Versicherung'],
+      ['__neu', 'Neue Kategorie anlegen …'],
     ]);
   });
 
@@ -801,7 +813,9 @@ describe('VertragFormular', () => {
   describe('Tabs', () => {
     const tabs = (el: HTMLElement) => [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
     const sichtbar = (el: HTMLElement, name: string) =>
-      !el.querySelector(`[formcontrolname="${name}"]`)!.closest('[hidden]');
+      !el
+        .querySelector(`[formcontrolname="${name}"], [data-feld$="-${name}"]`)!
+        .closest('[hidden]');
     const text = (e: Element) => e.textContent?.replace(/\s+/g, ' ').trim();
 
     it('zeigt Allgemein, Kosten, Preisverlauf und Laufzeit, je Tab nur seine Felder', async () => {
@@ -885,7 +899,9 @@ describe('VertragFormular', () => {
       await fixture.whenStable();
       const el: HTMLElement = fixture.nativeElement;
       const setzen = async (name: string, wert: string | boolean) => {
-        const control = el.querySelector<HTMLInputElement>(`[formcontrolname="${name}"]`)!;
+        const control = el.querySelector<HTMLInputElement>(
+          `[formcontrolname="${name}"], [data-feld$="-${name}"]`,
+        )!;
         if (typeof wert === 'boolean') {
           control.click();
         } else {
@@ -1835,7 +1851,7 @@ describe('VertragFormular', () => {
       await fixture.whenStable();
       const el: HTMLElement = fixture.nativeElement;
       const feld = (name: string) =>
-        el.querySelector<HTMLInputElement>(`[formcontrolname="${name}"]`)!;
+        el.querySelector<HTMLInputElement>(`[formcontrolname="${name}"], [data-feld$="-${name}"]`)!;
       const setzen = async (name: string, wert: string) => {
         const control = feld(name);
         control.value = wert;
@@ -1850,6 +1866,23 @@ describe('VertragFormular', () => {
       await new Promise((fertig) => setTimeout(fertig, 5));
       expect(vorschau).toHaveBeenCalledOnce();
       expect(vorschau.mock.calls[0][0].beginn).toBe(VERTRAG.beginn);
+    });
+
+    it('zeigt die gespeicherte Kategorie, auch wenn sie nicht mehr passt oder ausgeblendet ist (AN-19)', async () => {
+      for (const [id, text] of [
+        ['k3', 'Lebensmittel'],
+        ['k4', 'Alt (ausgeblendet)'],
+      ]) {
+        const { feld, fixture } = await offen({
+          ...VERTRAG,
+          kategorie: { ...VERTRAG.kategorie, id },
+        });
+        const auswahl = feld('kategorieId') as unknown as HTMLSelectElement;
+        expect(auswahl.value).toBe(id);
+        expect([...auswahl.options].map((o) => o.text.trim())).toContain(text);
+        expect([...auswahl.options].map((o) => o.value)).not.toContain('k5');
+        fixture.destroy();
+      }
     });
 
     it('belegt alle Felder vor, auch Auswahlfelder und abhängige Felder', async () => {

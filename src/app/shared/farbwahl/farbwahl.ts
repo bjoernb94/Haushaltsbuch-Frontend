@@ -16,7 +16,7 @@ import { TextPipe } from '../../core/sprache/text.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<fieldset [class.details]="grund() === 'details'" [disabled]="gesperrt()">
     <legend>
-      {{ 'einstellungen.kategorien.formular.farbe' | text }}
+      {{ 'gemeinsam.kategorieformular.farbe' | text }}
       <span class="name">· {{ farbname(wert()) | text }}</span>
     </legend>
     <div class="reihe">

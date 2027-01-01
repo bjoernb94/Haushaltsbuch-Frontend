@@ -237,4 +237,50 @@ export const KATEGORIEN_SZENARIEN: Record<string, Szenario> = {
       await page.getByRole('status').filter({ hasText: 'gelöscht' }).waitFor();
     },
   },
+
+  // Kategorie im Vertrag (#414): Auswahl mit „Neue Kategorie anlegen …“, darunter Name und Farbe.
+  'vertrag-kategorie-neu': {
+    beschreibung:
+      '„Neuer Vertrag“: „Neue Kategorie anlegen …“ offen, Name und Farbe (Kategorieauswahl, stelle vertrag)',
+    pfad: '/vertraege/neu',
+    schritte: async (page) => {
+      await page.getByLabel('Anbieter *').fill('Tierarztpraxis');
+      await page.getByLabel('Kategorie *').selectOption({ label: 'Neue Kategorie anlegen …' });
+      await page
+        .getByRole('group', { name: 'Neue Kategorie' })
+        .getByLabel('Name *')
+        .fill('Tierarzt');
+    },
+  },
+  'vertrag-kategorie-neu-fehler': {
+    beschreibung: '„Neue Kategorie anlegen …“: Name schon vergeben',
+    pfad: '/vertraege/neu',
+    schritte: async (page) => {
+      await page.getByLabel('Kategorie *').selectOption({ label: 'Neue Kategorie anlegen …' });
+      const name = page.getByRole('group', { name: 'Neue Kategorie' }).getByLabel('Name *');
+      await name.fill('Haustiere');
+      await name.press('Enter');
+      await page.getByText('Diese Kategorie gibt es schon').waitFor();
+    },
+  },
+  'vertrag-kategorie-angelegt': {
+    beschreibung: '„Tierarzt“ angelegt: gewählt, Toast, die übrigen Eingaben bleiben',
+    pfad: '/vertraege/neu',
+    schritte: async (page) => {
+      await page.getByLabel('Anbieter *').fill('Tierarztpraxis');
+      await page.getByLabel('Kategorie *').selectOption({ label: 'Neue Kategorie anlegen …' });
+      const name = page.getByRole('group', { name: 'Neue Kategorie' }).getByLabel('Name *');
+      await name.fill('Tierarzt');
+      await name.press('Enter');
+      await page.getByRole('status').filter({ hasText: 'angelegt' }).waitFor();
+    },
+  },
+  'vertrag-bearbeiten-kategorie-neu': {
+    beschreibung: 'Bearbeiten-Sheet: „Neue Kategorie anlegen …“ offen',
+    pfad: '/vertraege/kfz/bearbeiten',
+    schritte: async (page) => {
+      await page.getByLabel('Kategorie *').selectOption({ label: 'Neue Kategorie anlegen …' });
+      await page.getByRole('group', { name: 'Neue Kategorie' }).waitFor();
+    },
+  },
 };

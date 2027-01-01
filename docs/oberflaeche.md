@@ -321,6 +321,16 @@ Vertrag (`/vertraege/neu`) ist eine eigene Seite.
 - Esc, ein Klick daneben und der Zurück-Button schließen alle über die Route, damit `ungespeichertGuard` nachfragt.
   Navigationen innerhalb der Seite übergeben `scroll: 'manual'`. Die Stile des Sheets stehen in
   `shared/layout/_sheet.scss`, auch für „Buchung erfassen“ ([Finanzübersicht](#finanzübersicht)).
+- **Kategorie** (`shared/kategorieauswahl`): Pflicht, ohne „Ohne Kategorie“ (AN-21); „Bitte wählen“ steht nur im leeren Feld,
+  nicht in der Liste, denn wählen lässt es sich nicht. Zur Wahl stehen nicht
+  ausgeblendete Ausgaben für Verträge, eine schon gespeicherte bleibt sichtbar (AN-19). „Neue Kategorie anlegen …“
+  steht als letzte Option hinter einem Trenner und öffnet unter dem Feld einen Bereich mit Name und Farbe (Vorschlag
+  wie in den Einstellungen); angelegt wird sie als Ausgabe nur für Verträge (AN-20). Ein natives `select` kann
+  keinen Knopf enthalten, deshalb die Option; das Feld selbst behält den bisherigen Wert, bis „Anlegen“ gelingt.
+  Enter im Namen legt an, Esc schließt nur den Bereich (nicht das Sheet). Danach Erfolgs-Toast, die neue ist gewählt,
+  der Fokus steht wieder auf dem Feld; die übrigen Eingaben bleiben. Die Kategorie bleibt, auch wenn der Vertrag
+  nicht gespeichert wird; deshalb lädt die Liste den Katalog bei jedem Öffnen von Bearbeiten neu. 409
+  `ZU_VIELE_KATEGORIEN` ist ein Fehler-Toast, der Bereich bleibt mit den Eingaben offen.
 
 Beträge eines Vertrags stehen in seiner `waehrung`; Summen der Übersicht in der Währung des Haushalts, mit den
 Hinweisen zur Umrechnung ([Geld](entwicklung.md#geld)).

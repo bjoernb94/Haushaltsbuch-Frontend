@@ -42,7 +42,7 @@ describe('Kategorieauswahl', () => {
       { titel: 'Einnahmen', namen: ['Gehalt'] },
     ]);
     expect(select.value).toBe('');
-    expect(element.querySelector('label')?.textContent).toBe('Ersatzkategorie');
+    expect(element.querySelector('label')?.textContent).toBe('Ersatzkategorie *');
     expect(element.querySelector('.im-feld')).toBeNull();
   });
 

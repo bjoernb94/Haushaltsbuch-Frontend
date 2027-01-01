@@ -35,7 +35,10 @@
       [hidden]="tab() !== 'allgemein'"
       [idPrefix]="idPrefix"
       [fehler]="feldFehler()"
-      [kategorien]="kategorien()"
+      [katalog]="katalog()"
+      [kategorieId]="werte().kategorieId"
+      [gespeicherteKategorie]="vertrag()?.kategorie?.id ?? null"
+      (kategorieAngelegt)="kategorieAngelegt($event)"
     />
     <app-vertrag-tab-kosten
       [hidden]="tab() !== 'kosten'"
