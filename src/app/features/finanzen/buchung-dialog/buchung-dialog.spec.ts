@@ -316,7 +316,7 @@ describe('BuchungDialog: bearbeiten', () => {
 
   it('ändert bei einer Buchung aus dem Auszug nur den Namen und zeigt die übrigen Angaben (BU-4, BU-5)', async () => {
     const { feld, text, el } = await dialog({ buchungId: 'b-1' });
-    expect(text('h2')).toBe('Name ändern');
+    expect(text('h2')).toBe('Buchung bearbeiten');
     expect(document.activeElement).toBe(feld('name'));
     expect(feld('name')!.placeholder).toBe('SUPERMARKT MUSTERSTADT');
     expect(feld('betrag')).toBeNull();
@@ -328,7 +328,7 @@ describe('BuchungDialog: bearbeiten', () => {
     ]);
     expect(el.querySelector('.loeschen')).toBeNull();
     expect(el.querySelector('form .aktionen .knopf-primaer')?.textContent?.trim()).toBe(
-      'Name speichern',
+      'Buchung speichern',
     );
   });
 

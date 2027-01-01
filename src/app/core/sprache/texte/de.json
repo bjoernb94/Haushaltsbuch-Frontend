@@ -786,9 +786,7 @@
       },
       "stift": {
         "bearbeiten": "Bearbeiten",
-        "name": "Name ändern",
         "bearbeitenLabel": "Bearbeiten: {name} vom {datum}",
-        "nameLabel": "Name ändern: {name} vom {datum}",
         "menueLabel": "Aktionen für {name} vom {datum}"
       },
       "leerText": "Importiere deine Kontoauszüge. Daraus entstehen Buchungen und Kontostand.",
@@ -810,7 +808,6 @@
     "buchung": {
       "erfassen": "Buchung erfassen",
       "bearbeiten": "Buchung bearbeiten",
-      "nameAendern": "Name ändern",
       "konto": "{konto} · {bank}",
       "art": "Art der Buchung",
       "ausgabe": "Ausgabe",
@@ -826,9 +823,12 @@
       "imAuszugLoeschen": "Bis {datum} sind deine Auszüge schon importiert. Steht die Buchung dort schon, kannst du sie hier löschen.",
       "nameLeer": "Leer lassen, um wieder den Namen der Bank zu zeigen.",
       "nameLautBank": "Name laut Bank",
+      "buchungstext": "Buchungstext",
+      "mandat": "Mandat",
+      "referenz": "Referenz",
+      "gegenIban": "IBAN der Gegenseite",
       "ausAuszug": "Aus einem Kontoauszug importiert. Betrag und Datum lassen sich nicht ändern, damit der Kontostand zum Auszug passt.",
       "speichern": "Buchung speichern",
-      "nameSpeichern": "Name speichern",
       "loeschen": "Buchung löschen",
       "loeschenFrage": "„{name}“ löschen?",
       "loeschenFolge": "Dein Kontostand ändert sich dadurch von {vorher} auf {nachher}. Das lässt sich nicht rückgängig machen.",

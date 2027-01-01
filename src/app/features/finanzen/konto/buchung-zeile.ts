@@ -40,7 +40,7 @@ const KENNZEICHEN: Readonly<Record<Buchungskennzeichen, { text: Schluessel; ton:
  * benennt die SPA selbst; ihr Betrag steht ohne diese Farben, der Anfangsbestand ohne „+“, und das Label hat einen
  * Info-Knopf mit den Werten aus {@code berechnung}. Die Zeile selbst reagiert nicht auf Klicks (BU-1): Mit
  * {@link mitStift} steht rechts bis 900 px ein Stift, der {@link bearbeiten} meldet; ab 901 px statt dessen „…“ mit
- * dem Kontextmenü, auch per Rechtsklick: „Bearbeiten“ bzw. „Name ändern“ und bei löschbaren Buchungen „Löschen“
+ * dem Kontextmenü, auch per Rechtsklick: „Bearbeiten“ und bei löschbaren Buchungen „Löschen“
  * ({@link loeschen}). Bei Anfangsbestand und Ausgleich hält ein leerer Platz die Beträge an einer Kante (BU-6).
  */
 @Component({
@@ -70,12 +70,10 @@ export class BuchungZeile {
 
   /** Name des Stifts für Screenreader, mit Name und Datum: „Bearbeiten: Konzertkarten vom 20.12.2026“. */
   protected readonly stiftLabel = computed(() =>
-    this.sprache.text(
-      this.modus() === 'hand'
-        ? 'finanzen.kontoseite.stift.bearbeitenLabel'
-        : 'finanzen.kontoseite.stift.nameLabel',
-      { name: this.name(), datum: datumText(this.buchung().datum, this.format()) },
-    ),
+    this.sprache.text('finanzen.kontoseite.stift.bearbeitenLabel', {
+      name: this.name(),
+      datum: datumText(this.buchung().datum, this.format()),
+    }),
   );
 
   /** „Aktionen für Konzertkarten vom 20.12.2026“: „…“ und das Menü. */

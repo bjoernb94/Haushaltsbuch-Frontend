@@ -21,9 +21,14 @@ export interface Angabe {
   wert: string;
 }
 
+/** IBAN in Vierergruppen, wie sie auf Karten und Auszügen steht: „DE89 3704 0044 0532 0130 00“. */
+export function ibanText(iban: string): string {
+  return iban.replace(/\s/g, '').replace(/(.{4})(?=.)/g, '$1 ');
+}
+
 /**
  * Was sich bei einer Buchung aus einem Auszug nicht ändern lässt (BU-4, BU-5): Betrag mit Vorzeichen, Datum, Name laut
- * Bank und, wenn es ihn gibt, der Verwendungszweck.
+ * Bank und, wenn es sie gibt, Verwendungszweck und die Angaben der Bank (#425).
  */
 export function buchungAngaben(
   buchung: MonatsbuchungAntwort,
@@ -46,6 +51,17 @@ export function buchungAngaben(
       name: text('finanzen.buchung.verwendungszweck'),
       wert: buchung.verwendungszweck,
     });
+  }
+  const bank = [
+    ['finanzen.buchung.buchungstext', buchung.buchungstext],
+    ['finanzen.buchung.mandat', buchung.mandat],
+    ['finanzen.buchung.referenz', buchung.referenz],
+    ['finanzen.buchung.gegenIban', buchung.gegenIban && ibanText(buchung.gegenIban)],
+  ] as const;
+  for (const [schluessel, wert] of bank) {
+    if (wert) {
+      angaben.push({ name: text(schluessel), wert });
+    }
   }
   return angaben;
 }
@@ -122,5 +138,5 @@ export type BuchungAnzeige = ReturnType<typeof buchungAnzeige>;
 const TITEL = {
   neu: 'finanzen.buchung.erfassen',
   hand: 'finanzen.buchung.bearbeiten',
-  auszug: 'finanzen.buchung.nameAendern',
+  auszug: 'finanzen.buchung.bearbeiten',
 } as const satisfies Record<BuchungModus, string>;

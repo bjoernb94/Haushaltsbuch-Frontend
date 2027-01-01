@@ -22,12 +22,7 @@
       [id]="'stift-' + buchung().id"
       aria-haspopup="dialog"
       [attr.aria-label]="stiftLabel()"
-      [title]="
-        (modus === 'hand'
-          ? 'finanzen.kontoseite.stift.bearbeiten'
-          : 'finanzen.kontoseite.stift.name'
-        ) | text
-      "
+      [title]="'finanzen.kontoseite.stift.bearbeiten' | text"
       (click)="bearbeiten.emit()"
     >
       <svg
@@ -48,12 +43,7 @@
     <!-- Ab 901 px statt des Stifts; Löschen steht immer auch im Dialog, hier ist es die Abkürzung. -->
     <app-zeilenmenue #menue [label]="menueLabel()">
       <button appMenueEintrag (gewaehlt)="bearbeiten.emit()">
-        {{
-          (modus === 'hand'
-            ? 'finanzen.kontoseite.stift.bearbeiten'
-            : 'finanzen.kontoseite.stift.name'
-          ) | text
-        }}
+        {{ 'finanzen.kontoseite.stift.bearbeiten' | text }}
       </button>
       @if (modus === 'hand' && buchung().loeschbar) {
         <div class="menue-trenner" role="separator"></div>

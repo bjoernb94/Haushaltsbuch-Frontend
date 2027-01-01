@@ -420,17 +420,18 @@ beide neu, 404 wie bei „Konto bearbeiten“.
   genauer suchen.“ (`role="status"` wie „Keine Buchung gefunden.“). Die Zahl steht im Text, das Backend liefert sie
   nicht mit; ändert sich die Grenze dort, ändert sich der Text mit.
 
-„Buchung erfassen“ (Hauptaktion im Kopf, `…/buchung-erfassen`) und „Buchung bearbeiten“ bzw. „Name ändern“
-(`…/buchungen/:buchungId`) sind ein Dialog über der Seite des Kontos, als Kind-Routen mit `ungespeichertGuard`: breit
+„Buchung erfassen“ (Hauptaktion im Kopf, `…/buchung-erfassen`) und „Buchung bearbeiten“ (`…/buchungen/:buchungId`) sind ein Dialog über der Seite des Kontos, als Kind-Routen mit `ungespeichertGuard`: breit
 in der Fenstermitte, schmal im Vollbild mit „Abbrechen | Titel | Sichern“, Schließen wie bei den Verträgen
 ([Verträge](#verträge)). Die Zeile selbst reagiert nicht auf Klicks; bis 900&nbsp;px öffnet ihr Stift den Dialog,
-breit „…“ an der Zeile (auch per Rechtsklick) mit „Bearbeiten“ bzw. „Name ändern“ und, wenn `loeschbar`, „Löschen“.
+breit „…“ an der Zeile (auch per Rechtsklick) mit „Bearbeiten“ und, wenn `loeschbar`, „Löschen“.
 Die Hauptaktion, die Stifte und die Menüs gibt es nur bei `bearbeitbar`.
 
 - Konto und Buchung kommen von der Seite; eine Buchung, die dort nicht geladen ist (geteilter Link), schließt den
   Dialog still. Was sich ändern lässt, sagen `angabenAenderbar`, `nameAenderbar` und `loeschbar`: von Hand alles,
   aus einem Auszug nur der Name, mit „Name laut Bank“ als Platzhalter und darunter den übrigen Angaben; die übrigen
-  Felder gehen unverändert mit, ein leerer Name stellt den der Bank wieder her (BU-4, BU-5).
+  Felder gehen unverändert mit, ein leerer Name stellt den der Bank wieder her (BU-4, BU-5). Zu den Angaben gehören,
+  wenn gefüllt, die der Bank: Buchungstext, Mandat, Referenz und IBAN der Gegenseite in Vierergruppen (#425). Sie
+  stehen dort, weil der Dialog mit der Kategorie (#416) ohnehin wächst und Regeln sie brauchen.
 - Vorbelegt sind Ausgabe und das heutige Datum des Browsers; die Grenzen (`DatumInZukunft`, `VorErstemBuchungstag`)
   prüft nur das Backend (ADR 0010). Ohne `ersterBuchungstag` fragt die erste Buchung nach dem Kontostand davor
   (BE-6). Liegt das Datum in einem der `abgedeckteZeitraeume`, steht ein Hinweis darunter; speichern geht trotzdem

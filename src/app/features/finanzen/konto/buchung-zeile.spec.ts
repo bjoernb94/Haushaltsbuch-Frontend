@@ -96,7 +96,7 @@ describe('BuchungZeile', () => {
     expect(el.querySelector('.stift')).toBeNull();
   });
 
-  it('bietet von Hand „Bearbeiten“, aus dem Auszug „Name ändern“ und meldet den Klick (BU-1)', async () => {
+  it('bietet von Hand und aus dem Auszug „Bearbeiten“ und meldet den Klick (BU-1, #425)', async () => {
     const { el, fixture } = await zeile(NICHT_IM_AUSZUG, 'EUR', true);
     const bearbeiten = vi.fn();
     fixture.componentInstance.bearbeiten.subscribe(bearbeiten);
@@ -109,7 +109,7 @@ describe('BuchungZeile', () => {
 
     const auszug = await zeile(AUSGABE, 'EUR', true);
     expect(auszug.el.querySelector('button.stift')!.getAttribute('aria-label')).toBe(
-      'Name ändern: Wocheneinkauf vom 14.12.2026',
+      'Bearbeiten: Wocheneinkauf vom 14.12.2026',
     );
   });
 
@@ -138,12 +138,12 @@ describe('BuchungZeile', () => {
     expect(bearbeiten).toHaveBeenCalledOnce();
   });
 
-  it('bietet aus dem Auszug im Menü nur „Name ändern“', async () => {
+  it('bietet aus dem Auszug im Menü nur „Bearbeiten“', async () => {
     const { el, fixture } = await zeile(AUSGABE, 'EUR', true);
     el.querySelector<HTMLButtonElement>('app-zeilenmenue .mehr')!.click();
     await fixture.whenStable();
     expect([...el.querySelectorAll('[role="menuitem"]')].map((e) => e.textContent?.trim())).toEqual(
-      ['Name ändern'],
+      ['Bearbeiten'],
     );
   });
 
