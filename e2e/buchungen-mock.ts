@@ -11,12 +11,21 @@ const HOECHSTENS_TREFFER = 200;
 
 type Art = 'import' | 'hand' | 'offen';
 
+/** Angaben der Bank aus dem Auszug; ohne Angabe {@code null}. */
+type Bankangaben = Partial<
+  Pick<MonatsbuchungAntwort, 'buchungstext' | 'mandat' | 'referenz' | 'gegenIban'>
+>;
+
 /** Eine gespeicherte Buchung; {@code betrag} mit Vorzeichen, Ausgaben negativ. */
 export function buchung(
   name: string,
   datum: string,
   betrag: string,
-  { zweck = null, art = 'import' }: { zweck?: string | null; art?: Art } = {},
+  {
+    zweck = null,
+    art = 'import',
+    bank = {},
+  }: { zweck?: string | null; art?: Art; bank?: Bankangaben } = {},
 ): MonatsbuchungAntwort {
   const negativ = betrag.startsWith('-');
   const vonHand = art !== 'import';
@@ -33,10 +42,10 @@ export function buchung(
     name,
     nameLautBank: vonHand ? null : name.toUpperCase(),
     verwendungszweck: zweck,
-    buchungstext: null,
-    mandat: null,
-    referenz: null,
-    gegenIban: null,
+    buchungstext: bank.buchungstext ?? null,
+    mandat: bank.mandat ?? null,
+    referenz: bank.referenz ?? null,
+    gegenIban: bank.gegenIban ?? null,
     nameAenderbar: true,
     angabenAenderbar: vonHand,
     loeschbar: vonHand,
@@ -242,11 +251,22 @@ function aeltereMonate(): MonatsbuchungAntwort[] {
 /** Haushaltskonto wie im Artboard „Konto“: Dezember bis Oktober 2026, davor {@link aeltereMonate}. */
 export const BUCHUNGEN_HAUSHALT: MonatsbuchungAntwort[] = [
   buchung('Weihnachtsbaum', '2026-12-19', '-39.90', { art: 'offen' }),
-  buchung('Stadtwerke Musterstadt', '2026-12-18', '-92.00', { zweck: 'Abschlag Strom Dezember' }),
+  buchung('Stadtwerke Musterstadt', '2026-12-18', '-92.00', {
+    zweck: 'Abschlag Strom Dezember',
+    bank: {
+      buchungstext: 'Lastschrift',
+      mandat: 'SWM-2019-004711',
+      referenz: 'ABSCHLAG-12-2026-881204',
+      gegenIban: 'DE89370400440532013000',
+    },
+  }),
   buchung('Drogerie am Markt', '2026-12-16', '-23.85', { zweck: 'Kartenzahlung' }),
   buchung('Wocheneinkauf', '2026-12-14', '-86.40', { zweck: 'Supermarkt Musterstadt' }),
   buchung('Restaurant Zur Linde', '2026-12-10', '-54.30', { zweck: 'Kartenzahlung' }),
-  buchung('Tanken', '2026-12-07', '-62.10', { zweck: 'Tankstelle Nord 0815' }),
+  buchung('Tanken', '2026-12-07', '-62.10', {
+    zweck: 'Tankstelle Nord 0815',
+    bank: { buchungstext: 'Kartenzahlung' },
+  }),
   buchung('Umbuchung Rücklagen', '2026-12-05', '-150.00'),
   buchung('Hausverwaltung Nord', '2026-12-01', '-980.00', { zweck: 'Miete Dezember' }),
   buchung('Muster GmbH', '2026-11-30', '3450.00', { zweck: 'Gehalt November' }),

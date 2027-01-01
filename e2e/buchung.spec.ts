@@ -207,13 +207,32 @@ test.describe('Buchung', () => {
     await expect(mehr(page, 'Tannenbaum vom 19.12.2026')).toBeFocused();
   });
 
+  test('zeigt bei einer Buchung aus dem Auszug die Angaben der Bank, die es gibt (#425)', async ({
+    page,
+  }) => {
+    await oeffnen(page, HAUSHALTSKONTO);
+    await menue(page, 'Stadtwerke Musterstadt vom 18.12.2026', 'Bearbeiten');
+    const box = dialog(page, 'Buchung bearbeiten');
+    await expect(box.locator('dl dt')).toHaveText([
+      'Betrag',
+      'Datum',
+      'Name laut Bank',
+      'Verwendungszweck',
+      'Buchungstext',
+      'Mandat',
+      'Referenz',
+      'IBAN der Gegenseite',
+    ]);
+    await expect(box.locator('dl dd').nth(7)).toHaveText('DE89 3704 0044 0532 0130 00');
+  });
+
   test('ändert bei einer Buchung aus dem Auszug nur den Namen und zeigt den der Bank (BU-4, BU-5)', async ({
     page,
   }) => {
     await oeffnen(page, HAUSHALTSKONTO);
-    await menue(page, 'Wocheneinkauf vom 14.12.2026', 'Name ändern');
+    await menue(page, 'Wocheneinkauf vom 14.12.2026', 'Bearbeiten');
 
-    const box = dialog(page, 'Name ändern');
+    const box = dialog(page, 'Buchung bearbeiten');
     const name = box.getByLabel('Name', { exact: true });
     await expect(name).toBeFocused();
     await expect(name).toHaveValue('Wocheneinkauf');
@@ -238,7 +257,7 @@ test.describe('Buchung', () => {
     // Leer stellt den Namen der Bank wieder her; die übrigen Angaben gehen unverändert mit.
     await name.fill('');
     const anfrage = page.waitForRequest((r) => r.method() === 'PUT');
-    await box.getByRole('button', { name: 'Name speichern' }).click();
+    await box.getByRole('button', { name: 'Buchung speichern' }).click();
     expect((await anfrage).postDataJSON()).toEqual({
       version: 0,
       richtung: 'AUSGABE',
@@ -286,9 +305,9 @@ test.describe('Buchung', () => {
     page,
   }) => {
     await oeffnen(page, HAUSHALTSKONTO);
-    // Rechtsklick auf die Zeile öffnet dasselbe Menü wie „…“; aus dem Auszug gibt es nur „Name ändern“.
+    // Rechtsklick auf die Zeile öffnet dasselbe Menü wie „…“; aus dem Auszug gibt es nur „Bearbeiten“.
     await zeile(page, 'Wocheneinkauf').click({ button: 'right' });
-    await expect(page.getByRole('menuitem')).toHaveText(['Name ändern']);
+    await expect(page.getByRole('menuitem')).toHaveText(['Bearbeiten']);
     await page.keyboard.press('Escape');
     await expect(mehr(page, 'Wocheneinkauf vom 14.12.2026')).toBeFocused();
 
@@ -453,6 +472,24 @@ test.describe('Buchung', () => {
       await expect(
         page.getByRole('button', { name: 'Bearbeiten: Bäcker vom 22.12.2026' }),
       ).toBeFocused();
+    },
+  );
+
+  test(
+    'bis 900 px öffnet der Stift einer importierten Buchung die Angaben der Bank, nichts zu breit (#425)',
+    { tag: '@mobil' },
+    async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await oeffnen(page, HAUSHALTSKONTO);
+      await page
+        .getByRole('button', { name: 'Bearbeiten: Stadtwerke Musterstadt vom 18.12.2026' })
+        .click();
+      const box = dialog(page, 'Buchung bearbeiten');
+      const iban = box.locator('dl dd').filter({ hasText: 'DE89 3704 0044 0532 0130 00' });
+      await iban.scrollIntoViewIfNeeded();
+      await expect(iban).toBeVisible();
+      expect(await box.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
     },
   );
 

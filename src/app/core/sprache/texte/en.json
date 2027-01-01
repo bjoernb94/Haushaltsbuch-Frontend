@@ -786,9 +786,7 @@
       },
       "stift": {
         "bearbeiten": "Edit",
-        "name": "Rename",
         "bearbeitenLabel": "Edit: {name} on {datum}",
-        "nameLabel": "Rename: {name} on {datum}",
         "menueLabel": "Actions for {name} on {datum}"
       },
       "leerText": "Import your bank statements. They turn into transactions and a balance.",
@@ -810,7 +808,6 @@
     "buchung": {
       "erfassen": "Add transaction",
       "bearbeiten": "Edit transaction",
-      "nameAendern": "Rename",
       "konto": "{konto} · {bank}",
       "art": "Type of transaction",
       "ausgabe": "Expense",
@@ -826,9 +823,12 @@
       "imAuszugLoeschen": "Your statements up to {datum} have already been imported. If the transaction is already there, you can delete it here.",
       "nameLeer": "Leave empty to show the bank’s name again.",
       "nameLautBank": "Name from the bank",
+      "buchungstext": "Booking text",
+      "mandat": "Mandate",
+      "referenz": "Reference",
+      "gegenIban": "Counterparty IBAN",
       "ausAuszug": "Imported from a bank statement. Amount and date cannot be changed so that the balance matches the statement.",
       "speichern": "Save transaction",
-      "nameSpeichern": "Save name",
       "loeschen": "Delete transaction",
       "loeschenFrage": "Delete “{name}”?",
       "loeschenFolge": "Your balance will change from {vorher} to {nachher}. This cannot be undone.",

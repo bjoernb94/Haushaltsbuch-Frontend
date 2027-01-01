@@ -23,7 +23,7 @@ export function buchungGruppe(fb: NonNullableFormBuilder) {
 export type BuchungGruppe = ReturnType<typeof buchungGruppe>;
 
 /**
- * Formular des Dialogs „Buchung erfassen“ bzw. „Buchung bearbeiten“ und „Name ändern“: von Hand Art, Betrag, Datum,
+ * Formular des Dialogs „Buchung erfassen“ bzw. „Buchung bearbeiten“: von Hand Art, Betrag, Datum,
  * Name, Verwendungszweck und bei der ersten Buchung der Kontostand davor, aus einem Auszug nur der Name mit den übrigen
  * Angaben; dazu die Knöpfe (bis 900 px in der Leiste des Dialogs). Werte, Texte und Fehler hält der Dialog.
  */

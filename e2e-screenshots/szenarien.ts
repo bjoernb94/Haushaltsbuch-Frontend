@@ -97,10 +97,10 @@ async function buchungErfassenOeffnen(page: Page) {
 }
 
 /**
- * Öffnet „Buchung bearbeiten“ bzw. „Name ändern“ ({@code eintrag}) für „Weihnachtsbaum vom 19.12.2026“: bis 900 px
+ * Öffnet „Buchung bearbeiten“ ({@code eintrag}) für {@code buchung}, z. B. „Weihnachtsbaum vom 19.12.2026“: bis 900 px
  * über den Stift, breit über „…“ an der Zeile.
  */
-async function buchungOeffnen(page: Page, eintrag: 'Bearbeiten' | 'Name ändern', buchung: string) {
+async function buchungOeffnen(page: Page, eintrag: 'Bearbeiten', buchung: string) {
   if ((page.viewportSize()?.width ?? 0) > 900) {
     await page.getByRole('button', { name: `Aktionen für ${buchung}` }).click();
     await page.getByRole('menuitem', { name: eintrag, exact: true }).click();
@@ -1050,10 +1050,11 @@ export const SZENARIEN: Record<string, Szenario> = {
     pfad: '/finanzen/konten/haushalt',
     schritte: (page) => buchungOeffnen(page, 'Bearbeiten', 'Weihnachtsbaum vom 19.12.2026'),
   },
-  'buchung-name-aendern': {
-    beschreibung: '„Name ändern“ bei einer Buchung aus dem Auszug (buchung importiert)',
+  'buchung-importiert': {
+    beschreibung:
+      '„Buchung bearbeiten“ bei einer Buchung aus dem Auszug: nur der Name, darunter die Angaben der Bank (BuchungImportiert)',
     pfad: '/finanzen/konten/haushalt',
-    schritte: (page) => buchungOeffnen(page, 'Name ändern', 'Wocheneinkauf vom 14.12.2026'),
+    schritte: (page) => buchungOeffnen(page, 'Bearbeiten', 'Stadtwerke Musterstadt vom 18.12.2026'),
   },
   'buchung-loeschen-frage': {
     beschreibung:

@@ -171,10 +171,7 @@
       @if (sendet()) {
         {{ 'aktion.wirdGespeichert' | text }}
       } @else {
-        {{
-          (modus() === 'auszug' ? 'finanzen.buchung.nameSpeichern' : 'finanzen.buchung.speichern')
-            | text
-        }}
+        {{ 'finanzen.buchung.speichern' | text }}
       }
     </button>
   </div>
