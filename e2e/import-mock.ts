@@ -45,6 +45,7 @@ function loeschvorschau(
     kontostandVorher: kontostand,
     kontostandNachher: kontostand,
     einzigerImport: konto.uebernommeneImporte?.length === 1,
+    kategorienVonHand: 0,
     ...eintrag.loeschvorschau,
   };
 }

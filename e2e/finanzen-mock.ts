@@ -20,6 +20,7 @@ import {
   buchungErfassen,
   buchungLoeschen,
   ersterBuchungstag,
+  Katalog,
   kontostandKorrigieren,
   loeschvorschau,
 } from './buchung-aendern-mock';
@@ -343,6 +344,7 @@ export async function finanzenSimulieren(
   beispiel: SimuliertesKonto[],
   zugriff: () => 'ok' | 'abgemeldet' | 'nicht-gebucht',
   umrechnung: () => Umrechnung = () => ({ waehrung: HAUSHALT_WAEHRUNG, kursFehlt: false }),
+  katalog: Katalog = () => [],
 ) {
   // Eine Kopie, auch der Buchungen: Änderungen bleiben in diesem Test.
   const konten: SimuliertesKonto[] = beispiel.map((k) => ({
@@ -416,7 +418,7 @@ export async function finanzenSimulieren(
       return problem(route, 404, 'NICHT_GEFUNDEN', 'Bank account not found.');
     }
     if (route.request().method() === 'POST') {
-      return buchungErfassen(route, konto);
+      return buchungErfassen(route, konto, katalog);
     }
     if (route.request().method() !== 'GET') {
       return route.fallback();
@@ -447,7 +449,7 @@ export async function finanzenSimulieren(
         return loeschvorschau(route, konto, index);
       }
       if (methode === 'PUT') {
-        return buchungAendern(route, konto, index);
+        return buchungAendern(route, konto, index, katalog);
       }
       return methode === 'DELETE' ? buchungLoeschen(route, konto, index) : route.fallback();
     },

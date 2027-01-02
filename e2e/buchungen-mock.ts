@@ -1,10 +1,14 @@
 import type {
+  BuchungKategorieAntwort,
   BuchungslisteAntwort,
   BuchungsmonatAntwort,
+  KategorieAntwort,
+  Kategorieherkunft,
   MonatsbuchungAntwort,
   Waehrung,
 } from '../src/app/core/api/api';
 import { LAUFENDER_MONAT } from './finanzuebersicht-mock';
+import { BEISPIEL_KATEGORIEN } from './kategorien-mock';
 
 /** Höchstens so viele Treffer liefert eine Suche, die neuesten zuerst; gibt es mehr, meldet sie {@code weitereTreffer}. */
 const HOECHSTENS_TREFFER = 200;
@@ -16,6 +20,37 @@ type Bankangaben = Partial<
   Pick<MonatsbuchungAntwort, 'buchungstext' | 'mandat' | 'referenz' | 'gegenIban'>
 >;
 
+/** Eine Kategorie des Katalogs, wie Buchungen sie nennen (ID, Schlüssel, Name, Farbe). */
+export function buchungKategorie(kategorie: KategorieAntwort): BuchungKategorieAntwort {
+  const { id, schluessel, name, farbe } = kategorie;
+  return { id, schluessel, name, farbe };
+}
+
+/**
+ * Kategorien der Beispiele wie im Canvas (Konto, katStart): nach dem Namen der Buchung, „Umbuchung …“ zu Umbuchung.
+ * Zugeordnet haben sie die Regeln; ohne Eintrag ist die Buchung offen.
+ */
+const BEISPIEL_ZUORDNUNG: Readonly<Record<string, string>> = {
+  'Stadtwerke Musterstadt': 'kat-wohnen',
+  Stadtwerke: 'kat-wohnen',
+  Wocheneinkauf: 'kat-lebensmittel',
+  'Restaurant Zur Linde': 'kat-freizeit',
+  Tanken: 'kat-mobilitaet',
+  'Hausverwaltung Nord': 'kat-wohnen',
+  'Muster GmbH': 'kat-gehalt',
+  Konzertkarten: 'kat-freizeit',
+  Fitnessstudio: 'kat-gesundheit',
+  'Hotel Seeblick': 'kat-freizeit',
+  'Bahnfahrt Zürich': 'kat-mobilitaet',
+  'Dauerauftrag Sparen': 'kat-umbuchung',
+};
+
+function beispielKategorie(name: string): BuchungKategorieAntwort | null {
+  const id = name.startsWith('Umbuchung') ? 'kat-umbuchung' : BEISPIEL_ZUORDNUNG[name];
+  const kategorie = BEISPIEL_KATEGORIEN.find((k) => k.id === id);
+  return kategorie ? buchungKategorie(kategorie) : null;
+}
+
 /** Eine gespeicherte Buchung; {@code betrag} mit Vorzeichen, Ausgaben negativ. */
 export function buchung(
   name: string,
@@ -25,7 +60,15 @@ export function buchung(
     zweck = null,
     art = 'import',
     bank = {},
-  }: { zweck?: string | null; art?: Art; bank?: Bankangaben } = {},
+    kategorie = beispielKategorie(name),
+    kategorieHerkunft = 'REGEL',
+  }: {
+    zweck?: string | null;
+    art?: Art;
+    bank?: Bankangaben;
+    kategorie?: BuchungKategorieAntwort | null;
+    kategorieHerkunft?: Kategorieherkunft;
+  } = {},
 ): MonatsbuchungAntwort {
   const negativ = betrag.startsWith('-');
   const vonHand = art !== 'import';
@@ -46,6 +89,8 @@ export function buchung(
     mandat: bank.mandat ?? null,
     referenz: bank.referenz ?? null,
     gegenIban: bank.gegenIban ?? null,
+    kategorie,
+    kategorieHerkunft: kategorie ? kategorieHerkunft : null,
     nameAenderbar: true,
     angabenAenderbar: vonHand,
     loeschbar: vonHand,
@@ -106,6 +151,8 @@ function berechnet(
     mandat: null,
     referenz: null,
     gegenIban: null,
+    kategorie: null,
+    kategorieHerkunft: null,
     nameAenderbar: false,
     angabenAenderbar: false,
     loeschbar: false,
@@ -190,6 +237,11 @@ export function buchungsliste(
     letzterMonat: alle.length ? [alle[0].monat, LAUFENDER_MONAT].sort().at(-1)! : null,
     laufenderMonat: LAUFENDER_MONAT,
     monateMitBuchungen: alle.map((m) => m.monat),
+    // Offen sind gespeicherte Buchungen ohne Kategorie; Anfangsbestand und Ausgleich zählen nicht (AN-15).
+    anzahlOhneKategorie: buchungen.filter((b) => b.id && !b.kategorie).length,
+    kategorienImKonto: [
+      ...new Set(buchungen.flatMap((b) => (b.kategorie ? [b.kategorie.id] : []))),
+    ],
   };
   if (['suche', 'betrag', 'datum'].some((p) => anfrage.get(p))) {
     const treffer = buchungen

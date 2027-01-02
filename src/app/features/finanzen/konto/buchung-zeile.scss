@@ -31,6 +31,43 @@
   }
 }
 
+// Kategorie nur als Anzeige (AN-10): hinter dem Datum, bis 900 px in einer eigenen Zeile darunter; der
+// Verwendungszweck steht je Breite an seiner Stelle.
+.kategorie {
+  display: inline-flex;
+  align-items: center;
+  gap: $abstand-2;
+  max-width: 100%;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+// Baustein Punkt einer Kategorie (hb-kat-punkt), in der Zeile kleiner (Layoutmaß wie im Canvas).
+.punkt {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: $radius-pille;
+}
+
+@media (min-width: 901px) {
+  .nur-schmal {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .meta {
+    display: flex;
+    flex-direction: column;
+    gap: $abstand-1;
+  }
+
+  .nur-breit {
+    display: none;
+  }
+}
+
 // Die Blase des Info-Knopfs hängt am Label.
 .label {
   position: relative;

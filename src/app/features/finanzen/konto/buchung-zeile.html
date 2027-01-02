@@ -1,6 +1,19 @@
 <div class="text">
   <b>{{ name() }}</b>
-  <span>{{ unter() }}</span>
+  <span class="meta">
+    <span
+      >{{ datum() }}<span class="nur-schmal">{{ zweckAnhang() }}</span></span
+    >
+    @if (kategorie(); as k) {
+      <span class="nur-breit" aria-hidden="true">{{ 'finanzen.kontoseite.trenner' | text }}</span>
+      <span class="kategorie"
+        ><span class="sr-only">{{ 'finanzen.kontoseite.kategorie' | text }} </span
+        ><span class="punkt" aria-hidden="true" [style.background]="k.punkt"></span
+        >{{ k.name }}</span
+      >
+    }
+    <span class="nur-breit">{{ zweckAnhang() }}</span>
+  </span>
   @if (label(); as label) {
     <span class="label info-anker">
       <app-chip [ton]="label.ton">{{ label.text | text }}</app-chip>

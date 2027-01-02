@@ -21,6 +21,8 @@ export const AUSGABE: MonatsbuchungAntwort = {
   mandat: null,
   referenz: null,
   gegenIban: null,
+  kategorie: { id: 'k-lebensmittel', schluessel: 'LEBENSMITTEL', name: null, farbe: 'GRUEN' },
+  kategorieHerkunft: 'REGEL',
   nameAenderbar: true,
   angabenAenderbar: false,
   loeschbar: false,
@@ -36,6 +38,8 @@ export const EINNAHME: MonatsbuchungAntwort = {
   datum: '2026-11-30',
   name: 'Muster GmbH',
   verwendungszweck: 'Gehalt November',
+  kategorie: null,
+  kategorieHerkunft: null,
 };
 
 /** Von Hand, an einem Tag, den ein Auszug abdeckt, ohne darin zu stehen. */
@@ -71,6 +75,8 @@ export const ANFANGSBESTAND: MonatsbuchungAntwort = {
   mandat: null,
   referenz: null,
   gegenIban: null,
+  kategorie: null,
+  kategorieHerkunft: null,
   nameAenderbar: false,
   angabenAenderbar: false,
   loeschbar: false,
@@ -101,6 +107,8 @@ const GRENZEN = {
   letzterMonat: '2026-12',
   monateMitBuchungen: ['2026-12', '2026-11', '2026-10'],
   weitereTreffer: false,
+  anzahlOhneKategorie: 2,
+  kategorienImKonto: ['k-lebensmittel'],
 } as const satisfies Partial<BuchungslisteAntwort>;
 
 export const MIETE: MonatsbuchungAntwort = {
@@ -156,4 +164,6 @@ export const OHNE_BUCHUNGEN: BuchungslisteAntwort = {
   monate: [],
   monateMitBuchungen: [],
   weitereTreffer: false,
+  anzahlOhneKategorie: 0,
+  kategorienImKonto: [],
 };

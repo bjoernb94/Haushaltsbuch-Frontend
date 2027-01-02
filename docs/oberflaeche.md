@@ -321,7 +321,8 @@ Vertrag (`/vertraege/neu`) ist eine eigene Seite.
 - Esc, ein Klick daneben und der Zurück-Button schließen alle über die Route, damit `ungespeichertGuard` nachfragt.
   Navigationen innerhalb der Seite übergeben `scroll: 'manual'`. Die Stile des Sheets stehen in
   `shared/layout/_sheet.scss`, auch für „Buchung erfassen“ ([Finanzübersicht](#finanzübersicht)).
-- **Kategorie** (`shared/kategorieauswahl`): Pflicht, ohne „Ohne Kategorie“ (AN-21); „Bitte wählen“ steht nur im leeren Feld,
+- **Kategorie** (`shared/kategorieauswahl`): im Vertrag Pflicht, ohne „Ohne Kategorie“ (AN-21; an einer Buchung ist sie
+  freiwillig, siehe [Finanzübersicht](#finanzübersicht)); „Bitte wählen“ steht nur im leeren Feld,
   nicht in der Liste, denn wählen lässt es sich nicht. Zur Wahl stehen nicht
   ausgeblendete Ausgaben für Verträge, eine schon gespeicherte bleibt sichtbar (AN-19). „Neue Kategorie anlegen …“
   steht als letzte Option hinter einem Trenner und öffnet unter dem Feld einen Bereich mit Name und Farbe (Vorschlag
@@ -420,6 +421,10 @@ beide neu, 404 wie bei „Konto bearbeiten“.
   importieren“, die Kennzahlen 0,00&nbsp;€.
 - Labels je `kennzeichen`; Anfangsbestand und Ausgleich benennt die SPA selbst, ihr Betrag steht ohne die Farben von
   Ein- und Ausgabe, der Info-Knopf am Label erklärt die Berechnung aus `berechnung`.
+- Die Kategorie (`kategorie` der Buchung) steht nur als Anzeige mit Punkt und Name hinter dem Datum, bis 900&nbsp;px in
+  einer eigenen Zeile darunter (AN-10); für Screenreader mit „Kategorie“ davor. Ohne Kategorie steht dort nichts,
+  ebenso bei Anfangsbestand und Ausgleich. Geändert wird sie nur im Dialog (gemeinsam später in der
+  Mehrfachauswahl, #417). Auch bei Konten, die man nur ansieht, ist sie zu sehen (HR-3).
 - Die Suche fragt 300&nbsp;ms nach dem letzten Tastendruck (Leeren sofort) und schickt die Eingabe immer als `suche`,
   dazu als `betrag` und `datum`, wenn sie sich im Format des Nutzers so lesen lässt (`buchung-suche.ts`): „1.234,50“
   bzw. „1,234.50“ wird `1234.50`, „18.12.2026“ `2026-12-18`, „12.2026“ `2026-12`. Ohne Jahr („18.12.“) bleibt es beim
@@ -440,8 +445,16 @@ Die Hauptaktion, die Stifte und die Menüs gibt es nur bei `bearbeitbar`.
   Dialog still. Was sich ändern lässt, sagen `angabenAenderbar`, `nameAenderbar` und `loeschbar`: von Hand alles,
   aus einem Auszug nur der Name, mit „Name laut Bank“ als Platzhalter und darunter den übrigen Angaben; die übrigen
   Felder gehen unverändert mit, ein leerer Name stellt den der Bank wieder her (BU-4, BU-5). Zu den Angaben gehören,
-  wenn gefüllt, die der Bank: Buchungstext, Mandat, Referenz und IBAN der Gegenseite in Vierergruppen (#425). Sie
-  stehen dort, weil der Dialog mit der Kategorie (#416) ohnehin wächst und Regeln sie brauchen.
+  wenn gefüllt, die der Bank: Buchungstext, Mandat, Referenz und IBAN der Gegenseite in Vierergruppen (#425), weil
+  Regeln sie brauchen.
+- Die Kategorie ist freiwillig (AN-21): „Kategorie (optional)“ mit „Ohne Kategorie“ als erstem Eintrag, von Hand und
+  aus einem Auszug. Zur Wahl stehen die Kategorien für Buchungen jeder Art (eine Erstattung steht in einer
+  Ausgabenkategorie), die Gruppe der Richtung zuerst, ohne ausgeblendete außer der gespeicherten. „Neue Kategorie
+  anlegen …“ legt sie mit der Art der Richtung nur für Buchungen an, sonst wie im Vertrag. Der Dialog lädt den Katalog
+  beim Öffnen selbst (`buchung-kategorien.ts`); bis er da ist „Wird geladen …“, ein Fehler zeigt die Hinweis-Box mit
+  „Erneut versuchen“. Gesendet wird `kategorieId` immer, unverändert wie geliefert: Nur eine andere zählt im Backend
+  als von Hand gesetzt, so bleibt eine Zuordnung durch eine Regel beim Speichern ohne Änderung, wie sie ist (AN-11).
+  „Ohne Kategorie“ macht die Buchung offen; einen Zustand „bewusst ohne“ gibt es nicht.
 - Vorbelegt sind Ausgabe und das heutige Datum des Browsers; die Grenzen (`DatumInZukunft`, `VorErstemBuchungstag`)
   prüft nur das Backend (ADR 0010). Ohne `ersterBuchungstag` fragt die erste Buchung nach dem Kontostand davor
   (BE-6). Liegt das Datum in einem der `abgedeckteZeitraeume`, steht ein Hinweis darunter; speichern geht trotzdem
@@ -556,7 +569,9 @@ führen zurück zum Konto (KB-3), Löschen zur Finanzübersicht.
   fünf neuesten und „Ältere Importe anzeigen“ (IL-2); die Liste kommt vollständig, eingeblendet wird nur in der SPA.
   „Löschen“ holt erst die Rückfrage (`GET …/importe/{id}/loeschvorschau`), alle Zahlen darin kommen vom Backend:
   gelöschte und bleibende Buchungen, beim einzigen Import, dass kein Auszug bleibt, sonst der Kontostand vorher und
-  nachher (gleich: „bleibt gleich“, mit `core/dezimal` verglichen). „Import löschen“ wirkt sofort und ohne `version`
+  nachher (gleich: „bleibt gleich“, mit `core/dezimal` verglichen), und wie viele der gelöschten eine von Hand gesetzte
+  Kategorie haben (`kategorienVonHand`, AN-18): Sie kommen mit einem neuen Import nicht zurück, ohne sie fehlt der
+  Satz. „Import löschen“ wirkt sofort und ohne `version`
   (IL-3); danach Toast, Fokus auf „Importe“ (nach dem letzten auf die Gruppe „Konto“ im Formular, nie neben „Konto löschen“), und die Seite lädt Konto und Importe nach.
 - Das Nachladen ändert die `version` des Kontos nicht, deshalb bleiben alle Eingaben im Formular stehen; neu kommen
   die Sperren (die IBAN ist ohne Importe wieder änderbar, KB-8). Ausnahme „Kontostand am …“: Er gehört zu einem Saldo,

@@ -25,6 +25,7 @@ export const ZWEI_IMPORTE: UebernommenerImport[] = [
       wiederhergestellteBuchungen: 2,
       kontostandVorher: { wert: '2480.50', waehrung: 'EUR' },
       kontostandNachher: { wert: '3780.65', waehrung: 'EUR' },
+      kategorienVonHand: 3,
     },
   },
   {
@@ -93,7 +94,7 @@ export const IMPORTE_SZENARIEN: Record<string, Szenario> = {
   },
   'konto-bearbeiten-import-loeschen': {
     beschreibung:
-      'Rückfrage „Import vom 20.12.2026 löschen?“ mit Buchungen und Kontostand vom Backend (KontoBearbeitenImport)',
+      'Rückfrage „Import vom 20.12.2026 löschen?“ mit Buchungen, Kontostand und von Hand gesetzten Kategorien vom Backend (KontoBearbeitenImport)',
     pfad: KONTO_BEARBEITEN,
     backend: { angemeldet: true, bankkonten: haushaltskontoMit(ZWEI_IMPORTE) },
     schritte: importLoeschenFragen,

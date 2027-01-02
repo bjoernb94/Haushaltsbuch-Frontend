@@ -5,9 +5,12 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import {
   BankkontoDetailsAntwort,
   BuchungAntwort,
+  KategorieAntwort,
   MonatsbuchungAntwort,
 } from '../../../core/api/api';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { testKategorie } from '../../../core/kategorien/kategorie-testdaten';
+import { KategorieService } from '../../../core/kategorien/kategorie.service';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
 import { BuchungService } from '../buchung.service';
 import { AUSGABE, NICHT_IM_AUSZUG } from '../konto/buchung-testdaten';
@@ -41,7 +44,21 @@ const ANTWORT: BuchungAntwort = {
   mandat: null,
   referenz: null,
   gegenIban: null,
+  kategorie: null,
+  kategorieHerkunft: null,
 };
+
+/** Der Katalog: Lebensmittel (Standard) und eine eigene Einnahme für Buchungen, eine nur für Verträge. */
+const KATALOG: KategorieAntwort[] = [
+  testKategorie({ id: 'k-lebensmittel', schluessel: 'LEBENSMITTEL', name: null, farbe: 'GRUEN' }),
+  testKategorie({ id: 'k-zinsen', name: 'Zinsen', art: 'EINNAHME' }),
+  testKategorie({
+    id: 'k-vertrag',
+    name: 'Nur Verträge',
+    fuerBuchungen: false,
+    fuerVertraege: true,
+  }),
+];
 
 beforeEach(() => {
   melden.mockClear();
@@ -61,6 +78,7 @@ async function dialog({
   buchungen = [NICHT_IM_AUSZUG, AUSGABE] as MonatsbuchungAntwort[],
   buchungId = undefined as string | undefined,
   service = {} as Partial<Record<keyof BuchungService, unknown>>,
+  kategorien = (() => of(KATALOG)) as () => Observable<KategorieAntwort[]>,
 } = {}) {
   const laedtNeu = signal(false);
   const liste = signal(buchungen);
@@ -68,6 +86,7 @@ async function dialog({
     providers: [
       { provide: Benachrichtigungen, useValue: { melden } },
       { provide: BuchungService, useValue: service },
+      { provide: KategorieService, useValue: { abrufen: kategorien } },
       { provide: KontoNavigation, useValue: { schliessen } },
       {
         provide: KontoSeite,
@@ -141,6 +160,7 @@ describe('BuchungDialog: erfassen', () => {
       name: 'Konzertkarten',
       verwendungszweck: null,
       kontostandDavor: null,
+      kategorieId: null,
     });
     expect(melden).toHaveBeenCalledWith({
       art: 'erfolg',
@@ -281,6 +301,7 @@ describe('BuchungDialog: bearbeiten', () => {
       datum: '2026-12-19',
       name: 'Tannenbaum',
       verwendungszweck: null,
+      kategorieId: 'k-lebensmittel',
     });
     expect(melden).toHaveBeenCalledWith({
       art: 'erfolg',
@@ -459,5 +480,89 @@ describe('BuchungDialog: löschen', () => {
       titel: { schluessel: 'gemeinsam.meldung.buchung.konfliktLoeschen' },
     });
     expect(nachAenderung).toHaveBeenCalledWith({ art: 'veraltet' });
+  });
+});
+
+describe('BuchungDialog: Kategorie', () => {
+  const gruppen = (el: HTMLElement) =>
+    [...el.querySelectorAll<HTMLOptGroupElement>('#buchung-kategorieId optgroup')].map((g) => ({
+      titel: g.label,
+      namen: [...g.querySelectorAll('option')].map((o) => o.textContent?.trim()),
+    }));
+  const waehlen = async (el: HTMLElement, wert: string, stabil: () => Promise<unknown>) => {
+    const select = el.querySelector<HTMLSelectElement>('#buchung-kategorieId')!;
+    select.value = wert;
+    select.dispatchEvent(new Event('change'));
+    await stabil();
+  };
+
+  it('ist freiwillig, zeigt die für Buchungen mit der Richtung zuerst und schickt die Wahl (AN-10, AN-21)', async () => {
+    const erfassen = vi.fn(() => of(ANTWORT));
+    const { el, fixture, setzen, absenden } = await dialog({ service: { erfassen } });
+    const select = el.querySelector<HTMLSelectElement>('#buchung-kategorieId')!;
+    expect(el.querySelector('label[for="buchung-kategorieId"]')?.textContent).toContain(
+      '(optional)',
+    );
+    expect(select.value).toBe('');
+    expect(select.options[0].textContent?.trim()).toBe('Ohne Kategorie');
+    expect(gruppen(el)).toEqual([
+      { titel: 'Ausgaben', namen: ['Lebensmittel'] },
+      { titel: 'Einnahmen', namen: ['Zinsen'] },
+    ]);
+
+    el.querySelector<HTMLInputElement>('input[value="EINNAHME"]')!.click();
+    await fixture.whenStable();
+    expect(gruppen(el).map((g) => g.titel)).toEqual(['Einnahmen', 'Ausgaben']);
+
+    await waehlen(el, 'k-zinsen', () => fixture.whenStable());
+    expect(TestBed.inject(UngespeicherteEingaben).vorhanden()).toBe(true);
+    await setzen('betrag', '3');
+    await setzen('name', 'Zinsen');
+    await absenden();
+    expect(erfassen).toHaveBeenCalledWith(
+      'haushalt',
+      expect.objectContaining({ richtung: 'EINNAHME', kategorieId: 'k-zinsen' }),
+    );
+  });
+
+  it('legt eine neue Kategorie mit der Art der Richtung für Buchungen an', async () => {
+    const { el, fixture } = await dialog();
+    await waehlen(el, '__neu', () => fixture.whenStable());
+    expect(el.querySelector('app-kategorie-neu')?.textContent).toContain(
+      'Als Ausgabe für Buchungen.',
+    );
+  });
+
+  it('belegt die Kategorie der Buchung vor; „Ohne Kategorie“ macht sie offen', async () => {
+    const aendern = vi.fn(() => of(ANTWORT));
+    const { el, fixture, absenden } = await dialog({ buchungId: 'b-1', service: { aendern } });
+    // Aus einem Auszug: Name und Kategorie, die übrigen Angaben nur zum Lesen.
+    expect(el.querySelector<HTMLSelectElement>('#buchung-kategorieId')!.value).toBe(
+      'k-lebensmittel',
+    );
+    expect(el.querySelector('.im-feld')).not.toBeNull();
+    await waehlen(el, '', () => fixture.whenStable());
+    await absenden();
+    expect(aendern).toHaveBeenCalledWith(
+      'haushalt',
+      'b-1',
+      expect.objectContaining({ name: 'Wocheneinkauf', kategorieId: null }),
+    );
+  });
+
+  it('zeigt einen Ladefehler des Katalogs mit „Erneut versuchen“', async () => {
+    let versuch = 0;
+    const kategorien = vi.fn(() =>
+      versuch++ ? of(KATALOG) : throwError(() => problem(500, 'INTERNER_FEHLER')),
+    );
+    const { el, fixture, knopf, feld } = await dialog({ kategorien });
+    expect(el.querySelector('app-hinweis-box')?.textContent).toContain(
+      'Die Kategorien konnten nicht geladen werden.',
+    );
+    expect(feld('betrag')).toBeNull();
+    knopf('Erneut versuchen').click();
+    await fixture.whenStable();
+    expect(kategorien).toHaveBeenCalledTimes(2);
+    expect(feld('betrag')).not.toBeNull();
   });
 });

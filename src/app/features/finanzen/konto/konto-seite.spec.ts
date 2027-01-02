@@ -590,6 +590,8 @@ describe('KontoSeite', () => {
       mandat: null,
       referenz: null,
       gegenIban: null,
+      kategorie: null,
+      kategorieHerkunft: null,
     } as const;
 
     beforeEach(() => {

@@ -32,6 +32,7 @@ describe('BuchungService', () => {
       name: 'Konzertkarten',
       verwendungszweck: null,
       kontostandDavor: '1250',
+      kategorieId: 'k1',
     } as const;
     service.erfassen('haushalt', anfrage).subscribe();
     const req = http.expectOne({ method: 'POST', url: URL });
@@ -47,6 +48,7 @@ describe('BuchungService', () => {
       datum: '2026-12-18',
       name: null,
       verwendungszweck: null,
+      kategorieId: null,
     } as const;
     service.aendern('haushalt', 'b-1', aenderung).subscribe();
     const req = http.expectOne({ method: 'PUT', url: `${URL}/b-1` });

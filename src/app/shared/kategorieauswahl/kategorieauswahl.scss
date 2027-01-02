@@ -13,6 +13,12 @@
   gap: $abstand-3;
 }
 
+// „(optional)“ wie an den übrigen Feldern.
+.optional {
+  font-weight: 500;
+  color: var(--app-text-gedaempft);
+}
+
 // Baustein Punkt einer Kategorie (hb-kat-punkt): Die Farbe steht nur neben dem Namen, nie allein.
 .punkt {
   flex: none;

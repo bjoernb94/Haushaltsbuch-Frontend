@@ -7,11 +7,15 @@ import type {
   BuchungAntwort,
   BuchungLoeschvorschauAntwort,
   Feldfehler,
+  KategorieAntwort,
   MonatsbuchungAntwort,
   Waehrung,
 } from '../src/app/core/api/api';
 import { antwort, problem } from './antwort';
-import { anfangsbestand } from './buchungen-mock';
+import { anfangsbestand, buchungKategorie } from './buchungen-mock';
+
+/** Der Katalog des Haushalts, wie er gerade ist (auch im Test angelegte Kategorien). */
+export type Katalog = () => readonly KategorieAntwort[];
 
 /** Was die Simulation an einem Konto für Buchungen braucht; {@code kontostand} ändert sich mit jeder Buchung. */
 export interface KontoMitBuchungen {
@@ -104,6 +108,27 @@ function buchungsregeln(
   return felder;
 }
 
+/**
+ * {@code kategorieId} wie im Backend: eine Kategorie für Buchungen, nicht ausgeblendet; beim Ändern darf die
+ * gespeicherte ausgeblendet sein. Sonst Feldfehler {@code Unbekannt}.
+ */
+function kategorieAus(
+  katalog: Katalog,
+  id: string | null | undefined,
+  gespeichert: string | null = null,
+): KategorieAntwort | null | Feldfehler {
+  if (!id) {
+    return null;
+  }
+  const kategorie = katalog().find((k) => k.id === id);
+  return kategorie?.fuerBuchungen && (!kategorie.ausgeblendet || id === gespeichert)
+    ? kategorie
+    : fehler('kategorieId', 'Unbekannt');
+}
+
+const istFehler = (wert: KategorieAntwort | Feldfehler | null): wert is Feldfehler =>
+  !!wert && 'code' in wert;
+
 /** Die Antwort des Backends auf Erfassen und Ändern. */
 function alsAntwort(b: MonatsbuchungAntwort, konto: KontoMitBuchungen): BuchungAntwort {
   return {
@@ -122,6 +147,8 @@ function alsAntwort(b: MonatsbuchungAntwort, konto: KontoMitBuchungen): BuchungA
     mandat: null,
     referenz: null,
     gegenIban: null,
+    kategorie: b.kategorie,
+    kategorieHerkunft: b.kategorieHerkunft,
   };
 }
 
@@ -133,11 +160,18 @@ function kontostandAendern(konto: KontoMitBuchungen, um: number) {
   konto.buchungsstand = (konto.buchungsstand ?? 0) + 1;
 }
 
-/** {@code POST …/buchungen}: mit {@code kontostandDavor} wird er zum eingegebenen Kontostand am Tag davor. */
-export function buchungErfassen(route: Route, konto: KontoMitBuchungen) {
+/**
+ * {@code POST …/buchungen}: mit {@code kontostandDavor} wird er zum eingegebenen Kontostand am Tag davor; eine
+ * Kategorie ist von Hand gesetzt.
+ */
+export function buchungErfassen(route: Route, konto: KontoMitBuchungen, katalog: Katalog) {
   const anfrage = route.request().postDataJSON() as BuchungAnfrage;
-  const felder = buchungsregeln(anfrage, konto, true);
-  if (felder.length) {
+  const kategorie = kategorieAus(katalog, anfrage.kategorieId);
+  const felder = [
+    ...buchungsregeln(anfrage, konto, true),
+    ...(istFehler(kategorie) ? [kategorie] : []),
+  ];
+  if (felder.length || istFehler(kategorie)) {
     return problem(route, 400, 'VALIDIERUNG', 'Validation failed.', felder);
   }
   const vorzeichen = anfrage.richtung === 'AUSGABE' ? '-' : '';
@@ -157,6 +191,8 @@ export function buchungErfassen(route: Route, konto: KontoMitBuchungen) {
     mandat: null,
     referenz: null,
     gegenIban: null,
+    kategorie: kategorie && buchungKategorie(kategorie),
+    kategorieHerkunft: kategorie && 'VON_HAND',
     nameAenderbar: true,
     angabenAenderbar: true,
     loeschbar: true,
@@ -174,20 +210,32 @@ export function buchungErfassen(route: Route, konto: KontoMitBuchungen) {
   return antwort<BuchungAntwort>(route, alsAntwort(neu, konto), { status: 201 });
 }
 
-/** {@code PUT …/buchungen/{id}}: von Hand alles, aus einem Auszug nur der Name (leer: wieder der der Bank). */
-export function buchungAendern(route: Route, konto: KontoMitBuchungen, index: number) {
+/**
+ * {@code PUT …/buchungen/{id}}: von Hand alles, aus einem Auszug nur der Name (leer: wieder der der Bank). Nur eine
+ * andere Kategorie ist danach von Hand gesetzt, dieselbe lässt die Herkunft; {@code null} macht die Buchung offen.
+ */
+export function buchungAendern(
+  route: Route,
+  konto: KontoMitBuchungen,
+  index: number,
+  katalog: Katalog,
+) {
   const alt = konto.buchungen![index];
   const anfrage = route.request().postDataJSON() as BuchungAenderung;
   if (anfrage.version !== alt.version) {
     return problem(route, 409, 'KONFLIKT', 'Version is outdated.');
   }
   const ausAuszug = alt.herkunft === 'IMPORT';
-  const felder = ausAuszug
-    ? (['richtung', 'betrag', 'datum', 'verwendungszweck'] as const)
-        .filter((f) => anfrage[f] !== alt[f])
-        .map((f) => fehler(f, 'NichtAenderbar'))
-    : buchungsregeln(anfrage, konto, false);
-  if (felder.length) {
+  const kategorie = kategorieAus(katalog, anfrage.kategorieId, alt.kategorie?.id ?? null);
+  const felder = [
+    ...(ausAuszug
+      ? (['richtung', 'betrag', 'datum', 'verwendungszweck'] as const)
+          .filter((f) => anfrage[f] !== alt[f])
+          .map((f) => fehler(f, 'NichtAenderbar'))
+      : buchungsregeln(anfrage, konto, false)),
+    ...(istFehler(kategorie) ? [kategorie] : []),
+  ];
+  if (felder.length || istFehler(kategorie)) {
     return problem(route, 400, 'VALIDIERUNG', 'Validation failed.', felder);
   }
   const betrag = zweiStellen(Number(anfrage.betrag));
@@ -195,6 +243,12 @@ export function buchungAendern(route: Route, konto: KontoMitBuchungen, index: nu
     ...alt,
     version: alt.version! + 1,
     name: anfrage.name?.trim() || alt.nameLautBank!,
+    ...(kategorie?.id === alt.kategorie?.id
+      ? {}
+      : {
+          kategorie: kategorie && buchungKategorie(kategorie),
+          kategorieHerkunft: kategorie && 'VON_HAND',
+        }),
     ...(ausAuszug
       ? {}
       : {

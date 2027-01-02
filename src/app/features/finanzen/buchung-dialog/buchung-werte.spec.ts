@@ -1,6 +1,6 @@
 import { BankkontoDetailsAntwort, Feldfehler } from '../../../core/api/api';
 import { Platzhalter } from '../../../core/sprache/schluessel';
-import { AUSGABE, NICHT_IM_AUSZUG } from '../konto/buchung-testdaten';
+import { AUSGABE, EINNAHME, NICHT_IM_AUSZUG } from '../konto/buchung-testdaten';
 import { KONTO_DETAILS } from '../konto-formular/konto-testdaten';
 import {
   aendernAnfrage,
@@ -29,6 +29,7 @@ const GUELTIG: BuchungWerte = {
   name: 'Konzertkarten',
   verwendungszweck: '',
   kontostandDavor: null,
+  kategorieId: '',
 };
 const werte = (aenderung: Partial<BuchungWerte>): BuchungWerte => ({ ...GUELTIG, ...aenderung });
 const ERSTE: BankkontoDetailsAntwort = { ...KONTO_DETAILS, ersterBuchungstag: null };
@@ -60,7 +61,9 @@ describe('Buchung: Werte und Anfragen', () => {
       name: 'Weihnachtsbaum',
       verwendungszweck: '',
       kontostandDavor: null,
+      kategorieId: 'k-lebensmittel',
     });
+    expect(werteAusBuchung(EINNAHME).kategorieId).toBe('');
   });
 
   it('fragt nur bei der ersten Buchung nach dem Kontostand davor (BE-6)', () => {
@@ -86,7 +89,9 @@ describe('Buchung: Werte und Anfragen', () => {
       name: 'Konzertkarten',
       verwendungszweck: null,
       kontostandDavor: '-80',
+      kategorieId: null,
     });
+    expect(erfassenAnfrage(werte({ kategorieId: 'k1' }), false).kategorieId).toBe('k1');
     expect(erfassenAnfrage(w, false).kontostandDavor).toBeNull();
     expect(erfassenAnfrage(werte({ datum: '', betrag: null }), false)).toMatchObject({
       datum: null,
@@ -103,12 +108,24 @@ describe('Buchung: Werte und Anfragen', () => {
       datum: '2026-12-14',
       name: null,
       verwendungszweck: 'Supermarkt Musterstadt',
+      kategorieId: null,
     });
     expect(aendernAnfrage(w, 'hand', { ...NICHT_IM_AUSZUG, version: 4 })).toMatchObject({
       version: 4,
       betrag: '1',
       datum: '2026-01-01',
     });
+  });
+
+  it('schickt die Kategorie unverändert wie geliefert, damit ihre Herkunft bleibt (AN-11)', () => {
+    const geliefert = werteAusBuchung(AUSGABE);
+    expect(aendernAnfrage(geliefert, 'auszug', AUSGABE).kategorieId).toBe('k-lebensmittel');
+    expect(aendernAnfrage({ ...geliefert, kategorieId: 'k2' }, 'auszug', AUSGABE).kategorieId).toBe(
+      'k2',
+    );
+    expect(aendernAnfrage({ ...geliefert, kategorieId: '' }, 'hand', AUSGABE).kategorieId).toBe(
+      null,
+    );
   });
 });
 
@@ -197,5 +214,11 @@ describe('Buchung: Fehlertexte', () => {
     expect(fehlerText('name', { code: 'NotNull' })).toBe('finanzen.buchung.fehler.name');
     expect(fehlerText('name', { code: 'Size' })).toBeUndefined();
     expect(fehlerText('verwendungszweck', { code: 'Size' })).toBeUndefined();
+  });
+
+  it('Kategorie: eine, die es nicht mehr gibt', () => {
+    expect(fehlerText('kategorieId', { code: 'Unbekannt' })).toBe(
+      'finanzen.buchung.fehler.kategorie',
+    );
   });
 });

@@ -28,14 +28,28 @@ const IMMER: Ausnahme[] = [
  * (Tag `@a11y`), axe liefert in allen Browsern dasselbe.
  */
 export async function barrierefrei(page: Page, ausnahmen: Ausnahme[] = []) {
-  // Ein- und Ausblendungen abwarten, sonst misst axe Zwischenfarben.
+  // Ein- und Ausblendungen abwarten, sonst misst axe Zwischenfarben. Wiederholt, bis zwei Frames lang keine
+  // mehr läuft: Eine Einblendung kann erst nach dem Schließen eines Dialogs beginnen (der Toast zieht um).
   await page.evaluate(async () => {
     await document.fonts.ready;
-    const kurze = document.getAnimations().filter((animation) => {
-      const timing = animation.effect?.getComputedTiming();
-      return timing && timing.iterations !== Infinity && Number(timing.endTime) <= 2000;
-    });
-    await Promise.all(kurze.map((animation) => animation.finished.catch(() => undefined)));
+    const frame = () => new Promise((fertig) => requestAnimationFrame(() => fertig(undefined)));
+    for (let runde = 0; runde < 20; runde++) {
+      await frame();
+      await frame();
+      const kurze = document.getAnimations().filter((animation) => {
+        const timing = animation.effect?.getComputedTiming();
+        return (
+          animation.playState === 'running' &&
+          timing &&
+          timing.iterations !== Infinity &&
+          Number(timing.endTime) <= 2000
+        );
+      });
+      if (kurze.length === 0) {
+        return;
+      }
+      await Promise.all(kurze.map((animation) => animation.finished.catch(() => undefined)));
+    }
   });
   let pruefung = new AxeBuilder({ page }).withTags(WCAG_22_AA);
   for (const { selektor } of [...IMMER, ...ausnahmen]) {
