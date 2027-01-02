@@ -34,7 +34,14 @@
         }
       </div>
 
-      @if (modus(); as m) {
+      @if (kategorien.fehler(); as fehler) {
+        <app-hinweis-box
+          [text]="('finanzen.buchung.ladefehler' | text) + ' ' + fehler.grund"
+          [fehlerId]="fehler.fehlerId"
+          [aktionText]="'aktion.erneutVersuchen' | text"
+          (aktion)="kategorien.laden()"
+        />
+      } @else if (modus(); as m) {
         <app-buchung-felder
           [formular]="formular"
           [modus]="m"
@@ -46,6 +53,11 @@
           [hinweis]="hinweis()"
           [sendet]="sendet()"
           [gesperrt]="vorschauLaedt() || loescht()"
+          [kategorien]="auswahl()"
+          [katalog]="kategorien.katalog() ?? []"
+          [kategorieId]="werte().kategorieId"
+          [richtung]="richtung()"
+          (kategorieAngelegt)="kategorien.angelegt($event)"
           (focusout)="feldVerlassen($event)"
           (absenden)="absenden()"
           (abbrechen)="abbrechen()"

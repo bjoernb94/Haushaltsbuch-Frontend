@@ -70,4 +70,5 @@ export const LOESCHVORSCHAU: KontoimportLoeschvorschauAntwort = {
   kontostandVorher: { wert: '2480.50', waehrung: 'EUR' },
   kontostandNachher: { wert: '3780.65', waehrung: 'EUR' },
   einzigerImport: false,
+  kategorienVonHand: 0,
 };

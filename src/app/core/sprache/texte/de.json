@@ -335,7 +335,10 @@
       "neu": "Neue Kategorie anlegen …",
       "gruppe": "Neue Kategorie",
       "anlegen": "Anlegen",
-      "hilfeVertrag": "Als Ausgabe für Verträge."
+      "hilfeVertrag": "Als Ausgabe für Verträge.",
+      "ohne": "Ohne Kategorie",
+      "hilfeAusgabe": "Als Ausgabe für Buchungen.",
+      "hilfeEinnahme": "Als Einnahme für Buchungen."
     },
     "unterbrechungsart": {
       "KUENDIGUNG": "Gekündigt, danach wieder aufgenommen"
@@ -805,7 +808,8 @@
       "kontostandGleich": "Dein Kontostand bleibt gleich.",
       "keinKontostand": "Danach hat das Konto keinen Kontostand mehr.",
       "einziger": "Danach gibt es für dieses Konto keinen Auszug mehr.",
-      "neuImportieren": "Du kannst die Auszüge später neu importieren."
+      "neuImportieren": "Du kannst die Auszüge später neu importieren.",
+      "neuImportierenKategorien": "Bei {anzahl, plural, one {{zahl} Buchung} other {{zahl} Buchungen}} geht dabei die Kategorie verloren, die du von Hand gesetzt hast. Du kannst die Auszüge später neu importieren, diese Kategorien aber nicht."
     },
     "kontoseite": {
       "ladefehler": "Dein Konto konnte nicht geladen werden.",
@@ -824,7 +828,9 @@
       "keineTreffer": "Keine Buchung gefunden.",
       "weitereTreffer": "Mehr als 200 Treffer. Bitte genauer suchen.",
       "buchungen": "Buchungen",
-      "datumZweck": "{datum} · {zweck}",
+      "trenner": " · ",
+      "zweckAnhang": " · {zweck}",
+      "kategorie": "Kategorie",
       "anfangsbestand": "Anfangsbestand",
       "ausgleich": "Ausgleich {monat}",
       "info": {
@@ -881,6 +887,8 @@
       "name": "Name",
       "nameBeispiel": "z. B. Wocheneinkauf",
       "verwendungszweck": "Verwendungszweck",
+      "kategorie": "Kategorie",
+      "ladefehler": "Die Kategorien konnten nicht geladen werden.",
       "kontostandDavor": "Kontostand vor dieser Buchung",
       "kontostandHinweis": "Brauchen wir nur bei der ersten Buchung. Du findest ihn in deiner Banking-App.",
       "imAuszug": "Bis {datum} sind deine Auszüge schon importiert. Steht die Buchung dort schon, brauchst du sie nicht zu erfassen.",
@@ -902,7 +910,8 @@
         "name": "Bitte gib einen Namen ein, z. B. Wocheneinkauf.",
         "datum": "Bitte gib das Datum ein.",
         "zukunft": "Das Datum liegt in der Zukunft.",
-        "vorErstemTag": "Bitte wähle ein Datum ab dem {datum}. Alles davor steckt schon im Anfangsbestand."
+        "vorErstemTag": "Bitte wähle ein Datum ab dem {datum}. Alles davor steckt schon im Anfangsbestand.",
+        "kategorie": "Diese Kategorie gibt es nicht mehr. Bitte wähle eine andere."
       }
     },
     "offenerImport": {

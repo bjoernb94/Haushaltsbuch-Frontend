@@ -41,6 +41,7 @@ export type Anfrage =
   | 'NutzerFormatAenderung'
   | 'NutzerSpracheAenderung'
   | 'RegistrierungAnfrage'
+  | 'SammelzuordnungAnfrage'
   | 'VertragAenderung'
   | 'VertragAnfrage'
   | 'VertragVorschauAnfrage'
@@ -512,6 +513,19 @@ export const PRUEFREGELN: Readonly<Record<Anfrage, Readonly<Record<string, Feldr
       regeln: [
         { code: 'NotNull', parameter: {} },
         { code: 'Size', parameter: {"max":255} },
+      ],
+    },
+  },
+  SammelzuordnungAnfrage: {
+    'buchungIds': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
+        { code: 'Size', parameter: {"max":500,"min":1} },
+      ],
+    },
+    'buchungIds[]': {
+      regeln: [
+        { code: 'NotNull', parameter: {} },
       ],
     },
   },

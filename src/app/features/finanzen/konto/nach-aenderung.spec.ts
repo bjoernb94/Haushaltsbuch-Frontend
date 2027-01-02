@@ -17,6 +17,8 @@ const buchung = (datum: string): BuchungAntwort => ({
   mandat: null,
   referenz: null,
   gegenIban: null,
+  kategorie: null,
+  kategorieHerkunft: null,
 });
 
 describe('Nach einer Änderung im Dialog', () => {

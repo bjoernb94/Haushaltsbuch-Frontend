@@ -46,6 +46,8 @@ export interface BuchungWerte {
   verwendungszweck: string;
   /** Nur bei der ersten Buchung (BE-6), darf im Minus sein. */
   kontostandDavor: Zahleingabe;
+  /** Freiwillig (AN-21), leer: ohne Kategorie, die Buchung ist offen. */
+  kategorieId: string;
 }
 
 export type BuchungFeld = keyof BuchungWerte;
@@ -58,6 +60,7 @@ export const BUCHUNG_FELDER: readonly BuchungFeld[] = [
   'name',
   'verwendungszweck',
   'kontostandDavor',
+  'kategorieId',
 ];
 
 /** Beispiele der Platzhalter und Fehlertexte wie in der Spec („z. B. 42,00“, „z. B. 1.250,00“). */
@@ -86,6 +89,7 @@ export function leereWerte(heute: string): BuchungWerte {
     name: '',
     verwendungszweck: '',
     kontostandDavor: null,
+    kategorieId: '',
   };
 }
 
@@ -103,6 +107,7 @@ export function werteAusBuchung(buchung: MonatsbuchungAntwort): BuchungWerte {
     name: eigenerName ?? '',
     verwendungszweck: buchung.verwendungszweck ?? '',
     kontostandDavor: null,
+    kategorieId: buchung.kategorie?.id ?? '',
   };
 }
 
@@ -137,12 +142,14 @@ export function erfassenAnfrage(w: BuchungWerte, erste: boolean): BuchungEingabe
     name: textBereinigen(w.name),
     verwendungszweck: textBereinigen(w.verwendungszweck),
     kontostandDavor: erste ? zahlWert(w.kontostandDavor) : null,
+    kategorieId: w.kategorieId || null,
   };
 }
 
 /**
  * Die Anfrage zum Ändern. Aus einem Auszug gehen die übrigen Angaben wie geliefert mit, ein leerer Name stellt den
- * der Bank wieder her (BU-4).
+ * der Bank wieder her (BU-4). Die Kategorie geht immer mit, unverändert wie geliefert: Nur eine andere zählt im Backend
+ * als von Hand gesetzt, so bleibt die Herkunft einer Regel beim Speichern ohne Änderung (AN-11).
  */
 export function aendernAnfrage(
   w: BuchungWerte,
@@ -157,6 +164,7 @@ export function aendernAnfrage(
     datum: geliefert.datum || null,
     name: textBereinigen(w.name),
     verwendungszweck: textBereinigen(geliefert.verwendungszweck),
+    kategorieId: w.kategorieId || null,
   };
 }
 
@@ -269,6 +277,8 @@ export function buchungFehlerText(
       return datumFehlerText(code, parameter, format, text);
     case 'name':
       return code === 'NotNull' ? text('finanzen.buchung.fehler.name') : undefined;
+    case 'kategorieId':
+      return code === 'Unbekannt' ? text('finanzen.buchung.fehler.kategorie') : undefined;
     default:
       return undefined;
   }

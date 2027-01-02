@@ -335,7 +335,10 @@
       "neu": "Create new category …",
       "gruppe": "New category",
       "anlegen": "Create",
-      "hilfeVertrag": "As an expense for contracts."
+      "hilfeVertrag": "As an expense for contracts.",
+      "ohne": "No category",
+      "hilfeAusgabe": "As an expense for transactions.",
+      "hilfeEinnahme": "As income for transactions."
     },
     "unterbrechungsart": {
       "KUENDIGUNG": "Cancelled, then resumed"
@@ -805,7 +808,8 @@
       "kontostandGleich": "Your balance stays the same.",
       "keinKontostand": "The account will then have no balance.",
       "einziger": "This account will then have no statement left.",
-      "neuImportieren": "You can import the statements again later."
+      "neuImportieren": "You can import the statements again later.",
+      "neuImportierenKategorien": "{anzahl, plural, one {{zahl} transaction loses} other {{zahl} transactions lose}} the category you set by hand. You can import the statements again later, but not these categories."
     },
     "kontoseite": {
       "ladefehler": "Your account could not be loaded.",
@@ -824,7 +828,9 @@
       "keineTreffer": "No transaction found.",
       "weitereTreffer": "More than 200 results. Please refine your search.",
       "buchungen": "Transactions",
-      "datumZweck": "{datum} · {zweck}",
+      "trenner": " · ",
+      "zweckAnhang": " · {zweck}",
+      "kategorie": "Category",
       "anfangsbestand": "Opening balance",
       "ausgleich": "Adjustment {monat}",
       "info": {
@@ -881,6 +887,8 @@
       "name": "Name",
       "nameBeispiel": "e.g. weekly shopping",
       "verwendungszweck": "Reference",
+      "kategorie": "Category",
+      "ladefehler": "The categories could not be loaded.",
       "kontostandDavor": "Balance before this transaction",
       "kontostandHinweis": "We only need it for the first transaction. You can find it in your banking app.",
       "imAuszug": "Your statements up to {datum} have already been imported. If the transaction is already there, you don’t need to add it.",
@@ -902,7 +910,8 @@
         "name": "Please enter a name, e.g. weekly shopping.",
         "datum": "Please enter the date.",
         "zukunft": "The date is in the future.",
-        "vorErstemTag": "Please choose a date from {datum}. Everything before that is already in the opening balance."
+        "vorErstemTag": "Please choose a date from {datum}. Everything before that is already in the opening balance.",
+        "kategorie": "This category no longer exists. Please select another one."
       }
     },
     "offenerImport": {

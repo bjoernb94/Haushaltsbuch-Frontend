@@ -1,5 +1,11 @@
 <div class="feld" [class.mit-punkt]="!!punkt()">
-  <label [for]="feldId()">{{ beschriftung() }} *</label>
+  @if (optional()) {
+    <label [for]="feldId()"
+      >{{ beschriftung() }} <span class="optional">{{ 'gemeinsam.optional' | text }}</span></label
+    >
+  } @else {
+    <label [for]="feldId()">{{ beschriftung() }} *</label>
+  }
   <app-auswahl>
     @if (punkt(); as farbe) {
       <span class="punkt im-feld" aria-hidden="true" [style.background]="farbe"></span>
@@ -13,7 +19,11 @@
       [attr.aria-describedby]="fehler() ? fehlerId() : null"
       (change)="aendern($event)"
     >
-      @if (!wert()) {
+      @if (optional()) {
+        <option value="" [selected]="!wert()">
+          {{ 'gemeinsam.kategorieauswahl.ohne' | text }}
+        </option>
+      } @else if (!wert()) {
         <!-- Nur der leere Zustand im Feld, nicht zur Wahl: Die Kategorie ist Pflicht. -->
         <option value="" disabled hidden selected>{{ 'gemeinsam.bitteWaehlen' | text }}</option>
       }

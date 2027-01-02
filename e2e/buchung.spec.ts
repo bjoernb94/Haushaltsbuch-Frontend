@@ -81,6 +81,7 @@ test.describe('Buchung', () => {
       name: 'Konzertkarten',
       verwendungszweck: null,
       kontostandDavor: '1250',
+      kategorieId: null,
     });
 
     await expect(box).toBeHidden();
@@ -197,6 +198,7 @@ test.describe('Buchung', () => {
       datum: '2026-12-19',
       name: 'Tannenbaum',
       verwendungszweck: null,
+      kategorieId: null,
     });
 
     await expect(box).toBeHidden();
@@ -265,6 +267,8 @@ test.describe('Buchung', () => {
       datum: '2026-12-14',
       name: null,
       verwendungszweck: 'Supermarkt Musterstadt',
+      // Unverändert wie geliefert: Die Zuordnung durch die Regel bleibt (AN-11).
+      kategorieId: 'kat-lebensmittel',
     });
     await expect(box).toBeHidden();
     await expect(toasts(page).getByRole('status')).toContainText(

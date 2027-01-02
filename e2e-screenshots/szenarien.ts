@@ -18,6 +18,7 @@ import {
 
 import { IMPORT_SZENARIEN } from './szenarien-import';
 import { IMPORT_RUECKLAGEN, IMPORTE_SZENARIEN, ZWEI_IMPORTE } from './szenarien-importe';
+import { BUCHUNG_KATEGORIE_SZENARIEN } from './szenarien-buchung-kategorie';
 import { KATEGORIEN_SZENARIEN } from './szenarien-kategorien';
 import { KONTO_SZENARIEN } from './szenarien-konto';
 
@@ -1000,6 +1001,8 @@ export const SZENARIEN: Record<string, Szenario> = {
       await page.getByLabel('Name *').fill('Konzertkarten');
       await buchungSpeichern(page);
       await toasts(page).getByText('„Konzertkarten“ wurde erfasst.').waitFor();
+      // Axe erst, wenn der Dialog ganz zu ist: Sonst misst es seinen Titel im Ausblenden.
+      await page.locator('dialog.sheet').waitFor({ state: 'detached' });
     },
   },
   'buchung-serverfehler': {
@@ -1162,6 +1165,8 @@ export const SZENARIEN: Record<string, Szenario> = {
 Object.assign(SZENARIEN, IMPORT_SZENARIEN);
 // Kontoseite nach dem Import (#356).
 Object.assign(SZENARIEN, KONTO_SZENARIEN);
+// Kategorie an Buchungen (#416).
+Object.assign(SZENARIEN, BUCHUNG_KATEGORIE_SZENARIEN);
 // „Importe“ in „Konto bearbeiten“ (#357).
 Object.assign(SZENARIEN, IMPORTE_SZENARIEN);
 // Einstellungen › Kategorien (#413).

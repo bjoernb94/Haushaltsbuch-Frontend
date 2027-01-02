@@ -24,6 +24,7 @@ import { FormatZustand } from '../../../core/sprache/format-zustand';
 import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
 import { TextPipe } from '../../../core/sprache/text.pipe';
 import { UngespeicherteEingaben } from '../../../core/ungespeichert/ungespeicherte-eingaben';
+import { HinweisBox } from '../../../shared/hinweis-box/hinweis-box';
 import {
   fehlerFokussieren,
   Formularfehler,
@@ -33,6 +34,7 @@ import { BuchungService } from '../buchung.service';
 import { KontoNavigation } from '../konto/konto-navigation';
 import { KontoSeite } from '../konto/konto-seite';
 import { BuchungFelder, buchungGruppe } from './buchung-felder';
+import { buchungKategorien } from './buchung-kategorien';
 import { BuchungLoeschen, LoeschenVeraltet } from './buchung-loeschen';
 import { buchungAnzeige } from './buchung-texte';
 import {
@@ -59,11 +61,13 @@ import {
  * 900 px Vollbild mit Abbrechen und Sichern oben, wie „Wieder aufnehmen“ bei den Verträgen. Natives {@code dialog};
  * Schließen geht über die Route, damit der Guard bei Eingaben fragt, auch bei Esc, Klick daneben und der Zurück-Taste.
  * Konto und Buchung kommen von der Kontoseite; eine Buchung, die dort nicht geladen ist (geteilter Link), schließt den
- * Dialog still. Nach einem Fehler bleiben Dialog und Eingaben, 409 lädt neu und füllt ihn mit dem neuen Stand.
+ * Dialog still. Nach einem Fehler bleiben Dialog und Eingaben, 409 lädt neu und füllt ihn mit dem neuen Stand. Den
+ * Katalog der Kategorien lädt der Dialog beim Öffnen selbst ({@link buchungKategorien}); bis er da ist, steht
+ * „Wird geladen …“, ein Fehler dabei zeigt eine Box mit „Erneut versuchen“.
  */
 @Component({
   selector: 'app-buchung-dialog',
-  imports: [BuchungFelder, BuchungLoeschen, TextPipe],
+  imports: [BuchungFelder, BuchungLoeschen, HinweisBox, TextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './buchung-dialog.html',
   styleUrl: './buchung-dialog.scss',
@@ -94,7 +98,17 @@ export class BuchungDialog {
   protected readonly modus = signal<BuchungModus | null>(null);
 
   protected readonly formular = buchungGruppe(this.fb);
-  private readonly werte = signal<BuchungWerte>(this.formular.getRawValue());
+  protected readonly werte = signal<BuchungWerte>(this.formular.getRawValue());
+
+  protected readonly kategorien = buchungKategorien();
+  /** Was die Auswahl zeigt: für Buchungen, dazu die gespeicherte der Buchung. */
+  protected readonly auswahl = computed(() =>
+    this.kategorien.auswahl(this.buchung()?.kategorie?.id ?? null),
+  );
+  /** Aus einem Auszug steht die Richtung fest, sonst gilt die im Formular. */
+  protected readonly richtung = computed(() =>
+    this.modus() === 'auszug' ? (this.buchung()?.richtung ?? 'AUSGABE') : this.werte().richtung,
+  );
 
   protected readonly sendet = signal(false);
   /** Vorschau und Löschen (BU-3) mit ihrer Rückfrage. */
@@ -158,7 +172,7 @@ export class BuchungDialog {
     // Vorbelegen, sobald Konto und Liste da sind; nach einem Konflikt noch einmal mit dem neuen Stand.
     effect(() => {
       const konto = this.konto();
-      const geladen = this.seite.listeGeladen();
+      const geladen = this.seite.listeGeladen() && !!this.kategorien.katalog();
       const buchung = this.buchung();
       if (!konto || !geladen || this.seite.laedtNeu() || (this.modus() && !this.neuBelegen)) {
         return;

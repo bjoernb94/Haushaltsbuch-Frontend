@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Buchungskennzeichen, MonatsbuchungAntwort } from '../../../core/api/api';
+import { kategoriefarbeToken, kategorieName } from '../../../core/kategorien/kategorie-texte';
 import { FormatZustand } from '../../../core/sprache/format-zustand';
 import { Schluessel } from '../../../core/sprache/schluessel';
 import { SpracheZustand } from '../../../core/sprache/sprache-zustand';
@@ -42,6 +43,8 @@ const KENNZEICHEN: Readonly<Record<Buchungskennzeichen, { text: Schluessel; ton:
  * {@link mitStift} steht rechts bis 900 px ein Stift, der {@link bearbeiten} meldet; ab 901 px statt dessen „…“ mit
  * dem Kontextmenü, auch per Rechtsklick: „Bearbeiten“ und bei löschbaren Buchungen „Löschen“
  * ({@link loeschen}). Bei Anfangsbestand und Ausgleich hält ein leerer Platz die Beträge an einer Kante (BU-6).
+ * Hat die Buchung eine Kategorie, steht sie nur als Anzeige mit Punkt und Name hinter dem Datum, bis 900 px in einer
+ * eigenen Zeile darunter (AN-10); ohne steht dort nichts. Geändert wird sie im Dialog.
  */
 @Component({
   selector: 'app-buchung-zeile',
@@ -103,12 +106,23 @@ export class BuchungZeile {
     }
   });
 
-  protected readonly unter = computed(() => {
-    const { datum, verwendungszweck } = this.buchung();
-    const tag = datumText(datum, this.format());
-    return verwendungszweck
-      ? this.sprache.text('finanzen.kontoseite.datumZweck', { datum: tag, zweck: verwendungszweck })
-      : tag;
+  protected readonly datum = computed(() => datumText(this.buchung().datum, this.format()));
+
+  /** „ · Verwendungszweck“ hinter Datum bzw. Kategorie; leer ohne. */
+  protected readonly zweckAnhang = computed(() => {
+    const zweck = this.buchung().verwendungszweck;
+    return zweck ? this.sprache.text('finanzen.kontoseite.zweckAnhang', { zweck }) : '';
+  });
+
+  /** Punkt und Name der Kategorie; Anfangsbestand und Ausgleich haben nie eine. */
+  protected readonly kategorie = computed(() => {
+    const kategorie = this.buchung().kategorie;
+    return kategorie
+      ? {
+          name: kategorieName(kategorie, this.sprache.text.bind(this.sprache)),
+          punkt: kategoriefarbeToken(kategorie.farbe),
+        }
+      : null;
   });
 
   protected readonly label = computed(() => {

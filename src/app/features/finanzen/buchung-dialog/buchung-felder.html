@@ -30,6 +30,7 @@
         'finanzen.buchung.nameLeer' | text
       }}</span>
     </div>
+    <ng-container [ngTemplateOutlet]="kategorie" />
     <dl class="angaben">
       @for (angabe of anzeige().angaben(); track angabe.name) {
         <div>
@@ -128,6 +129,8 @@
       }
     </div>
 
+    <ng-container [ngTemplateOutlet]="kategorie" />
+
     <!-- Nur bei der ersten Buchung: Ohne bekannten Kontostand gäbe es keinen Anfangsbestand (BE-6). -->
     @if (erste()) {
       <div class="feld">
@@ -176,3 +179,21 @@
     </button>
   </div>
 </form>
+
+<!-- Bei Buchungen von Hand und aus einem Auszug gleich, freiwillig (AN-21). -->
+<ng-template #kategorie>
+  <app-kategorieauswahl
+    [feldId]="id('kategorieId')"
+    [beschriftung]="'finanzen.buchung.kategorie' | text"
+    [optional]="true"
+    [kategorien]="kategorien()"
+    [katalog]="katalog()"
+    [wert]="kategorieId() || null"
+    [zuerst]="richtung()"
+    [fehler]="fehlerText('kategorieId')"
+    [gesperrt]="gesperrt()"
+    [anlegen]="neueKategorie()"
+    (gewaehlt)="kategorieWaehlen($event)"
+    (angelegt)="kategorieAngelegt.emit($event)"
+  />
+</ng-template>

@@ -9,7 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { KategorieAntwort } from '../../core/api/api';
+import { KategorieAntwort, Kategorieart } from '../../core/api/api';
 import {
   KATEGORIEARTEN,
   kategoriefarbeToken,
@@ -33,7 +33,9 @@ const NEU = '__neu';
  * gruppiert nach Art, darin alphabetisch nach dem angezeigten Namen. Die Seite gibt nur passende Kategorien; ausgeblendete
  * fehlen, außer der schon gewählten („(ausgeblendet)“, KT-6). Links im Feld der Punkt der gewählten Kategorie; ab
  * 901 px zeigt das aufgeklappte Menü ({@code base-select}, wo der Browser es kann) den Punkt auch vor jedem Eintrag,
- * im Menü des Systems steht nur der Name, der ohnehin die Bedeutung trägt. Pflicht mit „Bitte wählen“ vorweg. Mit
+ * im Menü des Systems steht nur der Name, der ohnehin die Bedeutung trägt. Pflicht mit „Bitte wählen“ vorweg, mit
+ * {@code optional} statt dessen „Ohne Kategorie“ als erster Eintrag (AN-21; gewählt meldet er {@code ''}). Mit
+ * {@code zuerst} steht die Gruppe dieser Art vorn, z. B. bei einer Einnahme die Einnahmen. Mit
  * {@code anlegen} steht am Ende „Neue Kategorie anlegen …“ (AN-20): Das öffnet darunter {@link KategorieNeu}, die neue
  * Kategorie meldet {@code angelegt} (damit die Seite sie in ihre Liste nimmt) und danach {@code gewaehlt}.
  */
@@ -54,6 +56,10 @@ export class Kategorieauswahl {
   readonly wert = input<string | null>(null);
   readonly fehler = input<string | null>(null);
   readonly gesperrt = input(false);
+  /** Freiwillig: „(optional)“ an der Beschriftung und „Ohne Kategorie“ statt „Bitte wählen“. */
+  readonly optional = input(false);
+  /** Diese Art steht als erste Gruppe; ohne die feste Reihenfolge. */
+  readonly zuerst = input<Kategorieart | null>(null);
   /** Art und Verwendung einer neuen Kategorie; {@code null}: Anlegen gibt es hier nicht. */
   readonly anlegen = input<NeueKategorie | null>(null);
   /** Der ganze Katalog für Farbvorschlag und doppelte Namen beim Anlegen; ohne: {@code kategorien}. */
@@ -74,24 +80,30 @@ export class Kategorieauswahl {
   protected readonly gruppen = computed(() => {
     const wert = this.wert();
     const sichtbar = this.kategorien().filter((k) => !k.ausgeblendet || k.id === wert);
-    return KATEGORIEARTEN.map((art) => ({
-      art,
-      titel: `gemeinsam.kategoriegruppe.${art}` satisfies Schluessel,
-      eintraege: nachName(
-        sichtbar.filter((k) => k.art === art),
-        this.text,
-        this.sprache.aktuell(),
-      ).map((k) => {
-        const name = kategorieName(k, this.text);
-        return {
-          id: k.id,
-          punkt: kategoriefarbeToken(k.farbe),
-          text: k.ausgeblendet
-            ? this.text('gemeinsam.kategorieauswahl.ausgeblendet', { name })
-            : name,
-        };
-      }),
-    })).filter((g) => g.eintraege.length > 0);
+    const zuerst = this.zuerst();
+    const arten = zuerst
+      ? [zuerst, ...KATEGORIEARTEN.filter((art) => art !== zuerst)]
+      : KATEGORIEARTEN;
+    return arten
+      .map((art) => ({
+        art,
+        titel: `gemeinsam.kategoriegruppe.${art}` satisfies Schluessel,
+        eintraege: nachName(
+          sichtbar.filter((k) => k.art === art),
+          this.text,
+          this.sprache.aktuell(),
+        ).map((k) => {
+          const name = kategorieName(k, this.text);
+          return {
+            id: k.id,
+            punkt: kategoriefarbeToken(k.farbe),
+            text: k.ausgeblendet
+              ? this.text('gemeinsam.kategorieauswahl.ausgeblendet', { name })
+              : name,
+          };
+        }),
+      }))
+      .filter((g) => g.eintraege.length > 0);
   });
 
   protected readonly punkt = computed(() => {

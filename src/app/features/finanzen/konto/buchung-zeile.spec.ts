@@ -19,7 +19,7 @@ describe('BuchungZeile', () => {
   it('zeigt Name, Datum mit Verwendungszweck und die Ausgabe rot mit Vorzeichen (KO-3)', async () => {
     const { el, text } = await zeile(AUSGABE);
     expect(text('b')).toBe('Wocheneinkauf');
-    expect(text('.text > span')).toBe('14.12.2026 · Supermarkt Musterstadt');
+    expect(text('.meta > span')).toBe('14.12.2026 · Supermarkt Musterstadt');
     expect(text('.betrag')).toBe('-86,40 €');
     expect(el.querySelector('.betrag.ausgabe')).not.toBeNull();
     expect(el.querySelector('app-chip')).toBeNull();
@@ -32,8 +32,31 @@ describe('BuchungZeile', () => {
   });
 
   it('zeigt ohne Verwendungszweck nur das Datum', async () => {
-    const { text } = await zeile({ ...AUSGABE, verwendungszweck: null });
-    expect(text('.text > span')).toBe('14.12.2026');
+    const { text } = await zeile({ ...AUSGABE, verwendungszweck: null, kategorie: null });
+    expect(text('.meta')).toBe('14.12.2026');
+  });
+
+  it('zeigt die Kategorie mit Punkt hinter dem Datum, nur als Anzeige (AN-10)', async () => {
+    const { el, text } = await zeile({
+      ...AUSGABE,
+      kategorie: { id: 'k2', schluessel: null, name: 'Haustiere', farbe: 'PINK' },
+    });
+    expect(text('.kategorie')).toBe('Kategorie Haustiere');
+    expect(text('.kategorie .sr-only')).toBe('Kategorie');
+    const punkt = el.querySelector<HTMLElement>('.kategorie .punkt')!;
+    expect(punkt.getAttribute('style')).toContain('var(--app-kategorie-pink)');
+    // Der Verwendungszweck steht je Breite einmal: bis 900 px neben dem Datum, ab 901 px hinter der Kategorie.
+    expect(text('.meta .nur-schmal')).toBe('· Supermarkt Musterstadt');
+    expect(el.querySelectorAll('.meta > .nur-breit')[1].textContent).toBe(
+      ' · Supermarkt Musterstadt',
+    );
+    expect(el.querySelector('.kategorie button, .kategorie select')).toBeNull();
+  });
+
+  it('zeigt eine Standardkategorie übersetzt und ohne Kategorie nichts', async () => {
+    expect((await zeile(AUSGABE)).text('.kategorie')).toBe('Kategorie Lebensmittel');
+    expect((await zeile(EINNAHME)).el.querySelector('.kategorie')).toBeNull();
+    expect((await zeile(ANFANGSBESTAND)).el.querySelector('.kategorie')).toBeNull();
   });
 
   it.each([

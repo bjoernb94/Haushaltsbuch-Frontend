@@ -35,6 +35,19 @@ describe('Importe: Texte', () => {
     );
   });
 
+  it('warnt mit der Anzahl der Buchungen, deren von Hand gesetzte Kategorie verloren geht (AN-18)', () => {
+    const satz = (kategorienVonHand: number) =>
+      importLoeschText({ ...LOESCHVORSCHAU, kategorienVonHand }, false, 'de-DE', text).replace(
+        /^.*?€\. /,
+        '',
+      );
+    expect(satz(1)).toBe(
+      'Bei 1 Buchung geht dabei die Kategorie verloren, die du von Hand gesetzt hast. ' +
+        'Du kannst die Auszüge später neu importieren, diese Kategorien aber nicht.',
+    );
+    expect(satz(1200)).toMatch(/^Bei 1\.200 Buchungen geht/);
+  });
+
   it('sagt bei einem älteren Import, dass der Kontostand gleich bleibt, auch bei anderer Schreibweise', () => {
     const aelter = {
       ...LOESCHVORSCHAU,
