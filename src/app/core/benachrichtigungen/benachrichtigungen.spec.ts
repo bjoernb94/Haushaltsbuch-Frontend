@@ -93,6 +93,25 @@ describe('Benachrichtigungen', () => {
     expect(b.ungelesen()).toBe(0);
   });
 
+  it('mit Aktion steht ein Toast 8 s; die Aktion läuft einmal, der Toast geht ohne Center, abgelaufen ohne Aktion', () => {
+    const b = dienst();
+    const ausfuehren = vi.fn();
+    const aktion = { text: n('Rückgängig'), ausfuehren };
+    b.melden({ art: 'erfolg', titel: n('Zugeordnet'), aktion });
+    expect(b.toasts()[0].dauer).toBe(8000);
+
+    b.ausfuehren(b.toasts()[0].id);
+    b.ausfuehren('unbekannt');
+    expect(ausfuehren).toHaveBeenCalledTimes(1);
+    expect(b.toasts()).toEqual([]);
+    expect(b.eintraege()).toEqual([]);
+
+    b.melden({ art: 'erfolg', titel: n('Abgelaufen'), aktion });
+    vi.advanceTimersByTime(8000);
+    expect(b.eintraege()).toHaveLength(1);
+    expect(b.eintraege()[0]).not.toHaveProperty('aktion');
+  });
+
   it('hält die Zeit an, solange Maus oder Fokus auf dem Toast liegen', () => {
     const b = dienst();
     b.melden({ art: 'erfolg', titel: n('x') });

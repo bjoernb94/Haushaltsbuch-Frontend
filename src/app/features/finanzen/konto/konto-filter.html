@@ -1,0 +1,19 @@
+<app-kategorieauswahl
+  feldId="konto-kategoriefilter"
+  [beschriftung]="'finanzen.kontoseite.kategoriefilter' | text"
+  [kategorien]="kategorien()"
+  [wert]="wert()"
+  [filter]="true"
+  (gewaehlt)="gewaehlt.emit($event)"
+/>
+@if (bearbeitbar()) {
+  <button
+    id="konto-auswaehlen"
+    type="button"
+    class="knopf knopf-abbrechen auswaehlen"
+    [disabled]="auswaehlenGesperrt()"
+    (click)="auswaehlen.emit()"
+  >
+    {{ 'finanzen.kontoseite.auswaehlen' | text }}
+  </button>
+}

@@ -135,9 +135,11 @@
       }
     </div>
 
-    <!-- Suche und rechts die Monatswahl, bis 900 px untereinander. Die Suche geht über alle Monate; solange sie läuft,
-         ist die Monatswahl weg (KO-5, KO-12). -->
-    <div class="werkzeuge">
+    <!-- Suche, Kategoriefilter mit „Auswählen“ und rechts die Monatswahl, bis 900 px untereinander. Die Suche geht über
+         alle Monate; solange sie läuft, ist die Monatswahl weg (KO-5, KO-12). Der Filter ändert nie den Zeitraum (AN-15).
+         Während der Mehrfachauswahl steht ab 901 px die Auswahlleiste an ihrer Stelle, bis 900 px bleiben sie gesperrt
+         stehen, damit nichts verrutscht. -->
+    <div class="werkzeuge" [class.gesperrt]="auswahl.aktiv()" [inert]="auswahl.aktiv()">
       <div class="suche">
         <label class="sr-only" for="buchung-suche">{{ 'finanzen.kontoseite.suche' | text }}</label>
         <input
@@ -149,6 +151,14 @@
           (input)="suchen($event)"
         />
       </div>
+      <app-konto-filter
+        [kategorien]="kategorien.optionen()"
+        [wert]="kategorien.wert()"
+        [bearbeitbar]="k.bearbeitbar"
+        [auswaehlenGesperrt]="!auswahl.anzahlWaehlbar() || auswahl.aktiv()"
+        (gewaehlt)="kategorien.waehlen($event)"
+        (auswaehlen)="auswahl.starten()"
+      />
       @if (!filter() && d.ersterMonat && d.letzterMonat && wahl.gewaehlt(); as gewaehlt) {
         <app-monatswahl
           class="monatswahl"
@@ -162,13 +172,46 @@
       }
     </div>
 
-    <!-- Bis 900 px blättert auch Wischen über die Buchungen den Monat (KO-2). -->
+    @if (auswahl.aktiv()) {
+      <app-auswahlleiste
+        [beschriftung]="'finanzen.kontoseite.auswahl' | text"
+        [anzahl]="auswahl.anzahl()"
+        [gesamt]="auswahl.anzahlWaehlbar()"
+        [beendenId]="auswahlBeenden"
+        (beenden)="auswahl.beenden()"
+        (alle)="auswahl.alle($event)"
+      >
+        @if (kategorien.katalog(); as katalog) {
+          <app-kategoriemenue
+            [kategorien]="katalog"
+            [anzahl]="auswahl.anzahl()"
+            [art]="auswahl.art()"
+            [gesperrt]="!auswahl.anzahl() || auswahl.sendet()"
+            (angelegt)="kategorien.angelegt($event)"
+            (gewaehlt)="auswahl.zuordnen($event)"
+          />
+        }
+      </app-auswahlleiste>
+    }
+
+    <!-- Nur im Filter „Ohne Kategorie“, wenn es in anderen Monaten weitere offene gibt (AN-15). -->
+    @if (zustaende.imKonto(); as text) {
+      <app-konto-offene
+        class="im-konto"
+        [class.gesperrt]="auswahl.aktiv()"
+        [inert]="auswahl.aktiv()"
+        [text]="text"
+        (alleZuordnen)="auswahl.alleZuordnen()"
+      />
+    }
+
+    <!-- Bis 900 px blättert auch Wischen über die Buchungen den Monat (KO-2), nicht während der Auswahl. -->
     <section
       class="buchungen"
       [class.gedimmt]="listeGedimmt()"
       [attr.aria-label]="'finanzen.kontoseite.buchungen' | text"
       [attr.aria-busy]="listeGedimmt() || null"
-      [appKontoWischen]="!filter()"
+      [appKontoWischen]="!filter() && !auswahl.aktiv()"
       (gewischt)="wahl.blaettern($event)"
     >
       <!-- Ohne Suche eine Karte für den gewählten Monat, mit Suche je Monat eine; Summe ab zwei Buchungen (KO-2). -->
@@ -188,25 +231,28 @@
               [buchung]="buchung"
               [waehrung]="waehrung()"
               [mitStift]="mitStift()"
+              [auswahl]="auswahl.zustand(buchung)"
               (bearbeiten)="bearbeiten(buchung)"
               (loeschen)="loeschen.fragen(buchung)"
+              (umschalten)="buchung.id && auswahl.umschalten(buchung.id)"
+              (langGedrueckt)="buchung.id && auswahl.starten(buchung.id)"
             />
           }
         </section>
       } @empty {
         @if (filter()) {
-          <p class="keine" role="status">{{ 'finanzen.kontoseite.keineTreffer' | text }}</p>
+          <p class="keine" role="status">{{ zustaende.keineTreffer() }}</p>
         }
       }
       <!-- Monat ohne Buchungen: kein Fehler. Am eigenen Konto der Weg zum Import, falls ein Auszug fehlt. -->
-      @if (leererMonat(); as leerer) {
+      @if (zustaende.leererMonat(); as leerer) {
         <section class="karte" [attr.aria-labelledby]="leerer.id">
           <div class="monat">
             <h2 [id]="leerer.id" tabindex="-1">{{ leerer.name }}</h2>
           </div>
           <div class="monat-leer">
-            <b>{{ 'finanzen.kontoseite.monatLeer' | text }}</b>
-            @if (importZiel(); as ziel) {
+            <b>{{ leerer.text }}</b>
+            @if (leerer.mitImport && importZiel(); as ziel) {
               <span
                 >{{ 'finanzen.kontoseite.auszugFehlt' | text }}
                 <a [routerLink]="ziel">{{ 'finanzen.konto.importieren' | text }}</a></span
@@ -215,9 +261,21 @@
           </div>
         </section>
       }
-      <!-- Eine Suche liefert höchstens 200 Treffer, die neuesten zuerst; gibt es mehr, steht das unter der Liste. -->
-      @if (weitereTreffer()) {
-        <p class="keine" role="status">{{ 'finanzen.kontoseite.weitereTreffer' | text }}</p>
+      <!-- Filter „Ohne Kategorie“ und nichts mehr offen: kein Fehler, sondern das Ziel. -->
+      @if (zustaende.allesZugeordnet()) {
+        <section
+          class="karte leer"
+          role="status"
+          [attr.aria-label]="'gemeinsam.kategorieauswahl.ohne' | text"
+        >
+          <b>{{ 'finanzen.kontoseite.allesZugeordnet' | text }}</b>
+          <span>{{ 'finanzen.kontoseite.allesZugeordnetText' | text }}</span>
+        </section>
+      }
+      <!-- Eine Suche (und „Alle zuordnen“) liefert höchstens 200 Treffer, die neuesten zuerst; gibt es mehr, steht das
+           unter der Liste. -->
+      @if (zustaende.weitereTreffer(); as text) {
+        <p class="keine" role="status">{{ text }}</p>
       }
 
       <!-- Nach einer Wahl in der Monatswahl: der Monat, sobald er da ist; der Fokus bleibt, wo er ist. -->

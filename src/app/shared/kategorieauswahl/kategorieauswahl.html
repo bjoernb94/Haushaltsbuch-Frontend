@@ -1,5 +1,12 @@
-<div class="feld" [class.mit-punkt]="!!punkt()">
-  @if (optional()) {
+<div
+  class="feld"
+  [class.mit-punkt]="!!punkt()"
+  [class.filter]="filter()"
+  [class.an]="filter() && !!wert()"
+>
+  @if (filter()) {
+    <label class="sr-only" [for]="feldId()">{{ beschriftung() }}</label>
+  } @else if (optional()) {
     <label [for]="feldId()"
       >{{ beschriftung() }} <span class="optional">{{ 'gemeinsam.optional' | text }}</span></label
     >
@@ -19,7 +26,14 @@
       [attr.aria-describedby]="fehler() ? fehlerId() : null"
       (change)="aendern($event)"
     >
-      @if (optional()) {
+      @if (filter()) {
+        <option value="" [selected]="!wert()">
+          {{ 'gemeinsam.kategorieauswahl.alle' | text }}
+        </option>
+        <option [value]="ohneWert" [selected]="wert() === ohneWert">
+          {{ 'gemeinsam.kategorieauswahl.ohne' | text }}
+        </option>
+      } @else if (optional()) {
         <option value="" [selected]="!wert()">
           {{ 'gemeinsam.kategorieauswahl.ohne' | text }}
         </option>

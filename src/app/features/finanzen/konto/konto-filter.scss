@@ -1,0 +1,38 @@
+@use '../../../shared/formular/formular';
+@use 'masse' as *;
+
+@include formular.knopf-grundlage;
+@include formular.knopf-abbrechen;
+
+:host {
+  display: flex;
+  align-items: center;
+  gap: $abstand-3;
+}
+
+app-kategorieauswahl {
+  // Breite des Filters im Canvas (Layoutmaß).
+  width: 224px;
+}
+
+// Knopf „abbrechen, klein“ des Design Systems, so hoch wie die Felder daneben.
+.auswaehlen {
+  flex: none;
+  height: 48px; // Höhe der Felder daneben (Layoutmaß)
+  padding: 0 $abstand-4;
+  border-radius: $radius-feld;
+  font-size: $schrift-text;
+}
+
+// Bis 900 px eine eigene Zeile in voller Breite, der Filter teilt sie sich mit „Auswählen“.
+@media (max-width: 900px) {
+  :host {
+    flex: 1 1 100%;
+  }
+
+  app-kategorieauswahl {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+}

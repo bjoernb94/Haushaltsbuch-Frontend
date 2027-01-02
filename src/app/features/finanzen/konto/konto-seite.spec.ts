@@ -5,8 +5,14 @@ import { By } from '@angular/platform-browser';
 import { provideRouter, Router, UrlTree, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
-import { BankkontoDetailsAntwort, BuchungslisteAntwort } from '../../../core/api/api';
+import {
+  BankkontoDetailsAntwort,
+  BuchungslisteAntwort,
+  KategorieAntwort,
+} from '../../../core/api/api';
 import { Benachrichtigungen } from '../../../core/benachrichtigungen/benachrichtigungen';
+import { testKategorie } from '../../../core/kategorien/kategorie-testdaten';
+import { KategorieService } from '../../../core/kategorien/kategorie.service';
 import { Monatswahl } from '../../../shared/monatswahl/monatswahl';
 import { Seitenaktionen } from '../../../shared/seitenaktionen/seitenaktionen';
 import { BankkontoService } from '../bankkonto.service';
@@ -27,6 +33,14 @@ import { KontoWischen } from './konto-wischen';
 import { KontoSeite } from './konto-seite';
 
 const melden = vi.fn();
+
+/** Die Kategorie der Testbuchungen ({@code AUSGABE}). */
+const KATEGORIE_LEBENSMITTEL = testKategorie({
+  id: 'k-lebensmittel',
+  schluessel: 'LEBENSMITTEL',
+  name: null,
+  farbe: 'GRUEN',
+});
 const warte = (ms = 0) => new Promise((fertig) => setTimeout(fertig, ms));
 
 function problem(status: number, code: string) {
@@ -55,6 +69,8 @@ async function seite({
   ),
   auflisten = vi.fn<Liste>(nachFilter),
   loeschen = {} as Partial<Pick<BuchungService, 'loeschvorschau' | 'loeschen'>>,
+  zuordnen = {} as Partial<Pick<BuchungService, 'zuordnen' | 'zuruecknehmen'>>,
+  kategorien = [KATEGORIE_LEBENSMITTEL] as KategorieAntwort[],
   warten = true,
 } = {}) {
   melden.mockClear();
@@ -71,7 +87,8 @@ async function seite({
         withComponentInputBinding(),
       ),
       { provide: BankkontoService, useValue: { abrufen } },
-      { provide: BuchungService, useValue: { auflisten, ...loeschen } },
+      { provide: BuchungService, useValue: { auflisten, ...loeschen, ...zuordnen } },
+      { provide: KategorieService, useValue: { abrufen: () => of(kategorien) } },
       { provide: Benachrichtigungen, useValue: { melden } },
     ],
   });
@@ -854,5 +871,202 @@ describe('KontoSeite', () => {
     expect(text(el.querySelector('app-hinweis-box'))).toContain('Dieses Konto gibt es nicht mehr.');
     knopf('Zurück zu Finanzübersicht')!.click();
     expect(navigieren).toHaveBeenCalledWith(['/finanzen']);
+  });
+
+  describe('Filter nach Kategorie und Mehrfachauswahl (AN-15, AN-16)', () => {
+    const WOHNEN = testKategorie({
+      id: '2b1f5c1e-8a4d-4f0e-9a51-3c6d7e8f9a0b',
+      schluessel: 'WOHNEN',
+      name: null,
+      farbe: 'BRAUN',
+    });
+    const OFFEN = { ...AUSGABE, id: 'b-offen', kategorie: null, kategorieHerkunft: null };
+    /** Im Filter „Ohne Kategorie“ eine offene im Dezember, fünf im ganzen Konto. */
+    const ohneListe = (anzahl = 5) =>
+      vi.fn<Liste>((_id, filter) =>
+        of({
+          ...monatsliste(filter?.monat, {
+            '2026-12': buchungsmonat('2026-12', filter?.kategorie ? [OFFEN] : [OFFEN, AUSGABE]),
+          }),
+          anzahlOhneKategorie: anzahl,
+        }),
+      );
+    const filterFeld = (el: HTMLElement) =>
+      el.querySelector<HTMLSelectElement>('#konto-kategoriefilter')!;
+
+    it('fragt mit dem Filter aus der Adresse und schreibt eine neue Wahl dorthin', async () => {
+      const { el, auflisten, router, fixture } = await seite({
+        url: `/finanzen/konten/haushalt?kategorie=${WOHNEN.id}`,
+        kategorien: [KATEGORIE_LEBENSMITTEL, WOHNEN],
+      });
+      expect(auflisten.mock.calls[0]).toEqual(['haushalt', { kategorie: WOHNEN.id }]);
+      expect(filterFeld(el).value).toBe(WOHNEN.id);
+      const navigieren = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+      filterFeld(el).value = '';
+      filterFeld(el).dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      expect(navigieren).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { kategorie: null }, replaceUrl: true }),
+      );
+    });
+
+    it('übergeht einen Filter in anderer Form', async () => {
+      const { auflisten } = await seite({ url: '/finanzen/konten/haushalt?kategorie=ohne' });
+      expect(auflisten.mock.calls[0]).toEqual(['haushalt', {}]);
+    });
+
+    it('nennt einen leeren Monat nach der Kategorie', async () => {
+      const { el, text } = await seite({
+        url: `/finanzen/konten/haushalt?kategorie=${WOHNEN.id}`,
+        kategorien: [WOHNEN],
+        auflisten: vi.fn<Liste>((_id, filter) =>
+          of(monatsliste(filter?.monat, { '2026-12': buchungsmonat('2026-12', []) })),
+        ),
+      });
+      expect(text(el.querySelector('.buchungen'))).toContain(
+        'Keine Buchungen in „Wohnen“ in diesem Monat',
+      );
+    });
+
+    it('„Ohne Kategorie“: die Zahl im ganzen Konto und „Alle zuordnen“ über alle Monate', async () => {
+      const auflisten = ohneListe();
+      const { el, text, knopf, stabil } = await seite({
+        url: '/finanzen/konten/haushalt?kategorie=OHNE',
+        auflisten,
+      });
+      expect(text(el.querySelector('.im-konto'))).toBe('Im ganzen Konto sind es 5. Alle zuordnen');
+      knopf('Alle zuordnen')!.click();
+      await stabil();
+      expect(auflisten.mock.calls.at(-1)).toEqual([
+        'haushalt',
+        { kategorie: 'OHNE', alleMonate: true },
+      ]);
+      expect(el.querySelector('app-auswahlleiste')).not.toBeNull();
+      expect(el.querySelector('.werkzeuge')?.classList).toContain('gesperrt');
+    });
+
+    it('„Alles zugeordnet“, wenn im ganzen Konto nichts mehr offen ist', async () => {
+      const { el, text } = await seite({
+        url: '/finanzen/konten/haushalt?kategorie=OHNE',
+        auflisten: vi.fn<Liste>((_id, filter) =>
+          of({
+            ...monatsliste(filter?.monat, { '2026-12': buchungsmonat('2026-12', []) }),
+            anzahlOhneKategorie: 0,
+          }),
+        ),
+      });
+      expect(text(el.querySelector('.karte.leer'))).toContain('Alles zugeordnet');
+      expect(el.querySelector('.im-konto')).toBeNull();
+    });
+
+    it('startet mit „Auswählen“ und beendet mit Esc', async () => {
+      const { el, knopf, fixture } = await seite({
+        url: '/finanzen/konten/haushalt?kategorie=OHNE',
+        auflisten: ohneListe(1),
+      });
+      knopf('Auswählen')!.click();
+      await fixture.whenStable();
+      expect(el.querySelector('app-auswahlleiste')).not.toBeNull();
+      expect(el.querySelectorAll('app-buchung-zeile input[type="checkbox"]')).toHaveLength(1);
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await fixture.whenStable();
+      expect(el.querySelector('app-auswahlleiste')).toBeNull();
+    });
+
+    it('bietet an einem fremden Konto weder „Auswählen“ noch „Alle zuordnen“', async () => {
+      const { el, knopf } = await seite({
+        url: '/finanzen/konten/haushalt?kategorie=OHNE',
+        konto: { bearbeitbar: false },
+        auflisten: ohneListe(),
+      });
+      expect(filterFeld(el)).not.toBeNull();
+      expect(knopf('Auswählen')).toBeUndefined();
+      expect(el.querySelector('.im-konto')).toBeNull();
+    });
+
+    it('„Ohne Kategorie“ in einem Monat ohne offene: „In diesem Monat ist alles zugeordnet“', async () => {
+      const { el, text } = await seite({
+        url: '/finanzen/konten/haushalt?kategorie=OHNE',
+        auflisten: vi.fn<Liste>((_id, filter) =>
+          of({
+            ...monatsliste(filter?.monat, { '2026-12': buchungsmonat('2026-12', []) }),
+            anzahlOhneKategorie: 3,
+          }),
+        ),
+      });
+      expect(text(el.querySelector('.buchungen'))).toContain(
+        'In diesem Monat ist alles zugeordnet',
+      );
+    });
+
+    it.each([
+      ['OHNE', 'Keine Buchung ohne Kategorie gefunden.'],
+      ['2b1f5c1e-8a4d-4f0e-9a51-3c6d7e8f9a0b', 'Keine Buchung in „Wohnen“ gefunden.'],
+    ])('sagt bei einer Suche ohne Treffer, in welchem Filter: %s', async (kategorie, satz) => {
+      const { el, text, suchen } = await seite({
+        url: `/finanzen/konten/haushalt?kategorie=${kategorie}`,
+        kategorien: [WOHNEN],
+        auflisten: vi.fn<Liste>((_id, filter) =>
+          of(filter?.suche ? { ...TREFFER, monate: [] } : monatsliste(filter?.monat)),
+        ),
+      });
+      await suchen('Kino');
+      expect(text(el.querySelector('.buchungen'))).toContain(satz);
+    });
+
+    it('bittet nach „Alle zuordnen“ mit mehr als 200 offenen, erst diese zuzuordnen', async () => {
+      const { el, text, knopf, stabil } = await seite({
+        url: '/finanzen/konten/haushalt?kategorie=OHNE',
+        auflisten: vi.fn<Liste>((_id, filter) =>
+          of({
+            ...monatsliste(filter?.monat, {
+              '2026-12': buchungsmonat('2026-12', [OFFEN]),
+            }),
+            anzahlOhneKategorie: 250,
+            weitereTreffer: !!filter?.alleMonate,
+          }),
+        ),
+      });
+      knopf('Alle zuordnen')!.click();
+      await stabil();
+      expect(text(el.querySelector('.buchungen'))).toContain(
+        'Mehr als 200 Buchungen ohne Kategorie.',
+      );
+    });
+
+    it('startet mit langem Drücken samt dieser Buchung; Esc ohne Auswahl tut nichts', async () => {
+      const { el, fixture } = await seite({
+        url: '/finanzen/konten/haushalt?kategorie=OHNE',
+        auflisten: ohneListe(1),
+      });
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.debugElement
+        .query(By.css('app-buchung-zeile'))
+        .triggerEventHandler('langGedrueckt', undefined);
+      await fixture.whenStable();
+      expect(el.querySelector('app-auswahlleiste [role="status"]')?.textContent?.trim()).toBe(
+        '1 ausgewählt',
+      );
+    });
+
+    it('ordnet eine im Menü angelegte Kategorie zu und nennt sie im Toast', async () => {
+      const zuordnen = vi.fn(() => of({ zuordnungId: 'z-1', anzahl: 1 }));
+      const { el, fixture, knopf } = await seite({
+        url: '/finanzen/konten/haushalt?kategorie=OHNE',
+        auflisten: ohneListe(1),
+        zuordnen: { zuordnen, zuruecknehmen: vi.fn() },
+      });
+      knopf('Auswählen')!.click();
+      await fixture.whenStable();
+      el.querySelector<HTMLInputElement>('app-buchung-zeile input[type="checkbox"]')!.click();
+      await fixture.whenStable();
+      const menue = fixture.debugElement.query(By.css('app-kategoriemenue'));
+      const neu = testKategorie({ id: 'k-neu', name: 'Weihnachten' });
+      menue.triggerEventHandler('angelegt', neu);
+      menue.triggerEventHandler('gewaehlt', neu.id);
+      expect(zuordnen).toHaveBeenCalledWith('haushalt', ['b-offen'], 'k-neu');
+      expect(melden.mock.calls.at(-1)![0].titel.parameter.name).toBe('Weihnachten');
+    });
   });
 });

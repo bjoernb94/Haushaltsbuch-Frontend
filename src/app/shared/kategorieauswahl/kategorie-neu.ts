@@ -39,8 +39,11 @@ export interface NeueKategorie {
   art: Kategorieart;
   fuerBuchungen: boolean;
   fuerVertraege: boolean;
-  /** Steht unter dem Namen und sagt, wofür die Kategorie gilt, z. B. „Als Ausgabe für Verträge.“ */
-  hilfe: Schluessel;
+  /**
+   * Steht unter dem Namen und sagt, wofür die Kategorie gilt, z. B. „Als Ausgabe für Verträge.“; ohne, wenn es schon
+   * darüber steht (Dialog des Kategoriemenüs).
+   */
+  hilfe?: Schluessel;
 }
 
 /** Nur der Name zeigt Fehler; einer zur Farbe (die immer gesetzt ist) wird allgemein gemeldet. */
@@ -58,7 +61,7 @@ type Feld = 'name';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kategorie-neu.html',
   styleUrl: './kategorie-neu.scss',
-  host: { '(keydown)': 'taste($event)' },
+  host: { '(keydown)': 'taste($event)', '[class.flach]': 'flach()' },
 })
 export class KategorieNeu {
   private readonly service = inject(KategorieService);
@@ -71,6 +74,8 @@ export class KategorieNeu {
   readonly vorgabe = input.required<NeueKategorie>();
   /** Der ganze Katalog, auch Ausgeblendetes: für den Vorschlag der Farbe und doppelte Namen. */
   readonly katalog = input.required<readonly Auswahlkategorie[]>();
+  /** In einem Dialog: ohne eigenen Kasten, die Farben auf der Fläche. */
+  readonly flach = input(false);
 
   readonly angelegt = output<KategorieAntwort>();
   readonly abbrechen = output();

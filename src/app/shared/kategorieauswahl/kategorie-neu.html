@@ -10,18 +10,22 @@
       [value]="name()"
       [placeholder]="'gemeinsam.kategorieformular.namePlatzhalter' | text"
       [attr.aria-invalid]="!!fehler"
-      [attr.aria-describedby]="(fehler ? nameId() + '-fehler ' : '') + nameId() + '-hilfe'"
+      [attr.aria-describedby]="
+        (fehler ? nameId() + '-fehler ' : '') + (vorgabe().hilfe ? nameId() + '-hilfe' : '') || null
+      "
       (input)="nameGeaendert($event)"
     />
     @if (fehler) {
       <p class="feldfehler" [id]="nameId() + '-fehler'">{{ fehler }}</p>
     }
-    <p class="feldhinweis" [id]="nameId() + '-hilfe'">{{ vorgabe().hilfe | text }}</p>
+    @if (vorgabe().hilfe; as hilfe) {
+      <p class="feldhinweis" [id]="nameId() + '-hilfe'">{{ hilfe | text }}</p>
+    }
   </div>
 
   <app-farbwahl
     [gruppe]="feldId() + '-neu-farbe'"
-    grund="details"
+    [grund]="flach() ? 'flaeche' : 'details'"
     [wert]="farbe()"
     [gesperrt]="sendet()"
     (gewaehlt)="farbeGewaehlt($event)"

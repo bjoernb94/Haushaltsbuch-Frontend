@@ -16,13 +16,31 @@ const UNBENUTZT: KategorienutzungAntwort = {
   weitereNichtSichtbare: false,
 };
 
+/**
+ * ID einer Kategorie der Simulation, lesbar über ihren Namen ({@code katId('lebensmittel')}), in der Form des
+ * Backends (UUID): Die SPA schickt nur solche als {@code ?kategorie=}.
+ */
+export function katId(name: string): string {
+  // FNV-1a über den Namen, zweimal mit anderem Startwert: 16 Hex-Ziffern, die übrigen fest.
+  const hash = (start: number) => {
+    let h = start;
+    for (const zeichen of name) {
+      h = Math.imul(h ^ zeichen.charCodeAt(0), 16777619) >>> 0;
+    }
+    return h.toString(16).padStart(8, '0');
+  };
+  const a = hash(2166136261);
+  const b = hash(33554467);
+  return `${a}-${b.slice(0, 4)}-4${b.slice(5, 8)}-8000-00000000${name.length.toString(16).padStart(4, '0')}`;
+}
+
 function standard(
   schluessel: KategorieSchluessel,
   angaben: Pick<KategorieAntwort, 'art' | 'fuerBuchungen' | 'fuerVertraege' | 'farbe'>,
   nutzung: Partial<KategorienutzungAntwort> = {},
 ): KategorieAntwort {
   return {
-    id: `kat-${schluessel.toLowerCase()}`,
+    id: katId(schluessel.toLowerCase()),
     version: 0,
     schluessel,
     name: null,
@@ -113,15 +131,15 @@ export const BEISPIEL_KATEGORIEN: KategorieAntwort[] = [
     { art: 'UMBUCHUNG', fuerBuchungen: true, fuerVertraege: false, farbe: 'GRAU' },
     { buchungen: 85, regeln: 1 },
   ),
-  eigene('kat-haustiere', 'Haustiere', { ...AUSGABE_BUCHUNGEN, farbe: 'GELB' }),
+  eigene(katId('haustiere'), 'Haustiere', { ...AUSGABE_BUCHUNGEN, farbe: 'GELB' }),
   eigene(
-    'kat-kino',
+    katId('kino'),
     'Kino',
     { ...AUSGABE_BUCHUNGEN, farbe: 'VIOLETT', ausgeblendet: true },
     { buchungen: 9, regeln: 1 },
   ),
   eigene(
-    'kat-erstattungen',
+    katId('erstattungen'),
     'Erstattungen',
     { art: 'EINNAHME', fuerBuchungen: true, fuerVertraege: false, farbe: 'TUERKIS' },
     { buchungen: 7 },
@@ -198,7 +216,7 @@ export async function kategorienSimulieren(
       if (kategorien.length >= HOECHSTENS) {
         return problem(route, 409, 'ZU_VIELE_KATEGORIEN', 'Too many categories.');
       }
-      const kategorie = eigene(`kat-neu-${naechsteId++}`, neu.name.trim(), neu);
+      const kategorie = eigene(katId(`neu-${naechsteId++}`), neu.name.trim(), neu);
       kategorien = [...kategorien, kategorie];
       return antwort<KategorieAntwort>(route, kategorie, {
         status: 201,

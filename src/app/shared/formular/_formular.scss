@@ -343,7 +343,13 @@
   }
 
   @include knopf-grundlage;
+  @include knopf-primaer;
+  @include knopf-sekundaer;
+}
 
+// Primär im Design System: die Handlung der Seite oder des Formulars. Eigenes Mixin, damit Seiten ohne
+// Aktionszeile es ohne .aktionen einbinden (Budget je Komponente).
+@mixin knopf-primaer {
   .knopf-primaer {
     background: var(--app-gruen);
     color: var(--app-flaeche);
@@ -353,8 +359,6 @@
       background: var(--app-gruen-dunkel);
     }
   }
-
-  @include knopf-sekundaer;
 }
 
 // Sekundär im Design System: neben einem Primärknopf oder allein für „… hinzufügen“ im Formular. Eigenes Mixin,

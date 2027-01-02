@@ -84,6 +84,28 @@
   font-weight: 700;
 }
 
+// Baustein Benachrichtigungen (toast-aktion): eine Handlung wie „Rückgängig“, als unterstrichener Textknopf.
+.aktion {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-gruen);
+  font: inherit;
+  font-size: $schrift-beschriftung;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--app-gruen-fokus-rand);
+    outline-offset: 2px;
+  }
+}
+
 .schliessen {
   flex: none;
   width: 44px;
@@ -158,6 +180,24 @@
 
   to {
     transform: scaleX(0);
+  }
+}
+
+// Während einer Mehrfachauswahl ab 901 px unten rechts: Oben läge „Rückgängig“ über der Auswahlleiste und ihrem
+// Kategoriemenü. Neueste unten wie bis 900 px.
+@media (min-width: 901px) {
+  :host(.unten),
+  :host(.unten.mit-kopfzeile) {
+    top: auto;
+    bottom: $abstand-6;
+  }
+
+  :host(.unten) .stapel {
+    flex-direction: column;
+  }
+
+  :host(.unten) .toast {
+    animation-name: rein-unten;
   }
 }
 

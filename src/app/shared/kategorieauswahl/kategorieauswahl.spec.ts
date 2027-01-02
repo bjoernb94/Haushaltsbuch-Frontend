@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Auswahlkategorie, Kategorieauswahl } from './kategorieauswahl';
+import { Auswahlkategorie, FILTER_OHNE, Kategorieauswahl } from './kategorieauswahl';
 
 const KATEGORIEN: Auswahlkategorie[] = [
   { id: 'z', schluessel: null, name: 'Zoo', art: 'AUSGABE', farbe: 'GELB', ausgeblendet: false },
@@ -91,5 +91,35 @@ describe('Kategorieauswahl', () => {
     select.value = '';
     select.dispatchEvent(new Event('change'));
     expect(gewaehlt).toEqual(['g', '']);
+  });
+
+  it('filtert mit „Alle Kategorien“ und „Ohne Kategorie“, Label nur für Screenreader, grün mit Wert', async () => {
+    const fixture = TestBed.createComponent(Kategorieauswahl);
+    fixture.componentRef.setInput('feldId', 'filter');
+    fixture.componentRef.setInput('beschriftung', 'Nach Kategorie filtern');
+    fixture.componentRef.setInput('kategorien', KATEGORIEN);
+    fixture.componentRef.setInput('filter', true);
+    fixture.componentRef.setInput('wert', null);
+    const gewaehlt: string[] = [];
+    fixture.componentInstance.gewaehlt.subscribe((id) => gewaehlt.push(id));
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const select = element.querySelector('select')!;
+
+    expect(element.querySelector('label')?.classList.contains('sr-only')).toBe(true);
+    expect([...select.options].slice(0, 2).map((o) => [o.value, o.textContent?.trim()])).toEqual([
+      ['', 'Alle Kategorien'],
+      [FILTER_OHNE, 'Ohne Kategorie'],
+    ]);
+    expect(element.querySelector('.feld')?.classList.contains('an')).toBe(false);
+
+    fixture.componentRef.setInput('wert', FILTER_OHNE);
+    await fixture.whenStable();
+    expect(select.value).toBe(FILTER_OHNE);
+    expect(element.querySelector('.feld')?.classList.contains('an')).toBe(true);
+
+    select.value = 'w';
+    select.dispatchEvent(new Event('change'));
+    expect(gewaehlt).toEqual(['w']);
   });
 });

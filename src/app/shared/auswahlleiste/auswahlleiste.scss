@@ -1,0 +1,104 @@
+@use 'masse' as *;
+
+// Baustein Auswahlleiste (bausteine.css, hb-auswahl). Ab 901 px klebt sie unter der Kopfzeile (Layoutmaß 60 px wie
+// dort), über Inhalt und Karten; bis 900 px unten über der Tab-Leiste (20), unter Menüs und Blättern.
+:host {
+  position: sticky;
+  // Layoutmaß der Kopfzeile.
+  top: calc(var(--app-streifen-hoehe, 0px) + 60px + #{$abstand-2});
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: $abstand-2;
+  box-sizing: border-box;
+  // Layoutmaß wie im Design.
+  min-height: 56px;
+  padding: $abstand-1 $abstand-2;
+  border-radius: $radius-karte;
+  background: var(--app-gruen);
+  color: var(--app-flaeche);
+}
+
+// Offenes Kategoriemenü: über die Kopfzeile heben, sonst läge sie über dessen Hintergrund.
+:host:has(.menue-offen) {
+  z-index: 40;
+}
+
+.beenden,
+.alle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 $abstand-3;
+  border: 0;
+  border-radius: $radius-mittel;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: $schrift-text;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--app-gruen-dunkel);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--app-flaeche);
+    outline-offset: -3px;
+  }
+}
+
+.beenden {
+  padding: 0;
+}
+
+.alle {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.anzahl {
+  font-size: $schrift-text;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.handlung {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.nur-schmal {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  :host {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    z-index: 25;
+    // Layoutmaß der Tab-Leiste, die sie verdeckt.
+    min-height: calc(77px + env(safe-area-inset-bottom));
+    padding: $abstand-2 $abstand-3 calc(#{$abstand-2} + env(safe-area-inset-bottom)) $abstand-2;
+    gap: $abstand-1;
+    border-radius: 0;
+  }
+
+  .nur-breit {
+    display: none;
+  }
+
+  .nur-schmal {
+    display: inline;
+  }
+}

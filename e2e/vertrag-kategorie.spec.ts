@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { katId } from './kategorien-mock';
 import { BEISPIEL_KATEGORIEN, backendSimulieren, BEISPIEL_VERTRAEGE, toasts } from './backend-mock';
 
 const NEU = 'Neue Kategorie anlegen …';
@@ -78,7 +79,7 @@ test.describe('Kategorie im Vertrag (AN-19 bis AN-21)', () => {
       (r) => r.method() === 'POST' && new URL(r.url()).pathname === '/api/vertraege',
     );
     await page.getByRole('button', { name: 'Vertrag speichern' }).click();
-    expect((await speichern).postDataJSON().kategorieId).toBe('kat-neu-1');
+    expect((await speichern).postDataJSON().kategorieId).toBe(katId('neu-1'));
   });
 
   test('Esc und „Abbrechen“ schließen nur den Bereich, ohne anzulegen', async ({ page }) => {
@@ -130,7 +131,7 @@ test.describe('Kategorie im Vertrag (AN-19 bis AN-21)', () => {
   test('zu viele Kategorien: Fehler-Toast, der Name bleibt stehen', async ({ page }) => {
     const voll = Array.from({ length: 100 - BEISPIEL_KATEGORIEN.length }, (_, i) => ({
       ...BEISPIEL_KATEGORIEN.at(-1)!,
-      id: `kat-voll-${i}`,
+      id: katId(`voll-${i}`),
       name: `Voll ${i}`,
     }));
     await backendSimulieren(page, {

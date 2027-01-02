@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { katId } from './kategorien-mock';
 import { problemAntwort } from './antwort';
 import {
   backendSimulieren,
@@ -268,7 +269,7 @@ test.describe('Buchung', () => {
       name: null,
       verwendungszweck: 'Supermarkt Musterstadt',
       // Unverändert wie geliefert: Die Zuordnung durch die Regel bleibt (AN-11).
-      kategorieId: 'kat-lebensmittel',
+      kategorieId: katId('lebensmittel'),
     });
     await expect(box).toBeHidden();
     await expect(toasts(page).getByRole('status')).toContainText(

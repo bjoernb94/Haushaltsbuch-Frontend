@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { katId } from './kategorien-mock';
 import type { BuchungAntwort, KategorieAnfrage } from '../src/app/core/api/api';
 import { backendSimulieren, BEISPIEL_BANKKONTEN, REISEKONTO_VON_ERIKA } from './backend-mock';
 import { UEBERNOMMENE_IMPORTE } from './import-mock';
@@ -86,7 +87,7 @@ test.describe('Kategorie an Buchungen', () => {
     const anfrage = page.waitForRequest((r) => r.method() === 'PUT');
     await box.getByRole('button', { name: 'Buchung speichern' }).click();
     const kategorieId = ((await anfrage).postDataJSON() as { kategorieId: string }).kategorieId;
-    expect(kategorieId).toBe('kat-gesundheit');
+    expect(kategorieId).toBe(katId('gesundheit'));
     await expect(box).toBeHidden();
     await expect(zeile(page, 'Drogerie am Markt').locator('.kategorie')).toHaveText(
       'Kategorie Gesundheit',
@@ -99,7 +100,7 @@ test.describe('Kategorie an Buchungen', () => {
     await oeffnen(page);
     await bearbeiten(page, 'Wocheneinkauf vom 14.12.2026');
     const box = dialog(page);
-    await expect(auswahl(page)).toHaveValue('kat-lebensmittel');
+    await expect(auswahl(page)).toHaveValue(katId('lebensmittel'));
     await box.getByLabel('Name', { exact: true }).fill('Einkauf');
     const gespeichert = page.waitForResponse((r) => r.request().method() === 'PUT');
     await box.getByRole('button', { name: 'Buchung speichern' }).click();

@@ -8,7 +8,7 @@ import type {
   Waehrung,
 } from '../src/app/core/api/api';
 import { LAUFENDER_MONAT } from './finanzuebersicht-mock';
-import { BEISPIEL_KATEGORIEN } from './kategorien-mock';
+import { BEISPIEL_KATEGORIEN, katId } from './kategorien-mock';
 
 /** Höchstens so viele Treffer liefert eine Suche, die neuesten zuerst; gibt es mehr, meldet sie {@code weitereTreffer}. */
 const HOECHSTENS_TREFFER = 200;
@@ -31,22 +31,22 @@ export function buchungKategorie(kategorie: KategorieAntwort): BuchungKategorieA
  * Zugeordnet haben sie die Regeln; ohne Eintrag ist die Buchung offen.
  */
 const BEISPIEL_ZUORDNUNG: Readonly<Record<string, string>> = {
-  'Stadtwerke Musterstadt': 'kat-wohnen',
-  Stadtwerke: 'kat-wohnen',
-  Wocheneinkauf: 'kat-lebensmittel',
-  'Restaurant Zur Linde': 'kat-freizeit',
-  Tanken: 'kat-mobilitaet',
-  'Hausverwaltung Nord': 'kat-wohnen',
-  'Muster GmbH': 'kat-gehalt',
-  Konzertkarten: 'kat-freizeit',
-  Fitnessstudio: 'kat-gesundheit',
-  'Hotel Seeblick': 'kat-freizeit',
-  'Bahnfahrt Zürich': 'kat-mobilitaet',
-  'Dauerauftrag Sparen': 'kat-umbuchung',
+  'Stadtwerke Musterstadt': katId('wohnen'),
+  Stadtwerke: katId('wohnen'),
+  Wocheneinkauf: katId('lebensmittel'),
+  'Restaurant Zur Linde': katId('freizeit'),
+  Tanken: katId('mobilitaet'),
+  'Hausverwaltung Nord': katId('wohnen'),
+  'Muster GmbH': katId('gehalt'),
+  Konzertkarten: katId('freizeit'),
+  Fitnessstudio: katId('gesundheit'),
+  'Hotel Seeblick': katId('freizeit'),
+  'Bahnfahrt Zürich': katId('mobilitaet'),
+  'Dauerauftrag Sparen': katId('umbuchung'),
 };
 
 function beispielKategorie(name: string): BuchungKategorieAntwort | null {
-  const id = name.startsWith('Umbuchung') ? 'kat-umbuchung' : BEISPIEL_ZUORDNUNG[name];
+  const id = name.startsWith('Umbuchung') ? katId('umbuchung') : BEISPIEL_ZUORDNUNG[name];
   const kategorie = BEISPIEL_KATEGORIEN.find((k) => k.id === id);
   return kategorie ? buchungKategorie(kategorie) : null;
 }
@@ -211,6 +211,16 @@ function trifft(b: MonatsbuchungAntwort, suche: URLSearchParams): boolean {
 const BETRAG = /^([0-9]+(\.[0-9]{0,2})?)?$/;
 const DATUM = /^([0-9]{4}(-([0-9]{0,2}|[0-9]{2}-[0-9]{0,2}))?)?$/;
 const MONAT = /^([0-9]{4}-(0[1-9]|1[0-2]))?$/;
+const KATEGORIE =
+  /^(OHNE|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})?$/;
+
+/** Passt zum Filter nach Kategorie (AN-15): {@code OHNE} die offenen, sonst diese Kategorie; ohne Filter alle. */
+function passt(b: MonatsbuchungAntwort, kategorie: string | null): boolean {
+  if (!kategorie) {
+    return true;
+  }
+  return kategorie === 'OHNE' ? !!b.id && !b.kategorie : b.kategorie?.id === kategorie;
+}
 
 /**
  * {@code GET …/buchungen} (docs/api/finanzen.md im Backend, „Buchungen auflisten“): ohne Suche genau ein Monat, ohne
@@ -225,8 +235,16 @@ export function buchungsliste(
   if (
     !BETRAG.test(anfrage.get('betrag') ?? '') ||
     !DATUM.test(anfrage.get('datum') ?? '') ||
-    !MONAT.test(anfrage.get('monat') ?? '')
+    !MONAT.test(anfrage.get('monat') ?? '') ||
+    !KATEGORIE.test(anfrage.get('kategorie') ?? '')
   ) {
+    return null;
+  }
+  const kategorie = anfrage.get('kategorie') || null;
+  const suche = ['suche', 'betrag', 'datum'].some((p) => anfrage.get(p));
+  const alleMonate = anfrage.get('alleMonate') === 'true';
+  // alleMonate nur mit kategorie=OHNE und ohne Suche.
+  if (alleMonate && (kategorie !== 'OHNE' || suche)) {
     return null;
   }
   const alle = nachMonaten(buchungen);
@@ -236,16 +254,19 @@ export function buchungsliste(
     // Der laufende oder, mit einer Buchung danach, deren Monat.
     letzterMonat: alle.length ? [alle[0].monat, LAUFENDER_MONAT].sort().at(-1)! : null,
     laufenderMonat: LAUFENDER_MONAT,
-    monateMitBuchungen: alle.map((m) => m.monat),
+    // Mit Filter nur Monate mit gespeicherten Buchungen, die passen.
+    monateMitBuchungen: kategorie
+      ? nachMonaten(buchungen.filter((b) => passt(b, kategorie))).map((m) => m.monat)
+      : alle.map((m) => m.monat),
     // Offen sind gespeicherte Buchungen ohne Kategorie; Anfangsbestand und Ausgleich zählen nicht (AN-15).
     anzahlOhneKategorie: buchungen.filter((b) => b.id && !b.kategorie).length,
     kategorienImKonto: [
       ...new Set(buchungen.flatMap((b) => (b.kategorie ? [b.kategorie.id] : []))),
     ],
   };
-  if (['suche', 'betrag', 'datum'].some((p) => anfrage.get(p))) {
+  if (suche || alleMonate) {
     const treffer = buchungen
-      .filter((b) => trifft(b, anfrage))
+      .filter((b) => (alleMonate || trifft(b, anfrage)) && passt(b, kategorie))
       .sort((x, y) => y.datum.localeCompare(x.datum));
     return {
       ...grenzen,
@@ -263,9 +284,12 @@ export function buchungsliste(
       : gewuenscht > grenzen.letzterMonat
         ? grenzen.letzterMonat
         : gewuenscht;
+  const ganz = alle.find((m) => m.monat === monat) ?? alsMonat(monat, []);
+  // Mit Filter nur die Treffer samt ihrer Summe, Einnahmen und Ausgaben bleiben die des ganzen Monats.
+  const gefiltert = ganz.buchungen.filter((b) => passt(b, kategorie));
   return {
     ...grenzen,
-    monate: [alle.find((m) => m.monat === monat) ?? alsMonat(monat, [])],
+    monate: [kategorie ? { ...ganz, buchungen: gefiltert, summe: summe(gefiltert) } : ganz],
     weitereTreffer: false,
   };
 }

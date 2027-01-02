@@ -1,0 +1,117 @@
+<button
+  #knopf
+  type="button"
+  class="knopf-menue"
+  aria-haspopup="menu"
+  [attr.aria-expanded]="offen()"
+  [attr.aria-controls]="offen() ? id : null"
+  [attr.aria-label]="'gemeinsam.kategoriemenue.zuordnen' | text"
+  [disabled]="gesperrt()"
+  (click)="umschalten()"
+>
+  <span class="nur-breit">{{ 'gemeinsam.kategoriemenue.zuordnen' | text }}</span><span
+    class="nur-schmal"
+    >{{ 'gemeinsam.kategoriemenue.zuordnenKurz' | text }}</span
+  >
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M6 9l6 6 6-6"></path>
+  </svg>
+</button>
+@if (offen()) {
+  @let titel = 'gemeinsam.kategoriemenue.titel' | text: menge();
+  <button
+    type="button"
+    class="hintergrund"
+    tabindex="-1"
+    [attr.aria-label]="'aktion.menueSchliessen' | text"
+    (click)="schliessen()"
+  ></button>
+  <div class="ebene">
+    <p class="titel nur-schmal" aria-hidden="true">{{ titel }}</p>
+    <div
+      #menue
+      [id]="id"
+      class="liste"
+      role="menu"
+      tabindex="-1"
+      [attr.aria-label]="titel"
+      (keydown)="taste($event)"
+    >
+      @for (gruppe of gruppen(); track gruppe.art) {
+        <div class="gruppe" role="group" [attr.aria-label]="gruppe.titel | text">
+          <span class="label" aria-hidden="true">{{ gruppe.titel | text }}</span>
+          @for (eintrag of gruppe.eintraege; track eintrag.id) {
+            <button
+              type="button"
+              class="eintrag"
+              role="menuitem"
+              tabindex="-1"
+              (click)="waehlen(eintrag.id)"
+            >
+              <span class="punkt" aria-hidden="true" [style.background]="eintrag.punkt"></span
+              ><span>{{ eintrag.name }}</span>
+            </button>
+          }
+        </div>
+      }
+      <div
+        class="gruppe"
+        role="group"
+        [attr.aria-label]="'gemeinsam.kategoriemenue.weitere' | text"
+      >
+        <button type="button" class="eintrag" role="menuitem" tabindex="-1" (click)="waehlen(null)">
+          {{ 'gemeinsam.kategoriemenue.ohne' | text }}
+        </button>
+        @if (neu()) {
+          <button
+            type="button"
+            class="eintrag"
+            role="menuitem"
+            tabindex="-1"
+            (click)="neuOeffnen()"
+          >
+            {{ 'gemeinsam.kategorieauswahl.neu' | text }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+}
+<dialog
+  #dialog
+  tabindex="-1"
+  [attr.aria-labelledby]="id + '-neu-titel'"
+  [attr.aria-describedby]="id + '-neu-text'"
+  (keydown)="dialogTaste($event)"
+  (cancel)="$event.preventDefault(); neuSchliessen()"
+>
+  @if (neuOffen() && neu(); as vorgabe) {
+    <h2 [id]="id + '-neu-titel'">{{ 'gemeinsam.kategorieauswahl.gruppe' | text }}</h2>
+    <p [id]="id + '-neu-text'">
+      {{
+        (vorgabe.art === 'EINNAHME'
+          ? 'gemeinsam.kategoriemenue.neuEinnahme'
+          : 'gemeinsam.kategoriemenue.neuAusgabe'
+        ) | text: menge()
+      }}
+    </p>
+    <app-kategorie-neu
+      [feldId]="id"
+      [vorgabe]="vorgabe"
+      [katalog]="kategorien()"
+      [flach]="true"
+      (angelegt)="neuAngelegt($event)"
+      (abbrechen)="neuSchliessen()"
+    />
+  }
+</dialog>

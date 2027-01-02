@@ -170,6 +170,36 @@ describe('Toasts', () => {
     expect(b.eintraege()).toMatchObject([{ titel: n('Ging nicht.'), gelesen: true }]);
   });
 
+  it('führt die Aktion über ihren Knopf aus, der Toast geht ohne Center', async () => {
+    const { element, fixture, b, melden } = await toasts();
+    const ausfuehren = vi.fn();
+    await melden({
+      art: 'erfolg',
+      titel: n('Zugeordnet'),
+      aktion: { text: { schluessel: 'gemeinsam.meldung.buchungen.rueckgaengig' }, ausfuehren },
+    });
+    const knopf = element.querySelector<HTMLButtonElement>('.toast button.aktion')!;
+    expect(knopf.textContent?.trim()).toBe('Rückgängig');
+    knopf.click();
+    await fixture.whenStable();
+    expect(ausfuehren).toHaveBeenCalledTimes(1);
+    expect(element.querySelector('.toast')).toBeNull();
+    expect(b.eintraege()).toEqual([]);
+  });
+
+  it('steht unten, solange oben eine Leiste steht (data-toasts-unten)', async () => {
+    const leiste = document.body.appendChild(document.createElement('div'));
+    leiste.setAttribute('data-toasts-unten', '');
+    const { element, fixture, melden } = await toasts();
+    await melden({ art: 'erfolg', titel: n('x') });
+    fixture.detectChanges();
+    expect(element.classList.contains('unten')).toBe(true);
+    leiste.remove();
+    await melden({ art: 'erfolg', titel: n('y') });
+    fixture.detectChanges();
+    expect(element.classList.contains('unten')).toBe(false);
+  });
+
   describe('über modalen Dialogen', () => {
     // jsdom kennt keine Popover: offen ist, was gezeigt wurde.
     const gezeigt = new Set<Element>();

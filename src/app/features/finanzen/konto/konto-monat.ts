@@ -31,6 +31,8 @@ export interface KontoMonatQuelle {
   adresse: Signal<string | undefined>;
   /** Nach einer Änderung, bis alles neu geladen ist: Die Adresse folgt erst danach (der Dialog schließt noch). */
   wartet: Signal<boolean>;
+  /** Filter nach Kategorie ({@code ?kategorie=}); ändert nie den Monat, nur seine Buchungen. */
+  kategorie: Signal<string | undefined>;
 }
 
 /**
@@ -78,8 +80,13 @@ export function kontoMonat(quelle: KontoMonatQuelle) {
       stand: quelle.stand(),
       versuch: versuch(),
       monat: angefragt(),
+      kategorie: quelle.kategorie(),
     }),
-    stream: ({ params }) => buchungen.auflisten(params.id, { monat: params.monat ?? undefined }),
+    stream: ({ params }) =>
+      buchungen.auflisten(params.id, {
+        monat: params.monat ?? undefined,
+        kategorie: params.kategorie,
+      }),
   });
   /** Der zuletzt geladene Monat; bleibt stehen, während ein anderer lädt oder nachdem er gescheitert ist. */
   const daten: Signal<BuchungslisteAntwort | null> = geladen(ladung);

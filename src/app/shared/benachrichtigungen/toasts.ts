@@ -27,6 +27,8 @@ const STREIFEN = 'app-root > .streifen';
  * bis an den unteren Rand reicht (dasselbe Panel steht ab 641 px als Menü oben); die Tastatur kommt dazu.
  */
 const FUSS = '[data-fuss]';
+/** Eine Leiste, die ab 901 px oben steht, solange sie da ist (Auswahlleiste): Dann stehen die Toasts unten. */
+const OBEN_BELEGT = '[data-toasts-unten]';
 
 /**
  * Toasts oben rechts unter der Glocke, neueste oben. Sie stehen immer im selben Abstand unter der Kopfzeile, auch
@@ -34,7 +36,8 @@ const FUSS = '[data-fuss]';
  * Registrierung) mit etwas mehr Abstand unter dem oberen Rand. Bis 900 px unten über die volle Breite, neueste unten,
  * immer im selben Abstand über dem, was unten liegt (Tab-Leiste, Blatt, Tastatur), sonst über dem sicheren Rand: Oben
  * verdeckten sie, woran man gerade arbeitet (#377). Steht einmal in der App-Wurzel, damit die Live-Region schon vor
- * der ersten Meldung im DOM ist; Fehler als {@code alert}, sonst {@code status}. Der Fokus bleibt, wo er ist. Maus
+ * der ersten Meldung im DOM ist; Fehler als {@code alert}, sonst {@code status}. Während einer Mehrfachauswahl
+ * stehen sie ab 901 px unten rechts. Eine Aktion („Rückgängig“) steht als Textknopf unter dem Text. Der Fokus bleibt, wo er ist. Maus
  * oder Fokus auf einem Toast halten seine Zeit an.
  *
  * Ist ein modaler Dialog offen, wäre alles außerhalb verdeckt und inert: Dann hängen die Toasts im obersten Dialog,
@@ -51,6 +54,7 @@ const FUSS = '[data-fuss]';
     '[style.--toasts-kante.px]': 'kante().px',
     '[class.mit-fuss]': 'fuss().mitFuss',
     '[style.--toasts-fuss.px]': 'fuss().px',
+    '[class.unten]': 'unten()',
   },
 })
 export class Toasts {
@@ -61,6 +65,8 @@ export class Toasts {
   protected readonly kante = signal({ px: 0, mitKopf: false });
   /** Wie weit das, was unten liegt (oder die Tastatur), in das Fenster hineinragt, vom unteren Rand gemessen. */
   protected readonly fuss = signal({ px: 0, mitFuss: false });
+  /** Ab 901 px unten rechts, solange eine Mehrfachauswahl läuft ({@link OBEN_BELEGT}). */
+  protected readonly unten = signal(false);
 
   private readonly document = inject(DOCUMENT);
   private readonly element: HTMLElement = inject(ElementRef<HTMLElement>).nativeElement;
@@ -74,6 +80,8 @@ export class Toasts {
     effect(() => {
       this.benachrichtigungen.toasts();
       this.platzieren();
+      // Gleich an der richtigen Kante einblenden, nicht erst im nächsten Frame.
+      this.unten.set(!!this.document.querySelector(OBEN_BELEGT));
     });
     // Solange Toasts stehen, in jedem Frame: So folgen sie der Kopfzeile beim Scrollen und nach einem
     // Seitenwechsel, ganz gleich, wann der Browser scrollt. Ohne Toasts gibt es nichts zu messen.
@@ -188,7 +196,8 @@ export class Toasts {
     if (neu.px !== alt.px || neu.mitKopf !== alt.mitKopf) {
       this.kante.set(neu);
     }
-    const fuss = this.unten();
+    this.unten.set(!!this.document.querySelector(OBEN_BELEGT));
+    const fuss = this.fussMessen();
     const vorher = this.fuss();
     if (fuss.px !== vorher.px || fuss.mitFuss !== vorher.mitFuss) {
       this.fuss.set(fuss);
@@ -199,7 +208,7 @@ export class Toasts {
    * Unten im Fenster (Layout-Viewport, an dem {@code position: fixed} hängt): die oberste Kante dessen, was bis an
    * den Rand reicht, und die der Tastatur, die {@code visualViewport} kleiner macht.
    */
-  private unten(): { px: number; mitFuss: boolean } {
+  private fussMessen(): { px: number; mitFuss: boolean } {
     const fenster = this.document.defaultView;
     const hoehe = this.document.documentElement.clientHeight;
     let oben = hoehe;

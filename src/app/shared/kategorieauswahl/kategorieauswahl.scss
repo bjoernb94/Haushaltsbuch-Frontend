@@ -38,6 +38,18 @@
   pointer-events: none;
 }
 
+// Als Filter (hb-katwahl--filter): halbfett, lange Namen mit „…“; mit einer Wahl grün (hb-katwahl--an).
+.feld.filter app-auswahl select {
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.feld.an app-auswahl select {
+  border-color: var(--app-gruen);
+  background-color: var(--app-gruen-hell);
+  color: var(--app-gruen-dunkel);
+}
+
 .mit-punkt app-auswahl select {
   padding-left: $abstand-10;
 }

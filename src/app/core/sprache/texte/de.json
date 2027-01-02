@@ -195,7 +195,15 @@
         "nichtGefunden": "Der Import vom {datum} wurde inzwischen gelöscht."
       },
       "buchungen": {
-        "monatFehler": "Der Monat konnte nicht geladen werden."
+        "monatFehler": "Der Monat konnte nicht geladen werden.",
+        "zugeordnet": "{anzahl, plural, one {{zahl} Buchung zugeordnet: {name}} other {{zahl} Buchungen zugeordnet: {name}}}",
+        "ohneKategorie": "{anzahl, plural, one {{zahl} Buchung ohne Kategorie} other {{zahl} Buchungen ohne Kategorie}}",
+        "rueckgaengig": "Rückgängig",
+        "zurueckgenommen": "Zuordnung rückgängig gemacht.",
+        "nichtZuruecknehmbar": "Diese Zuordnung lässt sich nicht mehr rückgängig machen.",
+        "zuruecknehmenFehler": "Die Zuordnung konnte nicht rückgängig gemacht werden.",
+        "zuordnenFehler": "Die Kategorie konnte nicht zugeordnet werden.",
+        "zuordnenVeraltet": "Einige Buchungen gibt es nicht mehr. Die Liste ist neu geladen."
       },
       "buchung": {
         "erfasst": "„{name}“ wurde erfasst.",
@@ -338,7 +346,8 @@
       "hilfeVertrag": "Als Ausgabe für Verträge.",
       "ohne": "Ohne Kategorie",
       "hilfeAusgabe": "Als Ausgabe für Buchungen.",
-      "hilfeEinnahme": "Als Einnahme für Buchungen."
+      "hilfeEinnahme": "Als Einnahme für Buchungen.",
+      "alle": "Alle Kategorien"
     },
     "unterbrechungsart": {
       "KUENDIGUNG": "Gekündigt, danach wieder aufgenommen"
@@ -397,6 +406,23 @@
       "farbe": "Farbe",
       "nameFehlt": "Bitte gib einen Namen ein.",
       "nameVergeben": "Diese Kategorie gibt es schon, vielleicht ist sie ausgeblendet."
+    },
+    "auswahlleiste": {
+      "beenden": "Auswahl beenden",
+      "anzahl": "{zahl} ausgewählt",
+      "alle": "Alle auswählen",
+      "keine": "Keine auswählen",
+      "alleKurz": "Alle",
+      "keineKurz": "Keine"
+    },
+    "kategoriemenue": {
+      "zuordnen": "Kategorie zuordnen",
+      "zuordnenKurz": "Zuordnen",
+      "titel": "{anzahl, plural, one {{zahl} Buchung zuordnen} other {{zahl} Buchungen zuordnen}}",
+      "weitere": "Weitere",
+      "ohne": "Ohne Kategorie lassen",
+      "neuAusgabe": "{anzahl, plural, one {Für {zahl} Buchung, als Ausgabe.} other {Für {zahl} Buchungen, als Ausgabe.}}",
+      "neuEinnahme": "{anzahl, plural, one {Für {zahl} Buchung, als Einnahme.} other {Für {zahl} Buchungen, als Einnahme.}}"
     }
   },
   "meldungscenter": {
@@ -873,7 +899,20 @@
           "nachStand": "Was nach dem letzten Auszug vom {datum} gebucht wurde, fehlt, bis du es importierst oder von Hand erfasst.",
           "ohneBuchungen": "Erscheinen, sobald das Konto Buchungen hat."
         }
-      }
+      },
+      "kategoriefilter": "Nach Kategorie filtern",
+      "auswaehlen": "Auswählen",
+      "auswahl": "Auswahl von Buchungen",
+      "wahlLabel": "{name}, {datum}, {betrag}",
+      "monatLeerKategorie": "Keine Buchungen in „{name}“ in diesem Monat",
+      "monatZugeordnet": "In diesem Monat ist alles zugeordnet",
+      "keineTrefferKategorie": "Keine Buchung in „{name}“ gefunden.",
+      "keineTrefferOhne": "Keine Buchung ohne Kategorie gefunden.",
+      "allesZugeordnet": "Alles zugeordnet",
+      "allesZugeordnetText": "Alle Buchungen dieses Kontos haben eine Kategorie. Neue aus deinen nächsten Importen findest du wieder hier.",
+      "imKonto": "{anzahl, plural, one {Im ganzen Konto ist es {zahl}.} other {Im ganzen Konto sind es {zahl}.}}",
+      "alleZuordnen": "Alle zuordnen",
+      "weitereOhne": "Mehr als 200 Buchungen ohne Kategorie. Ordne diese zu, dann erscheinen die nächsten."
     },
     "buchung": {
       "erfassen": "Buchung erfassen",
