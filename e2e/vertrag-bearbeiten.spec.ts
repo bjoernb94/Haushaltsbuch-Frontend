@@ -149,6 +149,8 @@ test.describe('Vertrag bearbeiten', () => {
   test('Preissteigerung: vorbelegt, Prognose aus der Vorschau, geändert gespeichert', async ({
     page,
   }) => {
+    // Die Vorschau prognostiziert wie das Backend erst ab heute: erste Erhöhung am nächsten 1. Januar.
+    const jahr = ersterJanuarAbHeute();
     const formular = await bearbeiten(page, 'Software GmbH');
     await tab(page, 'Preisverlauf');
     await expect(formular.getByRole('switch', { name: 'Preis steigt regelmäßig' })).toBeChecked();
@@ -156,32 +158,36 @@ test.describe('Vertrag bearbeiten', () => {
     await expect(formular.getByLabel('Erhöhung um *')).toHaveValue('1,00');
     await expect(formular.getByLabel('Preisgarantie bis')).toBeVisible();
     const prognose = formular.locator('.prognose > [role="status"]');
-    await expect(prognose).toContainText(/ab 01\.01\.2027 voraussichtlich 6,00\s€/);
+    await expect(prognose).toContainText(
+      new RegExp(`ab 01\\.01\\.${jahr} voraussichtlich 6,00\\s€`),
+    );
 
     await formular.getByLabel('Einheit der Erhöhung').selectOption({ label: '%' });
     await formular.getByLabel('Erhöhung um *').fill('10');
     await formular.getByLabel('Rhythmus').selectOption({ label: 'alle 2 Jahre' });
-    await formular.getByLabel('Erste Erhöhung am *').fill('2027-01-01');
-    await expect(prognose).toContainText(/ab 01\.01\.2029 voraussichtlich 6,05\s€/);
-    await formular.getByLabel('Preisgarantie bis').fill('2028-12-31');
-    await expect(prognose).not.toContainText('01.01.2027');
+    await formular.getByLabel('Erste Erhöhung am *').fill(`${jahr}-01-01`);
+    await expect(prognose).toContainText(
+      new RegExp(`ab 01\\.01\\.${jahr + 2} voraussichtlich 6,05\\s€`),
+    );
+    await formular.getByLabel('Preisgarantie bis').fill(`${jahr + 1}-12-31`);
+    await expect(prognose).not.toContainText(`01.01.${jahr}`);
     await expect(formular.getByText('Sonderkündigungsrecht')).toBeHidden();
     await tab(page, 'Laufzeit');
     await formular.getByRole('switch', { name: 'An das Sonderkündigungsrecht erinnern' }).uncheck();
 
     expect(await speichernUndAnfrageLesen(page)).toMatchObject({
-      preisgarantieBis: '2028-12-31',
+      preisgarantieBis: `${jahr + 1}-12-31`,
       erinnerungSonderkuendigung: false,
       preissteigerung: {
         art: 'PROZENT',
         prozent: '10',
         betrag: null,
         rhythmus: 'ZWEIJAEHRLICH',
-        naechsteAm: '2027-01-01',
+        naechsteAm: `${jahr}-01-01`,
       },
     });
     await expect(
-      zeile(page, 'Software GmbH').getByText('Preis ↑ ab 01.01.2029 (Prognose)'),
+      zeile(page, 'Software GmbH').getByText(`Preis ↑ ab 01.01.${jahr + 2} (Prognose)`),
     ).toBeVisible();
   });
 
@@ -752,3 +758,10 @@ test.describe('Vertrag mit automatischen Preisen bearbeiten', () => {
     await expect(wieder.locator('.preis .etikett', { hasText: 'automatisch' })).toHaveCount(4);
   });
 });
+
+/** Das Jahr des ersten 1. Januar ab heute (UTC wie „heute“ im Mock): heute selbst zählt mit. */
+function ersterJanuarAbHeute(): number {
+  const heute = new Date().toISOString().slice(0, 10);
+  const jahr = Number(heute.slice(0, 4));
+  return heute.endsWith('-01-01') ? jahr : jahr + 1;
+}
