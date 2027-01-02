@@ -149,3 +149,48 @@ button.stift {
     outline-offset: -3px;
   }
 }
+
+// Mehrfachauswahl (finanzen.css, buchung-zeile--wahl): vorn das Kästchen, die ganze Zeile ist sein Label (Fläche
+// darüber); gewählt app-aktiv. Die Zeile rückt dafür in den Rand der Karte, damit der Hintergrund Luft hat.
+:host(.wahl) {
+  margin: 0 (-$abstand-3);
+  padding-left: $abstand-3;
+  padding-right: $abstand-3;
+  border-radius: $radius-feld;
+}
+
+:host(.an) {
+  background: var(--app-aktiv);
+}
+
+@media (min-width: 901px) {
+  :host(.wahl:not(.an):not(.fest):hover) {
+    background: var(--app-zeile-hover);
+  }
+}
+
+.wahl-kaestchen {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  // Layoutmaße wie im Design.
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--app-gruen);
+  cursor: pointer;
+}
+
+.wahl-platz {
+  flex: none;
+  // Layoutmaß des Kästchens.
+  width: 20px;
+}
+
+.wahl-flaeche {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: $radius-feld;
+  cursor: pointer;
+}

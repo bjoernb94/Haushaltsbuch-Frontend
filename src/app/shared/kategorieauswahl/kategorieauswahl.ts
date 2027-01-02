@@ -27,6 +27,8 @@ export type { Auswahlkategorie } from './auswahlkategorie';
 
 /** Wert der Option „Neue Kategorie anlegen …“; keine Kategorie hat ihn als ID. */
 const NEU = '__neu';
+/** Wert von „Ohne Kategorie“ als Filter, wie {@code ?kategorie=OHNE} der API. */
+export const FILTER_OHNE = 'OHNE';
 
 /**
  * Baustein Kategorieauswahl (Grundform): ein natives {@code select} in {@code app-auswahl} mit den Stilen des Felds,
@@ -38,6 +40,10 @@ const NEU = '__neu';
  * {@code zuerst} steht die Gruppe dieser Art vorn, z. B. bei einer Einnahme die Einnahmen. Mit
  * {@code anlegen} steht am Ende „Neue Kategorie anlegen …“ (AN-20): Das öffnet darunter {@link KategorieNeu}, die neue
  * Kategorie meldet {@code angelegt} (damit die Seite sie in ihre Liste nimmt) und danach {@code gewaehlt}.
+ *
+ * Mit {@code filter} steht sie über einer Liste (Issue 415): Beschriftung nur für Screenreader, zuerst „Alle
+ * Kategorien“ ({@code ''}, kein Filter), dann „Ohne Kategorie“ ({@link FILTER_OHNE}), nichts anlegen; mit einer Wahl
+ * grün. Die Seite gibt genau, was zur Wahl steht, ausgeblendete also nur, wenn sie dort noch vorkommen.
  */
 @Component({
   selector: 'app-kategorieauswahl',
@@ -62,6 +68,8 @@ export class Kategorieauswahl {
   readonly zuerst = input<Kategorieart | null>(null);
   /** Art und Verwendung einer neuen Kategorie; {@code null}: Anlegen gibt es hier nicht. */
   readonly anlegen = input<NeueKategorie | null>(null);
+  /** Filter über einer Liste statt Feld eines Formulars. */
+  readonly filter = input(false);
   /** Der ganze Katalog für Farbvorschlag und doppelte Namen beim Anlegen; ohne: {@code kategorien}. */
   readonly katalog = input<readonly Auswahlkategorie[] | null>(null);
 
@@ -69,6 +77,7 @@ export class Kategorieauswahl {
   readonly angelegt = output<KategorieAntwort>();
 
   protected readonly neuWert = NEU;
+  protected readonly ohneWert = FILTER_OHNE;
   protected readonly neuOffen = signal(false);
   protected readonly alle = computed(() => this.katalog() ?? this.kategorien());
   private readonly auswahl = viewChild.required<ElementRef<HTMLSelectElement>>('auswahl');
@@ -79,7 +88,8 @@ export class Kategorieauswahl {
 
   protected readonly gruppen = computed(() => {
     const wert = this.wert();
-    const sichtbar = this.kategorien().filter((k) => !k.ausgeblendet || k.id === wert);
+    const filter = this.filter();
+    const sichtbar = this.kategorien().filter((k) => filter || !k.ausgeblendet || k.id === wert);
     const zuerst = this.zuerst();
     const arten = zuerst
       ? [zuerst, ...KATEGORIEARTEN.filter((art) => art !== zuerst)]

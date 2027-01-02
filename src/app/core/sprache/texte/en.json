@@ -195,7 +195,15 @@
         "nichtGefunden": "The import of {datum} has been deleted in the meantime."
       },
       "buchungen": {
-        "monatFehler": "The month could not be loaded."
+        "monatFehler": "The month could not be loaded.",
+        "zugeordnet": "{anzahl, plural, one {{zahl} transaction assigned: {name}} other {{zahl} transactions assigned: {name}}}",
+        "ohneKategorie": "{anzahl, plural, one {{zahl} transaction without category} other {{zahl} transactions without category}}",
+        "rueckgaengig": "Undo",
+        "zurueckgenommen": "Assignment undone.",
+        "nichtZuruecknehmbar": "This assignment can no longer be undone.",
+        "zuruecknehmenFehler": "The assignment could not be undone.",
+        "zuordnenFehler": "The category could not be assigned.",
+        "zuordnenVeraltet": "Some transactions no longer exist. The list has been reloaded."
       },
       "buchung": {
         "erfasst": "“{name}” has been added.",
@@ -338,7 +346,8 @@
       "hilfeVertrag": "As an expense for contracts.",
       "ohne": "No category",
       "hilfeAusgabe": "As an expense for transactions.",
-      "hilfeEinnahme": "As income for transactions."
+      "hilfeEinnahme": "As income for transactions.",
+      "alle": "All categories"
     },
     "unterbrechungsart": {
       "KUENDIGUNG": "Cancelled, then resumed"
@@ -397,6 +406,23 @@
       "farbe": "Colour",
       "nameFehlt": "Please enter a name.",
       "nameVergeben": "This category already exists, maybe it is hidden."
+    },
+    "auswahlleiste": {
+      "beenden": "End selection",
+      "anzahl": "{zahl} selected",
+      "alle": "Select all",
+      "keine": "Select none",
+      "alleKurz": "All",
+      "keineKurz": "None"
+    },
+    "kategoriemenue": {
+      "zuordnen": "Assign category",
+      "zuordnenKurz": "Assign",
+      "titel": "{anzahl, plural, one {Assign {zahl} transaction} other {Assign {zahl} transactions}}",
+      "weitere": "More",
+      "ohne": "Leave without category",
+      "neuAusgabe": "{anzahl, plural, one {For {zahl} transaction, as an expense.} other {For {zahl} transactions, as an expense.}}",
+      "neuEinnahme": "{anzahl, plural, one {For {zahl} transaction, as income.} other {For {zahl} transactions, as income.}}"
     }
   },
   "meldungscenter": {
@@ -873,7 +899,20 @@
           "nachStand": "Anything booked after the latest statement from {datum} is missing until you import it or enter it by hand.",
           "ohneBuchungen": "Appear as soon as the account has transactions."
         }
-      }
+      },
+      "kategoriefilter": "Filter by category",
+      "auswaehlen": "Select",
+      "auswahl": "Transaction selection",
+      "wahlLabel": "{name}, {datum}, {betrag}",
+      "monatLeerKategorie": "No transactions in “{name}” this month",
+      "monatZugeordnet": "Everything in this month has a category",
+      "keineTrefferKategorie": "No transaction found in “{name}”.",
+      "keineTrefferOhne": "No transaction without category found.",
+      "allesZugeordnet": "Everything assigned",
+      "allesZugeordnetText": "All transactions in this account have a category. New ones from your next imports will show up here again.",
+      "imKonto": "{anzahl, plural, one {There is {zahl} in the whole account.} other {There are {zahl} in the whole account.}}",
+      "alleZuordnen": "Assign all",
+      "weitereOhne": "More than 200 transactions without category. Assign these and the next ones will appear."
     },
     "buchung": {
       "erfassen": "Add transaction",

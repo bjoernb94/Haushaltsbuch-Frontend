@@ -22,6 +22,13 @@
   background: var(--app-details-grund);
 }
 
+// Im Dialog des Kategoriemenüs trägt der Dialog den Kasten.
+:host(.flach) .neu {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
 .feld input {
   width: 100%;
 }

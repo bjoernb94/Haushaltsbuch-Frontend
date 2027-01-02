@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { katId } from './kategorien-mock';
 import type { VertragAntwort } from '../src/app/core/api/api';
 import { antwort, problem } from './antwort';
 import { backendSimulieren, BEISPIEL_VERTRAEGE, tabsEinzeilig, toasts } from './backend-mock';
@@ -294,7 +295,7 @@ test.describe('Vertrag bearbeiten', () => {
       version: 0,
       anbieter: 'Musterversicherung AG',
       bezeichnung: KFZ,
-      kategorieId: 'kat-versicherung',
+      kategorieId: katId('versicherung'),
       vertragsnummer: 'KFZ-4711-23',
       waehrung: 'EUR',
       preise: [{ gueltigAb: '2023-01-01', betrag: '586.80' }],

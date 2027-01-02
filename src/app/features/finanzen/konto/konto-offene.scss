@@ -1,0 +1,55 @@
+@use 'masse' as *;
+
+// Nah an den Werkzeugen darüber und der Liste darunter.
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 $abstand-1;
+  margin: (-$abstand-3) 0;
+  font-size: $schrift-text;
+  line-height: 1.45; // Zeilenhöhe
+  color: var(--app-text-gedaempft);
+}
+
+// Knopf „Text“ des Design Systems.
+.knopf-text {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 $abstand-2;
+  border: 0;
+  border-radius: $radius-mittel;
+  background: transparent;
+  color: var(--app-gruen);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--app-gruen-hell);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--app-gruen-fokus-rand);
+    outline-offset: 0;
+  }
+}
+
+// Während der Mehrfachauswahl (Klasse gesperrt): ab 901 px weg, bis 900 px gedimmt und gesperrt stehen wie die
+// Werkzeuge darüber.
+@media (min-width: 901px) {
+  :host(.gesperrt) {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  :host(.gesperrt) {
+    opacity: $deckkraft-gedimmt;
+  }
+
+  .knopf-text {
+    margin-left: -$abstand-2;
+  }
+}

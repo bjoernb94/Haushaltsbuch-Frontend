@@ -7,6 +7,8 @@ import {
   BuchungAntwort,
   BuchungLoeschvorschauAntwort,
   BuchungslisteAntwort,
+  SammelzuordnungAnfrage,
+  SammelzuordnungAntwort,
 } from '../../core/api/api';
 
 /**
@@ -21,7 +23,16 @@ export interface Buchungsfilter {
   betrag?: string;
   /** Anfang des Datums {@code JJJJ-MM-TT}, z. B. {@code 2026-12}. */
   datum?: string;
+  /**
+   * Nur Buchungen dieser Kategorie, {@code OHNE}: die offenen. Ändert nie den Zeitraum; eine unbekannte ID findet nichts.
+   */
+  kategorie?: string;
+  /** Nur mit {@code kategorie=OHNE} und ohne Suche: die offenen aller Monate, höchstens die neuesten 200. */
+  alleMonate?: boolean;
 }
+
+/** {@code ?kategorie=OHNE}: Buchungen ohne Kategorie. */
+export const OHNE_KATEGORIE = 'OHNE';
 
 /** Die Anfrage zum Erfassen; was fehlt, ist {@code null}: Der Dialog prüft vorher, das Backend in jedem Fall. */
 export type BuchungEingabe = { [K in keyof BuchungAnfrage]-?: BuchungAnfrage[K] | null };
@@ -45,7 +56,9 @@ export class BuchungService {
    */
   auflisten(bankkontoId: string, filter: Buchungsfilter = {}): Observable<BuchungslisteAntwort> {
     const params = Object.fromEntries(
-      Object.entries(filter).filter((eintrag): eintrag is [string, string] => !!eintrag[1]),
+      Object.entries(filter).filter(
+        (eintrag): eintrag is [string, string | boolean] => !!eintrag[1],
+      ),
     );
     return this.http.get<BuchungslisteAntwort>(this.url(bankkontoId), { params });
   }
@@ -84,6 +97,32 @@ export class BuchungService {
    */
   loeschen(bankkontoId: string, id: string, version: number): Observable<void> {
     return this.http.delete<void>(`${this.url(bankkontoId)}/${id}`, { params: { version } });
+  }
+
+  /**
+   * Ordnet Buchungen gemeinsam einer Kategorie zu ({@code null}: ohne), 1 bis 500 auf einmal (AN-16). Die Antwort nennt
+   * die Zuordnung für {@link zuruecknehmen} und wie viele es waren. Ausgeblendete Kategorie: {@code Unbekannt} an
+   * {@code kategorieId}; eine Buchung unbekannt: 404, keine ändert sich; Konto eines anderen Mitglieds: 403
+   * {@code NUR_FUER_INHABER}.
+   */
+  zuordnen(
+    bankkontoId: string,
+    buchungIds: readonly string[],
+    kategorieId: string | null,
+  ): Observable<SammelzuordnungAntwort> {
+    const anfrage: SammelzuordnungAnfrage = { buchungIds: [...buchungIds], kategorieId };
+    return this.http.put<SammelzuordnungAntwort>(`${this.url(bankkontoId)}/kategorien`, anfrage);
+  }
+
+  /**
+   * Stellt Kategorie und Herkunft der Buchungen einer Zuordnung wieder her, wie sie vorher waren (ADR 0059). Das Backend
+   * merkt sich nur die letzte je Konto: verbraucht oder durch eine neuere ersetzt, 404.
+   */
+  zuruecknehmen(bankkontoId: string, zuordnungId: string): Observable<void> {
+    return this.http.post<void>(
+      `${this.url(bankkontoId)}/kategorien/${zuordnungId}/zuruecknehmen`,
+      null,
+    );
   }
 
   private url(bankkontoId: string): string {

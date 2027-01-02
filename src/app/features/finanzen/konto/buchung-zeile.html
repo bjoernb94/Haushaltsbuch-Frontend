@@ -1,3 +1,19 @@
+@if (auswahl() !== null) {
+  @if (waehlbar()) {
+    <input
+      type="checkbox"
+      class="wahl-kaestchen"
+      [id]="'wahl-' + buchung().id"
+      [checked]="auswahl()"
+      [attr.aria-label]="wahlLabel()"
+      (change)="umschalten.emit()"
+    />
+    <!-- Die ganze Zeile ist das Label des Kästchens. -->
+    <label class="wahl-flaeche" [for]="'wahl-' + buchung().id" aria-hidden="true"></label>
+  } @else {
+    <span class="wahl-platz" aria-hidden="true"></span>
+  }
+}
 <div class="text">
   <b>{{ name() }}</b>
   <span class="meta">
@@ -27,7 +43,7 @@
   [class.ausgabe]="richtung() === 'AUSGABE'"
   >{{ betrag() }}</span
 >
-@if (mitStift()) {
+@if (mitStift() && auswahl() === null) {
   @if (modus(); as modus) {
     <button
       type="button"

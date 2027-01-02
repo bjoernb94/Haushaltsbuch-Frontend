@@ -29,6 +29,11 @@ export interface Meldung {
   fehlerId?: string;
   /** Bleibt wie ein Fehler stehen, bis man sie schließt. */
   dauerhaft?: boolean;
+  /**
+   * Eine Handlung zur Meldung, z. B. „Rückgängig“: Der Toast steht dann {@link DAUER_MIT_AKTION}, damit man sie
+   * erreicht. Sie auszuführen schließt ihn, ohne Eintrag im Center; läuft er ab, steht er dort ohne sie.
+   */
+  aktion?: { text: Nachricht; ausfuehren: () => void };
 }
 
 /** Ein eingeblendeter Toast. */
@@ -42,7 +47,7 @@ export interface Toast extends Meldung {
 }
 
 /** Ein Eintrag im Meldungscenter. */
-export interface Eintrag extends Omit<Meldung, 'dauerhaft'> {
+export interface Eintrag extends Omit<Meldung, 'dauerhaft' | 'aktion'> {
   id: string;
   zeit: number;
   gelesen: boolean;
@@ -50,6 +55,8 @@ export interface Eintrag extends Omit<Meldung, 'dauerhaft'> {
 
 /** Anzeigedauer je Art in der App; Fehler bleiben. */
 const DAUER: Record<MeldungArt, number> = { erfolg: 5000, info: 6000, warnung: 8000, fehler: 0 };
+/** Mit einer Aktion („Rückgängig“) steht ein Toast so lange, auch Erfolg und Info. */
+const DAUER_MIT_AKTION = 8000;
 /** Vor dem Login gibt es kein Center; die Meldung steht dafür etwas länger. */
 const DAUER_VOR_LOGIN = 8000;
 const HOECHSTENS_TOASTS = 3;
@@ -107,7 +114,9 @@ export class Benachrichtigungen {
         ? 0
         : vorLogin
           ? DAUER_VOR_LOGIN
-          : DAUER[meldung.art];
+          : meldung.aktion
+            ? DAUER_MIT_AKTION
+            : DAUER[meldung.art];
     const toast: Toast = { ...meldung, id: `m${++this.nummer}`, dauer, zeit: Date.now(), vorLogin };
     let toasts = [...this._toasts(), toast];
     const verdraengt: Toast[] = [];
@@ -133,6 +142,15 @@ export class Benachrichtigungen {
     const toast = this._toasts().find((t) => t.id === id);
     if (toast) {
       this.ablegen(toast, true);
+    }
+  }
+
+  /** Die Aktion des Toasts: Er verschwindet ohne Eintrag im Center, dann läuft sie. */
+  ausfuehren(id: string): void {
+    const toast = this._toasts().find((t) => t.id === id);
+    if (toast?.aktion) {
+      this.alleToastsEntfernen((t) => t.id === id);
+      toast.aktion.ausfuehren();
     }
   }
 

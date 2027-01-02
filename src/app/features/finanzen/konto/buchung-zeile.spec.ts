@@ -176,4 +176,64 @@ describe('BuchungZeile', () => {
     expect(el.querySelector('app-zeilenmenue')).toBeNull();
     expect(el.querySelector('[aria-hidden="true"].stift')).not.toBeNull();
   });
+
+  describe('Mehrfachauswahl', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('zeigt ein Kästchen mit Name, Datum und Betrag, ohne Stift und Menü, und meldet das Umschalten', async () => {
+      const { el, fixture } = await zeile(AUSGABE, 'EUR', true);
+      const umschalten = vi.fn();
+      fixture.componentInstance.umschalten.subscribe(umschalten);
+      fixture.componentRef.setInput('auswahl', true);
+      await fixture.whenStable();
+      const kaestchen = el.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+      expect(kaestchen.checked).toBe(true);
+      expect(kaestchen.getAttribute('aria-label')?.replace(/\s/g, ' ')).toBe(
+        'Wocheneinkauf, 14.12.2026, -86,40 €',
+      );
+      expect(el.querySelector(`label[for="${kaestchen.id}"]`)).not.toBeNull();
+      expect(el.classList).toContain('an');
+      expect(el.querySelector('button.stift')).toBeNull();
+      expect(el.querySelector('app-zeilenmenue')).toBeNull();
+      // Rechtsklick öffnet während der Auswahl kein Menü.
+      window.matchMedia = vi.fn().mockReturnValue({ matches: true });
+      el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      await fixture.whenStable();
+      expect(el.querySelector('[role="menuitem"]')).toBeNull();
+      kaestchen.click();
+      expect(umschalten).toHaveBeenCalledOnce();
+    });
+
+    it('lässt Anfangsbestand und Ausgleich fest, nur mit freiem Platz', async () => {
+      const { el, fixture } = await zeile(ANFANGSBESTAND, 'EUR', true);
+      fixture.componentRef.setInput('auswahl', false);
+      await fixture.whenStable();
+      expect(el.querySelector('input[type="checkbox"]')).toBeNull();
+      expect(el.querySelector('.wahl-platz')).not.toBeNull();
+      expect(el.classList).toContain('fest');
+    });
+
+    it('startet bis 900 px mit langem Drücken, nicht bei Bewegung und nicht ohne Bearbeiten', async () => {
+      window.matchMedia = vi.fn().mockReturnValue({ matches: true });
+      const { el, fixture } = await zeile(AUSGABE, 'EUR', true);
+      const ohne = await zeile(AUSGABE, 'EUR', false);
+      vi.useFakeTimers();
+      const lang = vi.fn();
+      fixture.componentInstance.langGedrueckt.subscribe(lang);
+      el.dispatchEvent(new Event('touchstart'));
+      vi.advanceTimersByTime(300);
+      el.dispatchEvent(new Event('touchmove'));
+      vi.advanceTimersByTime(500);
+      expect(lang).not.toHaveBeenCalled();
+      el.dispatchEvent(new Event('touchstart'));
+      vi.advanceTimersByTime(500);
+      expect(lang).toHaveBeenCalledOnce();
+
+      const nie = vi.fn();
+      ohne.fixture.componentInstance.langGedrueckt.subscribe(nie);
+      ohne.el.dispatchEvent(new Event('touchstart'));
+      vi.advanceTimersByTime(600);
+      expect(nie).not.toHaveBeenCalled();
+    });
+  });
 });

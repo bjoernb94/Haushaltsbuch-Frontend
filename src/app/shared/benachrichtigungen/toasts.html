@@ -32,6 +32,11 @@
               >{{ link.text | nachricht }}</a
             >
           }
+          @if (toast.aktion; as aktion) {
+            <button type="button" class="aktion" (click)="benachrichtigungen.ausfuehren(toast.id)">
+              {{ aktion.text | nachricht }}
+            </button>
+          }
         </div>
         <button
           type="button"

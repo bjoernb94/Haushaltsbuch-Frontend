@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { katId } from './kategorien-mock';
 import type { VertragVorschauAnfrage } from '../src/app/core/api/api';
 import { problem } from './antwort';
 import {
@@ -143,7 +144,7 @@ test.describe('Neuer Vertrag', () => {
     expect(await speichernUndAnfrageLesen(page)).toEqual({
       anbieter: 'Neuer Anbieter',
       bezeichnung: 'Mein Vertrag',
-      kategorieId: 'kat-versicherung',
+      kategorieId: katId('versicherung'),
       vertragsnummer: 'V-1',
       waehrung: 'EUR',
       preise: [{ gueltigAb: '2026-01-01', betrag: '19.99' }],

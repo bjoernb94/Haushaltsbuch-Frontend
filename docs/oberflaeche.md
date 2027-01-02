@@ -21,14 +21,19 @@ README): Zeigt ein Artboard eine solche Rückmeldung als Box, ist das Artboard f
   (#377): Oben verdeckten sie Überschrift und Felder, an denen man gerade arbeitet, unten erreicht man sie mit dem
   Daumen. Dort halten sie 8&nbsp;px Abstand über dem, was unten liegt und `data-fuss` trägt (Tab-Leiste, Blätter von
   unten; nur, was bis an den Rand reicht), und über der Tastatur (`visualViewport`), sonst 16&nbsp;px über dem sicheren
-  Rand. Am Desktop oben rechts unter der Glocke, neueste oben. Über einem modalen Dialog (alle Dialoge der App öffnen
+  Rand. Am Desktop oben rechts unter der Glocke, neueste oben; solange oben eine Leiste steht, die `data-toasts-unten`
+  trägt (die Auswahlleiste der Mehrfachauswahl), unten rechts, neueste unten, damit sie weder Leiste noch Liste
+  verdecken. Über einem modalen Dialog (alle Dialoge der App öffnen
   mit `showModal()`) hängt der Stapel im obersten Dialog und steht dort als Popover in der obersten Ebene: Außerhalb
   wäre er verdeckt und inert, das „×“ und „Kopieren“ eines Fehler-Toasts ließen sich nicht bedienen. Beim Umhängen
   laufen Einblenden und Zeitbalken weiter, ohne Toasts oder Dialog steht er wieder in `App`. Erfolg, Info und Warnung verschwinden nach
   einer Zeit, die mit der Wichtigkeit wächst (Warnung mit Zeitbalken); Fehler und `dauerhaft` bleiben, bis man sie
   schließt. Maus oder Fokus halten die Zeit an, damit niemand beim Lesen unterbrochen wird. Der Stapel ist begrenzt:
   Ein neuer Toast schiebt den ältesten zeitgesteuerten ins Center, Fehler gehen nie verloren. Fehler als `alert`,
-  sonst `status`, die Art steht für Screenreader vor dem Titel.
+  sonst `status`, die Art steht für Screenreader vor dem Titel. Eine Handlung zur Meldung (`aktion`, z.&nbsp;B.
+  „Rückgängig“) steht als Textknopf unter dem Text; der Toast steht dann 8&nbsp;s. Ein Klick darauf entfernt ihn ohne
+  Eintrag im Center und führt sie aus; abgelaufen kommt er ohne die Handlung ins Center, denn danach gilt sie nicht
+  mehr.
 - **Meldungscenter** hinter der Glocke (`shared/glocke`): Abgelaufene Toasts kommen ungelesen hinein, geschlossene
   gelesen, damit nichts unbemerkt verschwindet. Es hält nur die neuesten Einträge; jeder lässt sich als gelesen
   markieren und entfernen, alle auf einmal ebenso.
@@ -423,8 +428,8 @@ beide neu, 404 wie bei „Konto bearbeiten“.
   Ein- und Ausgabe, der Info-Knopf am Label erklärt die Berechnung aus `berechnung`.
 - Die Kategorie (`kategorie` der Buchung) steht nur als Anzeige mit Punkt und Name hinter dem Datum, bis 900&nbsp;px in
   einer eigenen Zeile darunter (AN-10); für Screenreader mit „Kategorie“ davor. Ohne Kategorie steht dort nichts,
-  ebenso bei Anfangsbestand und Ausgleich. Geändert wird sie nur im Dialog (gemeinsam später in der
-  Mehrfachauswahl, #417). Auch bei Konten, die man nur ansieht, ist sie zu sehen (HR-3).
+  ebenso bei Anfangsbestand und Ausgleich. Geändert wird sie im Dialog oder für mehrere in der Mehrfachauswahl
+  (unten). Auch bei Konten, die man nur ansieht, ist sie zu sehen (HR-3).
 - Die Suche fragt 300&nbsp;ms nach dem letzten Tastendruck (Leeren sofort) und schickt die Eingabe immer als `suche`,
   dazu als `betrag` und `datum`, wenn sie sich im Format des Nutzers so lesen lässt (`buchung-suche.ts`): „1.234,50“
   bzw. „1,234.50“ wird `1234.50`, „18.12.2026“ `2026-12-18`, „12.2026“ `2026-12`. Ohne Jahr („18.12.“) bleibt es beim
@@ -434,6 +439,41 @@ beide neu, 404 wie bei „Konto bearbeiten“.
   höchstens 200 Treffer, die neuesten zuerst, je Monat eine Karte; die Monatssummen gelten für diese Treffer. Meldet das Backend `weitereTreffer`, steht unter der Liste „Mehr als 200 Treffer. Bitte
   genauer suchen.“ (`role="status"` wie „Keine Buchung gefunden.“). Die Zahl steht im Text, das Backend liefert sie
   nicht mit; ändert sich die Grenze dort, ändert sich der Text mit.
+
+Filter nach Kategorie und Mehrfachauswahl (#417, AN-15, AN-16; `konto-kategorien.ts`, `konto-auswahl.ts`,
+`konto-filterzustaende.ts`, `konto-filter.ts`, `konto-offene.ts`, Bausteine `shared/auswahlleiste` und `shared/kategoriemenue`):
+
+- Neben der Suche filtert die Kategorieauswahl (Eingabe `filter`) nach einer Kategorie oder „Ohne Kategorie“ (die
+  offenen). Der Filter steht in der Adresse (`?kategorie=OHNE` oder die ID, `replaceUrl`), eine Angabe in anderer Form
+  gilt als keiner; gesetzt ist das Feld grün. Zur Wahl stehen die Kategorien, die im Konto vorkommen
+  (`kategorienImKonto`), und die für Buchungen, die nicht ausgeblendet sind; eine gewählte ausgeblendete bleibt. Den
+  Katalog lädt die Seite mit (`GET /api/kategorien`), ein Fehler zeigt die Hinweis-Box der Seite.
+- Ohne Suche grenzt er den Monat ein, der Monat bleibt; ein Monat ohne Treffer sagt „Keine Buchungen in „Wohnen“ in
+  diesem Monat“, bei „Ohne Kategorie“ „In diesem Monat ist alles zugeordnet“. Ist im ganzen Konto nichts mehr offen
+  (`anzahlOhneKategorie` 0), steht statt des Monats die Karte „Alles zugeordnet“. Mit Suche müssen beide zutreffen.
+- Bei „Ohne Kategorie“ im Monat steht darunter „Im ganzen Konto sind es 51.“ mit „Alle zuordnen“, wenn es in anderen
+  Monaten weitere offene gibt (nur mit `bearbeitbar`). „Alle zuordnen“ fragt mit `alleMonate` die offenen aller Monate
+  (höchstens 200, darüber „Mehr als 200 Buchungen ohne Kategorie. Ordne diese zu, dann erscheinen die nächsten.“) und
+  startet die Mehrfachauswahl; die Monatswahl ist solange weg.
+- „Auswählen“ (nur mit `bearbeitbar`) startet die Mehrfachauswahl, bis 900&nbsp;px auch langes Drücken (500&nbsp;ms) einer
+  Zeile, die dann gewählt ist. Wählbar sind gespeicherte Buchungen, Anfangsbestand und Ausgleich nicht. Vorn steht ein
+  Kästchen, die ganze Zeile ist sein Label; Stift, „…“ und Wischen sind aus. Die Auswahlleiste steht ab 901&nbsp;px an
+  der Stelle von Suche und Filter und klebt unter der Kopfzeile, bis 900&nbsp;px unten über der Tab-Leiste, Suche und
+  Filter bleiben dann gedimmt und gesperrt stehen, damit beim langen Drücken nichts verrutscht. Esc oder „×“ beendet
+  sie, der Fokus geht auf „Auswählen“ (nach „Alle zuordnen“ auf dessen Knopf).
+- Das Kategoriemenü in der Leiste ordnet mit einem Klick zu (`PUT …/buchungen/kategorien`), bewusst kein `select`,
+  dessen Pfeiltasten schon zuordnen würden. „Ohne Kategorie lassen“ macht offen; „Neue Kategorie anlegen …“ gibt es nur,
+  wenn alle gewählten dieselbe Richtung haben: Die Kategorie wird erst angelegt, dann zugeordnet; scheitert das
+  Zuordnen, bleibt sie.
+- Danach ein Erfolgs-Toast „12 Buchungen zugeordnet: Lebensmittel“ bzw. „12 Buchungen ohne Kategorie“ mit
+  „Rückgängig“ (`POST …/kategorien/{zuordnungId}/zuruecknehmen`, ADR 0059), das auch nach Verlassen der Seite noch
+  gilt; neu geladen wird nur die offene Seite. Nimmt das Backend sie nicht mehr zurück (404: verbraucht oder durch eine
+  neuere ersetzt), kommt ein Info-Toast und die Liste lädt neu; jeder andere Fehler ist ein Fehler-Toast.
+- Im Filter „Ohne Kategorie“ läuft die Auswahl nach dem Zuordnen weiter, solange die neu geladene Ansicht noch offene
+  zeigt; im Monat endet sie, wenn er leer ist, nach „Alle zuordnen“ kommen die nächsten 200, bis im Konto nichts mehr
+  offen ist, dann zurück zum Monat mit „Alles zugeordnet“. Sonst endet sie nach dem Zuordnen.
+- Gibt es eine gewählte Buchung nicht mehr (404 beim Zuordnen), kommt ein Info-Toast, die Liste lädt neu und die
+  Auswahl bleibt; andere Fehler sind ein Fehler-Toast, die Auswahl bleibt ebenso.
 
 „Buchung erfassen“ (Hauptaktion im Kopf, `…/buchung-erfassen`) und „Buchung bearbeiten“ (`…/buchungen/:buchungId`) sind ein Dialog über der Seite des Kontos, als Kind-Routen mit `ungespeichertGuard`: breit
 in der Fenstermitte, schmal im Vollbild mit „Abbrechen | Titel | Sichern“, Schließen wie bei den Verträgen

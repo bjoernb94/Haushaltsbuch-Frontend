@@ -32,6 +32,7 @@ import {
   BUCHUNGEN_URLAUB,
   buchungsliste,
 } from './buchungen-mock';
+import { zuordnungSimulieren } from './zuordnen-mock';
 
 const ING: BankAntwort = { schluessel: 'ING', name: 'ING', lesbareFormate: [] };
 /** Die einzige lesbare Bank der Simulation, wie im Canvas (CSV und PDF). */
@@ -335,7 +336,8 @@ function nichtAenderbar(anfrage: BankkontoAenderung, konto: SimuliertesKonto): F
  * des Haushalts, {@code umrechnung}), {@code GET /api/finanzen/banken}, {@code POST},
  * {@code GET}, {@code PUT} und {@code DELETE /api/finanzen/bankkonten/{id}} sowie
  * {@code GET} und {@code POST /api/finanzen/bankkonten/{id}/buchungen}, {@code PUT} und {@code DELETE …/buchungen/{buchungId}}
- * sowie ihre {@code loeschvorschau} (docs/api/finanzen.md im Backend, Simulation in buchung-aendern-mock.ts) und den
+ * sowie ihre {@code loeschvorschau} (docs/api/finanzen.md im Backend, Simulation in buchung-aendern-mock.ts), das
+ * gemeinsame Zuordnen und Zurücknehmen ({@link zuordnungSimulieren}) und den
  * Kontoimport ({@link importeSimulieren}).
  * Änderungen bleiben bis zum Ende des Tests; eine veraltete {@code version} gibt 409 {@code KONFLIKT}.
  */
@@ -454,6 +456,8 @@ export async function finanzenSimulieren(
       return methode === 'DELETE' ? buchungLoeschen(route, konto, index) : route.fallback();
     },
   );
+  // Nach der Route für einzelne Buchungen: Später eingerichtete Routen gehen vor („…/buchungen/kategorien“).
+  await zuordnungSimulieren(page, konten, gesperrt, katalog);
   await page.route(/\/api\/finanzen\/bankkonten\/([^/?]+)(\?.*)?$/, (route) => {
     const fehler = gesperrt(route);
     if (fehler) {

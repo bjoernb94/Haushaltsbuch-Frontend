@@ -19,6 +19,7 @@ import {
 import { IMPORT_SZENARIEN } from './szenarien-import';
 import { IMPORT_RUECKLAGEN, IMPORTE_SZENARIEN, ZWEI_IMPORTE } from './szenarien-importe';
 import { BUCHUNG_KATEGORIE_SZENARIEN } from './szenarien-buchung-kategorie';
+import { KATEGORIE_FILTER_SZENARIEN } from './szenarien-kategorie-filter';
 import { KATEGORIEN_SZENARIEN } from './szenarien-kategorien';
 import { KONTO_SZENARIEN } from './szenarien-konto';
 
@@ -1167,6 +1168,7 @@ Object.assign(SZENARIEN, IMPORT_SZENARIEN);
 Object.assign(SZENARIEN, KONTO_SZENARIEN);
 // Kategorie an Buchungen (#416).
 Object.assign(SZENARIEN, BUCHUNG_KATEGORIE_SZENARIEN);
+Object.assign(SZENARIEN, KATEGORIE_FILTER_SZENARIEN);
 // „Importe“ in „Konto bearbeiten“ (#357).
 Object.assign(SZENARIEN, IMPORTE_SZENARIEN);
 // Einstellungen › Kategorien (#413).

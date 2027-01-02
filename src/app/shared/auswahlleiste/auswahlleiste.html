@@ -1,0 +1,38 @@
+<button
+  #beendenKnopf
+  type="button"
+  [id]="beendenId()"
+  class="beenden"
+  [attr.aria-label]="'gemeinsam.auswahlleiste.beenden' | text"
+  [title]="'gemeinsam.auswahlleiste.beenden' | text"
+  (click)="beenden.emit()"
+>
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M6 6l12 12"></path>
+    <path d="M18 6L6 18"></path>
+  </svg>
+</button>
+<span class="anzahl" role="status">{{
+  'gemeinsam.auswahlleiste.anzahl' | text: { anzahl: anzahl(), zahl: anzahlText() }
+}}</span>
+@if (gesamt() > 1) {
+  @let text =
+    (alleGewaehlt() ? 'gemeinsam.auswahlleiste.keine' : 'gemeinsam.auswahlleiste.alle') | text;
+  <button type="button" class="alle" [attr.aria-label]="text" (click)="alle.emit(!alleGewaehlt())">
+    <span class="nur-breit">{{ text }}</span><span class="nur-schmal">{{
+      (alleGewaehlt() ? 'gemeinsam.auswahlleiste.keineKurz' : 'gemeinsam.auswahlleiste.alleKurz')
+        | text
+    }}</span>
+  </button>
+}
+<div class="handlung"><ng-content /></div>

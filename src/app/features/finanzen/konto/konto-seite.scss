@@ -3,8 +3,10 @@
 @use 'masse' as *;
 @use '../../../shared/layout/kennzahlen';
 
-// Grundlage, Primär (Leerzustand) und Sekundär (Konto bearbeiten).
-@include formular.knoepfe;
+// Grundlage, Primär (Leerzustand) und Sekundär (Konto bearbeiten), ohne .aktionen (Budget).
+@include formular.knopf-grundlage;
+@include formular.knopf-primaer;
+@include formular.knopf-sekundaer;
 @include zustaende.laedt;
 
 :host {
@@ -70,8 +72,20 @@ h1 {
   margin-left: auto;
 }
 
-// Bis 900 px untereinander, beide in voller Breite.
+// Während der Mehrfachauswahl: ab 901 px steht die Auswahlleiste an ihrer Stelle, bis 900 px bleiben sie gesperrt
+// stehen (inert), damit beim langen Drücken nichts verrutscht; gesperrt sind nur die Werkzeuge. Den Hinweis darunter regelt app-konto-offene selbst.
+@media (min-width: 901px) {
+  .gesperrt {
+    display: none;
+  }
+}
+
+// Bis 900 px untereinander, beide in voller Breite (den Filter regelt app-konto-filter).
 @media (max-width: 900px) {
+  .gesperrt {
+    opacity: $deckkraft-gedimmt;
+  }
+
   .suche,
   .monatswahl {
     flex: 1 1 100%;

@@ -22,6 +22,9 @@ import { MenueEintrag, Zeilenmenue } from '../../../shared/zeilenmenue/zeilenmen
 import { modusVon } from '../buchung-dialog/buchung-werte';
 import { berechnungInfo } from './konto-info-texte';
 
+/** So lange drückt man bis 900 px auf eine Zeile, um die Mehrfachauswahl mit ihr zu starten. */
+const LANG_DRUECKEN = 500;
+
 /** Label je Kennzeichen (KO-4): „noch nicht im Auszug“ gelb, berechnete blau, von Hand neutral. */
 const KENNZEICHEN: Readonly<Record<Buchungskennzeichen, { text: Schluessel; ton: ChipTon }>> = {
   VON_HAND_ERFASST: { text: 'gemeinsam.buchungskennzeichen.VON_HAND_ERFASST', ton: 'neutral' },
@@ -44,7 +47,10 @@ const KENNZEICHEN: Readonly<Record<Buchungskennzeichen, { text: Schluessel; ton:
  * dem Kontextmenü, auch per Rechtsklick: „Bearbeiten“ und bei löschbaren Buchungen „Löschen“
  * ({@link loeschen}). Bei Anfangsbestand und Ausgleich hält ein leerer Platz die Beträge an einer Kante (BU-6).
  * Hat die Buchung eine Kategorie, steht sie nur als Anzeige mit Punkt und Name hinter dem Datum, bis 900 px in einer
- * eigenen Zeile darunter (AN-10); ohne steht dort nichts. Geändert wird sie im Dialog.
+ * eigenen Zeile darunter (AN-10); ohne steht dort nichts. Geändert wird sie im Dialog oder gemeinsam in der
+ * Mehrfachauswahl: Solange sie läuft ({@link auswahl} nicht {@code null}), steht vorn ein Kästchen, die ganze Zeile
+ * ist sein Label, Stift und „…“ fehlen; Anfangsbestand und Ausgleich sind nicht wählbar und behalten den Platz des
+ * Kästchens. Bis 900 px startet langes Drücken (500 ms) einer wählbaren Zeile die Auswahl ({@link langGedrueckt}).
  */
 @Component({
   selector: 'app-buchung-zeile',
@@ -52,7 +58,16 @@ const KENNZEICHEN: Readonly<Record<Buchungskennzeichen, { text: Schluessel; ton:
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './buchung-zeile.html',
   styleUrl: './buchung-zeile.scss',
-  host: { '(contextmenu)': 'kontextmenue($event)' },
+  host: {
+    '(contextmenu)': 'kontextmenue($event)',
+    '(touchstart)': 'gedrueckt()',
+    '(touchend)': 'losgelassen()',
+    '(touchmove)': 'losgelassen()',
+    '(touchcancel)': 'losgelassen()',
+    '[class.wahl]': 'auswahl() !== null',
+    '[class.an]': 'auswahl() === true',
+    '[class.fest]': 'auswahl() !== null && !waehlbar()',
+  },
 })
 export class BuchungZeile {
   private readonly sprache = inject(SpracheZustand);
@@ -62,9 +77,16 @@ export class BuchungZeile {
   readonly waehrung = input.required<string>();
   /** Das Konto ist bearbeitbar: Stift an jeder Buchung, die sich ändern lässt. */
   readonly mitStift = input(false);
+  /** Während der Mehrfachauswahl, ob die Buchung gewählt ist; sonst {@code null}. */
+  readonly auswahl = input<boolean | null>(null);
 
   readonly bearbeiten = output();
   readonly loeschen = output();
+  readonly umschalten = output();
+  /** Bis 900 px lange gedrückt: Die Seite startet damit die Mehrfachauswahl. */
+  readonly langGedrueckt = output();
+
+  private druck: ReturnType<typeof setTimeout> | undefined;
 
   private readonly menue = viewChild<Zeilenmenue>('menue');
 
@@ -87,9 +109,43 @@ export class BuchungZeile {
     }),
   );
 
-  /** Rechtsklick auf die Zeile wie „…“ (nur ab 901 px, sonst das Menü des Browsers). */
+  /** Rechtsklick auf die Zeile wie „…“ (nur ab 901 px, sonst das Menü des Browsers), nicht während der Auswahl. */
   protected kontextmenue(event: MouseEvent): void {
-    this.menue()?.kontextmenue(event);
+    if (this.auswahl() === null) {
+      this.menue()?.kontextmenue(event);
+    }
+  }
+
+  /** Nur Buchungen mit ID, ohne Anfangsbestand und Ausgleich, lassen sich gemeinsam zuordnen. */
+  readonly waehlbar = computed(() => {
+    const { id, herkunft } = this.buchung();
+    return !!id && herkunft !== 'ANFANGSBESTAND' && herkunft !== 'AUSGLEICH';
+  });
+
+  /** „Rewe, 20.12.2026, −86,40 €“: das Kästchen, dessen Label die ganze Zeile ist. */
+  protected readonly wahlLabel = computed(() =>
+    this.sprache.text('finanzen.kontoseite.wahlLabel', {
+      name: this.name(),
+      datum: this.datum(),
+      betrag: this.betrag(),
+    }),
+  );
+
+  protected gedrueckt(): void {
+    this.losgelassen();
+    if (
+      this.mitStift() &&
+      this.auswahl() === null &&
+      this.waehlbar() &&
+      matchMedia('(max-width: 900px)').matches
+    ) {
+      this.druck = setTimeout(() => this.langGedrueckt.emit(), LANG_DRUECKEN);
+    }
+  }
+
+  protected losgelassen(): void {
+    clearTimeout(this.druck);
+    this.druck = undefined;
   }
 
   protected readonly name = computed(() => {
